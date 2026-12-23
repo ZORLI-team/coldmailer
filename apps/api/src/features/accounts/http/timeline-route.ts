@@ -74,6 +74,13 @@ const entrySchema = z
     }),
     z.object({
       ...base,
+      type: z.enum(["meeting_booked", "meeting_cancelled"]),
+      person: z.string().openapi({ description: "Who booked it: a name or an address." }),
+      startsAt: z.number().int().nullable().openapi({ description: "When it starts (Unix ms)." }),
+      provider: z.enum(["calcom", "calendly"]),
+    }),
+    z.object({
+      ...base,
       type: z.literal("attribute_set"),
       attribute: z.object({ key: z.string(), title: z.string() }),
       on: z.string().openapi({ description: "The company's name, or the person's." }),
@@ -118,7 +125,7 @@ export const timelineRoute = defineRoute({
     operationId: "getCompanyTimeline",
     tags: ["companies"],
     summary: "Who said what to whom at a company, newest first",
-    description: `Messages (subject and the start of the text), commitments made, kept, dismissed or removed, notes with their versions and removal, introductions and relationships added or removed, and attribute values set (each with the value it replaced) or cleared, across every thread and mailbox you may read in full; what was removed from a mailbox you may not read stays hidden. ${String(ACCOUNT_TIMELINE_PAGE_SIZE)} a page.`,
+    description: `Messages (subject and the start of the text), commitments made, kept, dismissed or removed, notes with their versions and removal, introductions and relationships added or removed, meetings booked or cancelled, and attribute values set (each with the value it replaced) or cleared, across every thread and mailbox you may read in full; what was removed from a mailbox you may not read stays hidden. ${String(ACCOUNT_TIMELINE_PAGE_SIZE)} a page.`,
     request: { params: accountParamsSchema, query: querySchema },
     responses: {
       200: {

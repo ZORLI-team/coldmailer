@@ -154,5 +154,16 @@ export const companySchema = z
       description:
         "Every catalog signal its latest research observed (CR-141), present or absent; empty before any.",
     }),
+    meeting: z
+      .object({
+        startsAt: z.number().int().nullable().openapi({ description: "When it starts (Unix ms)." }),
+        bookedAt: z.number().int(),
+        contactId: z.string().nullable().openapi({ description: "Who booked, when known here." }),
+        provider: z.enum(["calcom", "calendly"]),
+      })
+      .nullable()
+      .openapi({
+        description: "The latest meeting someone there booked (CR-158); null without one.",
+      }),
   })
   .openapi("Company");

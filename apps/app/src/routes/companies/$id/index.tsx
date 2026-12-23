@@ -21,6 +21,7 @@ import {
   TextLink,
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { formatMoment } from "../../../lib/format.ts";
 import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
 import { ArchiveControl } from "../../../components/archive-control.tsx";
 import { cow } from "../components/messages.ts";
@@ -88,6 +89,18 @@ function People({ company }: { company: Company }) {
   );
 }
 
+/** The latest meeting someone there booked (CR-158). */
+function MeetingChip({ meeting }: { meeting: Company["meeting"] }) {
+  if (meeting === null) return null;
+  return (
+    <StatusChip tone="positive">
+      {meeting.startsAt === null
+        ? cow("companies.meeting")
+        : cow("companies.meetingAt", { when: formatMoment(meeting.startsAt) })}
+    </StatusChip>
+  );
+}
+
 function CompanyScreen() {
   useCompaniesStyles();
   const { id } = Route.useParams();
@@ -105,6 +118,7 @@ function CompanyScreen() {
           text={facts(company.data)}
           actions={
             <>
+              <MeetingChip meeting={company.data.meeting} />
               <StatusChip>
                 {company.data.status === "new" ? cow("companies.status.new") : company.data.status}
               </StatusChip>

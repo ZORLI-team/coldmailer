@@ -36,6 +36,7 @@ interface Group {
   replied: number;
   positive: number;
   unsubscribed: number;
+  meetings: number;
 }
 interface Results {
   totals: Omit<Group, "key" | "label">;
@@ -93,6 +94,7 @@ describe("/v1/results", () => {
       replied: 0,
       positive: 0,
       unsubscribed: 0,
+      meetings: 0,
     });
     await stepSent(setUp.workspaceId, { ...setUp, position: 1, threadId });
     clock.advance(3 * 24 * 60 * 60 * 1000);
@@ -101,15 +103,16 @@ describe("/v1/results", () => {
 
     const results = await resultsOf(setUp.as);
     // Two emails to one person: the reply rate divides by the person (CR-139).
-    const counts = { sent: 2, contacted: 1, replied: 1, positive: 1, unsubscribed: 0 };
+    const counts = { sent: 2, contacted: 1, replied: 1, positive: 1, unsubscribed: 0, meetings: 0 };
     expect(results.totals).toEqual(counts);
     expect(results.byPersona).toEqual([
       { key: setUp.persona.id, label: expect.any(String) as string, ...counts },
     ]);
     expect(results.byAngle).toEqual([{ key: USE_CASE.toLowerCase(), label: USE_CASE, ...counts }]);
+    const step = { sent: 1, unsubscribed: 0, meetings: 0 };
     expect(results.byStep).toEqual([
-      { key: "1", label: "1", sent: 1, contacted: 1, replied: 0, positive: 0, unsubscribed: 0 },
-      { key: "2", label: "2", sent: 1, contacted: 0, replied: 1, positive: 1, unsubscribed: 0 },
+      { key: "1", label: "1", ...step, contacted: 1, replied: 0, positive: 0 },
+      { key: "2", label: "2", ...step, contacted: 0, replied: 1, positive: 1 },
     ]);
     expect(results.byMailbox).toEqual([
       {
@@ -150,6 +153,7 @@ describe("/v1/results", () => {
     const results = await resultsOf(setUp.as);
     expect(Object.keys(results.totals).sort()).toEqual([
       "contacted",
+      "meetings",
       "positive",
       "replied",
       "sent",
@@ -167,6 +171,8 @@ describe("/v1/results", () => {
     expect(read).toEqual([
       "angle.approved",
       "enrollment.started",
+      "meeting.booked",
+      "meeting.cancelled",
       "message.sent",
       "triage.completed",
       "unsubscribe.received",
@@ -210,6 +216,7 @@ describe("/v1/results", () => {
       replied: 1,
       positive: 0,
       unsubscribed: 1,
+      meetings: 0,
     });
   });
 

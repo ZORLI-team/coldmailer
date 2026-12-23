@@ -8,7 +8,8 @@
  * docs/screenshots/settings/, and Attributes with a teammate picked under
  * Whose values (`attributes-team`, CR-129), and the sending rules sheet open
  * (`sending`, CR-139), Delete a person's sheet open (`data-rights`, CR-139), and Members who left
- * with Give to…'s sheet open (`transfers`, CR-139, the waiting items stubbed);
+ * with Give to…'s sheet open (`transfers`, CR-139, the waiting items stubbed)
+ * and booked meetings (booking-shots.ts, CR-158);
  * Settings: deployment (``, `tested`, `agent-client`), to
  * docs/screenshots/deployment/. Also the openers the browser checks share.
  * `pnpm screenshots` saves them with every screen; `node e2e/settings-shots.ts`
@@ -18,6 +19,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type Locator, type Page } from "playwright";
+import { shootBooking } from "./booking-shots.ts";
 import { openDeployment, saveAgentClient, sectionOf, shootDeployment } from "./deployment-shots.ts";
 import { finishSetup } from "./setup-flow.ts";
 import { startStack, type Stack } from "./stack.ts";
@@ -194,6 +196,9 @@ export async function shootSettings(
     openDeletePerson(stack, page),
   );
   await shootIn("settings", "transfers", SETTINGS_WIDTHS, (page) => openGiveItems(stack, page));
+  await shootBooking(stack, newPage, (state, open) =>
+    shootIn("settings", state, SETTINGS_WIDTHS, open),
+  );
   addTeammate(stack);
   await shootIn("settings", "attributes-team", SETTINGS_WIDTHS, (page) =>
     openTeammateValues(stack, page),

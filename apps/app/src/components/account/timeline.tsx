@@ -4,7 +4,8 @@
  * emails (subject and the start of the text), what we told them, kept or
  * dismissed, notes and their versions, who introduced or reports to whom,
  * and attributes set; and (CR-133) what someone removed, each attribute
- * change with the value before, and what was cleared. Each entry says what
+ * change with the value before, and what was cleared; and meetings booked
+ * or cancelled (CR-158). Each entry says what
  * kind it is in words, who did it ("by you" for the viewer) and, when it
  * came from a conversation, links to it. "Show older" adds the next page.
  */
@@ -24,6 +25,7 @@ import { useState } from "react";
 import { formatMoment } from "../../lib/format.ts";
 import { ApiProblem } from "../problem/api-problem.tsx";
 import { aw, type AccountWord } from "./messages.ts";
+import { meetingText } from "./meeting-entry.ts";
 import { useTimeline, type TimelineEntry } from "./queries.ts";
 
 interface Shown {
@@ -143,6 +145,15 @@ export function shownOf(entry: TimelineEntry): Shown {
           name: entry.name,
         }),
         how: "account.timeline.fromMail",
+      };
+    case "meeting_booked":
+    case "meeting_cancelled":
+      return {
+        kind: "account.timeline.type.meeting",
+        icon: entry.type === "meeting_booked" ? "done" : "close",
+        text: meetingText(entry),
+        how:
+          entry.provider === "calcom" ? "account.timeline.inCalcom" : "account.timeline.inCalendly",
       };
     case "attribute_set":
       return {

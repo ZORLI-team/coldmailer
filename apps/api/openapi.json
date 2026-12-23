@@ -1428,6 +1428,88 @@
         },
         "required": ["removed"]
       },
+      "BookingConnectionList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/BookingConnection" }
+          },
+          "max": { "type": "integer" }
+        },
+        "required": ["items", "max"]
+      },
+      "BookingConnection": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "provider": { "type": "string", "enum": ["calcom", "calendly"] },
+          "label": { "type": "string" },
+          "url": { "type": "string", "description": "Where the tool posts its bookings." },
+          "lastReceivedAt": {
+            "type": ["integer", "null"],
+            "description": "When a signed delivery last arrived; null while none has."
+          },
+          "createdAt": { "type": "integer" },
+          "createdBy": { "type": "string" }
+        },
+        "required": ["id", "provider", "label", "url", "lastReceivedAt", "createdAt", "createdBy"]
+      },
+      "NewBookingConnectionAnswer": {
+        "type": "object",
+        "properties": {
+          "connection": { "$ref": "#/components/schemas/BookingConnection" },
+          "secret": {
+            "type": ["string", "null"],
+            "description": "The secret to paste into Cal.com, shown only now; null for Calendly."
+          }
+        },
+        "required": ["connection", "secret"]
+      },
+      "NewBookingConnection": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "provider": { "type": "string", "enum": ["calcom"] },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "description": "Whose Cal.com this is, such as a person's or a team's name.",
+                "example": "Dana's Cal.com"
+              }
+            },
+            "required": ["provider", "label"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "provider": { "type": "string", "enum": ["calendly"] },
+              "token": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4096,
+                "description": "A Calendly personal access token with the scopes `users:read`, `scheduled_events:read` and `webhooks:write`. Kept encrypted and never answered."
+              }
+            },
+            "required": ["provider", "token"],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "RemovedBookingConnection": {
+        "type": "object",
+        "properties": { "removed": { "type": "string" } },
+        "required": ["removed"]
+      },
+      "BookingReceipt": {
+        "type": "object",
+        "properties": { "received": { "type": "boolean", "enum": [true] } },
+        "required": ["received"],
+        "additionalProperties": false
+      },
       "GmailPushReceipt": {
         "type": "object",
         "properties": {
@@ -2318,6 +2400,7 @@
               "not_started",
               "address_not_enrollable",
               "do_not_contact",
+              "meeting_booked",
               null
             ]
           },
@@ -4098,6 +4181,23 @@
             "type": "array",
             "items": { "$ref": "#/components/schemas/SiteSignal" },
             "description": "Every catalog signal its latest research observed (CR-141), present or absent; empty before any."
+          },
+          "meeting": {
+            "type": ["object", "null"],
+            "properties": {
+              "startsAt": {
+                "type": ["integer", "null"],
+                "description": "When it starts (Unix ms)."
+              },
+              "bookedAt": { "type": "integer" },
+              "contactId": {
+                "type": ["string", "null"],
+                "description": "Who booked, when known here."
+              },
+              "provider": { "type": "string", "enum": ["calcom", "calendly"] }
+            },
+            "required": ["startsAt", "bookedAt", "contactId", "provider"],
+            "description": "The latest meeting someone there booked (CR-158); null without one."
           }
         },
         "required": [
@@ -4113,7 +4213,8 @@
           "addedBy",
           "addedAt",
           "people",
-          "siteSignals"
+          "siteSignals",
+          "meeting"
         ]
       },
       "Contact": {
@@ -4864,6 +4965,29 @@
               "introducedBy": { "type": "string" }
             },
             "required": ["key", "at", "threadId", "by", "type", "name", "introducedBy"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "key": { "type": "string", "description": "Unique within the company's timeline." },
+              "at": { "type": "integer", "description": "When it happened (Unix ms)." },
+              "threadId": {
+                "type": ["string", "null"],
+                "description": "The conversation it belongs to."
+              },
+              "by": {
+                "type": ["string", "null"],
+                "description": "Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. For a removal or a change, who made it."
+              },
+              "type": { "type": "string", "enum": ["meeting_booked", "meeting_cancelled"] },
+              "person": { "type": "string", "description": "Who booked it: a name or an address." },
+              "startsAt": {
+                "type": ["integer", "null"],
+                "description": "When it starts (Unix ms)."
+              },
+              "provider": { "type": "string", "enum": ["calcom", "calendly"] }
+            },
+            "required": ["key", "at", "threadId", "by", "type", "person", "startsAt", "provider"]
           },
           {
             "type": "object",
@@ -6202,9 +6326,13 @@
               },
               "replied": { "type": "integer" },
               "positive": { "type": "integer" },
-              "unsubscribed": { "type": "integer" }
+              "unsubscribed": { "type": "integer" },
+              "meetings": {
+                "type": "integer",
+                "description": "People contacted in the period who have a meeting booked, by them or by a colleague of theirs."
+              }
             },
-            "required": ["sent", "contacted", "replied", "positive", "unsubscribed"]
+            "required": ["sent", "contacted", "replied", "positive", "unsubscribed", "meetings"]
           },
           "byPersona": { "type": "array", "items": { "$ref": "#/components/schemas/ResultGroup" } },
           "byAngle": { "type": "array", "items": { "$ref": "#/components/schemas/ResultGroup" } },
@@ -6261,9 +6389,22 @@
           },
           "replied": { "type": "integer" },
           "positive": { "type": "integer" },
-          "unsubscribed": { "type": "integer" }
+          "unsubscribed": { "type": "integer" },
+          "meetings": {
+            "type": "integer",
+            "description": "People contacted in the period who have a meeting booked, by them or by a colleague of theirs."
+          }
         },
-        "required": ["key", "label", "sent", "contacted", "replied", "positive", "unsubscribed"]
+        "required": [
+          "key",
+          "label",
+          "sent",
+          "contacted",
+          "replied",
+          "positive",
+          "unsubscribed",
+          "meetings"
+        ]
       },
       "ResultModelGroup": {
         "type": "object",
@@ -6618,6 +6759,8 @@
                 "campaign.paused",
                 "campaign.archived",
                 "research.completed",
+                "meeting.booked",
+                "meeting.cancelled",
                 "mailbox.paused",
                 "tracking.classified"
               ]
@@ -6694,7 +6837,7 @@
             "type": "array",
             "items": { "type": "string" },
             "minItems": 1,
-            "maxItems": 16,
+            "maxItems": 18,
             "description": "The event types it takes.",
             "example": ["triage.completed"]
           }
@@ -6726,7 +6869,7 @@
             "type": "array",
             "items": { "type": "string" },
             "minItems": 1,
-            "maxItems": 16,
+            "maxItems": 18,
             "description": "The event types it takes.",
             "example": ["triage.completed"]
           },
@@ -9494,6 +9637,207 @@
           },
           "502": {
             "description": "Cloudflare did not answer.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/booking-connections": {
+      "get": {
+        "operationId": "listBookingConnections",
+        "tags": ["bookings"],
+        "summary": "List the workspace's Cal.com and Calendly connections",
+        "x-permission": "settings.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "responses": {
+          "200": {
+            "description": "The connections, oldest first.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/BookingConnectionList" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `settings.read` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "addBookingConnection",
+        "tags": ["bookings"],
+        "summary": "Connect Cal.com or Calendly, so booked meetings are marked by themselves",
+        "description": "For Cal.com, answers the address and secret to paste into Cal.com's webhook settings; the secret is never shown again. For Calendly, subscribes to the bookings of the account the token belongs to.",
+        "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "x-recent-sign-in": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/NewBookingConnection" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The connection, and Cal.com's secret.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/NewBookingConnectionAnswer" }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not a connection this API offers.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `settings.update` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "This Calendly account is already connected.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "Calendly refused the token or lacks a scope, or the workspace holds the most connections it may.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "Calendly could not be reached.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/booking-connections/{id}": {
+      "delete": {
+        "operationId": "removeBookingConnection",
+        "tags": ["bookings"],
+        "summary": "Remove a booking connection and its secrets",
+        "description": "Meetings it recorded stay. A Calendly subscription is ended at Calendly.",
+        "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^bkc_[0-9A-HJKMNP-TV-Z]{26}$",
+              "example": "bkc_01JD0000000000000000000001"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The connection is gone.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RemovedBookingConnection" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `settings.update` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such booking connection.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/webhooks/bookings/{workspaceId}/{connectionId}": {
+      "post": {
+        "operationId": "receiveBooking",
+        "tags": ["webhooks"],
+        "summary": "Receive a booking from Cal.com or Calendly",
+        "description": "The tool's own webhook body, signed with the connection's secret in `X-Cal-Signature-256` (Cal.com) or `Calendly-Webhook-Signature` (Calendly). A booking by someone the workspace knows marks a meeting as booked and stops the emails to their company.",
+        "x-permission": "public",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^ws_[0-9A-HJKMNP-TV-Z]{26}$",
+              "example": "ws_01JD0000000000000000000001"
+            },
+            "required": true,
+            "name": "workspaceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^bkc_[0-9A-HJKMNP-TV-Z]{26}$",
+              "example": "bkc_01JD0000000000000000000001"
+            },
+            "required": true,
+            "name": "connectionId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The delivery was verified, and acted on or acknowledged.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/BookingReceipt" } }
+            }
+          },
+          "400": {
+            "description": "The delivery is signed, but is not a booking this tool sends.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "The delivery is not signed with this connection's secret.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No booking connection has this address.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -14122,7 +14466,7 @@
         "operationId": "getCompanyTimeline",
         "tags": ["companies"],
         "summary": "Who said what to whom at a company, newest first",
-        "description": "Messages (subject and the start of the text), commitments made, kept, dismissed or removed, notes with their versions and removal, introductions and relationships added or removed, and attribute values set (each with the value it replaced) or cleared, across every thread and mailbox you may read in full; what was removed from a mailbox you may not read stays hidden. 25 a page.",
+        "description": "Messages (subject and the start of the text), commitments made, kept, dismissed or removed, notes with their versions and removal, introductions and relationships added or removed, meetings booked or cancelled, and attribute values set (each with the value it replaced) or cleared, across every thread and mailbox you may read in full; what was removed from a mailbox you may not read stays hidden. 25 a page.",
         "x-permission": "resources.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
@@ -16656,7 +17000,15 @@
           {
             "schema": {
               "type": "string",
-              "enum": ["sent", "replied", "positive", "unsubscribed", "drafts", "unedited"]
+              "enum": [
+                "sent",
+                "replied",
+                "positive",
+                "unsubscribed",
+                "meetings",
+                "drafts",
+                "unedited"
+              ]
             },
             "required": true,
             "name": "measure",

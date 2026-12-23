@@ -19,6 +19,7 @@ const TABLES = [
   "attribute_definitions",
   "attribute_values",
   "audit_log",
+  "booking_connections",
   "calibration_marks",
   "calibrations",
   "campaign_mailboxes",
@@ -48,6 +49,7 @@ const TABLES = [
   "mailbox_credentials",
   "mailbox_syncs",
   "mailboxes",
+  "meetings",
   "messages",
   "model_profiles",
   "model_spend",
@@ -188,6 +190,7 @@ describe("migrations on local D1", () => {
       "0055_site_signals.sql",
       "0056_persona_site_signals.sql",
       "0057_address_checks.sql",
+      "0058_bookings.sql",
     ]);
   });
 

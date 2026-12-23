@@ -1,6 +1,6 @@
 /**
  * The events a webhook endpoint may take (F-048): what happens to replies,
- * sends, enrolments, campaigns and mailboxes, each delivered with the ids
+ * sends, enrolments, campaigns, booked meetings and mailboxes, each delivered with the ids
  * its event carries. `tracking.classified` is delivered only for the label
  * A person (AC-F047-2, CR-088): machine and likely opens never reach an
  * endpoint. `webhook.test` is the test delivery a person sends from
@@ -24,6 +24,8 @@ export const WEBHOOK_EVENT_TYPES = Object.freeze([
   "campaign.paused",
   "campaign.archived",
   "research.completed",
+  "meeting.booked",
+  "meeting.cancelled",
   "mailbox.paused",
   "tracking.classified",
 ] as const);

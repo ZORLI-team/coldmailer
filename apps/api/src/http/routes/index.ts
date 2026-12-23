@@ -16,6 +16,11 @@ import {
   claimedCompanyDirectory,
   dncList,
 } from "../../features/campaigns/index.ts";
+import {
+  BOOKING_WEBHOOK_PREFIX,
+  bookingConnectionRoutes,
+  upcomingMeetingGuard,
+} from "../../features/bookings/index.ts";
 import { mailboxHealthRoutes } from "../../features/mailbox-health/index.ts";
 import {
   dnsResolverSection,
@@ -121,6 +126,7 @@ import { provisioningRoutes } from "./provisioning/index.ts";
 import { settingsRoutes } from "./settings/index.ts";
 import { setupGate, setupRoutes } from "./setup/index.ts";
 import { unsubscribePages, unsubscribeRoutes } from "./unsubscribe/index.ts";
+import { bookingWebhookRoutes } from "./webhooks/bookings/index.ts";
 import { buildBaseWebhookRoutes } from "./webhooks/buildbase/index.ts";
 import { GMAIL_PUSH_PREFIX, gmailWebhookRoutes } from "./webhooks/gmail/index.ts";
 
@@ -170,6 +176,8 @@ settingsSections.define(contactFindingSection);
 // Campaigns (T-053): do-not-contact domains and company claims guard every enrolment, imports skip
 // those domains, mail from a claimed company is known, and a resource a campaign uses stays shared.
 enrollmentGuards.define("campaigns", campaignGuard);
+// Booked meetings (CR-158): nobody at a company with a meeting ahead is enrolled.
+enrollmentGuards.define("bookings", upcomingMeetingGuard);
 doNotContactLists.define(dncList);
 outreachDirectory.define(claimedCompanyDirectory);
 resourceUsage.define(campaignUsage);
@@ -202,6 +210,9 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/provider-apps", providerAppRoutes);
   register(api, "/v1/mailboxes", mailboxRoutes);
   register(api, "/v1/domains", domainRoutes);
+  // Booked meetings (CR-158): Cal.com and Calendly connections, and what they deliver.
+  register(api, "/v1/booking-connections", bookingConnectionRoutes);
+  register(api, BOOKING_WEBHOOK_PREFIX, bookingWebhookRoutes);
   register(api, GMAIL_PUSH_PREFIX, gmailWebhookRoutes);
   // Suppression and unsubscribe (T-029): the one-click link of every cold email.
   register(api, UNSUBSCRIBE_PATH, unsubscribeRoutes);

@@ -49,6 +49,10 @@ const ratesFields = {
   replied: count,
   positive: count,
   unsubscribed: count,
+  meetings: count.openapi({
+    description:
+      "People contacted in the period who have a meeting booked, by them or by a colleague of theirs.",
+  }),
 };
 
 const rateGroupSchema = z

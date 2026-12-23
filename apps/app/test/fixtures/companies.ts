@@ -81,6 +81,7 @@ export function companyRoutes(extra: Routes = {}): Routes {
           },
         ],
         siteSignals: [],
+        meeting: null,
       }),
     [PREVIEW]: () => json(200, preview()),
     [RUN]: () =>

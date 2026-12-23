@@ -12,6 +12,7 @@ type SettingsPath =
   | "/settings"
   | "/settings/provider-apps"
   | "/settings/tracking-domains"
+  | "/settings/booking"
   | "/settings/contact-finding"
   | "/settings/attributes"
   | "/settings/developers"
@@ -22,6 +23,7 @@ const PAGES: readonly { to: SettingsPath; label: ShellKey; admin?: boolean }[] =
   { to: "/settings", label: "settingsNav.overview" },
   { to: "/settings/provider-apps", label: "settingsNav.providerApps" },
   { to: "/settings/tracking-domains", label: "settingsNav.trackingDomains" },
+  { to: "/settings/booking", label: "settingsNav.booking" },
   { to: "/settings/contact-finding", label: "settingsNav.contactFinding" },
   { to: "/settings/attributes", label: "settingsNav.attributes" },
   { to: "/settings/developers", label: "settingsNav.developers" },

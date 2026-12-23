@@ -44,6 +44,9 @@ export const COMMON: Readonly<Record<string, WordKey>> = {
 
 const RECENT_SIGN_IN = "auth.recent_sign_in_required";
 
+/** Approving into a campaign and enrolling by hand meet the same guard (CR-158). */
+const MEETING_UPCOMING = "booking.problem.meetingUpcoming";
+
 /** First-run setup and Settings: deployment meet the same instance codes. */
 const SETUP_CODES: Readonly<Record<string, WordKey>> = {
   "setup.token_not_configured": "setup.problem.tokenNotConfigured",
@@ -230,6 +233,7 @@ export const PROBLEMS = {
       "campaign.archived": "review.problem.archived",
       "campaign.do_not_contact": "review.problem.doNotContact",
       "campaign.company_claimed": "review.problem.claimed",
+      "booking.meeting_upcoming": MEETING_UPCOMING,
       "campaign.none_for_persona": "review.problem.noCampaign",
       "research_batch.running": "review.problem.researchRunning",
       "research_batch.nothing_to_research": "review.problem.nothingToResearch",
@@ -246,6 +250,7 @@ export const PROBLEMS = {
     codes: {
       "auth.forbidden": "sequences.forbidden",
       "sequence.version_changed": "sequences.versionChanged",
+      "booking.meeting_upcoming": MEETING_UPCOMING,
       "sequence.footer_required": "sequences.footer.missingTitle",
       "sequence.time_zone_needed": "review.problem.timeZone",
     },

@@ -5,6 +5,7 @@ export * from "./companies.ts";
 export * from "./contacts.ts";
 export * from "./crm.ts";
 export * from "./audit-log.ts";
+export * from "./bookings.ts";
 export * from "./campaigns.ts";
 export * from "./data-keys.ts";
 export * from "./domains.ts";

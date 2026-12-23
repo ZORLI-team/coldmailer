@@ -1,6 +1,6 @@
 /**
  * The settings groups' problem words (CR-139): data and privacy, members who
- * left and sending rules, kept apart so problems.ts stays under
+ * left, booked meetings (CR-158) and sending rules, kept apart so problems.ts stays under
  * FILE_MAX_LINES. PROBLEMS spreads them in.
  */
 import type { ProblemWords } from "./problems.ts";
@@ -20,6 +20,18 @@ export const SETTINGS_PROBLEMS = {
       "auth.forbidden": "transfers.forbidden",
       "ownership.not_awaiting_transfer": "transfers.notAwaiting",
       "ownership.invalid_recipient": "transfers.invalidRecipient",
+    },
+  },
+  booking: {
+    title: "trackingDomains.problemTitle",
+    codes: {
+      "booking.token_refused": "booking.problem.tokenRefused",
+      "booking.token_scopes": "booking.problem.tokenScopes",
+      "booking.subscribe_refused": "booking.problem.subscribeRefused",
+      "booking.calendly_unavailable": "booking.problem.unavailable",
+      "booking.already_connected": "booking.problem.alreadyConnected",
+      "booking.limit_reached": "booking.problem.limit",
+      "booking.not_found": "booking.problem.notFound",
     },
   },
   sending: {

@@ -244,3 +244,16 @@ Recorded 2026-11-16 by T-026 (F-020). The SMTP and IMAP adapter speaks both prot
 Why: D-018 allows no SMTP or IMAP package, and the common Node clients (nodemailer, imapflow) depend on Node's `net` and `tls` modules rather than Workers sockets. A narrow client is small, fully tested against the fakes in `@ce/testing` and the shared contract suite, and keeps the dependency surface unchanged.
 
 Approved by the owner on 2026-11-16 at gate G1 (CR-044). Because these clients are our own protocol and TLS code, T-069 (security and performance pass) does a security review of them: transport security (TLS from the first byte on 465 and 993, STARTTLS required on 587, never a password before TLS), the parsing of server answers and IMAP literals, the timeouts, and the error mapping.
+
+## D-026 Scheduling tools: Cal.com and Calendly
+
+**Status:** decided
+
+Recorded 2026-12-22 by CR-158; it takes effect when that change is merged. A workspace may connect the user's own Cal.com (cal.com or one they host) or Calendly, so a booking marks the meeting and stops the emails to that company. This is the one kind of outside tool added after CR-147 removed the optional integrations, and it stays narrow:
+
+- Off until a user connects it. Nothing is sent to the tool about prospects, emails or campaigns.
+- Cal.com is never called: the user adds the webhook there themselves. Calendly has no screen for webhooks, so it is called with the user's own token for three things only: whose token it is, making the subscription, and ending it.
+- Every delivery is signed with a secret of that connection, checked before the body is read. Only the booking's id, its start time and the address of an attendee the workspace already knows are kept; a booking by anyone else is not stored.
+- No runtime dependency is added: the adapters are in `packages/adapters/src/scheduling/`.
+
+Why: a booking is the clearest sign that outreach worked, and an email that keeps chasing someone who has just booked is the most visible way to get it wrong. The two tools cover most of what users book with, and both push bookings, so nothing is polled.

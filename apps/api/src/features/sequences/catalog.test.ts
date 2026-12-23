@@ -23,7 +23,7 @@ describe("enrolment events", () => {
     for (const type of TYPES) {
       const definition = findEvent(type, 1);
       expect(definition?.topic, type).toBe("send");
-      // Only `enrollment.stopped` has a version 2 (the reasons campaigns add, T-053).
+      // Only `enrollment.stopped` has a version 2 (the reasons campaigns add, T-053) and 3 (CR-158).
       expect(findEvent(type, 2) === undefined, type).toBe(type !== "enrollment.stopped");
       for (const field of Object.keys(definition?.schema.shape ?? {}))
         expect(CONTENT_FIELD_NAMES).not.toContain(field);
@@ -34,11 +34,16 @@ describe("enrolment events", () => {
   it("AC-F032-3 a stop records one of the engine's reasons, and no address or text", () => {
     const stopped = getEvent("enrollment.stopped", 1).schema;
     const stoppedV2 = getEvent("enrollment.stopped", 2).schema;
+    const stoppedV3 = getEvent("enrollment.stopped", 3).schema;
+    const v3Only = ["meeting_booked"];
     const v2Only = ["address_not_enrollable", "do_not_contact"];
     for (const reason of STOP_REASONS) {
       const payload = { ...ids, reason, stepsSent: 1, messageId: null };
-      expect(stopped.safeParse(payload).success, reason).toBe(!v2Only.includes(reason));
-      expect(stoppedV2.safeParse(payload).success, reason).toBe(true);
+      expect(stopped.safeParse(payload).success, reason).toBe(
+        ![...v2Only, ...v3Only].includes(reason),
+      );
+      expect(stoppedV2.safeParse(payload).success, reason).toBe(!v3Only.includes(reason));
+      expect(stoppedV3.safeParse(payload).success, reason).toBe(true);
     }
     expect(
       stopped.safeParse({ ...ids, reason: "bored", stepsSent: 1, messageId: null }).success,
@@ -59,7 +64,7 @@ describe("enrolment events", () => {
 
   it("CL-EVENT-03 registers each handler under a stable name for the events it reacts to", () => {
     const registered = handlers.list().filter((entry) => entry.handler.startsWith("sequences."));
-    expect(registered).toHaveLength(11);
+    expect(registered).toHaveLength(12);
     expect(registered).toEqual(
       expect.arrayContaining([
         { type: "message.received", handler: SEQUENCE_HANDLERS.replyHeld },
@@ -72,6 +77,7 @@ describe("enrolment events", () => {
         { type: "mailbox.resumed", handler: SEQUENCE_HANDLERS.sendingUnblocked },
         { type: "mailbox.health_changed", handler: SEQUENCE_HANDLERS.sendingUnblocked },
         { type: "domain.checked", handler: SEQUENCE_HANDLERS.sendingUnblocked },
+        { type: "meeting.booked", handler: SEQUENCE_HANDLERS.meetingStopped },
         { type: "setting.changed", handler: SEQUENCE_HANDLERS.sendingUnblocked },
       ]),
     );

@@ -7,6 +7,7 @@
 import { createRoute } from "@hono/zod-openapi";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
+import { currentMeeting } from "../../bookings/read.ts";
 import { companyPage, companyWithPeople } from "../companies.ts";
 import { importsOf, RESOURCES_READ } from "./context.ts";
 import {
@@ -71,10 +72,12 @@ export const getCompanyRoute = defineRoute({
   }),
   handler: async (c) => {
     const { member, db } = await importsOf(c);
-    const { company, people, signals } = await companyWithPeople(
-      db.forWorkspace(member.workspaceId),
-      c.req.valid("param").id,
-    );
-    return c.json(companyView(company, people, signals), 200);
+    const repository = db.forWorkspace(member.workspaceId);
+    const { id } = c.req.valid("param");
+    const [{ company, people, signals }, meeting] = await Promise.all([
+      companyWithPeople(repository, id),
+      currentMeeting(repository, id),
+    ]);
+    return c.json(companyView(company, people, signals, meeting), 200);
   },
 });

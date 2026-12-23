@@ -1,5 +1,6 @@
 /** How companies, people and imports are answered (F-036). */
 import type { z } from "@hono/zod-openapi";
+import type { MeetingRow } from "../../bookings/record.ts";
 import { siteSignalView, type SiteSignalRow } from "../../site-signals/index.ts";
 import type { CompanyRow, ContactRow } from "../companies.ts";
 import type { ImportRow } from "../store.ts";
@@ -10,7 +11,7 @@ import type {
   importSchema,
 } from "./schemas.ts";
 
-type CompanyFields = Omit<z.infer<typeof companySchema>, "people" | "siteSignals">;
+type CompanyFields = Omit<z.infer<typeof companySchema>, "people" | "siteSignals" | "meeting">;
 
 function companyFields(row: CompanyRow): CompanyFields {
   return {
@@ -54,12 +55,22 @@ export function contactView(row: ContactRow): z.infer<typeof contactSchema> {
 export function companyView(
   company: CompanyRow,
   people: readonly ContactRow[],
-  signals: readonly SiteSignalRow[] = [],
+  signals: readonly SiteSignalRow[],
+  meeting: MeetingRow | null,
 ): z.infer<typeof companySchema> {
   return {
     ...companyFields(company),
     people: people.map(contactView),
     siteSignals: signals.map(siteSignalView),
+    meeting:
+      meeting === null
+        ? null
+        : {
+            startsAt: meeting.startsAt,
+            bookedAt: meeting.bookedAt,
+            contactId: meeting.contactId,
+            provider: meeting.provider,
+          },
   };
 }
 

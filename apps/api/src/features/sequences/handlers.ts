@@ -18,8 +18,8 @@
  *   mailbox or domain could not send (`sending_blocked`) go on at once
  *   (CR-123); they pause again if it still cannot; so do they when the
  *   workspace turns "Pause all sending" off (`setting.changed`, FLOW-3);
- * - and in `stop-handlers.ts`: `contact.suppressed`, `credential.removed`
- *   and `workspace.archived`.
+ * - and in `stop-handlers.ts`: `contact.suppressed`, `credential.removed`,
+ *   `workspace.archived` and `meeting.booked`.
  *
  * Idempotent: a change applies only to an enrolment still running or
  * waiting, and a reply that was already accounted for holds nothing.
@@ -55,6 +55,7 @@ export const SEQUENCE_HANDLERS = Object.freeze({
   suppressionStopped: "sequences.suppression_stopped",
   mailboxRemoved: "sequences.mailbox_removed",
   workspaceArchived: "sequences.workspace_archived",
+  meetingStopped: "sequences.meeting_stopped",
   sendingUnblocked: "sequences.sending_unblocked",
 });
 

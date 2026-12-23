@@ -4,7 +4,8 @@
  * (the account's rule, `store.ts`): messages (subject and the start of the
  * text), commitments made, suggestions kept or dismissed, notes and each
  * of their versions, relationships and introductions recorded, and
- * attribute values set on the company and its people; and, from the
+ * attribute values set on the company and its people, meetings booked and
+ * cancelled (CR-158); and, from the
  * account history (CR-133), each earlier attribute value, what was cleared,
  * and the commitments, notes, relationships and introductions removed.
  *
@@ -37,6 +38,8 @@ import {
   threads,
   type ScopedRepository,
 } from "@ce/db";
+import { meetingsOf } from "../bookings/read.ts";
+import type { MeetingRow } from "../bookings/record.ts";
 import { textsOf } from "../inbox/thread.ts";
 import type { BlobReader } from "../triage/read.ts";
 import { companyOf, fromMailboxes, type CompanyRow, type Readable } from "./store.ts";
@@ -104,13 +107,23 @@ async function messageEntries(
   };
 }
 
+/** The booking, and its cancellation when it was cancelled. */
+function meetingEntries(row: MeetingRow, person: string): TimelineEntry[] {
+  const { startsAt, provider } = row;
+  const base = { threadId: null, by: null, person, startsAt, provider };
+  const made = { ...base, type: "meeting_booked" as const, key: `mtg:${row.id}`, at: row.bookedAt };
+  if (row.cancelledAt === null) return [made];
+  const type = "meeting_cancelled" as const;
+  return [made, { ...base, type, key: `mtgc:${row.id}`, at: row.cancelledAt }];
+}
+
 async function memoryEntries(
   repository: ScopedRepository,
   company: CompanyRow,
   readable: Readable,
 ): Promise<TimelineEntry[]> {
   const companyId = company.id;
-  const [people, made, decided, notes, relationships, introductions] = await Promise.all([
+  const [people, made, decided, notes, relationships, introductions, booked] = await Promise.all([
     repository.select(contacts, { where: eq(contacts.companyId, companyId) }),
     repository.select(accountCommitments, { where: eq(accountCommitments.companyId, companyId) }),
     repository.select(accountCommitmentSuggestions, {
@@ -123,6 +136,7 @@ async function memoryEntries(
     repository.select(accountIntroductions, {
       where: eq(accountIntroductions.companyId, companyId),
     }),
+    meetingsOf(repository, companyId),
   ]);
   const byId = new Map(people.map((person) => [person.id, person]));
   const to = (contactId: string | null, address: string | null) =>
@@ -195,6 +209,7 @@ async function memoryEntries(
         name: row.name,
         introducedBy: to(row.introducedBy, null) ?? row.introducedBy,
       })),
+    ...booked.flatMap((row) => meetingEntries(row, to(row.contactId, row.address) ?? row.address)),
   ];
   return [...entries, ...(await historyEntries(repository, company, people, readable))];
 }

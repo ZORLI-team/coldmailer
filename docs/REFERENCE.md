@@ -53,6 +53,8 @@ Google invalidates refresh tokens on revocation, after six months unused, after 
 | unsubscribe | Suppress everywhere; stop | Never |
 | auto_reply, bounce | Handled by rules | Never |
 
+A booked meeting (CR-158) works like `meeting_request`, whether or not they replied: when the workspace's Cal.com or Calendly reports that someone it knows, or anyone at a known company's domain, booked, sequences stop for everyone at the company, and nobody there is enrolled until the meeting has taken place. A cancelled meeting resumes nothing.
+
 ## Drafting context (in order; trimmed from the bottom of this list up only where noted)
 
 | Layer | Content | When too long |

@@ -644,6 +644,49 @@ export type RemovedSendingDomain = {
   };
 };
 
+export type BookingConnectionList = {
+  items: BookingConnection[];
+  max: number;
+};
+
+export type BookingConnection = {
+  id: string;
+  provider: "calcom" | "calendly";
+  label: string;
+  /** Where the tool posts its bookings. */
+  url: string;
+  /** When a signed delivery last arrived; null while none has. */
+  lastReceivedAt: number | null;
+  createdAt: number;
+  createdBy: string;
+};
+
+export type NewBookingConnectionAnswer = {
+  connection: BookingConnection;
+  /** The secret to paste into Cal.com, shown only now; null for Calendly. */
+  secret: string | null;
+};
+
+export type NewBookingConnection =
+  | {
+      provider: "calcom";
+      /** Whose Cal.com this is, such as a person's or a team's name. */
+      label: string;
+    }
+  | {
+      provider: "calendly";
+      /** A Calendly personal access token with the scopes `users:read`, `scheduled_events:read` and `webhooks:write`. Kept encrypted and never answered. */
+      token: string;
+    };
+
+export type RemovedBookingConnection = {
+  removed: string;
+};
+
+export type BookingReceipt = {
+  received: true;
+};
+
 export type GmailPushReceipt = {
   received: true;
   outcome: "woken" | "ignored" | "replayed";
@@ -1107,6 +1150,7 @@ export type Enrolment = {
     | "not_started"
     | "address_not_enrollable"
     | "do_not_contact"
+    | "meeting_booked"
     | null;
   stepsSent: number;
   lastSentAt: number | null;
@@ -1901,6 +1945,15 @@ export type Company = {
   people: Contact[];
   /** Every catalog signal its latest research observed (CR-141), present or absent; empty before any. */
   siteSignals: SiteSignal[];
+  /** The latest meeting someone there booked (CR-158); null without one. */
+  meeting: {
+    /** When it starts (Unix ms). */
+    startsAt: number | null;
+    bookedAt: number;
+    /** Who booked, when known here. */
+    contactId: string | null;
+    provider: "calcom" | "calendly";
+  } | null;
 };
 
 export type Contact = {
@@ -2273,6 +2326,22 @@ export type AccountTimelineEntry =
       type: "introduction_added" | "introduction_removed";
       name: string;
       introducedBy: string;
+    }
+  | {
+      /** Unique within the company's timeline. */
+      key: string;
+      /** When it happened (Unix ms). */
+      at: number;
+      /** The conversation it belongs to. */
+      threadId: string | null;
+      /** Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. For a removal or a change, who made it. */
+      by: string | null;
+      type: "meeting_booked" | "meeting_cancelled";
+      /** Who booked it: a name or an address. */
+      person: string;
+      /** When it starts (Unix ms). */
+      startsAt: number | null;
+      provider: "calcom" | "calendly";
     }
   | {
       /** Unique within the company's timeline. */
@@ -2945,6 +3014,8 @@ export type Results = {
     replied: number;
     positive: number;
     unsubscribed: number;
+    /** People contacted in the period who have a meeting booked, by them or by a colleague of theirs. */
+    meetings: number;
   };
   byPersona: ResultGroup[];
   byAngle: ResultGroup[];
@@ -2970,6 +3041,8 @@ export type ResultGroup = {
   replied: number;
   positive: number;
   unsubscribed: number;
+  /** People contacted in the period who have a meeting booked, by them or by a colleague of theirs. */
+  meetings: number;
 };
 
 export type ResultModelGroup = {
@@ -3161,6 +3234,8 @@ export type WebhookEndpointList = {
     | "campaign.paused"
     | "campaign.archived"
     | "research.completed"
+    | "meeting.booked"
+    | "meeting.cancelled"
     | "mailbox.paused"
     | "tracking.classified"
   )[];

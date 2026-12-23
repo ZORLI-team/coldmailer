@@ -8,6 +8,7 @@ type Tone = "positive" | "accent" | "caution" | "waiting" | "neutral" | "critica
 const STOP_REASON: Readonly<Record<NonNullable<Enrolment["stopReason"]>, SequencesWord>> = {
   replied: "sequences.stop.replied",
   company_replied: "sequences.stop.company_replied",
+  meeting_booked: "sequences.stop.meeting_booked",
   unsubscribed: "sequences.stop.unsubscribed",
   suppressed: "sequences.stop.suppressed",
   bounced: "sequences.stop.bounced",

@@ -35,6 +35,7 @@ const SCREENS = [
   "/results",
   "/results/threads",
   "/settings",
+  "/settings/booking",
   "/settings/connect-agent",
   "/settings/contact-finding",
   "/settings/deployment",

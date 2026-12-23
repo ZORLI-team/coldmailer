@@ -14,6 +14,7 @@ export const COUNT_FIELDS = Object.freeze([
   "replied",
   "positive",
   "unsubscribed",
+  "meetings",
   "drafts",
   "unedited",
 ] as const);
@@ -41,6 +42,7 @@ const ZERO = {
   replied: 0,
   positive: 0,
   unsubscribed: 0,
+  meetings: 0,
   drafts: 0,
   unedited: 0,
 };

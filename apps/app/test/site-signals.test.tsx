@@ -103,6 +103,7 @@ describe("site signals", () => {
           json(200, {
             ...company(),
             people: [],
+            meeting: null,
             siteSignals: [
               signal("google_ads", {
                 label: "Runs Google Ads",

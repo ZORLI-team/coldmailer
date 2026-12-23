@@ -22,6 +22,8 @@ export const RESULT_HANDLERS = Object.freeze({
   sendCounted: "results.send_counted",
   replyCounted: "results.reply_counted",
   unsubscribeCounted: "results.unsubscribe_counted",
+  meetingCounted: "results.meeting_counted",
+  meetingUncounted: "results.meeting_uncounted",
 });
 
 const startedSchema = z.object({ enrollmentId: idSchema("enr") });

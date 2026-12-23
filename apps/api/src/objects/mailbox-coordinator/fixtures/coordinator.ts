@@ -50,7 +50,7 @@ const TOKEN_LIFETIME_S = MS_PER_HOUR / MS_PER_SECOND;
 export const clock = new FakeClock(START);
 export const queues = recordingQueues();
 export const logs: string[] = [];
-const masterKey = randomMasterKey();
+export const masterKey = randomMasterKey();
 export const db = (): Database => createDatabase(env.DB, { now: () => clock.now() });
 export const vault = () =>
   createVault({ db: db(), env: { MASTER_KEY: masterKey }, now: () => clock.now() });

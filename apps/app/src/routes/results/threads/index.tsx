@@ -36,6 +36,7 @@ const MEASURES: readonly Measure[] = [
   "replied",
   "positive",
   "unsubscribed",
+  "meetings",
   "drafts",
   "unedited",
 ];
