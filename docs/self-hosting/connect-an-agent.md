@@ -57,6 +57,15 @@ It acts as you, with your role's permissions, and sees only the mailboxes and th
 | `get_persona_research` | How many companies wait for research for a persona, and how its latest research request is going |
 | `list_campaigns`, `get_campaign`, `get_results` | Campaigns with their launch checks, and results: by persona, angle, subject line, step, mailbox and model, with bounces |
 
+### Skills made from the workspace's settings (CR-181)
+
+The MCP server also gives agents a skill, `research-companies`: how to find and judge companies for this workspace. Its text is made each time an agent loads it, from the offers and personas as they are then: what you sell, who fits, what rules a company out, buying signals and site signals, and the companies people marked a fit or not in calibration. Nobody writes or updates it by hand, and it holds only what the person signed in may see. Someone in several workspaces gets one skill for each.
+
+- **Apps that load skills from MCP servers** (MCP's Skills extension, protocol 2026-07-28) list it by themselves. In Claude this is a beta that depends on the app and plan ([where skills load](https://claude.com/docs/connectors/building/skills.md)); it can take up to a day to show on a connector added before. Claude may ask before it loads the skill, and again after your settings changed it.
+- **Every other app** gets the same text from the read tool `get_research_guide`.
+
+The skill only guides the agent. Finding companies on the web is the agent's own work, with its own web search; Zorli's part is the rules, the check against companies you have, the import and its own research.
+
 ### Write (none sends email)
 
 | Tool | What it does |
@@ -87,7 +96,7 @@ It acts as you, with your role's permissions, and sees only the mailboxes and th
 
 ### Route tools (most other API operations)
 
-Every API operation has one agent decision (`apps/api/src/mcp/tools/decisions*.ts`): `read` or `write` gets a tool built from the operation's own schemas, named after it in snake_case (path parameters and query as fields, the JSON body as `body`), which calls that same route as you, so the app's permissions, approval rules and audit apply; `link` points to the app screen; `never` has no tool. A few related operations share one tool and are picked with its `action` field (`choose_model`, `manage_account_memory`, `manage_attributes`, `manage_saved_view`, `manage_tracking_domain`, `reject_angle`, `withdraw_reply_draft`), so the API's tools stay within `MCP_TOOLS_MAX`. A test fails when an operation has no decision, and when an operation that sends email, takes a secret or needs a fresh sign-in gets a tool.
+Every API operation has one agent decision (`apps/api/src/mcp/tools/decisions*.ts`): `read` or `write` gets a tool built from the operation's own schemas, named after it in snake_case (path parameters and query as fields, the JSON body as `body`), which calls that same route as you, so the app's permissions, approval rules and audit apply; `link` points to the app screen; `never` has no tool. A few related operations share one tool and are picked with its `action` field (`answer_persona_proposal`, `choose_model`, `manage_account_memory`, `manage_attributes`, `manage_saved_view`, `manage_tracking_domain`, `reject_angle`, `withdraw_reply_draft`), so the API's tools stay within `MCP_TOOLS_MAX`. A test fails when an operation has no decision, and when an operation that sends email, takes a secret or needs a fresh sign-in gets a tool.
 
 | Tool | What it does |
 | --- | --- |
@@ -101,7 +110,7 @@ Every API operation has one agent decision (`apps/api/src/mcp/tools/decisions*.t
 | `set_thread_intent`, `manage_saved_view` | Write: pick a reply's intent; `save` or `remove` an inbox view (one tool by `action` since CR-127, formerly `save_saved_view` and `remove_saved_view`) |
 | `remove_domain`, `write_domain_records` | Write: remove a sending domain; write its missing SPF and DMARC records through the saved Cloudflare token |
 | `add_offer_answer`, `remove_offer_answer`, `reset_persona_builder` | Write: approved answers on an offer, start the persona builder over |
-| `start_calibration`, `mark_calibration_company`, `apply_persona_proposal`, `dismiss_persona_proposal`, `stop_persona_research` | Write: calibrate a persona (research costs credits in hosted mode) and stop its research |
+| `start_calibration`, `mark_calibration_company`, `answer_persona_proposal`, `stop_persona_research` | Write: calibrate a persona (research costs credits in hosted mode) and stop its research |
 | `stop_sequence_contact`, `move_back_company`, `import_do_not_contact` | Write: stop one enrolment (nothing more is sent), move a rejected company back, add do-not-contact domains |
 | `set_campaign_tracking`, `set_step_tracking` | Write: open and click tracking of a campaign or a sequence step |
 | `update_workspace_setting` | Write: change a workspace settings section (`sending_pause`, `send_window`, `sending`, `compliance_footer`, `company_details`, `tracking`, `models`, `contact_finding`, `sending_domains`, `private_mailboxes`); none holds a secret. Turning Pause all sending on works; turning it off answers `needsPerson` and the screen, and changes nothing |

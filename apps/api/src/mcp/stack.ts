@@ -18,11 +18,13 @@ import {
   agentStackOf,
   AgentToolError,
   type AgentDiscoveryCache,
+  type AgentResource,
   type AgentStack,
 } from "../platform/buildbase/index.ts";
 import { AGENT_CARDS } from "./cards/index.ts";
 import { limitPerPerson } from "./rate-limit.ts";
 import { agentTokenSecret } from "./secret.ts";
+import { SKILL_FILES } from "./skills/methods.ts";
 import { agentToolsOf } from "./tools/index.ts";
 import { appOriginOf } from "./tools/links.ts";
 import type { OutreachContext } from "./workspace-api.ts";
@@ -46,6 +48,8 @@ const INSTRUCTIONS =
   "Google; get_smtp_connect_link for SMTP and IMAP, whose password a person types " +
   "in the app), sending domains, offers, personas, sequences and their templates, companies and " +
   "imports, campaigns (create a draft, change, pause, archive) and get_results. " +
+  "Before you find, research, check or rank companies, load the research-companies skill of the " +
+  "workspace, or call get_research_guide: it holds what the workspace sells and who fits, as saved now. " +
   "Most other things you can do in the app have a tool named after the API operation " +
   "(read ones change nothing; write ones change the workspace and send no email). " +
   "Nothing you do sends email: launching or resuming a campaign, approving reviewed contacts " +
@@ -104,7 +108,12 @@ function failureOf(error: unknown): LogFields {
   return { code, kind };
 }
 
-export async function agentStackFor(c: Context<AppEnv>, api: Api): Promise<AgentStack> {
+/** The request's stack; `extra` resources are served to this request alone (the skills methods, CR-181). */
+export async function agentStackFor(
+  c: Context<AppEnv>,
+  api: Api,
+  extra: readonly AgentResource[] = [],
+): Promise<AgentStack> {
   const [server, secret] = await Promise.all([
     facadeFor(c).server(),
     agentTokenSecret(workerSecretsOf(c.env).MASTER_KEY),
@@ -126,7 +135,8 @@ export async function agentStackFor(c: Context<AppEnv>, api: Api): Promise<Agent
     serverInfo: SERVER_INFO,
     instructions: INSTRUCTIONS,
     tools: agentToolsOf(api),
-    resources: [...AGENT_CARDS],
+    resources: [...AGENT_CARDS, ...extra],
+    resourceTemplates: [...SKILL_FILES],
     context: () => custom,
     rateLimit: limitPerPerson(rateLimiterOf(c.env, "mcp")),
     cache: kvDiscoveryCache(c.env.CACHE),

@@ -17,6 +17,7 @@ import {
   createAgentStack,
   extractBearerToken,
   defineMcpResource,
+  defineMcpResourceTemplate,
   defineMcpTool,
   mcpText,
   McpToolError,
@@ -27,6 +28,7 @@ import {
   type AnyMcpTool,
   type McpAuthInfo,
   type McpResourceDefinition,
+  type McpResourceTemplateDefinition,
   type McpToolAnnotations,
   type McpToolContext,
   type McpToolErrorCode,
@@ -35,6 +37,7 @@ import {
 
 export {
   defineMcpResource as defineAgentResource,
+  defineMcpResourceTemplate as defineAgentResourceTemplate,
   defineMcpTool as defineAgentTool,
   mcpText as agentText,
   McpToolError as AgentToolError,
@@ -45,6 +48,7 @@ export type {
   AnyMcpTool as AgentTool,
   McpAuthInfo as AgentAuth,
   McpResourceDefinition as AgentResource,
+  McpResourceTemplateDefinition as AgentResourceTemplate,
   McpToolAnnotations as AgentToolAnnotations,
   McpToolContext as AgentToolContext,
   McpToolErrorCode as AgentToolErrorCode,
@@ -71,6 +75,8 @@ export interface AgentStackOptions {
   tools: AnyMcpTool[];
   /** What the server serves to read: the cards its tools are shown in (CR-159). */
   resources: McpResourceDefinition[];
+  /** What it serves by address: the files of the workspaces' skills (CR-181). */
+  resourceTemplates: McpResourceTemplateDefinition[];
   /** What the tools receive as `ctx.custom`, per call. */
   context: (auth: McpAuthInfo | null) => unknown;
   /** Runs after the token is verified, before anything else; `ok: false` answers 429. */
@@ -96,6 +102,7 @@ export function agentStackOf(options: AgentStackOptions): AgentStack {
       handler: {
         instructions: options.instructions,
         resources: options.resources,
+        resourceTemplates: options.resourceTemplates,
         context: (auth) => options.context(auth),
         rateLimit: (auth) => options.rateLimit(auth),
         onError: options.onError,

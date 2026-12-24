@@ -54,8 +54,8 @@ const WRITES = [
   "move_back_company",
   "start_calibration",
   "mark_calibration_company",
-  "apply_persona_proposal",
-  "dismiss_persona_proposal",
+  // CR-181: applying and dismissing became one tool by action.
+  "answer_persona_proposal",
   "stop_persona_research",
   "write_first_emails",
   "import_do_not_contact",

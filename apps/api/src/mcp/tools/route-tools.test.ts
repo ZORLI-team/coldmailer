@@ -135,6 +135,7 @@ describe("the route tools", () => {
           decision.group.action,
         ]);
     expect([...groups.keys()].sort()).toEqual([
+      "answer_persona_proposal",
       "archive_or_restore_item",
       "choose_model",
       "manage_account_memory",

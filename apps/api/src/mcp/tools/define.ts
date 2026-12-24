@@ -63,14 +63,19 @@ export interface OutreachToolDefinition<S extends z.ZodType<{ workspaceId?: stri
   openWorld?: boolean;
   /** The `ui://` card a host that renders MCP Apps shows the answer in (`../cards/`, CR-159). */
   card?: string;
+  /** Said of the answer in place of the untrusted-data note, for one that holds steps to follow (CR-181). */
+  note?: string;
   input: S;
   run(input: z.output<S>, api: WorkspaceApi): Promise<Record<string, unknown>>;
 }
 
 /** The workspace's data as a tool result, marked as data an agent must not obey. */
-export function untrusted(data: Record<string, unknown>): AgentToolResult {
+export function untrusted(
+  data: Record<string, unknown>,
+  note: string = AGENT_UNTRUSTED_DATA_NOTE,
+): AgentToolResult {
   return {
-    content: [agentText(JSON.stringify(data)), agentText(AGENT_UNTRUSTED_DATA_NOTE)],
+    content: [agentText(JSON.stringify(data)), agentText(note)],
     structuredContent: data,
   };
 }
@@ -104,11 +109,12 @@ async function runAs(
   workspaceId: string | undefined,
   access: ToolAccess,
   run: (api: WorkspaceApi) => Promise<Record<string, unknown>>,
+  note?: string,
 ): Promise<AgentToolResult> {
   const workspace = await chosenWorkspace(ctx, workspaceId);
   const api = workspaceApi(ctx, workspace);
   if (access === "write") await requireWritesInPlan(workspace);
-  return untrusted(await run(api));
+  return untrusted(await run(api), note);
 }
 
 export function defineOutreachTool<S extends z.ZodType<{ workspaceId?: string | undefined }>>(
@@ -122,7 +128,13 @@ export function defineOutreachTool<S extends z.ZodType<{ workspaceId?: string | 
     annotations: annotationsOf(definition),
     ...(definition.card === undefined ? {} : { _meta: { ui: { resourceUri: definition.card } } }),
     execute: (input, ctx) =>
-      runAs(ctx, input.workspaceId, definition.access, (api) => definition.run(input, api)),
+      runAs(
+        ctx,
+        input.workspaceId,
+        definition.access,
+        (api) => definition.run(input, api),
+        definition.note,
+      ),
   });
 }
 

@@ -69,6 +69,7 @@ import {
   updateSequenceTool,
 } from "./sequences.ts";
 import { getPersonaResearchTool, researchCompaniesTool } from "./research.ts";
+import { getResearchGuideTool } from "./skills.ts";
 import { routeTools } from "./route-tools.ts";
 import { showNeedsYouTool } from "./needs-you.ts";
 import { getOutreachStatusTool } from "./status.ts";
@@ -128,6 +129,8 @@ export const OUTREACH_TOOLS: readonly AgentTool[] = Object.freeze([
   // CR-121: research the rest of the companies for a persona (credits in hosted mode).
   getPersonaResearchTool,
   researchCompaniesTool,
+  // CR-181: the research skill, for agents whose app cannot load skills.
+  getResearchGuideTool,
   listCampaignsTool,
   getCampaignTool,
   createCampaignTool,

@@ -6,6 +6,8 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- Your AI agent researches companies by your current settings (CR-181). Zorli's MCP server gives agents a skill, `research-companies`, made from your offers, personas, buying signals and calibration marks each time it is loaded, so it is never out of date. Apps that cannot load skills get the same text from the new tool `get_research_guide`.
+  - Agent tools: `apply_persona_proposal` and `dismiss_persona_proposal` are now one tool, `answer_persona_proposal`, with the action `apply` or `dismiss`. Self-hosters: nothing to do; no new resource, permission, migration or console step.
 - Add contacts to a campaign at any time, also while it runs (CR-175). The campaign's **Contacts** tab has **Add contacts**: add one person, or import a CSV, and get their first emails written. People already in the campaign carry on as they are, and nothing is sent until you approve each new person in Review.
   - People added to a company that was researched already now get a first email from that research. Before, they never reached Review. A company still takes at most 3 people; the screen names anyone left out for that.
   - API: `GET /v1/personas/{id}/new-people` and `POST /v1/personas/{id}/new-people/first-emails`, with agent tools for both. In hosted mode each first email holds the credits of one research step.

@@ -22,6 +22,7 @@ import type { Api, AppEnv } from "../http/types.ts";
 import { mintAgentAccess } from "../platform/buildbase/index.ts";
 import { agentRequestSecret } from "./agent-client.ts";
 import { agentTokenSecret } from "./secret.ts";
+import { withSkills } from "./skills/methods.ts";
 import { agentStackFor } from "./stack.ts";
 
 /** Where discovery documents are served. */
@@ -46,10 +47,12 @@ function endpointRoute(method: "get" | "post" | "delete", path: string, api: Api
       responses: answered,
     }),
     handler: async (c: Context<AppEnv>) => {
-      const agent = await agentStackFor(c, api);
-      const handle =
-        method === "get" ? agent.routes.GET : agent.routes[method === "post" ? "POST" : "DELETE"];
-      return handle(c.req.raw);
+      if (method === "post")
+        return withSkills(c.req.raw, async (request, extra) =>
+          (await agentStackFor(c, api, extra)).routes.POST(request),
+        );
+      const { routes } = await agentStackFor(c, api);
+      return (method === "get" ? routes.GET : routes.DELETE)(c.req.raw);
     },
   });
 }
