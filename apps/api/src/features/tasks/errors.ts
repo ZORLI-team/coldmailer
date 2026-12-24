@@ -37,6 +37,17 @@ export const TASK_ERRORS = Object.freeze({
     status: 422,
     description: "The company, person or conversation named is not one you can see here.",
   }),
+  chainTooLong: defineErrorCode("task.chain_too_long", {
+    kind: "permanent",
+    status: 422,
+    description:
+      "Too many tasks would wait for each other in a row (TASK_CHAIN_MAX). Make fewer steps of them.",
+  }),
+  waitsForOtherMail: defineErrorCode("task.waits_for_other_mail", {
+    kind: "permanent",
+    status: 422,
+    description: "A task may only wait for tasks that use the mail of one and the same mailbox.",
+  }),
   agentNotFound: defineErrorCode("task_agent.not_found", {
     kind: "permanent",
     status: 404,

@@ -21,6 +21,11 @@ function detailOf({ data }: TaskHistoryLine, task: TaskDetail): string | null {
   if (typeof tool === "string") return tkw("giveBack.toolNamed", { tool });
   const why = typeof reason === "string" ? REASONS[reason] : undefined;
   if (why !== undefined) return tkw(why);
+  const without = data?.["without"];
+  if (Array.isArray(without)) {
+    const titles = task.waitsFor.filter(({ id }) => without.includes(id)).map(({ title }) => title);
+    return titles.length === 0 ? null : tkw("history.without", { tasks: titles.join(", ") });
+  }
   if (!Array.isArray(fields) || fields.length === 0) return null;
   const labels = fields.map((each) => {
     // A result that needs fixing names each field with its problem's code.

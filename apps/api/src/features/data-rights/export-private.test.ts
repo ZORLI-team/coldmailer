@@ -62,7 +62,11 @@ describe("private mailboxes in the workspace export", () => {
     expect(hidden("draft_versions").every((row) => row["body"] === null)).toBe(true);
     expect(JSON.stringify(hidden("inbox_search_documents"))).not.toContain("Pricing?");
     // CR-185: a task about a private conversation, and what its history says.
-    expect(hidden("tasks").map((row) => row["title"])).toEqual([null, "Who runs billing?"]);
+    expect(hidden("tasks").map((row) => row["title"])).toEqual([
+      null,
+      "Who runs billing?",
+      "Sum up the week",
+    ]);
     expect(hidden("task_history").map((row) => row["note"])).toEqual([null, null]);
 
     await database.batch([

@@ -117,7 +117,7 @@ const createTaskRoute = defineRoute({
       404: errorResponse("No such task type (`task_type.not_found`)."),
       409: errorResponse("The type is switched off (`task_type.switched_off`)."),
       422: errorResponse(
-        "The company, person or conversation is not one you can see (`task.subject_unknown`).",
+        "The company, person, conversation or awaited task is not one you can see (`task.subject_unknown`), too many tasks wait in a row (`task.chain_too_long`), or they use mail of different mailboxes (`task.waits_for_other_mail`).",
       ),
     },
   }),
@@ -149,7 +149,7 @@ const readRoute = defineRoute({
     const { context, viewer } = await requestOf(c);
     const task = await findTask(context, c.req.valid("param").taskId, viewer);
     if (task === null) throw new AppError(TASK_ERRORS.notFound);
-    return c.json(await taskDetail(context, task), 200);
+    return c.json(await taskDetail(context, viewer, task), 200);
   },
 });
 

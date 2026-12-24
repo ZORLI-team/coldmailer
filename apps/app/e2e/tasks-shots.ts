@@ -106,7 +106,12 @@ export async function seedTasks(call: Call): Promise<void> {
   await add("look_something_up", HELD_TASK, { priority: "top" });
   await take(call, "Cursor");
   await add("look_something_up", "Find who runs finance at Bright & Co", { priority: "urgent" });
-  await add("look_something_up", "Check whether Fernway is still hiring", { priority: "low" });
+  const { task } = (await add("look_something_up", "Check whether Fernway is still hiring", {
+    priority: "low",
+  })) as { task: Json };
+  await add("look_something_up", "Compare Fernway with their two rivals", {
+    waitsFor: { taskIds: [task["id"]] },
+  });
 }
 
 export async function openTasks(stack: Stack, page: Page): Promise<void> {

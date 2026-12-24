@@ -78,6 +78,11 @@ export function waitsForService(task: TaskRow, now: number): TaskChanges {
   };
 }
 
+/** Waiting for other tasks; due at once, so that what they are is looked at (`links.ts`). */
+export function waitsForTasks(now: number) {
+  return { status: "blocked", blockedReason: "waits_for_task", wakeAt: now } as const;
+}
+
 /** The result is in: approved or needing no approval, or waiting for it. */
 export function handedIn(task: TaskRow, now: number): TaskChanges {
   return task.needsApproval

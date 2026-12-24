@@ -87,6 +87,7 @@ const TABLES = [
   "suppressions",
   "task_agents",
   "task_history",
+  "task_links",
   "task_pauses",
   "task_skips",
   "task_type_versions",
@@ -211,6 +212,7 @@ describe("migrations on local D1", () => {
       "0065_own_site_signals.sql",
       "0066_mailbox_bounce_limits.sql",
       "0067_tasks.sql",
+      "0068_task_links.sql",
     ]);
   });
 

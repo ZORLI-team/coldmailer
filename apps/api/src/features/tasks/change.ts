@@ -8,8 +8,23 @@
 import { AppError, CORE_ERRORS, isAppError } from "@ce/core/errors";
 import { createEvent, getEvent } from "@ce/core/events";
 import type { Id } from "@ce/core/ids";
-import type { TaskAnswers, TaskBlockReason, TaskHistoryKind } from "@ce/core/tasks";
-import { and, eq, inJsonList, isNull, or, taskHistory, tasks, type ScopedQuery } from "@ce/db";
+import {
+  isUnfinished,
+  type TaskAnswers,
+  type TaskBlockReason,
+  type TaskHistoryKind,
+} from "@ce/core/tasks";
+import {
+  and,
+  eq,
+  inJsonList,
+  isNull,
+  or,
+  taskHistory,
+  taskLinks,
+  tasks,
+  type ScopedQuery,
+} from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
 import type { TaskContext, TaskRow, TaskViewer } from "./context.ts";
 import { TASK_ERRORS } from "./errors.ts";
@@ -87,6 +102,20 @@ export function taskEvent(
     : createEvent(getEvent(event.type), { ...context, payload: ids }, made);
 }
 
+/** Makes the tasks that wait for `taskId` due, so that they are looked at again (`links.ts`). */
+function wakeWaiting({ repository, runtime }: TaskContext, taskId: string): ScopedQuery<unknown> {
+  const link = and(eq(taskLinks.taskId, tasks.id), eq(taskLinks.waitsForId, taskId));
+  return repository.update(
+    tasks,
+    { wakeAt: runtime.now() },
+    and(
+      eq(tasks.status, "blocked"),
+      eq(tasks.blockedReason, "waits_for_task"),
+      repository.exists(taskLinks, link),
+    ),
+  );
+}
+
 /** Changes `task`, as it was read, with one line of history; answers it as it is now. */
 export async function commitChange(
   context: TaskContext,
@@ -113,6 +142,7 @@ export async function commitChange(
   );
   uow.add(repository.insert(taskHistory, historyRow(next, line)));
   for (const query of also.queries ?? []) uow.add(query);
+  if (!isUnfinished(next.status)) uow.add(wakeWaiting(context, task.id));
   const events = also.event === undefined ? [] : [taskEvent(context, next, also.event, line)];
   await commitAndDispatch(runtime, uow, events, logger);
   return next;

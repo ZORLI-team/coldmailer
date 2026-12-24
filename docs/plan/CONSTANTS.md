@@ -429,6 +429,9 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `TASK_IDLE_WAIT_SECONDS`        | `120`   | seconds    | fixed | How long an agent that can wait is told to wait when no task is ready (CR-185).                   |
 | `TASK_IDLE_SPREAD_SECONDS`      | `60`    | seconds    | fixed | Over how long the agents told to wait are spread, so they do not return together (CR-185).        |
 | `TASK_WAKE_ON_TAKE`             | `20`    | tasks      | fixed | Most due tasks one ask for work puts back in the list itself, when none is ready (CR-185).        |
+| `TASK_WAITS_FOR_MAX` | `10` | tasks | fixed | Most tasks one task may wait for (CR-185). |
+| `TASK_CHAIN_MAX` | `5` | tasks | fixed | Most tasks in a row that wait for each other (CR-185). |
+| `TASK_WAIT_MAX_DAYS` | `30` | days | fixed | Longest time after which a task may go on without the one it waits for (CR-185). |
 | `TASK_AGENT_RATE_LIMIT_REQUESTS` | `60` | requests | fixed | Most calls about its tasks one agent may make in one TASK_AGENT_RATE_LIMIT_PERIOD_SECONDS; more answer `assistant.slow_down` (CR-185). |
 | `TASK_AGENT_RATE_LIMIT_PERIOD_SECONDS` | `60` | seconds | fixed | The window of one agent's limit (Cloudflare's rate limiting binding takes 10 or 60) (CR-185). |
 

@@ -33,6 +33,7 @@ export function task(change: Partial<Schemas.Task> = {}): Schemas.Task {
     forProspect: false,
     agent: RESEARCHER,
     userId: null,
+    waitsFor: [],
     heldUntil: null,
     retryAt: null,
     attempt: 1,
@@ -98,6 +99,7 @@ export function detail(change: Partial<Schemas.TaskDetail> = {}): Schemas.TaskDe
       hiring: { value: null, sourceUrl: null, quote: null, checked: null },
     },
     personNote: null,
+    neededBy: [],
     history: [
       line({ userId: "u1" }),
       line({ version: 2, kind: "taken", attempt: 1, agent: RESEARCHER }),

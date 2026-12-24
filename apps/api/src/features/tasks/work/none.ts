@@ -49,7 +49,12 @@ export async function whyNone(
       readyAt: null,
     };
   const [soonest] = await repository.select(tasks, {
-    where: and(eq(tasks.status, "blocked"), isNotNull(tasks.wakeAt), visibleTo(viewer), mine),
+    where: and(
+      eq(tasks.blockedReason, "service_down"),
+      isNotNull(tasks.wakeAt),
+      visibleTo(viewer),
+      mine,
+    ),
     orderBy: [asc(tasks.wakeAt)],
     limit: 1,
   });
@@ -60,6 +65,8 @@ export async function whyNone(
     };
   if ((await count(eq(tasks.needsPerson, true))) > 0)
     return { why: "The tasks left wait for a person, on the Tasks screen.", readyAt: null };
+  if ((await count(eq(tasks.blockedReason, "waits_for_task"))) > 0)
+    return { why: "The tasks left wait for other tasks to be done first.", readyAt: null };
   if ((await count(eq(tasks.status, "taken"))) > 0)
     return { why: "Other agents are doing the tasks that are left.", readyAt: null };
   return { why: "The list is empty. All tasks are done.", readyAt: null };

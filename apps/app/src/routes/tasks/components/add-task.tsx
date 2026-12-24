@@ -2,7 +2,7 @@
 import { Button, CheckboxField, Field, Loading, Notice, Sheet, SheetContent, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
-import { useTaskChanges, useTaskTypes, type TaskType } from "../queries.ts";
+import { useTaskChanges, useTaskTypes, type Task, type TaskType } from "../queries.ts";
 import { Choose } from "./choose.tsx";
 import { endOfDay } from "./due.ts";
 import { tkw } from "./messages.ts";
@@ -10,12 +10,22 @@ import { TaskFields, type TaskWords } from "./task-fields.tsx";
 
 const NOTHING = { title: "", details: "", due: "" } as const;
 
-function AddForm({ types, onClose }: { types: readonly TaskType[]; onClose: () => void }) {
+const IF_FAILS = ["ask_person", "go_on", "cancel"] as const;
+type IfFails = (typeof IF_FAILS)[number];
+
+interface AddProps {
+  /** The task the new one waits for; none for a task that can start now. */
+  after?: Pick<Task, "id" | "title"> | undefined;
+  onClose: () => void;
+}
+
+function AddForm({ types, after, onClose }: AddProps & { types: readonly TaskType[] }) {
   const { create } = useTaskChanges();
   const [typeId, setTypeId] = useState(types[0]?.id ?? "");
   const type = types.find((each) => each.id === typeId);
   const [words, setWords] = useState<Partial<TaskWords>>({});
   const [forProspect, setForProspect] = useState(false);
+  const [ifItFails, setIfItFails] = useState<IfFails>("ask_person");
   // The type's own priority until the person picks one.
   const all: TaskWords = { ...NOTHING, priority: type?.priority ?? "normal", ...words };
   const title = all.title.trim();
@@ -31,11 +41,20 @@ function AddForm({ types, onClose }: { types: readonly TaskType[]; onClose: () =
           priority: words.priority,
           dueAt: endOfDay(all.due) ?? undefined,
           forProspect: forProspect ? true : undefined,
+          waitsFor: after === undefined ? undefined : { taskIds: [after.id], ifItFails },
         },
       },
       {
         onSuccess: ({ existing }) => {
-          toast(tkw(existing ? "form.existing" : "form.created"));
+          toast(
+            tkw(
+              existing
+                ? "form.existing"
+                : after === undefined
+                  ? "form.created"
+                  : "form.createdAfter",
+            ),
+          );
           onClose();
         },
       },
@@ -44,7 +63,9 @@ function AddForm({ types, onClose }: { types: readonly TaskType[]; onClose: () =
   if (types.length === 0) return <Notice tone="caution">{tkw("form.noTypes")}</Notice>;
   return (
     <form onSubmit={submit} className="ce-task__form" aria-label={tkw("form.add")}>
-      <p className="ui-small">{tkw("form.addText")}</p>
+      <p className="ui-small">
+        {after === undefined ? tkw("form.addText") : tkw("form.afterText", { task: after.title })}
+      </p>
       <ApiProblem area="tasks" error={create.error} />
       <Field label={tkw("form.type")} hint={type?.description ?? tkw("form.typeHint")}>
         {(wiring) => (
@@ -62,6 +83,20 @@ function AddForm({ types, onClose }: { types: readonly TaskType[]; onClose: () =
           setWords({ ...words, ...change });
         }}
       />
+      {after === undefined ? null : (
+        <Field label={tkw("form.ifItFails")} hint={tkw("form.ifItFailsHint")}>
+          {(wiring) => (
+            <Choose
+              wiring={wiring}
+              value={ifItFails}
+              options={IF_FAILS.map((each) => ({ value: each, label: tkw(`form.fails.${each}`) }))}
+              onChange={(value) => {
+                setIfItFails(IF_FAILS.find((each) => each === value) ?? "ask_person");
+              }}
+            />
+          )}
+        </Field>
+      )}
       {type?.approval === "always" ? null : (
         <CheckboxField
           label={tkw("form.forProspect")}
@@ -85,12 +120,15 @@ function AddForm({ types, onClose }: { types: readonly TaskType[]; onClose: () =
   );
 }
 
-export function AddTask({ onClose }: { onClose: () => void }) {
+/** The form with the types it offers. */
+export function AddTaskForm(props: AddProps) {
   const types = useTaskTypes();
-  let body;
-  if (types.isPending) body = <Loading shape="list" label={tkw("loading")} />;
-  else if (types.isError) body = <ApiProblem area="tasks" error={types.error} />;
-  else body = <AddForm types={types.data.items.filter((type) => type.on)} onClose={onClose} />;
+  if (types.isPending) return <Loading shape="list" label={tkw("loading")} />;
+  if (types.isError) return <ApiProblem area="tasks" error={types.error} />;
+  return <AddForm types={types.data.items.filter((type) => type.on)} {...props} />;
+}
+
+export function AddTask({ onClose }: { onClose: () => void }) {
   return (
     <Sheet
       open
@@ -99,7 +137,7 @@ export function AddTask({ onClose }: { onClose: () => void }) {
       }}
     >
       <SheetContent title={tkw("form.add")} closeLabel={tkw("close")} className="ce-task">
-        {body}
+        <AddTaskForm onClose={onClose} />
       </SheetContent>
     </Sheet>
   );

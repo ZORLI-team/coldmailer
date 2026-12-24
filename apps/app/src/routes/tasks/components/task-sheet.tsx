@@ -27,6 +27,7 @@ import {
   type TaskChanges,
   type TaskDetail,
 } from "../queries.ts";
+import { AddTaskForm } from "./add-task.tsx";
 import { choicesFor, NOTES, type Choice, type TaskStep } from "./actions.ts";
 import { EditForm } from "./edit-form.tsx";
 import { FinishForm } from "./finish-form.tsx";
@@ -51,7 +52,7 @@ function Buttons({
 }) {
   const edits = useHolds(OFFERS_UPDATE) !== false;
   const { primary, secondary, more } = choicesFor(task);
-  const rest = more.filter(({ step }) => step !== "edit" || edits);
+  const rest = more.filter(({ step }) => (step !== "edit" && step !== "follow") || edits);
   const button = (choice: Choice | null, variant: "primary" | "secondary") =>
     choice === null ? null : (
       <Button
@@ -144,7 +145,8 @@ function useSteps(task: TaskDetail, changes: TaskChanges, onClose: () => void) {
   const start = (choice: Choice) => {
     for (const change of [decide, edit, finish]) change.reset();
     const step: TaskStep = choice.step;
-    if (step === "finish" || step === "edit" || NOTES[step] !== undefined) setOpen(choice);
+    if (step === "finish" || step === "edit" || step === "follow" || NOTES[step] !== undefined)
+      setOpen(choice);
     else send(step);
   };
   return { open, back, send, start };
@@ -180,6 +182,15 @@ function OpenTask({ task, nameOf, onClose }: OpenTaskProps) {
           back();
         }}
       />
+    );
+  if (step === "follow")
+    return (
+      <>
+        <Button variant="quiet" onClick={back}>
+          {tkw("back")}
+        </Button>
+        <AddTaskForm after={task} onClose={back} />
+      </>
     );
   return (
     <>

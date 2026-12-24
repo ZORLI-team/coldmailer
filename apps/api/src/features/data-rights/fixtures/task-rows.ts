@@ -4,12 +4,12 @@
  * name them, though nothing else links it to them. Fake values only.
  */
 import { newId } from "@ce/core/ids";
-import { taskHistory, tasks, taskSkips, type ScopedQuery } from "@ce/db";
+import { taskHistory, taskLinks, tasks, taskSkips, type ScopedQuery } from "@ce/db";
 import { MAILBOX, T0, type RowContext } from "./rows.ts";
 
 export function taskRows(context: RowContext): ScopedQuery<unknown>[] {
   const { repository, company, person, contactId, thread } = context;
-  const [reply, lookup] = [newId("tsk"), newId("tsk")];
+  const [reply, lookup, waiting] = [newId("tsk"), newId("tsk"), newId("tsk")];
   const [typeId, agentId] = [newId("tty"), newId("wrk")];
   const task = {
     typeId,
@@ -70,5 +70,17 @@ export function taskRows(context: RowContext): ScopedQuery<unknown>[] {
       finishedAt: T0,
     }),
     repository.insert(taskHistory, { ...line, taskId: lookup, kind: "finished", answers }),
+    // Names nobody, but waits for the task about their conversation.
+    repository.insert(tasks, {
+      ...task,
+      id: waiting,
+      workKey: waiting,
+      changeId: waiting,
+      title: "Sum up the week",
+      status: "blocked",
+      blockedReason: "waits_for_task",
+      answers: {},
+    }),
+    repository.insert(taskLinks, { taskId: waiting, waitsForId: reply, ifItFails: "ask_person" }),
   ];
 }

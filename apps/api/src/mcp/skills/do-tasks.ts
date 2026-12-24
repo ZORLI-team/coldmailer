@@ -12,7 +12,7 @@ import type { WorkspaceSkill } from "./types.ts";
 
 const STEPS = [
   "1. Take a task: `do_tasks` with `action` `next` and a new `request_id` of your own. In `tools`, name the other tools you have, such as a design tool, so you are given only what you can do. Your first answer has `agent.id`: that is your number. Send it as `agent` with every later call.",
-  "2. Read `work`: the `guide` says how this kind of work is done, `details` what this task is about, `fields` what to return. If `person_asks` is there, do that first. `accepted` holds what an earlier agent already filled in: do not do it again.",
+  "2. Read `work`: the `guide` says how this kind of work is done, `details` what this task is about, `fields` what to return. If `person_asks` is there, do that first. `accepted` holds what an earlier agent already filled in: do not do it again. `results` holds what the tasks before this one found: use it, and do without one that is not `done`.",
   "3. Do the work. Give each fact with the page it is from (`source_url`) and words copied exactly from that page (`quote`) where the field asks for a source. Not to be found is an answer: send `not_found`. Never guess.",
   "4. When you make something outside, such as a design or a file, save its link at once: `action` `result` with that field and `finish` `false`. If you stop, the next agent goes on from there instead of making it twice.",
   "5. On work longer than the hold (`task.held_until`), call `action` `hold` before it ends.",

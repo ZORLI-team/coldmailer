@@ -34,15 +34,21 @@ export const UNFINISHED_TASK_STATUSES = Object.freeze([
 export const isUnfinished = (status: TaskStatus): boolean =>
   (UNFINISHED_TASK_STATUSES as readonly TaskStatus[]).includes(status);
 
-/** Why a task is blocked. All but `service_down` wait for a person. */
+/** Why a task is blocked. All but `service_down` and `waits_for_task` wait for a person. */
 export const TASK_BLOCK_REASONS = Object.freeze([
   "service_down",
   "info_missing",
   "attempts_used",
   "paid_unfinished",
   "person",
+  "waits_for_task",
+  "awaited_failed",
 ] as const);
 export type TaskBlockReason = (typeof TASK_BLOCK_REASONS)[number];
+
+/** What a task does when one it waits for is rejected or cancelled. */
+export const TASK_IF_AWAITED_FAILS = Object.freeze(["ask_person", "go_on", "cancel"] as const);
+export type TaskIfAwaitedFails = (typeof TASK_IF_AWAITED_FAILS)[number];
 
 /** Why an agent gives a task back. */
 export const TASK_GIVE_BACK_REASONS = Object.freeze([
@@ -72,6 +78,8 @@ export const TASK_HISTORY_KINDS = Object.freeze([
   "blocked",
   "reopened",
   "raised",
+  "hurried",
+  "ready",
   "changed",
   "taken_over",
   "taken_back",

@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { formatDay, formatMoment } from "../../../lib/format.ts";
 import type { TaskDetail } from "../queries.ts";
-import { agentOf } from "./labels.ts";
+import { agentOf, statusLabel } from "./labels.ts";
 import { tkw } from "./messages.ts";
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
@@ -25,6 +25,33 @@ function Said({ heading, text }: { heading: string; text: string }) {
   );
 }
 
+/** The tasks before or after this one, each with a link and how it stands. */
+function Others({ heading, tasks }: { heading: string; tasks: TaskDetail["waitsFor"] }) {
+  if (tasks.length === 0) return null;
+  return (
+    <section aria-label={heading}>
+      <h3 className="ui-label">{heading}</h3>
+      <ul className="ce-task__others">
+        {tasks.map(({ id, title, status }) => (
+          <li key={id}>
+            <TextLink asChild standalone>
+              <Link
+                from="/tasks/"
+                to="/tasks"
+                search={(now) => ({ ...now, task: id })}
+                resetScroll={false}
+              >
+                {title}
+              </Link>
+            </TextLink>
+            <span className="ui-small">{tkw(statusLabel(status))}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function TaskAbout({ task }: { task: TaskDetail }) {
   const { companyId, threadId, dueAt, heldUntil, agentNote, personNote } = task;
   return (
@@ -34,6 +61,8 @@ export function TaskAbout({ task }: { task: TaskDetail }) {
       )}
       {personNote === null ? null : <Said heading={tkw("personNote")} text={personNote} />}
       <Said heading={tkw("details")} text={task.details === "" ? tkw("noDetails") : task.details} />
+      <Others heading={tkw("waitsFor")} tasks={task.waitsFor} />
+      <Others heading={tkw("neededBy")} tasks={task.neededBy} />
       <WhyDisclosure summary={tkw("guide")}>
         <p className="ce-task__value">{task.guide}</p>
       </WhyDisclosure>

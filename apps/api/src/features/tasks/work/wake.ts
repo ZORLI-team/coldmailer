@@ -2,7 +2,7 @@
  * What the product does with a task by itself when its time comes (CR-185): a hold
  * that ended opens it again, or sends it to a person after the last failed
  * attempt or when paid work may be half done; a wait for a website is over;
- * a Low task moves up, once. Run every minute for all workspaces, and for
+ * a Low task moves up, once; a task that waits for others is looked at again. Run every minute for all workspaces, and for
  * one workspace when an agent asks for work and none is ready.
  */
 import { TASK_FAILURES_MAX, TASK_SWEEP_BATCH, TASK_WAKE_ON_TAKE } from "@ce/core/constants";
@@ -15,6 +15,7 @@ import type { EventRuntime } from "../../../events/runtime.ts";
 import { isWorkspaceActive } from "../../../platform/provisioning/directory.ts";
 import { commitChange, isConflict, type TaskChanges } from "../change.ts";
 import { MS_PER_DAY, type TaskContext, type TaskRow } from "../context.ts";
+import { settle } from "../links.ts";
 import { opened, waitsForPerson } from "../states.ts";
 import { countFailure, pauseIfFailing } from "./agents.ts";
 import { blockedEvent } from "./giveback.ts";
@@ -48,6 +49,10 @@ async function wake(context: TaskContext, task: TaskRow): Promise<void> {
     await holdEnded(context, task);
     return;
   }
+  if (task.blockedReason === "waits_for_task") {
+    await settle(context, task);
+    return;
+  }
   if (task.status === "blocked") {
     await commitChange(context, task, opened(task), { kind: "reopened" });
     return;
@@ -71,6 +76,11 @@ async function wakeAll(context: TaskContext, due: readonly TaskRow[]): Promise<n
 }
 
 const dueAt = (now: number) => lte(tasks.wakeAt, now);
+
+/** Looks at a new task that waits for others at once: they may be done already. */
+export async function wakeNew(context: TaskContext, task: TaskRow): Promise<void> {
+  await wakeAll(context, [task]);
+}
 
 /** The due tasks of one workspace, at most TASK_WAKE_ON_TAKE; answers how many woke. */
 export async function wakeDue(context: TaskContext): Promise<number> {

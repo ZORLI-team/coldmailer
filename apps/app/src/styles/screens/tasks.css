@@ -154,6 +154,20 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
 }
+.ce-task__others {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ce-task__others li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: baseline;
+}
 /* The decisions stay in view under a long task. */
 .ce-task__foot {
   position: sticky;

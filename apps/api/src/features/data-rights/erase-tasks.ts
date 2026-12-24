@@ -2,14 +2,16 @@
  * Deleting a person from the tasks (CR-185, AC-F052-2): every task about
  * them or their conversations, and every task or line of history that names
  * them or an address of theirs, such as a lookup that listed them. A task's
- * history and skips go with it.
+ * history, skips and links go with it.
  */
 import {
   containsAny,
   eq,
+  inArray,
   inJsonList,
   or,
   taskHistory,
+  taskLinks,
   tasks,
   taskSkips,
   and,
@@ -40,6 +42,22 @@ export function eraseTasks(
     ...naming(TASK_TEXT),
   );
   return [
+    // A task that waits for one of theirs goes on without it (0: due at once).
+    repository.update(
+      tasks,
+      { wakeAt: 0 },
+      and(
+        eq(tasks.blockedReason, "waits_for_task"),
+        inArray(
+          tasks.id,
+          repository.values(
+            taskLinks,
+            taskLinks.taskId,
+            repository.exists(tasks, and(eq(tasks.id, taskLinks.waitsForId), theirs)),
+          ),
+        ),
+      ),
+    ),
     repository.delete(
       taskHistory,
       or(
@@ -50,6 +68,13 @@ export function eraseTasks(
     repository.delete(
       taskSkips,
       repository.exists(tasks, and(eq(tasks.id, taskSkips.taskId), theirs)),
+    ),
+    repository.delete(
+      taskLinks,
+      repository.exists(
+        tasks,
+        and(or(eq(tasks.id, taskLinks.taskId), eq(tasks.id, taskLinks.waitsForId)), theirs),
+      ),
     ),
     repository.delete(tasks, theirs),
   ];

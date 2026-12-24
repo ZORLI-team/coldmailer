@@ -16,6 +16,7 @@ import {
   taskToolsSchema,
 } from "@ce/core/tasks";
 import { z } from "@hono/zod-openapi";
+import { otherTaskSchema, waitsForSchema } from "./link-schemas.ts";
 import { TASK_ACTIONS } from "../decide.ts";
 import { TASK_GROUPS } from "../list.ts";
 import { PAUSE_SCOPES } from "../pause.ts";
@@ -87,6 +88,7 @@ export const createTaskSchema = z
     forProspect: z.boolean().optional().openapi({
       description: "Whether a prospect will see the result; then a person always approves it.",
     }),
+    waitsFor: waitsForSchema.optional(),
     again: z.boolean().optional().openapi({
       description: "Do the work again although a recent result exists.",
     }),
@@ -162,9 +164,13 @@ export const taskSchema = z
     forProspect: z.boolean(),
     /** The agent that has it, or handed in its result; the person doing it themselves. */
     ...personOrAgent,
+    waitsFor: z.array(otherTaskSchema).openapi({
+      description: "The tasks it waits for or waited for, whose results it gets.",
+    }),
     heldUntil: z.number().int().nullable(),
     retryAt: z.number().int().nullable().openapi({
-      description: "When a task that waits for a website or service is tried again.",
+      description:
+        "When a task that waits for a website or service is tried again, or one that waits for other tasks goes on without them.",
     }),
     attempt: z.number().int(),
     failures: z.number().int(),
@@ -199,6 +205,9 @@ export const taskDetailSchema = taskSchema
     fields: z.array(taskFieldSchema.extend({ kind: z.enum(TASK_FIELD_KINDS) })),
     answers: answersSchema,
     personNote: z.string().nullable(),
+    neededBy: z.array(otherTaskSchema).openapi({
+      description: "The tasks that wait or waited for this one.",
+    }),
     history: z.array(historySchema),
   })
   .openapi("TaskDetail");

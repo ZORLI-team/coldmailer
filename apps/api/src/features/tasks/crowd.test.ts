@@ -1,7 +1,15 @@
 // CR-185: many agents and people at once on one list, with everything that
 // goes wrong in real work. Whatever the order of events, no task is done
 // twice, none is lost, and nothing a prospect sees skips a person.
-import { isNotNull, outboxEvents, taskAgents, taskHistory, taskPauses, tasks } from "@ce/db";
+import {
+  isNotNull,
+  outboxEvents,
+  taskAgents,
+  taskHistory,
+  taskLinks,
+  taskPauses,
+  tasks,
+} from "@ce/db";
 import { TASK_HELD_PER_WORKSPACE_MAX, TASK_SMALL_HELD_PER_AGENT_MAX } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
 import { isUnfinished, type TaskOutcomeCode, type TaskStatus } from "@ce/core/tasks";
@@ -21,6 +29,7 @@ import {
   team,
   useTasksApi,
   type As,
+  type TaskView,
 } from "./fixtures/tasks-api.ts";
 
 useTasksApi();
@@ -63,9 +72,16 @@ async function fill(person: As, threadId: string): Promise<void> {
     { threadId },
     { tools: ["figma"] },
   ];
+  const fails = ["ask_person", "go_on", "cancel"];
+  let before: TaskView[] = [];
   for (let from = 0; from < TASKS; from += AGENTS)
-    await Promise.all(
-      Array.from({ length: AGENTS }, (_, at) => addTask(person, kinds[(from + at) % kinds.length])),
+    // One in five waits for a task of the round before, up to four in a row.
+    before = await Promise.all(
+      Array.from({ length: AGENTS }, (_, at) => {
+        const awaited = at % 5 === 0 && (from / AGENTS) % 4 > 0 ? before[at] : undefined;
+        const waitsFor = awaited && { taskIds: [awaited.id], ifItFails: fails[at % fails.length] };
+        return addTask(person, { ...kinds[(from + at) % kinds.length], waitsFor });
+      }),
     );
 }
 
@@ -141,7 +157,7 @@ function expectFairHolds(all: readonly Task[]): void {
 }
 
 /** One task's whole story, from its history lines alone. */
-function expectOneStory(task: Task, lines: readonly Line[], ledger: Ledger): void {
+function expectOneStory(task: Task, lines: readonly Line[], ledger: Ledger, waited: boolean): void {
   const story = lines.toSorted((a, b) => a.version - b.version);
   const label = `${task.id}: ${story.map(({ kind }) => kind).join(", ")}`;
   expect(
@@ -153,6 +169,16 @@ function expectOneStory(task: Task, lines: readonly Line[], ledger: Ledger): voi
     takes.map(({ attempt }) => attempt),
     label,
   ).toEqual(Array.from({ length: task.attempt }, (_, at) => at + 1));
+  // A task that waits is given out once what it waits for is over, or a person said to go on.
+  const beforeTaken = story.slice(
+    0,
+    story.findIndex(({ kind }) => kind === "taken"),
+  );
+  if (waited && takes.length > 0)
+    expect(
+      beforeTaken.some(({ kind }) => kind === "ready" || kind === "reopened"),
+      label,
+    ).toBe(true);
   const holder = new Map(takes.map(({ attempt, agentId }) => [attempt, agentId]));
   for (const [attempt, agentId] of holder)
     expect(ledger.given.get(`${task.id}:${String(attempt)}`), label).toBe(agentId);
@@ -224,7 +250,10 @@ describe("many agents at once", () => {
       const all = await repository.select(tasks);
       const lines = grouped(await repository.select(taskHistory), ({ taskId }) => taskId);
       expect(all).toHaveLength(TASKS);
-      for (const task of all) expectOneStory(task, lines.get(task.id) ?? [], ledger);
+      const waited = new Set((await repository.select(taskLinks)).map(({ taskId }) => taskId));
+      expect(waited.size).toBeGreaterThan(0);
+      for (const task of all)
+        expectOneStory(task, lines.get(task.id) ?? [], ledger, waited.has(task.id));
       await expectEvents(workspaceId, all);
       // The storm really blew: what a real crowd meets was met here.
       for (const code of MET)

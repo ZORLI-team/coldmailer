@@ -21,12 +21,13 @@ import {
   inArray,
   or,
   taskHistory,
+  taskLinks,
   tasks,
   threads,
 } from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
 import { sha256Hex } from "../../workflows/research/fetch/cache.ts";
-import { historyRow, isConflict, taskEvent } from "./change.ts";
+import { findTask, historyRow, isConflict, taskEvent } from "./change.ts";
 import {
   MS_PER_DAY,
   MS_PER_MINUTE,
@@ -35,8 +36,10 @@ import {
   type TaskViewer,
 } from "./context.ts";
 import { TASK_ERRORS } from "./errors.ts";
-import { dueOrderOf, raiseAt } from "./states.ts";
+import { hurryAwaited, linkRows, mailboxWith, type WaitsFor } from "./links.ts";
+import { dueOrderOf, raiseAt, waitsForTasks } from "./states.ts";
 import { typeOf, type TaskType } from "./types/store.ts";
+import { wakeNew } from "./work/wake.ts";
 
 export interface NewTask {
   /** A type's id, or a starter type's key. */
@@ -56,6 +59,8 @@ export interface NewTask {
   readonly dueAt?: number | undefined;
   /** Whether a prospect will see the result. */
   readonly forProspect?: boolean | undefined;
+  /** Tasks to wait for; it gets their results. */
+  readonly waitsFor?: WaitsFor | undefined;
   /** Do it again although a recent result exists. */
   readonly again?: boolean | undefined;
 }
@@ -70,7 +75,7 @@ interface Subject {
   readonly companyId: string | null;
   readonly contactId: string | null;
   readonly threadId: string | null;
-  readonly mailboxId: string | null;
+  mailboxId: string | null;
 }
 
 /** What the task is about, with the company of its person or conversation; each must be there to see. */
@@ -197,6 +202,7 @@ function rowOf(
     takeKey: null,
     takenAt: null,
     wakeAt: raiseAt(order),
+    ...(input.waitsFor === undefined ? {} : waitsForTasks(now)),
     answers: {},
     agentNote: null,
     personNote: null,
@@ -216,6 +222,9 @@ export async function createTask(
   const type = await typeOf({ db: runtime.db, repository }, input.type);
   if (!type.on) throw new AppError(TASK_ERRORS.typeOff);
   const subject = await subjectOf(context, viewer, input);
+  const { waitsFor } = input;
+  if (waitsFor !== undefined)
+    subject.mailboxId = await mailboxWith(context, viewer, waitsFor.taskIds, subject.mailboxId);
   const workKey = await workKeyOf(type, subject, input);
   const again = input.again ?? false;
   const known = await sameWork(context, workKey, type, again);
@@ -229,6 +238,8 @@ export async function createTask(
   const uow = repository.unitOfWork();
   uow.add(repository.insert(tasks, task));
   uow.add(repository.insert(taskHistory, historyRow(task, line)));
+  if (waitsFor !== undefined)
+    uow.add(repository.insert(taskLinks, linkRows(task.id, waitsFor, runtime.now())));
   const event = taskEvent(context, task, { type: "task.created" }, line);
   try {
     await commitAndDispatch(runtime, uow, [event], logger);
@@ -238,5 +249,8 @@ export async function createTask(
     if (twin === null) throw error;
     return { task: twin, existing: true };
   }
-  return { task, existing: false };
+  if (waitsFor === undefined) return { task, existing: false };
+  await hurryAwaited(context, task);
+  await wakeNew(context, task);
+  return { task: (await findTask(context, task.id, null)) ?? task, existing: false };
 }

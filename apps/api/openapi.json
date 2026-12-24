@@ -6072,6 +6072,25 @@
                 },
                 "required": ["company", "person", "conversation"]
               },
+              "results": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "task": { "type": "string" },
+                    "status": {
+                      "type": "string",
+                      "enum": ["open", "taken", "blocked", "review", "done", "failed", "cancelled"]
+                    },
+                    "answers": {
+                      "type": "object",
+                      "additionalProperties": { "$ref": "#/components/schemas/TaskAnswer" }
+                    }
+                  },
+                  "required": ["task", "status", "answers"]
+                },
+                "description": "The tasks this one waited for, with what they found."
+              },
               "fields": {
                 "type": "array",
                 "items": {
@@ -6123,6 +6142,7 @@
               "priority",
               "due",
               "about",
+              "results",
               "fields",
               "accepted",
               "person_asks",
@@ -6350,6 +6370,8 @@
               "attempts_used",
               "paid_unfinished",
               "person",
+              "waits_for_task",
+              "awaited_failed",
               null
             ]
           },
@@ -6367,10 +6389,15 @@
             "required": ["id", "name"]
           },
           "userId": { "type": ["string", "null"] },
+          "waitsFor": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/LinkedTask" },
+            "description": "The tasks it waits for or waited for, whose results it gets."
+          },
           "heldUntil": { "type": ["integer", "null"] },
           "retryAt": {
             "type": ["integer", "null"],
-            "description": "When a task that waits for a website or service is tried again."
+            "description": "When a task that waits for a website or service is tried again, or one that waits for other tasks goes on without them."
           },
           "attempt": { "type": "integer" },
           "failures": { "type": "integer" },
@@ -6399,6 +6426,7 @@
           "forProspect",
           "agent",
           "userId",
+          "waitsFor",
           "heldUntil",
           "retryAt",
           "attempt",
@@ -6411,6 +6439,18 @@
           "updatedAt",
           "finishedAt"
         ]
+      },
+      "LinkedTask": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["open", "taken", "blocked", "review", "done", "failed", "cancelled"]
+          }
+        },
+        "required": ["id", "title", "status"]
       },
       "TaskSummary": {
         "type": "object",
@@ -6507,6 +6547,7 @@
             "type": "boolean",
             "description": "Whether a prospect will see the result; then a person always approves it."
           },
+          "waitsFor": { "$ref": "#/components/schemas/TaskWaitsFor" },
           "again": {
             "type": "boolean",
             "description": "Do the work again although a recent result exists."
@@ -6514,6 +6555,32 @@
         },
         "required": ["type", "title"],
         "additionalProperties": false
+      },
+      "TaskWaitsFor": {
+        "type": "object",
+        "properties": {
+          "taskIds": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^tsk_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "minItems": 1,
+            "maxItems": 10
+          },
+          "ifItFails": {
+            "type": "string",
+            "enum": ["ask_person", "go_on", "cancel"],
+            "default": "ask_person",
+            "description": "What to do when one of them is rejected or cancelled."
+          },
+          "goOnAfterMinutes": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 43200,
+            "description": "Go on without their results after this long. Left out, it waits as long as it takes."
+          }
+        },
+        "required": ["taskIds"],
+        "additionalProperties": false,
+        "description": "Tasks that must be done first. The agent that takes this one gets their results. At most 5 tasks may wait for each other in a row."
       },
       "TaskDetail": {
         "allOf": [
@@ -6563,12 +6630,25 @@
                 "additionalProperties": { "$ref": "#/components/schemas/TaskAnswer" }
               },
               "personNote": { "type": ["string", "null"] },
+              "neededBy": {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/LinkedTask" },
+                "description": "The tasks that wait or waited for this one."
+              },
               "history": {
                 "type": "array",
                 "items": { "$ref": "#/components/schemas/TaskHistoryLine" }
               }
             },
-            "required": ["details", "guide", "fields", "answers", "personNote", "history"]
+            "required": [
+              "details",
+              "guide",
+              "fields",
+              "answers",
+              "personNote",
+              "neededBy",
+              "history"
+            ]
           }
         ]
       },
@@ -6590,6 +6670,8 @@
               "blocked",
               "reopened",
               "raised",
+              "hurried",
+              "ready",
               "changed",
               "taken_over",
               "taken_back",
@@ -18235,7 +18317,7 @@
             }
           },
           "422": {
-            "description": "The company, person or conversation is not one you can see (`task.subject_unknown`).",
+            "description": "The company, person, conversation or awaited task is not one you can see (`task.subject_unknown`), too many tasks wait in a row (`task.chain_too_long`), or they use mail of different mailboxes (`task.waits_for_other_mail`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

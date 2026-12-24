@@ -15,10 +15,15 @@ const CHIP: Readonly<Record<Task["status"], { label: TasksWord; tone: Tone }>> =
   cancelled: { label: "status.cancelled", tone: "neutral" },
 };
 
+const FAILED: readonly Task["status"][] = ["failed", "cancelled"];
+const ENDED: readonly Task["status"][] = ["done", ...FAILED];
+
+export const statusLabel = (status: Task["status"]): TasksWord => CHIP[status].label;
+
 export function chipOf(task: Task): { label: TasksWord; tone: Tone } {
-  return task.blockedReason === "person"
-    ? { label: "status.person", tone: "neutral" }
-    : CHIP[task.status];
+  if (task.blockedReason === "person") return { label: "status.person", tone: "neutral" };
+  // Waiting its turn is not a problem.
+  return CHIP[task.blockedReason === "waits_for_task" ? "open" : task.status];
 }
 
 export type PersonName = (id: string | null) => string;
@@ -40,6 +45,21 @@ function whyBlocked(task: Task, nameOf: PersonName): string {
       return task.retryAt === null
         ? tkw("why.service_downSoon")
         : tkw("why.service_down", { time: formatMoment(task.retryAt) });
+    case "waits_for_task": {
+      const open = task.waitsFor.filter(({ status }) => !ENDED.includes(status));
+      const tasks = open.map(({ title }) => title).join(", ");
+      if (tasks === "") return tkw("why.waits_soon");
+      return task.retryAt === null
+        ? tkw("why.waits", { tasks })
+        : tkw("why.waitsUntil", { tasks, time: formatMoment(task.retryAt) });
+    }
+    case "awaited_failed":
+      return tkw("why.awaited_failed", {
+        tasks: task.waitsFor
+          .filter(({ status }) => FAILED.includes(status))
+          .map(({ title }) => title)
+          .join(", "),
+      });
     case "attempts_used":
     case null:
       return tkw("why.attempts_used");

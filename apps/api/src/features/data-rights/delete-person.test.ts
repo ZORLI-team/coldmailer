@@ -14,6 +14,7 @@ import {
   suppressions,
   taskHistory,
   tasks,
+  taskLinks,
   taskSkips,
   threadCounters,
   type ScopedTable,
@@ -113,12 +114,18 @@ describe("deleting a person", () => {
         });
       expect(row).toMatchObject({ reason: "deleted", sourceWorkspaceId: workspaceId });
     }
-    // CR-185: Lee's two tasks stay, with their history; nothing is left of the other two.
+    // CR-185: Lee's two tasks stay, with their history; nothing is left of the other two. A task
+    // that waited for one of them stays too, without the link, and is due to go on.
     const rowsLeft = async (table: ScopedTable) =>
       (await db().forWorkspace(workspaceId).select(table)).length;
     expect([await rowsLeft(tasks), await rowsLeft(taskHistory), await rowsLeft(taskSkips)]).toEqual(
-      [2, 2, 1],
+      [4, 2, 1],
     );
+    expect(await rowsLeft(taskLinks)).toBe(1);
+    const waiting = await db()
+      .forWorkspace(workspaceId)
+      .select(tasks, { where: eq(tasks.status, "blocked") });
+    expect(waiting.map(({ wakeAt }) => wakeAt).sort()).toEqual([0, null]);
     // The company claim their enrolment made stays, without the link.
     const [claim] = await db().forWorkspace(workspaceId).select(companyClaims);
     expect(claim?.enrollmentId).toBeNull();

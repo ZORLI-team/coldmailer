@@ -6,8 +6,8 @@
 import type { Task, TaskAction } from "../queries.ts";
 import type { TasksWord } from "./messages.ts";
 
-/** A decision, writing the result oneself, or editing the task. */
-export type TaskStep = TaskAction | "finish" | "edit";
+/** A decision, writing the result oneself, editing the task, or adding one that waits for it. */
+export type TaskStep = TaskAction | "finish" | "edit" | "follow";
 
 export interface Choice {
   readonly step: TaskStep;
@@ -29,42 +29,55 @@ const TAKE_OVER: Choice = { step: "do_it_myself", label: "action.do_it_myself" }
 const TAKE_BACK: Choice = { step: "take_back", label: "action.take_back" };
 const AGAIN: Choice = { step: "try_again", label: "action.try_again" };
 const EDIT: Choice = { step: "edit", label: "action.edit" };
+const FOLLOW: Choice = { step: "follow", label: "action.follow" };
 const CANCEL: Choice = { step: "cancel", label: "action.cancel" };
 const REOPEN: Choice = { step: "reopen", label: "action.reopen" };
 
 function whenBlocked({ blockedReason }: Task): Choices {
   switch (blockedReason) {
     case "person":
-      return { primary: FINISH, secondary: AGAIN, more: [EDIT, CANCEL] };
+      return { primary: FINISH, secondary: AGAIN, more: [EDIT, FOLLOW, CANCEL] };
     case "service_down":
       return {
         primary: null,
         secondary: { step: "try_again", label: "action.try_now" },
-        more: [TAKE_OVER, FINISH, EDIT, CANCEL],
+        more: [TAKE_OVER, FINISH, EDIT, FOLLOW, CANCEL],
+      };
+    case "waits_for_task":
+      return {
+        primary: null,
+        secondary: { step: "try_again", label: "action.go_on" },
+        more: [TAKE_OVER, FINISH, EDIT, FOLLOW, CANCEL],
       };
     case "info_missing":
       return {
         primary: { step: "try_again", label: "action.answer" },
         secondary: TAKE_OVER,
-        more: [FINISH, EDIT, CANCEL],
+        more: [FINISH, EDIT, FOLLOW, CANCEL],
+      };
+    case "awaited_failed":
+      return {
+        primary: { step: "try_again", label: "action.go_on" },
+        secondary: TAKE_OVER,
+        more: [FINISH, EDIT, FOLLOW, CANCEL],
       };
     case "attempts_used":
     case "paid_unfinished":
     case null:
-      return { primary: AGAIN, secondary: TAKE_OVER, more: [FINISH, EDIT, CANCEL] };
+      return { primary: AGAIN, secondary: TAKE_OVER, more: [FINISH, EDIT, FOLLOW, CANCEL] };
   }
 }
 
 export function choicesFor(task: Task): Choices {
   switch (task.status) {
     case "review":
-      return { primary: APPROVE, secondary: ASK_CHANGES, more: [CORRECT, REJECT] };
+      return { primary: APPROVE, secondary: ASK_CHANGES, more: [CORRECT, FOLLOW, REJECT] };
     case "blocked":
       return whenBlocked(task);
     case "open":
-      return { primary: null, secondary: TAKE_OVER, more: [FINISH, EDIT, CANCEL] };
+      return { primary: null, secondary: TAKE_OVER, more: [FINISH, EDIT, FOLLOW, CANCEL] };
     case "taken":
-      return { primary: null, secondary: TAKE_BACK, more: [TAKE_OVER, CANCEL] };
+      return { primary: null, secondary: TAKE_BACK, more: [TAKE_OVER, FOLLOW, CANCEL] };
     case "done":
     case "failed":
     case "cancelled":

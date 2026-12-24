@@ -4,10 +4,11 @@
  * facts are read when the task is taken, so they are fresh. An earlier
  * agent's note is information, and says so; a person's note is a request.
  */
-import type { TaskAnswers, TaskField, TaskPriority } from "@ce/core/tasks";
+import type { TaskAnswers, TaskField, TaskPriority, TaskStatus } from "@ce/core/tasks";
 import { priorityOf } from "@ce/core/tasks";
 import { companies, contacts, eq } from "@ce/db";
 import type { TaskContext, TaskRow, TypeVersionRow } from "../context.ts";
+import { awaitedBy } from "../links.ts";
 
 export interface TaskWork {
   readonly title: string;
@@ -21,6 +22,12 @@ export interface TaskWork {
     readonly person: { id: string; name: string | null; title: string | null } | null;
     readonly conversation: string | null;
   };
+  /** What this task waited for, with the results to use; one that is not `done` has none to rely on. */
+  readonly results: {
+    readonly task: string;
+    readonly status: TaskStatus;
+    readonly answers: TaskAnswers;
+  }[];
   /** The fields to return. */
   readonly fields: TaskField[];
   /** The fields an earlier attempt already filled in; send only the others, or a better answer. */
@@ -51,6 +58,7 @@ export async function briefOf(
     contactId === null
       ? []
       : await repository.select(contacts, { where: eq(contacts.id, contactId), limit: 1 });
+  const awaited = (await awaitedBy({ repository }, [task.id])).get(task.id) ?? [];
   return {
     title: task.title,
     type: type.name,
@@ -67,6 +75,11 @@ export async function briefOf(
         person === undefined ? null : { id: person.id, name: person.name, title: person.title },
       conversation: task.threadId,
     },
+    results: awaited.map(({ task: { title, status, answers } }) => ({
+      task: title,
+      status,
+      answers: status === "done" ? answers : {},
+    })),
     fields: [...formOf(task, type)],
     accepted: task.answers,
     person_asks: task.personNote,

@@ -2862,6 +2862,14 @@ export type TaskOutcome = {
       } | null;
       conversation: string | null;
     };
+    /** The tasks this one waited for, with what they found. */
+    results: {
+      task: string;
+      status: "open" | "taken" | "blocked" | "review" | "done" | "failed" | "cancelled";
+      answers: {
+        [key: string]: TaskAnswer;
+      };
+    }[];
     fields: {
       name: string;
       label: string;
@@ -2983,7 +2991,14 @@ export type Task = {
   status: "open" | "taken" | "blocked" | "review" | "done" | "failed" | "cancelled";
   group: "needs_you" | "in_progress" | "waiting" | "done";
   blockedReason:
-    "service_down" | "info_missing" | "attempts_used" | "paid_unfinished" | "person" | null;
+    | "service_down"
+    | "info_missing"
+    | "attempts_used"
+    | "paid_unfinished"
+    | "person"
+    | "waits_for_task"
+    | "awaited_failed"
+    | null;
   priority: "top" | "urgent" | "high" | "normal" | "low";
   dueAt: number | null;
   companyId: string | null;
@@ -2997,8 +3012,10 @@ export type Task = {
     name: string;
   } | null;
   userId: string | null;
+  /** The tasks it waits for or waited for, whose results it gets. */
+  waitsFor: LinkedTask[];
   heldUntil: number | null;
-  /** When a task that waits for a website or service is tried again. */
+  /** When a task that waits for a website or service is tried again, or one that waits for other tasks goes on without them. */
   retryAt: number | null;
   attempt: number;
   failures: number;
@@ -3009,6 +3026,12 @@ export type Task = {
   createdAt: number;
   updatedAt: number;
   finishedAt: number | null;
+};
+
+export type LinkedTask = {
+  id: string;
+  title: string;
+  status: "open" | "taken" | "blocked" | "review" | "done" | "failed" | "cancelled";
 };
 
 export type TaskSummary = {
@@ -3054,8 +3077,18 @@ export type CreateTask = {
   dueAt?: number;
   /** Whether a prospect will see the result; then a person always approves it. */
   forProspect?: boolean;
+  waitsFor?: TaskWaitsFor;
   /** Do the work again although a recent result exists. */
   again?: boolean;
+};
+
+/** Tasks that must be done first. The agent that takes this one gets their results. At most 5 tasks may wait for each other in a row. */
+export type TaskWaitsFor = {
+  taskIds: string[];
+  /** What to do when one of them is rejected or cancelled. */
+  ifItFails?: "ask_person" | "go_on" | "cancel";
+  /** Go on without their results after this long. Left out, it waits as long as it takes. */
+  goOnAfterMinutes?: number;
 };
 
 export type TaskDetail = Task & {
@@ -3077,6 +3110,8 @@ export type TaskDetail = Task & {
     [key: string]: TaskAnswer;
   };
   personNote: string | null;
+  /** The tasks that wait or waited for this one. */
+  neededBy: LinkedTask[];
   history: TaskHistoryLine[];
 };
 
@@ -3094,6 +3129,8 @@ export type TaskHistoryLine = {
     | "blocked"
     | "reopened"
     | "raised"
+    | "hurried"
+    | "ready"
     | "changed"
     | "taken_over"
     | "taken_back"

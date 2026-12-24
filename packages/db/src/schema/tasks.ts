@@ -10,6 +10,7 @@
  *   change's own batch.
  * - `task_agents`: each agent at work, though many share one person's sign-in.
  * - `task_skips`: the tasks an agent gave up, which it is not offered again.
+ * - `task_links`: the tasks a task waits for, whose results it then gets.
  * - `task_pauses`: the workspace, a person or a type that is paused.
  */
 import type {
@@ -18,6 +19,7 @@ import type {
   TaskBlockReason,
   TaskField,
   TaskHistoryKind,
+  TaskIfAwaitedFails,
   TaskPriority,
   TaskStatus,
 } from "@ce/core/tasks";
@@ -243,6 +245,25 @@ export const taskSkips = sqliteTable(
   (table) => [
     primaryKey({ columns: [table.agentId, table.taskId] }),
     index("task_skips_workspace").on(table.workspaceId, table.agentId, table.taskId),
+  ],
+);
+
+export const taskLinks = sqliteTable(
+  "task_links",
+  {
+    ...scopeColumns(),
+    /** The task that waits. */
+    taskId: text("task_id").notNull(),
+    /** The task it waits for. */
+    waitsForId: text("waits_for_id").notNull(),
+    ifItFails: text("if_it_fails").$type<TaskIfAwaitedFails>().notNull(),
+    /** When it goes on without the result; null to wait as long as it takes. */
+    goOnAt: integer("go_on_at"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.taskId, table.waitsForId] }),
+    index("task_links_workspace").on(table.workspaceId, table.taskId),
+    index("task_links_waits_for").on(table.workspaceId, table.waitsForId),
   ],
 );
 

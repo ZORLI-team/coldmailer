@@ -130,6 +130,11 @@ export const outcomeSchema = z
             .nullable(),
           conversation: z.string().nullable(),
         }),
+        results: z
+          .array(
+            z.object({ task: z.string(), status: z.enum(TASK_STATUSES), answers: answersSchema }),
+          )
+          .openapi({ description: "The tasks this one waited for, with what they found." }),
         fields: z.array(taskFieldSchema),
         accepted: answersSchema,
         person_asks: z.string().nullable(),

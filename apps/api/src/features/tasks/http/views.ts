@@ -1,7 +1,8 @@
 /** Tasks and agents as people read them (CR-185). */
 import type { z } from "@hono/zod-openapi";
 import { isUnfinished, priorityOf } from "@ce/core/tasks";
-import type { AgentRow, TaskContext, TaskRow, TypeVersionRow } from "../context.ts";
+import type { AgentRow, TaskContext, TaskRow, TaskViewer, TypeVersionRow } from "../context.ts";
+import { awaitedBy, waitingFor, type Awaited } from "../links.ts";
 import {
   agentsById,
   historyOf,
@@ -30,10 +31,13 @@ function namedAgent(agents: ReadonlyMap<string, AgentRow>, id: string | null) {
   return agent === undefined ? null : { id: agent.id, name: agentName(agent) };
 }
 
+const otherTask = ({ id, title, status }: TaskRow) => ({ id, title, status });
+
 function taskView(
   task: TaskRow,
   type: TypeVersionRow | undefined,
   agents: ReadonlyMap<string, AgentRow>,
+  awaited: readonly Awaited[] = [],
 ): TaskView {
   const { id, title, status, blockedReason, dueAt, companyId, contactId, threadId, tools } = task;
   const { needsApproval, forProspect, attempt, failures, agentNote, version, wakeAt } = task;
@@ -55,6 +59,7 @@ function taskView(
     forProspect,
     agent: namedAgent(agents, task.agentId ?? (status === "open" ? null : task.lastAgentId)),
     userId: task.personId,
+    waitsFor: awaited.map((each) => otherTask(each.task)),
     heldUntil: status === "taken" ? wakeAt : null,
     retryAt: status === "blocked" ? wakeAt : null,
     attempt,
@@ -70,25 +75,32 @@ function taskView(
 }
 
 export async function taskViews(reading: Reading, rows: readonly TaskRow[]): Promise<TaskView[]> {
-  const [types, agents] = await Promise.all([
+  const [types, agents, awaited] = await Promise.all([
     typesOfTasks(reading, rows),
     agentsById(
       reading,
       rows.flatMap(({ agentId, lastAgentId }) => [agentId, lastAgentId]),
     ),
+    awaitedBy(
+      reading,
+      rows.map(({ id }) => id),
+    ),
   ]);
   return rows.map((row) =>
-    taskView(row, types.get(versionKey(row.typeId, row.typeVersion)), agents),
+    taskView(row, types.get(versionKey(row.typeId, row.typeVersion)), agents, awaited.get(row.id)),
   );
 }
 
 export async function taskDetail(
   reading: Reading,
+  viewer: TaskViewer,
   task: TaskRow,
 ): Promise<z.infer<typeof taskDetailSchema>> {
-  const [type, history] = await Promise.all([
+  const [type, history, awaited, waiting] = await Promise.all([
     typeVersion(reading.repository, task.typeId, task.typeVersion),
     historyOf(reading, task.id),
+    awaitedBy(reading, [task.id]),
+    waitingFor(reading, task.id, viewer),
   ]);
   const agents = await agentsById(reading, [
     task.agentId,
@@ -96,12 +108,13 @@ export async function taskDetail(
     ...history.map(({ agentId }) => agentId),
   ]);
   return {
-    ...taskView(task, type, agents),
+    ...taskView(task, type, agents, awaited.get(task.id)),
     details: task.details,
     guide: type.guide,
     fields: [...formOf(task, type)],
     answers: task.answers,
     personNote: task.personNote,
+    neededBy: waiting.map(otherTask),
     history: history.map((line) => ({
       version: line.version,
       kind: line.kind,
