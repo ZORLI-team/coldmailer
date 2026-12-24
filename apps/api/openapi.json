@@ -6286,9 +6286,10 @@
               "running": { "type": "integer", "minimum": 0 },
               "researched": { "type": "integer", "minimum": 0 },
               "failed": { "type": "integer", "minimum": 0 },
-              "skipped": { "type": "integer", "minimum": 0 }
+              "skipped": { "type": "integer", "minimum": 0 },
+              "replaced": { "type": "integer", "minimum": 0 }
             },
-            "required": ["queued", "running", "researched", "failed", "skipped"]
+            "required": ["queued", "running", "researched", "failed", "skipped", "replaced"]
           },
           "items": {
             "type": "array",
@@ -6300,7 +6301,8 @@
                 "domain": { "type": ["string", "null"] },
                 "outcome": {
                   "type": "string",
-                  "enum": ["queued", "running", "researched", "failed", "skipped"]
+                  "enum": ["queued", "running", "researched", "failed", "skipped", "replaced"],
+                  "description": "Where it stands. `replaced`: researched again since, by a later request, and how this run ended was not saved (requests made before CR-179 only)."
                 },
                 "reason": {
                   "type": ["string", "null"],
@@ -16562,7 +16564,7 @@
             }
           },
           "409": {
-            "description": "Already decided, the angle sells another offer than the campaign's (`review.angle_offer_differs`), the email was edited since you read it (`review.email_changed`), the address cannot be enrolled (`review.not_enrollable`), the contact is already in a running sequence, another campaign holds the company (`campaign.company_claimed`), its domain is on the do-not-contact list, or no pool mailbox can send (`campaign.no_mailbox`).",
+            "description": "Already decided, the angle sells another offer than the campaign's (`review.angle_offer_differs`), the email was edited since you read it (`review.email_changed`), the address cannot be enrolled (`review.not_enrollable`), the contact is being emailed already from an earlier first email (`review.already_emailing`) or is in another running sequence (`sequence.already_enrolled`), another campaign holds the company (`campaign.company_claimed`), its domain is on the do-not-contact list, or no pool mailbox can send (`campaign.no_mailbox`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

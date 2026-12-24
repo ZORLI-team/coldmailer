@@ -49,7 +49,7 @@ function batch(
   items: ReturnType<typeof company>[],
   stopReason = null as string | null,
 ) {
-  const counts = { queued: 0, running: 0, researched: 0, failed: 0, skipped: 0 };
+  const counts = { queued: 0, running: 0, researched: 0, failed: 0, skipped: 0, replaced: 0 };
   for (const item of items) counts[item.outcome as keyof typeof counts] += 1;
   return {
     id: "evt_01JD0000000000000000000001",
@@ -185,6 +185,23 @@ describe("research the rest on the persona screen", () => {
       "Every company is researched for version 3, being researched, or on your do-not-contact list.",
     );
     expect(section.queryByRole("button", { name: /^Research/ })).toBeNull();
+    expect(await violations()).toEqual([]);
+  });
+
+  it("CR-179 a finished request whose companies were researched again since says so, not that they failed", async () => {
+    const items = [company(1, "researched"), company(2, "replaced"), company(3, "replaced")];
+    installNetwork(
+      personaRoutes({
+        [RESEARCH]: () => json(200, personaResearch({ batch: batch("finished", items) })),
+      }),
+    );
+    renderAppAt(`/personas/${PERSONA_ID}`);
+    const section = await panel();
+    await section.findByText(
+      "Research finished: 1 researched, 0 could not be read. 2 were researched again later.",
+    );
+    await userEvent.click(section.getByText("Which companies?"));
+    expect(section.getAllByText("Researched again later")).toHaveLength(2);
     expect(await violations()).toEqual([]);
   });
 

@@ -112,6 +112,7 @@ export async function researchedIn(
       model: null,
       provider: null,
       promptVersion: null,
+      inputsHash: null,
       scoredAt: now,
       movedBackBy: null,
       movedBackAt: null,

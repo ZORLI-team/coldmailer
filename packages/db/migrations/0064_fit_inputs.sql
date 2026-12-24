@@ -1,0 +1,1 @@
+ALTER TABLE `fit_scores` ADD `inputs_hash` text;

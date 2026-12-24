@@ -3,7 +3,8 @@
  * whose run wrote an angle no one has reviewed yet, best fit first
  * (REVIEW_PAGE_SIZE at a time), and what each row shows. A decision is one
  * `angle_reviews` row per contact and run, so an angle leaves the queue the
- * moment it is approved or rejected.
+ * moment it is approved or rejected. A contact in a running sequence is not
+ * offered again, whatever a later run wrote for them (CR-177).
  */
 import { REVIEW_PAGE_SIZE } from "@ce/core/constants";
 import {
@@ -25,6 +26,7 @@ import {
   inJsonList,
 } from "@ce/db";
 import type { AngleRow } from "../angles/index.ts";
+import { contactBeingEmailed } from "./live.ts";
 
 export type ReviewRow = Row<typeof angleReviews>;
 export type ReviewFields = Omit<ReviewRow, "workspaceId" | "createdAt" | "updatedAt">;
@@ -34,12 +36,23 @@ export type ContactRow = Row<typeof contacts>;
 export type ContactEmailRow = Row<typeof contactEmails>;
 export type BriefRow = Row<typeof researchBriefs>;
 
-/** An angle (the outer query's row) that no one has decided on. */
+/**
+ * An angle (the outer query's row) that no one has decided on, for someone
+ * no sequence is emailing (CR-177).
+ */
 function unreviewed(workspace: ScopedRepository) {
-  return not(
-    workspace.exists(
-      angleReviews,
-      and(eq(angleReviews.contactId, angles.contactId), eq(angleReviews.runId, angles.runId)),
+  return and(
+    not(
+      workspace.exists(
+        angleReviews,
+        and(eq(angleReviews.contactId, angles.contactId), eq(angleReviews.runId, angles.runId)),
+      ),
+    ),
+    not(
+      workspace.exists(
+        contacts,
+        and(eq(contacts.id, angles.contactId), contactBeingEmailed(workspace)),
+      ),
     ),
   );
 }

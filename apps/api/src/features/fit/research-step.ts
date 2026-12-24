@@ -6,6 +6,8 @@
  * `company.scored` commit together; an unscored company (thin research
  * waits for a person, or the model could not answer) gets its row and no
  * event. A step the Workflow runs again after its commit changes nothing.
+ * A run that read the same pages for the same persona version keeps the
+ * score the model gave before (CR-178, `unchanged.ts`).
  */
 import { FIT_REASON_MAX_CHARACTERS } from "@ce/core/constants";
 import { checkFitRules, type FitCompany, type FitSiteSignals } from "@ce/core/fit";
@@ -14,9 +16,10 @@ import { commitAndDispatch } from "../../events/publish.ts";
 import type { ResearchContext } from "../../workflows/research/deps.ts";
 import type { ResearchRunParams } from "../../workflows/research/params.ts";
 import { companyScored } from "./events.ts";
-import type { ScorePersona } from "./prompts/score-v1.ts";
+import type { ScorePersona } from "./prompts/score-v2.ts";
 import { scoreCompany, type FitDecision } from "./score.ts";
 import { fitOf, saveFitQuery, type FitFields } from "./store.ts";
+import { inputsHashOf, keptScoreOf, type KeptScore, type ReadBasis } from "./unchanged.ts";
 
 /** What research found, as the step hands it on. */
 export interface ResearchFound {
@@ -26,6 +29,8 @@ export interface ResearchFound {
   readonly facts: ResearchFacts | null;
   /** What the run's `detect signals` step saw (CR-141); null or absent when no page was read. */
   readonly siteSignals?: FitSiteSignals | null;
+  /** What the extraction read and who answered it (CR-178); null or absent when it did not run. */
+  readonly read?: ReadBasis | null;
 }
 
 type PersonaVersionRow = typeof personaVersions.$inferSelect;
@@ -55,6 +60,15 @@ export function scorePersonaOf(version: PersonaVersionRow): ScorePersona {
   };
 }
 
+/** Research's answer to each rule that rules a company out (CR-178), a line each. */
+function ruledOutLines(facts: ResearchFacts | null): string[] {
+  return (facts?.disqualifiers ?? []).map(({ rule, quote }) =>
+    quote === null
+      ? `Rules a company out, "${rule}": the pages read do not show it`
+      : `Rules a company out, "${rule}": the pages show it: "${quote}"`,
+  );
+}
+
 /** Research's brief and fields as the lines the prompt quotes. */
 export function researchLines(brief: string | null, facts: ResearchFacts | null): string[] {
   const list = (label: string, values: readonly string[]) =>
@@ -68,6 +82,7 @@ export function researchLines(brief: string | null, facts: ResearchFacts | null)
     list("Hiring", facts?.hiring ?? []),
     list("Tools", facts?.tools ?? []),
     list("Buying signals seen", facts?.signals ?? []),
+    ...ruledOutLines(facts),
   ].filter((line) => line !== null);
 }
 
@@ -96,6 +111,7 @@ async function decide(
   threshold: number,
   company: CompanyRow,
   found: ResearchFound,
+  kept: KeptScore | null,
 ): Promise<FitDecision> {
   const facts = factsFor(company, found);
   if (found.thinReason === null && found.brief !== null)
@@ -114,11 +130,13 @@ async function decide(
           name: company.name ?? company.domain,
           domain: company.domain,
           employees: company.employees,
+          teamSize: facts.teamSize,
           industry: company.industry,
           location: company.location,
           research: researchLines(found.brief, found.facts),
         },
         facts,
+        kept,
       },
     );
   // Thin research is not scored by the model; the rules still turn away what they can.
@@ -170,6 +188,12 @@ export async function scoreFit(
   });
   if (company === undefined || version === undefined) return null;
   const threshold = version.research.fitThreshold;
+  const inputsHash = await inputsHashOf(
+    found.read ?? null,
+    params.personaVersion,
+    company,
+    found.siteSignals ?? null,
+  );
   const decision = await decide(
     research,
     params,
@@ -177,6 +201,7 @@ export async function scoreFit(
     threshold,
     company,
     found,
+    keptScoreOf(existing, inputsHash),
   );
   const fields: FitFields = {
     companyId: params.companyId,
@@ -192,6 +217,7 @@ export async function scoreFit(
     model: "model" in decision ? decision.model : null,
     provider: "provider" in decision ? decision.provider : null,
     promptVersion: "promptVersion" in decision ? decision.promptVersion : null,
+    inputsHash: decision.source === "model" ? inputsHash : null,
     scoredAt: runtime.now(),
     movedBackBy: null,
     movedBackAt: null,
