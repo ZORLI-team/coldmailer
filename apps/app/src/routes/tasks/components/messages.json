@@ -228,7 +228,7 @@
   "agents.chooseText": "Pick the types of task it may take, or leave all unticked to give it any.",
   "agents.chooseSaved": "Saved.",
   "agents.failed": "That did not work. Try again.",
-  "agents.empty": "No agent has asked for work yet",
+  "agents.empty": "No agent is working right now",
   "agents.emptyText": "Connect Claude, ChatGPT, Cursor or another agent, then give it this prompt. Several can work at once: each task goes to one agent.",
   "agents.connect": "Connect an agent",
   "agents.prompt": "Use the {product} do_tasks tool to work through my open tasks. Take one, do it as its steps say, hand in the result, then take the next. Stop when there are none left.",

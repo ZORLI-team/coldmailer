@@ -17,6 +17,8 @@ import type { ResearchSignals } from "./signals.ts";
 export interface AgentFindings {
   /** The people it named, each found on the page given for them. */
   readonly people: readonly NamedPerson[];
+  /** Where in time they work (CR-186); null or missing when it is not known. */
+  readonly timeZone?: string | null;
   /** Why a person turned the company down, or null when nobody did. */
   readonly turnedDown: string | null;
 }

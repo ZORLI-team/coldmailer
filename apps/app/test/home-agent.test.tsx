@@ -81,10 +81,12 @@ describe("Home's agent card", () => {
 describe("Home on a phone", () => {
   it("T-092 CR-123 UI-18 Home is the first tab; the steps after the next fold away; the agent is in the one Help row", async () => {
     useWidth(375);
-    installNetwork(emptyWorkspace({
+    installNetwork(
+      emptyWorkspace({
         [HOME.agents]: () => json(200, taskAgents(true)),
         [HOME.mailboxes]: () => json(200, { items: [mailbox()] }),
-      }));
+      }),
+    );
     await openHome();
     const tabs = screen.getByRole("navigation", { name: "Main" });
     expect(

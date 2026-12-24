@@ -1,14 +1,59 @@
 /** Why no task is ready for an agent (CR-185), and when to come back, in a sentence it can pass on. */
-import { TASK_EMAILS_AHEAD_DAYS } from "@ce/core/constants";
-import { and, asc, countAll, eq, inJsonList, isNotNull, taskPauses, tasks } from "@ce/db";
+import {
+  TASK_EMAILS_AHEAD_DAYS,
+  TASK_FOLLOW_SECONDS,
+  TASK_NEXT_WAIT_SECONDS,
+  TASK_PREPARE_MAX_SECONDS,
+} from "@ce/core/constants";
+import {
+  and,
+  asc,
+  countAll,
+  eq,
+  gte,
+  inJsonList,
+  isNotNull,
+  isNull,
+  researchBriefs,
+  taskPauses,
+  tasks,
+} from "@ce/db";
 import { visibleTo } from "../change.ts";
 import type { AgentRow, Condition, TaskContext, TaskViewer } from "../context.ts";
 import { suitable } from "./suitable.ts";
+
+const MS_PER_SECOND = 1000;
 
 interface Nothing {
   readonly why: string;
   /** When a waiting task is tried again; null when nobody knows. */
   readonly readyAt: number | null;
+  /** The next tasks are being made right now, so every agent asks again (CR-186). */
+  readonly soon?: boolean;
+}
+
+/**
+ * Whether tasks are on their way: research reads a company's pages before it
+ * asks an agent, and a finished task is often followed by the next one, such
+ * as the first email after the research.
+ */
+async function onTheirWay({ repository, runtime }: TaskContext): Promise<boolean> {
+  const since = (seconds: number) => runtime.now() - seconds * MS_PER_SECOND;
+  const [done, reading] = await Promise.all([
+    repository.select(tasks, {
+      where: and(eq(tasks.status, "done"), gte(tasks.updatedAt, since(TASK_FOLLOW_SECONDS))),
+      limit: 1,
+    }),
+    repository.select(researchBriefs, {
+      where: and(
+        eq(researchBriefs.status, "running"),
+        isNull(researchBriefs.handedOver),
+        gte(researchBriefs.startedAt, since(TASK_PREPARE_MAX_SECONDS)),
+      ),
+      limit: 1,
+    }),
+  ]);
+  return done.length > 0 || reading.length > 0;
 }
 
 /** Enough open tasks to name the tools that are missing. */
@@ -54,6 +99,12 @@ export async function whyNone(
     return {
       why: `Enough first emails are ready for the next ${String(TASK_EMAILS_AHEAD_DAYS)} days of sending. Research and writing go on once a person has approved some in Review and they have gone out.`,
       readyAt: null,
+    };
+  if (await onTheirWay(context))
+    return {
+      why: "The next tasks are being prepared. Ask again in a moment.",
+      readyAt: context.runtime.now() + TASK_NEXT_WAIT_SECONDS * MS_PER_SECOND,
+      soon: true,
     };
   const paused = await count(and(eq(tasks.status, "open"), inPaused(context)));
   if (paused > 0)

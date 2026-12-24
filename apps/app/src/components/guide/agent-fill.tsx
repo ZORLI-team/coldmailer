@@ -1,5 +1,5 @@
 /**
- * "Fill in with your AI" (CR-154): one button, the same on every screen that
+ * "Fill in with your agent" (CR-154): one button, the same on every screen that
  * asks a person to write something an agent can write over MCP. It opens the
  * two steps that takes: connect the agent (the MCP address, and whether
  * agent sign-in is ready), then paste the prompt made for that screen. The
@@ -17,7 +17,7 @@ import "../../styles/screens/guide.css";
 
 export interface AgentFillProps {
   prompt: string;
-  /** The button's words, where "Fill in with your AI" does not say what comes out. */
+  /** The button's words, where "Fill in with your agent" does not say what comes out. */
   label?: string;
   variant?: "primary" | "secondary";
 }

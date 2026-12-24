@@ -23,7 +23,7 @@ Agents sign in through their own BuildBase auth client, which the instance admin
 
 ## A prompt for every step
 
-On every screen that asks you to write something (an offer, a persona, a sequence, an import, a sending domain, a new campaign), **Fill in with your AI** opens the address to connect and the exact prompt for that screen, with a copy button. Your AI shows you what it wrote and saves it once you agree.
+On every screen that asks you to write something (an offer, a persona, a sequence, an import, a sending domain, a new campaign), **Fill in with your agent** opens the address to connect and the exact prompt for that screen, with a copy button. Your AI shows you what it wrote and saves it once you agree.
 
 Home gives the exact prompt for the step you are on, with **Copy prompt**, and one that works through everything still missing:
 
@@ -82,7 +82,7 @@ The agent searches the web itself, so use an app with web search turned on. It s
 
 ## Tell it what to keep in mind: attributes
 
-An attribute is one fact you keep about a company, a contact or someone on your team, with what it means to the AI. Reply drafts read the values you set, so you say a thing once instead of in every prompt. An Owner or Admin defines them in **Settings → Attributes**, or asks the agent:
+An attribute is one fact you keep about a company, a contact or someone on your team, with what it means to your agent. Reply drafts read the values you set, so you say a thing once instead of in every prompt. An Owner or Admin defines them in **Settings → Attributes**, or asks the agent:
 
 > In Zorli, add a company attribute `price_quote_currency`, titled Quote currency, one of USD, GBP and EUR, meaning "Quote prices in this currency. Only mention it if they ask about price." Then set it to EUR for Copperleaf Digital.
 

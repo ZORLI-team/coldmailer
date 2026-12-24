@@ -85,7 +85,7 @@ describe("describing an offer", () => {
     );
     renderAppAt("/offers/new");
     const form = await editor();
-    expect(screen.getByRole("button", { name: "Fill in with your AI" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Fill in with your agent" })).toBeTruthy();
     expect(screen.queryByRole("form", { name: "Draft from your product page" })).toBeNull();
     await userEvent.type(form.getByLabelText("Name"), "InvoiceBot");
     await userEvent.type(form.getByLabelText("One-liner"), "It reminds clients to pay.");

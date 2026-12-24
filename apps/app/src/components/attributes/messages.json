@@ -21,7 +21,7 @@
   "attributes.setLabel": "Set {title}",
   "attributes.changeLabel": "Change {title}",
   "attributes.clearLabel": "Clear {title}",
-  "attributes.dialogText": "What it means to the AI: {description}",
+  "attributes.dialogText": "What it means to your agent: {description}",
   "attributes.value": "Value",
   "attributes.valueNumberHint": "A number, such as 30.",
   "attributes.save": "Save",

@@ -4,11 +4,11 @@
  * answers` starts the second one from the task's result (`handover.ts`).
  */
 import { RESEARCH_COMPANY } from "@ce/core/tasks";
-import { eq, taskAgents, tasks, type ScopedRepository } from "@ce/db";
+import { and, companies, eq, isNull, taskAgents, tasks, type ScopedRepository } from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
 import { agentsDo } from "../../features/tasks/replies/setting.ts";
 import { asksOf, personaOf } from "../../features/tasks/research/asks.ts";
-import { peopleIn } from "../../features/tasks/research/people.ts";
+import { companyNameIn, peopleIn, timeZoneIn } from "../../features/tasks/research/people.ts";
 import { isWorkspaceActive } from "../../platform/provisioning/index.ts";
 import { researchEvent } from "./events.ts";
 import { sourcePages } from "./extract/extract.ts";
@@ -52,6 +52,21 @@ async function taskOf(workspace: ScopedRepository, runId: string) {
   return { task, agent: agent?.name ?? "person" };
 }
 
+/** Names a company known only by its domain; never over a name a person or an import gave. */
+async function nameCompany(workspace: ScopedRepository, companyId: string, name: string | null) {
+  if (name === null) return;
+  await workspace
+    .unitOfWork()
+    .add(
+      workspace.update(
+        companies,
+        { name },
+        and(eq(companies.id, companyId), isNull(companies.name)),
+      ),
+    )
+    .commit();
+}
+
 export const readAnswersStep: ResearchStep<StepContext> = {
   name: "read answers",
   async run(context, state) {
@@ -73,6 +88,7 @@ export const readAnswersStep: ResearchStep<StepContext> = {
     ]);
     if (persona === null || done === null) return end(await endRun(context, "not_found"));
     const { task, agent } = done;
+    await nameCompany(workspace, params.companyId, companyNameIn(task.answers));
     const asks = asksOf(persona);
     const turnedDown = task.status === "failed" ? (task.personNote ?? "") : null;
     const { sources, pages } = await sourcePages(research.site.cache, brief.handedOver.pages);
@@ -90,6 +106,7 @@ export const readAnswersStep: ResearchStep<StepContext> = {
         extraction,
         agent: {
           people: peopleIn(task.answers),
+          timeZone: timeZoneIn(task.answers),
           turnedDown,
         },
       },

@@ -21,6 +21,7 @@ import {
   contactParamsSchema,
   decisionSchema,
   editEmailSchema,
+  itemQuerySchema,
   queuePageSchema,
   queueQuerySchema,
   rejectSchema,
@@ -77,7 +78,7 @@ export const getItemRoute = defineRoute({
     operationId: "getReviewItem",
     tags: TAGS,
     summary: "A contact's newest angle: the first email, its numbered claims and their sources",
-    request: { params: contactParamsSchema },
+    request: { params: contactParamsSchema, query: itemQuerySchema },
     responses: {
       200: json("The angle, its evidence and the decision once made.", reviewItemSchema),
       ...refusals(RESOURCES_READ),
@@ -86,7 +87,12 @@ export const getItemRoute = defineRoute({
   }),
   handler: async (c) => {
     const { member, runtime } = await reviewContextOf(c);
-    const item = await reviewDetail(runtime.db, member, c.req.valid("param").contactId);
+    const item = await reviewDetail(
+      runtime.db,
+      member,
+      c.req.valid("param").contactId,
+      c.req.valid("query").campaignId,
+    );
     return c.json(item, 200);
   },
 });

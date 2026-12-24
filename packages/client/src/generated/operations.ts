@@ -1025,6 +1025,10 @@ export interface Operations {
       path: {
         contactId: string;
       };
+      query?: {
+        /** Shows the email as this campaign words it; left out, the campaign an approval would use. */
+        campaignId?: string;
+      };
     };
     inputRequired: true;
     output: Schemas.ReviewItem;
@@ -4029,7 +4033,7 @@ export const operations = {
     method: "GET",
     path: "/v1/review/{contactId}",
     pathParams: ["contactId"],
-    queryParams: [],
+    queryParams: ["campaignId"],
     headerParams: [],
     body: false,
     successStatus: 200,

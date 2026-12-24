@@ -243,7 +243,7 @@ describe("the composer", () => {
     await waitFor(() => {
       expect(network.sent(EDIT)[0]?.body).toEqual({ version: 2, body: DRAFT_BODY });
     });
-    await userEvent.click(within(form).getByRole("button", { name: "Ask for a shorter one" }));
+    await userEvent.click(within(form).getByRole("button", { name: "Make it shorter" }));
     await waitFor(() => {
       expect(network.sent(REWRITE)[0]?.body).toEqual({
         version: 2,
@@ -301,11 +301,11 @@ describe("the composer", () => {
     );
     await openThread();
     const form = await composer();
-    expect(within(form).getByText("Your agent is asked to change this")).toBeTruthy();
+    expect(within(form).getByText("Waiting for a new version.")).toBeTruthy();
     expect(within(form).getByText(/“Mention the pilot”/)).toBeTruthy();
-    expect(
-      within(form).getByRole("link", { name: "See the task" }).getAttribute("href"),
-    ).toContain(taskId);
+    expect(within(form).getByRole("link", { name: "See the task" }).getAttribute("href")).toContain(
+      taskId,
+    );
     expect(within(form).getByRole("button", { name: "Approve and send" })).toBeTruthy();
     expect(await violations()).toEqual([]);
   });

@@ -14,6 +14,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogTitle,
+  Loading,
   Notice,
   RadioGroup,
   RadioGroupItem,
@@ -22,13 +23,17 @@ import {
 import { useId, useState, type SyntheticEvent } from "react";
 import { t } from "../../../messages/index.ts";
 import { TimeZoneField } from "../../../components/time-zone/time-zone-field.tsx";
+import { ownTimeZone } from "../../../lib/time-zones.ts";
+import { withChanges } from "./changed-email.ts";
+import { FirstEmail } from "./first-email.tsx";
 import { rw } from "./messages.ts";
-import { useEnrolChoices, type Decisions, type ReviewItem } from "../queries.ts";
+import { useEnrolChoices, useReviewItem, type Decisions, type ReviewItem } from "../queries.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
 export interface ApproveDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** As it reads in the pane, with the changes made there. */
   item: ReviewItem;
   /** The edited slot texts, or null when the angle is approved as written. */
   slots: Record<string, string> | null;
@@ -66,6 +71,24 @@ function Choice({
   );
 }
 
+/** The first email in the words of a campaign other than the one it was read for (CR-186). */
+function OtherWording({ item, campaignId }: { item: ReviewItem; campaignId: string }) {
+  const other = useReviewItem(item.contactId, campaignId);
+  if (other.isPending) return <Loading label={rw("review.loadingOne")} />;
+  if (other.isError) return <ApiProblem area="review" error={other.error} />;
+  const { email, sentBy } = withChanges(other.data, item.slots);
+  if (email === null) return null;
+  if (email.subject === item.email?.subject && email.body === item.email.body) return null;
+  return (
+    <section aria-label={rw("review.approve.otherWording", { campaign: sentBy?.name ?? "" })}>
+      <p className="ui-small">
+        {rw("review.approve.otherWording", { campaign: sentBy?.name ?? "" })}
+      </p>
+      <FirstEmail email={email} claims={[]} />
+    </section>
+  );
+}
+
 export function ApproveDialog({ open, onOpenChange, item, slots, approve }: ApproveDialogProps) {
   const choices = useEnrolChoices(open, item.companyId);
   const campaigns = (choices.campaigns.data?.items ?? [])
@@ -75,7 +98,9 @@ export function ApproveDialog({ open, onOpenChange, item, slots, approve }: Appr
     .map((each) => ({ id: each.id, name: each.name }));
   const holder = choices.directory.data?.companies[0]?.campaign ?? null;
   const [campaignId, setCampaignId] = useState("");
-  const [timeZone, setTimeZone] = useState(item.contact.timeZone ?? "");
+  const known = item.contact.timeZone;
+  // Theirs when it is known; else the reader's own, which is right more often than none (CR-186).
+  const [timeZone, setTimeZone] = useState(known ?? ownTimeZone());
   const campaign = campaignId !== "" ? campaignId : (holder?.id ?? campaigns[0]?.id ?? "");
   const name = item.contact.name ?? item.company.name;
 
@@ -90,7 +115,7 @@ export function ApproveDialog({ open, onOpenChange, item, slots, approve }: Appr
           writtenAt: item.writtenAt,
           ...(item.edit === null ? {} : { editedAt: item.edit.at }),
           campaignId: campaign,
-          ...(timeZone === "" ? {} : { timeZone }),
+          timeZone,
           ...(slots === null ? {} : { slots }),
         },
       },
@@ -117,6 +142,9 @@ export function ApproveDialog({ open, onOpenChange, item, slots, approve }: Appr
               options={campaigns}
               empty={rw("review.approve.noCampaign")}
             />
+            {campaign === "" || campaign === item.sentBy?.campaignId ? null : (
+              <OtherWording item={item} campaignId={campaign} />
+            )}
             {holder !== null && holder.id !== campaign ? (
               <Notice tone="caution" title={rw("review.approve.heldTitle")}>
                 {rw("review.approve.heldText", {
@@ -127,12 +155,11 @@ export function ApproveDialog({ open, onOpenChange, item, slots, approve }: Appr
             ) : null}
             <TimeZoneField
               label={rw("review.approve.timeZone")}
-              hint={rw("review.approve.timeZoneHint")}
+              hint={rw(
+                known === null ? "review.approve.timeZoneOwn" : "review.approve.timeZoneHint",
+              )}
               value={timeZone}
               onChange={setTimeZone}
-              {...(item.contact.timeZone === null
-                ? { noneLabel: rw("review.approve.timeZoneNone") }
-                : {})}
             />
             <ApiProblem area="review" error={approve.error} />
           </DialogBody>

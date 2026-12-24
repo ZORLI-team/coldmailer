@@ -58,9 +58,7 @@ describe("starting from the website", () => {
 
 describe("work that waits with no agent running", () => {
   it("CR-186 a ready workspace says how much waits and where to start the agent", async () => {
-    installNetwork(
-      readyWorkspace({ [HOME.agents]: () => json(200, taskAgents(true, 3)) }),
-    );
+    installNetwork(readyWorkspace({ [HOME.agents]: () => json(200, taskAgents(true, 3)) }));
     renderAppAt("/");
     await screen.findByText("3 tasks are waiting and no agent is running.");
     expect(screen.getByRole("link", { name: "Start your agent" }).getAttribute("href")).toBe(

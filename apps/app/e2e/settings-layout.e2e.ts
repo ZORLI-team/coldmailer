@@ -209,7 +209,7 @@ describe("Settings: Attributes in the browser", () => {
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("textbox", { name: "Title" }).fill("Calendar link");
     await dialog
-      .getByRole("textbox", { name: "What it means to the AI" })
+      .getByRole("textbox", { name: "What it means to your agent" })
       .fill("Offer this link when they want to meet.");
     await dialog.getByRole("combobox", { name: "Kept about" }).click();
     await page.getByRole("option", { name: "A member of your team" }).click();

@@ -127,6 +127,9 @@
 .ce-review__email-body {
   padding: var(--space-4);
 }
+.ce-review__email-body > .ce-review__muted {
+  margin: 0 0 var(--space-3);
+}
 .ce-review__email-body .ce-letter p {
   margin: 0 0 var(--space-3);
 }

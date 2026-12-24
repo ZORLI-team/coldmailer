@@ -1,7 +1,7 @@
 // CR-185: a company is researched by the workspace's agents, with no model
 // of the product's: the pages are saved, an agent fills in the persona's
 // form, and the product decides from the checked answers whether it fits.
-import { contacts } from "@ce/db";
+import { companies, contacts, eq } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import { researchOf, server, web } from "../../../workflows/research/fixtures/research.ts";
 import {
@@ -12,6 +12,7 @@ import {
   researchedAs,
   settle,
   study,
+  type Study,
   taskRows,
   useResearchTasks,
 } from "../fixtures/research.ts";
@@ -21,6 +22,19 @@ import { db, decide, publish } from "../fixtures/tasks-api.ts";
 useResearchTasks();
 
 const typesOf = (events: { type: string }[]) => events.map(({ type }) => type);
+
+/** What the company is called, once set to `name` when one (or none) is given. */
+async function nameOf({ workspaceId, companyId }: Study, name?: string | null) {
+  const workspace = db().forWorkspace(workspaceId);
+  const own = eq(companies.id, companyId);
+  if (name !== undefined)
+    await workspace
+      .unitOfWork()
+      .add(workspace.update(companies, { name }, own))
+      .commit();
+  const [row] = await workspace.select(companies, { where: own, limit: 1 });
+  return row?.name;
+}
 
 describe("a company an agent researches", () => {
   it("CR-185 becomes one task with the persona's questions and the saved pages in it", async () => {
@@ -48,6 +62,8 @@ describe("a company an agent researches", () => {
       "hiring",
       "tools",
       "people",
+      "company_name",
+      "time_zone",
       "signal_1",
     ]);
     expect(work.material).toContain('<untrusted label="page 2">');
@@ -160,28 +176,45 @@ describe("a company an agent researches", () => {
     expect(await fitFor(each)).toBeNull();
   });
 
-  it("CR-185 only people their page names are taken, and one becomes a contact", async () => {
+  it("CR-185 only people their page names are taken, and one becomes a contact, with the time zone given", async () => {
     const each = await study();
+    await nameOf(each, null);
     await research(each);
     const page = `https://${each.domain}/team`;
     publish(page, "<p>Dana Whitfield, Head of Finance</p>");
     const { worker, task } = await takeWork(each.person);
-    const people = (name: string) => ({
+    const people = (name: string, title = "Head of Finance") => ({
       name: "people",
-      value: [{ name, title: "Head of Finance", page, address: "" }],
+      value: [{ name, title, page, address: "" }],
     });
     const made = await worker.result(task, [...answers(each), people("Robin Fable")]);
     expect(made).toMatchObject({
       code: "task.result_needs_fixing",
       fields: [{ name: "people", code: "quote_not_on_page", sent: "Robin Fable" }],
     });
-    const right = await worker.result(task, [people("Dana Whitfield")]);
+    const zone = (value: string) => ({ name: "time_zone", value });
+    // Nobody would hear that contact finding leaves out a title the persona does not look for.
+    const place = await worker.result(task, [people("Dana Whitfield", "Gardener"), zone("Leeds")]);
+    expect(place).toMatchObject({
+      code: "task.result_needs_fixing",
+      fields: [
+        { name: "time_zone", code: "breaks_rule", sent: "Leeds" },
+        { name: "people", code: "breaks_rule", sent: "Dana Whitfield, Gardener" },
+      ],
+    });
+    const called = { name: "company_name", value: " Kiln and Co " };
+    const right = await worker.result(task, [
+      people("Dana Whitfield"),
+      zone("Europe/London"),
+      called,
+    ]);
     expect(right.code, right.message).toBe("task.accepted");
     await settle(each);
     const rows = await db().forWorkspace(each.workspaceId).select(contacts);
-    expect(rows.map(({ name, title }) => [name, title])).toEqual([
-      ["Dana Whitfield", "Head of Finance"],
+    expect(rows.map(({ name, title, timeZone }) => [name, title, timeZone])).toEqual([
+      ["Dana Whitfield", "Head of Finance", "Europe/London"],
     ]);
+    expect(await nameOf(each)).toBe("Kiln and Co");
   });
 });
 

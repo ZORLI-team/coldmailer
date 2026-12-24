@@ -35,6 +35,12 @@ export const TASK_SCREEN_REFRESH_SECONDS = POLICY_CONSTANTS.TASK_SCREEN_REFRESH_
 export const TASK_SENT_MAX_CHARACTERS = POLICY_CONSTANTS.TASK_SENT_MAX_CHARACTERS.value;
 export const TASK_IDLE_WAIT_SECONDS = POLICY_CONSTANTS.TASK_IDLE_WAIT_SECONDS.value;
 export const TASK_IDLE_SPREAD_SECONDS = POLICY_CONSTANTS.TASK_IDLE_SPREAD_SECONDS.value;
+/** How soon an agent asks again while the next tasks are being prepared (CR-186). */
+export const TASK_NEXT_WAIT_SECONDS = POLICY_CONSTANTS.TASK_NEXT_WAIT_SECONDS.value;
+/** How long after a finished task another one may still follow from it (CR-186). */
+export const TASK_FOLLOW_SECONDS = POLICY_CONSTANTS.TASK_FOLLOW_SECONDS.value;
+/** How long a company's pages may take before its research no longer counts as on its way (CR-186). */
+export const TASK_PREPARE_MAX_SECONDS = POLICY_CONSTANTS.TASK_PREPARE_MAX_SECONDS.value;
 export const TASK_WAITS_FOR_MAX = POLICY_CONSTANTS.TASK_WAITS_FOR_MAX.value;
 export const TASK_CHAIN_MAX = POLICY_CONSTANTS.TASK_CHAIN_MAX.value;
 export const TASK_WAIT_MAX_DAYS = POLICY_CONSTANTS.TASK_WAIT_MAX_DAYS.value;

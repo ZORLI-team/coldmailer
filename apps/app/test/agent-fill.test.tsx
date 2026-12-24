@@ -1,4 +1,4 @@
-// CR-154: "Fill in with your AI" on every screen an agent can fill in over
+// CR-154: "Fill in with your agent" on every screen an agent can fill in over
 // MCP: how to connect it, the prompt made for that screen, and what to do
 // when agent sign-in is not ready. Scripted network, fake values only.
 import { readdirSync, readFileSync } from "node:fs";
@@ -16,7 +16,7 @@ vi.mock("@buildbase/sdk/react", async () => (await import("./fixtures/sdk.ts")).
 beforeEach(resetHome.before);
 afterEach(resetHome.after);
 
-const FILL = "Fill in with your AI";
+const FILL = "Fill in with your agent";
 
 async function openFill(path: string) {
   renderAppAt(path);
@@ -24,7 +24,7 @@ async function openFill(path: string) {
   return within(await screen.findByRole("dialog", { name: FILL }));
 }
 
-describe("Fill in with your AI", () => {
+describe("Fill in with your agent", () => {
   for (const [path, asks] of [
     ["/offers/new", /draft an offer from my product page/],
     ["/personas/new", /draft a persona from my offer/],

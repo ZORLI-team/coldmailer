@@ -74,6 +74,10 @@ function countryByZone(): ReadonlyMap<string, string> {
   return found;
 }
 
+/** The time zone the reader's device is set to, by the name people look for. */
+export const ownTimeZone = (): string =>
+  currentName(new Intl.DateTimeFormat().resolvedOptions().timeZone);
+
 /** "Kolkata, India" for `Asia/Kolkata`. */
 export function timeZoneName(zone: string): string {
   const city = (zone.split("/").at(-1) ?? zone).replaceAll("_", " ");

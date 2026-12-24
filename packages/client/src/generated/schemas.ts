@@ -3724,9 +3724,17 @@ export type ReviewItem = {
     byAgent: boolean;
     at: number;
   } | null;
+  /** The email as the campaign in `sentBy` sends it, before its signature and footer; as it was written when no campaign does. */
   email: {
     subject: string;
     body: string;
+  } | null;
+  /** The campaign whose first email this is; null when none targets the persona yet. */
+  sentBy: {
+    campaignId: string;
+    name: string;
+    /** The campaign's other subject lines, when it tests more than one. */
+    otherSubjects: string[];
   } | null;
   claims: {
     number: number;

@@ -3,6 +3,8 @@
 // person, checked as the built-in AI's emails are, then waiting in Review.
 import { MAX_CONTACTS_PER_COMPANY } from "@ce/core/constants";
 import { describe, expect, it } from "vitest";
+import { campaignOf } from "../../campaigns/fixtures/campaigns.ts";
+import { sequenceFor } from "../../review/fixtures/review.ts";
 import { researchOf, server } from "../../../workflows/research/fixtures/research.ts";
 import {
   addPerson,
@@ -53,6 +55,22 @@ describe("a first email an agent writes", () => {
     expect(work.material).toContain("InvoiceBot");
     expect(work.material).toContain("Operations Director");
     expect(server.calls).toEqual([]);
+  });
+
+  it("CR-186 shows how the campaign that sends it words the email around the agent's texts", async () => {
+    const each = await toWriteTo();
+    await settle(each, true);
+    const body = "Hi {{first_name}},\n\n{{ai:opener}}\n\nWorth a look next week?";
+    await campaignOf(each.person, {
+      personaId: each.personaId,
+      sequenceId: await sequenceFor(each.person, body),
+      subjects: ["Late invoices at {{company}}"],
+    });
+    const { work } = await takeWork(each.person);
+    expect(work.material).toContain(
+      'The campaign "Agency finance leads" puts your texts into this email.',
+    );
+    expect(work.material).toContain(`Subject: Late invoices at {{company}}\n${body}`);
   });
 
   it("CR-185 its checked result waits in Review with its sources, and no model is asked", async () => {
