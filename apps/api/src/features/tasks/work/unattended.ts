@@ -1,6 +1,6 @@
 /**
  * Work that waits while no agent is running (CR-186): the workspace's
- * admins are told once in TASK_UNATTENDED_AGAIN_HOURS. Zorli has nobody
+ * admins are told once in TASK_UNATTENDED_AGAIN_HOURS. The product has nobody
  * else to do it, so silence would look like a product that stopped. Work
  * that a person paused, or that is held back because enough emails are
  * ready, waits on purpose and is not told.
