@@ -160,6 +160,32 @@ describe("what the skill says", () => {
     expect(files["SKILL.md"]).toContain("No persona is saved yet");
   });
 
+  it("CR-182 a signal the workspace defined is named with what it looks for, and follows its changes", async () => {
+    const t = await outreachTeam(api);
+    const signals = (args: Record<string, unknown>) =>
+      answered(api, t.ownerToken, "manage_site_signals", args);
+    const made = await signals({
+      action: "create",
+      body: { name: "Offers\nimplants", words: ["dental implants"], addresses: ["example.com"] },
+    });
+    const id = String(made["id"]);
+    const { personaId } = await saved(api, t.ownerToken, DENTAL_OFFER, {
+      ...DENTAL_PERSONA,
+      siteSignals: { required: [id], excluded: [], boosted: [], why: null },
+    });
+    const rule = async () => {
+      const [entry] = await listed(api, t.ownerToken);
+      if (entry === undefined) throw new Error("no skill");
+      const file = (await load(api, t.ownerToken, entry))[`personas/${personaId}.md`];
+      return file?.split("\n").find((line) => line.startsWith("- Its site must show:"));
+    };
+    expect(await rule()).toBe(
+      `- Its site must show: Offers implants (\`${id}\`: any page with the words "dental implants" or a link to example.com)`,
+    );
+    await signals({ action: "update", signalId: id, body: { words: ["same-day crowns"] } });
+    expect(await rule()).toContain('the words "same-day crowns"');
+  });
+
   it("CR-181 a personal persona is only in its owner's skill", async () => {
     const t = await outreachTeam(api);
     await answered(api, t.ownerToken, "create_persona", { persona: PERSONA });

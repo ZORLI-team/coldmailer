@@ -4,17 +4,24 @@
  */
 import { FIT_SCORE_MAX } from "@ce/core/constants";
 import { siteSignalOf } from "@ce/core/site-signals";
-import type { MarkedCompany, SkillPersona } from "./profile.ts";
+import type { MarkedCompany, OwnSignals, SkillPersona } from "./profile.ts";
 import { field, oneLine, section } from "./text.ts";
 
 type Persona = SkillPersona["persona"];
 
 export const personaPath = (id: string): string => `personas/${id}.md`;
 
-/** A site signal as a person reads it, with how it is found; a code the catalog lacks as it is. */
-function signalText(code: string): string {
+/** A site signal as a person reads it, with how it is found: the catalog's, or one the workspace defined. */
+function signalText(code: string, own: OwnSignals): string {
   const signal = siteSignalOf(code);
-  return signal === null ? code : `${signal.label} (\`${code}\`: ${signal.description})`;
+  if (signal !== null) return `${signal.label} (\`${code}\`: ${signal.description})`;
+  const defined = own.get(code);
+  if (defined === undefined) return code;
+  const looksFor = [
+    ...defined.words.map((word) => `the words "${word}"`),
+    ...defined.addresses.map((address) => `a link to ${address}`),
+  ];
+  return `${defined.name} (\`${code}\`: any page with ${looksFor.join(" or ")})`;
 }
 
 function sizeOf({ employeesMin: min, employeesMax: max }: Persona["companies"]): string[] {
@@ -31,9 +38,9 @@ function examples(marked: readonly MarkedCompany[], mark: MarkedCompany["mark"])
     .map(({ name, domain }) => (domain === null ? name : `${name} (${domain})`));
 }
 
-export function personaFile({ persona, marked }: SkillPersona): string {
+export function personaFile({ persona, marked }: SkillPersona, own: OwnSignals): string {
   const { companies, siteSignals, research } = persona;
-  const signals = (codes: readonly string[]) => codes.map(signalText);
+  const signals = (codes: readonly string[]) => codes.map((code) => signalText(code, own));
   return [
     `# Persona: ${oneLine(persona.name)}`,
     "",
