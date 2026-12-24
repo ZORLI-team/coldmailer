@@ -1,0 +1,61 @@
+/** Everything that happened to a task (CR-185), newest first: who, what and when, with the note they left. */
+import { ActivityItem, ActivityLog } from "@ce/ui";
+import type { IconName } from "@ce/ui/icons";
+import { formatMoment } from "../../../lib/format.ts";
+import type { TaskDetail, TaskHistoryLine } from "../queries.ts";
+import type { PersonName } from "./labels.ts";
+import { tkw, type TasksWord } from "./messages.ts";
+
+const HELD: readonly TaskHistoryLine["kind"][] = ["hold_ended", "blocked", "needs_fixing"];
+
+const REASONS: Readonly<Record<string, TasksWord>> = {
+  tool_missing: "giveBack.tool_missing",
+  service_down: "giveBack.service_down",
+  info_missing: "giveBack.info_missing",
+  cannot_do: "giveBack.cannot_do",
+};
+
+/** Why an agent gave the task back, or which fields a result still needs. */
+function detailOf({ data }: TaskHistoryLine, task: TaskDetail): string | null {
+  const { reason, tool, fields } = data ?? {};
+  if (typeof tool === "string") return tkw("giveBack.toolNamed", { tool });
+  const why = typeof reason === "string" ? REASONS[reason] : undefined;
+  if (why !== undefined) return tkw(why);
+  if (!Array.isArray(fields) || fields.length === 0) return null;
+  const labels = fields.map((each) => {
+    // A result that needs fixing names each field with its problem's code.
+    const name = each.split(":")[0] ?? each;
+    return task.fields.find((field) => field.name === name)?.label;
+  });
+  const known = [...new Set(labels.filter((label) => label !== undefined))];
+  return known.length === 0 ? null : tkw("history.fields", { fields: known.join(", ") });
+}
+
+export function TaskHistory({ task, nameOf }: { task: TaskDetail; nameOf: PersonName }) {
+  return (
+    <ActivityLog aria-label={tkw("history")}>
+      {task.history.toReversed().map((line) => {
+        const { agent, userId } = line;
+        const held = HELD.includes(line.kind);
+        const icon: IconName = held ? "needsYou" : agent === null ? "personas" : "agentAction";
+        const who = agent?.name ?? (userId === null ? tkw("history.system") : nameOf(userId));
+        const detail = detailOf(line, task);
+        return (
+          <ActivityItem
+            key={line.version}
+            actor={held ? "held" : agent === null ? "person" : "agent"}
+            icon={icon}
+            text={tkw(`history.${line.kind}`, { who })}
+            meta={
+              <>
+                {formatMoment(line.at)}
+                {detail === null ? null : <span className="ce-task__line">{detail}</span>}
+                {line.note === null ? null : <span className="ce-task__line">{line.note}</span>}
+              </>
+            }
+          />
+        );
+      })}
+    </ActivityLog>
+  );
+}

@@ -1,12 +1,31 @@
 /**
  * The settings groups' problem words (CR-139): data and privacy, members who
  * left, booked meetings (CR-158) and sending rules, and the site signals a
- * workspace defines (CR-180), kept apart so problems.ts stays under
+ * workspace defines (CR-180), and tasks (CR-185), kept apart so problems.ts stays under
  * FILE_MAX_LINES. PROBLEMS spreads them in.
  */
 import type { ProblemWords } from "./problems.ts";
 
 export const SETTINGS_PROBLEMS = {
+  tasks: {
+    title: "tasks.problemTitle",
+    codes: {
+      "auth.forbidden": "tasks.forbidden",
+      "task.not_found": "tasks.notFound",
+      "task.changed": "tasks.changed",
+      "task.wrong_state": "tasks.wrongState",
+      "task.same_work": "tasks.sameWork",
+      "task.result_needs_fixing": "tasks.needsFixing",
+      "task.note_required": "tasks.noteRequired",
+      "task.subject_unknown": "tasks.subjectUnknown",
+      "task_agent.not_found": "tasks.agentNotFound",
+      "task_type.not_found": "tasks.typeNotFound",
+      "task_type.switched_off": "tasks.typeOff",
+      "task_type.changed": "tasks.typeChanged",
+      "task_type.name_taken": "tasks.typeNameTaken",
+      "task_type.too_many": "tasks.tooManyTypes",
+    },
+  },
   siteSignals: {
     title: "siteSignals.problemTitle",
     codes: {

@@ -26,3 +26,5 @@ export const CAMPAIGNS_LAUNCH = "campaigns.launch";
 export const RESOURCES_SHARE = "resources.share";
 /** Editing personas and offers, and asking for research and first emails for a persona. */
 export const OFFERS_UPDATE = "offers.update";
+/** Approving drafts, and deciding on what agents bring back (CR-185). */
+export const DRAFTS_APPROVE = "drafts.approve";

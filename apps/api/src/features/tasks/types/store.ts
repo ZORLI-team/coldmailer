@@ -76,13 +76,12 @@ function newType(
   key: string | null,
   content: TaskTypeContent,
   changedBy: string,
-  ignoreConflicts: boolean,
 ) {
   const id = newId("tty");
   const type = { id, key: key ?? id, version: 1, archivedAt: null };
   return {
     id,
-    type: repository.insert(taskTypes, type, { ignoreConflicts }),
+    type: repository.insert(taskTypes, type),
     version: repository.insert(taskTypeVersions, { typeId: id, version: 1, ...content, changedBy }),
   };
 }
@@ -94,7 +93,7 @@ async function addStarters(
 ): Promise<void> {
   const have = new Set(existing.map((type) => type.key));
   for (const { key, content } of STARTER_TASK_TYPES.filter((starter) => !have.has(starter.key))) {
-    const { type, version } = newType(repository, key, content, STARTER_AUTHOR, false);
+    const { type, version } = newType(repository, key, content, STARTER_AUTHOR);
     try {
       await db.batch([type, version]);
     } catch (error) {
@@ -185,7 +184,7 @@ export async function createType(
   const types = await typesOf(context);
   if (types.length >= TASK_TYPES_MAX) throw new AppError(TASK_ERRORS.tooManyTypes);
   assertNameFree(types, content.name, null);
-  const { id, type, version } = newType(repository, null, content, actor, false);
+  const { id, type, version } = newType(repository, null, content, actor);
   await db.batch([type, version]);
   return await typeOf(context, id);
 }

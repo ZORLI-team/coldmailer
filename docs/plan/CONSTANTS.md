@@ -424,6 +424,7 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `TASK_VALUE_MAX_CHARACTERS`     | `10000` | characters | fixed | Longest text one field may hold (CR-185).                                                         |
 | `TASK_LIST_ITEMS_MAX`           | `200`   | items      | fixed | Most items, or rows, one field may hold (CR-185).                                                 |
 | `TASK_PAGE_SIZE`                | `50`    | tasks      | fixed | Tasks on one page of the list (CR-185).                                                           |
+| `TASK_SCREEN_REFRESH_SECONDS`   | `15`    | seconds    | fixed | How often the open Tasks screen reads its list and its agents again (CR-185).                     |
 | `TASK_SENT_MAX_CHARACTERS`      | `200`   | characters | fixed | Longest part of a wrong answer sent back to the agent (CR-185).                                   |
 | `TASK_IDLE_WAIT_SECONDS`        | `120`   | seconds    | fixed | How long an agent that can wait is told to wait when no task is ready (CR-185).                   |
 | `TASK_IDLE_SPREAD_SECONDS`      | `60`    | seconds    | fixed | Over how long the agents told to wait are spread, so they do not return together (CR-185).        |

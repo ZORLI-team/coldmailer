@@ -1,0 +1,81 @@
+/**
+ * What a person can do with a task in each state (CR-185), as the API
+ * allows it (`features/tasks/decide.ts`): the one action that moves it on,
+ * the one beside it, and the rest under More.
+ */
+import type { Task, TaskAction } from "../queries.ts";
+import type { TasksWord } from "./messages.ts";
+
+/** A decision, writing the result oneself, or editing the task. */
+export type TaskStep = TaskAction | "finish" | "edit";
+
+export interface Choice {
+  readonly step: TaskStep;
+  readonly label: TasksWord;
+}
+
+export interface Choices {
+  readonly primary: Choice | null;
+  readonly secondary: Choice | null;
+  readonly more: readonly Choice[];
+}
+
+const APPROVE: Choice = { step: "approve", label: "action.approve" };
+const ASK_CHANGES: Choice = { step: "ask_changes", label: "action.ask_changes" };
+const REJECT: Choice = { step: "reject", label: "action.reject" };
+const CORRECT: Choice = { step: "finish", label: "action.correct" };
+const FINISH: Choice = { step: "finish", label: "action.finish" };
+const TAKE_OVER: Choice = { step: "do_it_myself", label: "action.do_it_myself" };
+const TAKE_BACK: Choice = { step: "take_back", label: "action.take_back" };
+const AGAIN: Choice = { step: "try_again", label: "action.try_again" };
+const EDIT: Choice = { step: "edit", label: "action.edit" };
+const CANCEL: Choice = { step: "cancel", label: "action.cancel" };
+const REOPEN: Choice = { step: "reopen", label: "action.reopen" };
+
+function whenBlocked({ blockedReason }: Task): Choices {
+  switch (blockedReason) {
+    case "person":
+      return { primary: FINISH, secondary: AGAIN, more: [EDIT, CANCEL] };
+    case "service_down":
+      return {
+        primary: null,
+        secondary: { step: "try_again", label: "action.try_now" },
+        more: [TAKE_OVER, FINISH, EDIT, CANCEL],
+      };
+    case "info_missing":
+      return {
+        primary: { step: "try_again", label: "action.answer" },
+        secondary: TAKE_OVER,
+        more: [FINISH, EDIT, CANCEL],
+      };
+    case "attempts_used":
+    case "paid_unfinished":
+    case null:
+      return { primary: AGAIN, secondary: TAKE_OVER, more: [FINISH, EDIT, CANCEL] };
+  }
+}
+
+export function choicesFor(task: Task): Choices {
+  switch (task.status) {
+    case "review":
+      return { primary: APPROVE, secondary: ASK_CHANGES, more: [CORRECT, REJECT] };
+    case "blocked":
+      return whenBlocked(task);
+    case "open":
+      return { primary: null, secondary: TAKE_OVER, more: [FINISH, EDIT, CANCEL] };
+    case "taken":
+      return { primary: null, secondary: TAKE_BACK, more: [TAKE_OVER, CANCEL] };
+    case "done":
+    case "failed":
+    case "cancelled":
+      return { primary: null, secondary: REOPEN, more: [] };
+  }
+}
+
+/** The decisions that ask for a note first, and whether it is needed. */
+export const NOTES: Partial<Readonly<Record<TaskStep, { word: TasksWord; required: boolean }>>> = {
+  ask_changes: { word: "note.ask_changes", required: true },
+  reject: { word: "note.reject", required: true },
+  try_again: { word: "note.try_again", required: false },
+  reopen: { word: "note.reopen", required: false },
+};

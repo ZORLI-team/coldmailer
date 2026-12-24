@@ -88,5 +88,19 @@
   "booking.problem.alreadyConnected": "This Calendly account is already connected. Remove it first to use another token.",
   "booking.problem.limit": "This workspace has {max} connections, the most it may have. Remove one first.",
   "booking.problem.notFound": "That connection is already removed.",
-  "booking.problem.meetingUpcoming": "Someone at this company has a meeting booked with you, so nobody there joins a sequence until it has taken place."
+  "booking.problem.meetingUpcoming": "Someone at this company has a meeting booked with you, so nobody there joins a sequence until it has taken place.",
+  "tasks.forbidden": "Your role can read tasks but not change this. An Owner or Admin can give you access.",
+  "tasks.notFound": "This task is not here any more, or it belongs to a mailbox you cannot see.",
+  "tasks.changed": "This task changed while you had it open. It is loaded again: check it, then decide.",
+  "tasks.wrongState": "The task has moved on, so this no longer fits. It is loaded again.",
+  "tasks.sameWork": "The same work is already in the list as another unfinished task.",
+  "tasks.needsFixing": "Some answers do not fit yet. They are marked below.",
+  "tasks.noteRequired": "Say what to change, or why, so the next attempt can do better.",
+  "tasks.subjectUnknown": "The company, person or conversation this is about is not one you can see.",
+  "tasks.agentNotFound": "This agent is not here any more.",
+  "tasks.typeNotFound": "This task type is not here any more.",
+  "tasks.typeOff": "This task type is switched off. Switch it on in Settings, or pick another type.",
+  "tasks.typeChanged": "Someone changed this task type while you had it open. Reload the page, then change it again.",
+  "tasks.typeNameTaken": "Another task type has this name. Pick a different one.",
+  "tasks.tooManyTypes": "The workspace has as many task types as it may. Change one you no longer use."
 }

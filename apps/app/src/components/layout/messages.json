@@ -26,9 +26,11 @@
   "settingsNav.contactFinding": "Contact finding",
   "settingsNav.booking": "Booked meetings",
   "settingsNav.attributes": "Attributes",
+  "settingsNav.taskTypes": "Task types",
   "settingsNav.developers": "Webhooks and API keys",
   "settingsNav.models": "AI models",
   "settingsNav.deployment": "Deployment",
   "navCount.inbox": "{count} to answer",
-  "navCount.review": "{count} to review"
+  "navCount.review": "{count} to review",
+  "navCount.tasks": "{count} need you"
 }

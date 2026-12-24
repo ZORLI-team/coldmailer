@@ -50,6 +50,22 @@ Home gives the exact prompt for the step you are on, with **Copy prompt**, and o
 | What waits for you | `In Zorli, show me what needs me.` |
 | Every day | `In Zorli, which threads need a reply? Draft an answer to each and queue it for my approval.` |
 
+## Give your agents tasks
+
+**Tasks**, in the navigation, is a list of work for your agents. Add a task with **Add a task**: pick a type, such as **Look something up**, give it a title and say what the agent needs to know. Then tell any connected agent:
+
+> Work through the tasks in Zorli. Take one, do it as its steps say, send the result, then take the next. Stop when there are none left.
+
+Several agents can work at once. Each task goes to one agent, and if that agent stops, another takes over with what was saved so far.
+
+- **Needs you** holds the results to approve and the questions agents have. Open one to see each answer with the page it is from. **Approve** it, **Ask for changes** with a note the next agent reads, or do it yourself.
+- **Agents** shows who works on what. **Pause all agents** stops new tasks at once; work already started can still be handed in.
+- **Settings → Task types** holds the steps agents follow, what they bring back and who approves it. Change them as you learn what works, or add your own.
+
+What a prospect would see always waits for a person, whatever the type says.
+
+![A task to approve, with its source](../screenshots/tasks/task-1280-light.png)
+
 ## See what needs you, as a card
 
 Ask *"In Zorli, show me what needs me"*. Claude and ChatGPT show a card with what waits for you: mailboxes signed out, sending domains failing their checks, shared drafts to approve, conversations that need a reply and first emails to review. Each row opens the screen in the app where you act on it, and **Refresh** reads it again. The card approves and sends nothing. An agent without cards, such as Claude Code, says the same in words.

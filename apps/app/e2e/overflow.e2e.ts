@@ -34,6 +34,8 @@ const SCREENS = [
   "/mailboxes/domains",
   "/results",
   "/results/threads",
+  "/tasks",
+  "/tasks?tab=agents",
   "/settings",
   "/settings/booking",
   "/settings/connect-agent",
@@ -43,6 +45,8 @@ const SCREENS = [
   "/settings/events",
   "/settings/models",
   "/settings/provider-apps",
+  "/settings/task-types",
+  "/settings/task-types/new",
   "/settings/tracking-domains",
   "/404",
 ];

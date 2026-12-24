@@ -88,6 +88,7 @@ export const LATER_POLICY_CONSTANTS = Object.freeze({
   TASK_VALUE_MAX_CHARACTERS: policy(10000, "characters", "fixed"),
   TASK_LIST_ITEMS_MAX: policy(200, "items", "fixed"),
   TASK_PAGE_SIZE: policy(50, "tasks", "fixed"),
+  TASK_SCREEN_REFRESH_SECONDS: policy(15, "seconds", "fixed"),
   TASK_SENT_MAX_CHARACTERS: policy(200, "characters", "fixed"),
   TASK_IDLE_WAIT_SECONDS: policy(120, "seconds", "fixed"),
   TASK_IDLE_SPREAD_SECONDS: policy(60, "seconds", "fixed"),
