@@ -18,7 +18,7 @@ import type { AgentRow, TaskContext, TaskRow, TaskViewer } from "../context.ts";
 import { held, opened, waitsForPerson, waitsForService } from "../states.ts";
 import { countFailure, pauseIfFailing } from "./agents.ts";
 import { answer, type TaskOutcome } from "./answer.ts";
-import { standingOf } from "./standing.ts";
+import { notYours, standingOf } from "./standing.ts";
 
 export interface GiveBackInput {
   readonly taskId: string;
@@ -104,7 +104,7 @@ export async function giveBack(
     return answer(context, "task.not_found", { agent });
   return await retrying(context, input.taskId, viewer, async (task) => {
     const standing = standingOf(task, agent, input.attempt);
-    if (!standing.yours) return answer(context, standing.code, { task, agent });
+    if (!standing.yours) return await notYours(context, agent, task, standing.code);
     const { changes, queries, failed } = wayBack(context, agent, task, input);
     const next = await commitChange(
       context,
@@ -149,7 +149,7 @@ export async function keepHold(
   // The hold ended; it is given again while no other agent has the task.
   return await retrying(context, taskId, viewer, async (current) => {
     const standing = standingOf(current, agent, attempt);
-    if (!standing.yours) return answer(context, standing.code, { task: current, agent });
+    if (!standing.yours) return await notYours(context, agent, current, standing.code);
     const next = await commitChange(context, current, held(current, agent.id, now), {
       kind: "resumed",
       agentId: agent.id,

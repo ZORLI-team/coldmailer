@@ -31,6 +31,7 @@ import {
 import { isConflict } from "../change.ts";
 import { MS_PER_DAY, MS_PER_MINUTE, type TypeVersionRow } from "../context.ts";
 import { TASK_ERRORS } from "../errors.ts";
+import { assertFieldsKept } from "./needed.ts";
 
 type TypeRow = Row<typeof taskTypes>;
 
@@ -260,6 +261,7 @@ export async function changeType(
     { source: "task type" },
   );
   assertNameFree(types, content.name, id);
+  assertFieldsKept(before.key, content);
   const changed = JSON.stringify(content) !== JSON.stringify(before.content);
   const version = changed ? before.version + 1 : before.version;
   const on = change.on ?? before.on;

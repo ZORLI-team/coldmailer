@@ -125,7 +125,9 @@ export function AddTaskForm(props: AddProps) {
   const types = useTaskTypes();
   if (types.isPending) return <Loading shape="list" label={tkw("loading")} />;
   if (types.isError) return <ApiProblem area="tasks" error={types.error} />;
-  return <AddForm types={types.data.items.filter((type) => type.on)} {...props} />;
+  // Tasks about replies are added when a reply arrives, never by hand.
+  const offered = types.data.items.filter((type) => type.on && type.addable);
+  return <AddForm types={offered} {...props} />;
 }
 
 export function AddTask({ onClose }: { onClose: () => void }) {

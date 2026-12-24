@@ -67,6 +67,8 @@ export interface DraftRun {
   readonly basis: DraftBasis;
   readonly context: DraftingContext;
   readonly generation: Generation;
+  /** The prompt that wrote it; drafting's own unless named. */
+  readonly promptVersion?: string | undefined;
   readonly cause: DraftCause;
   readonly requestedBy: string;
   readonly instruction: string | null;
@@ -78,6 +80,7 @@ function sourcesOf(context: DraftingContext): Record<string, string> {
     ...(context.company?.evidence ?? []),
     ...(context.offer?.facts ?? []),
     ...context.thread.messages,
+    ...(context.results ?? []),
   ];
   return Object.fromEntries(labelled.map((item) => [item.label, item.id]));
 }
@@ -158,7 +161,7 @@ export function writeRun(repository: ScopedRepository, sink: BatchSink, run: Dra
         instruction: run.instruction,
         provider: attempt.provider,
         model: attempt.model,
-        promptVersion: DRAFT_PROMPT_VERSION,
+        promptVersion: run.promptVersion ?? DRAFT_PROMPT_VERSION,
         requestedBy: run.requestedBy,
       }),
     );

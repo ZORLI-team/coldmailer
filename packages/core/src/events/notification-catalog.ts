@@ -27,6 +27,7 @@ export const NOTIFICATION_KINDS = Object.freeze([
   "system_alert",
   "research_finished",
   "follow_up_due",
+  "tasks_late",
 ] as const);
 
 /** BuildBase sends email and push by each person's preferences; `slack` is only on events from before CR-147. */

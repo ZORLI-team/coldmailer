@@ -28,6 +28,12 @@ export const typeSchema = content
     key: z.string(),
     version: z.number().int(),
     on: z.boolean(),
+    addable: z.boolean().openapi({
+      description: "Whether people and agents add tasks of this type; others come with a reply.",
+    }),
+    needed: z.array(z.string()).openapi({
+      description: "Fields whose answers are used for replies: their kind and choices stay.",
+    }),
     approval: z.enum(TASK_APPROVALS),
     changedBy: z.string(),
     changedAt: z.number().int(),

@@ -51,6 +51,7 @@ export const TRIAGE_REVIEW_REASONS = Object.freeze([
   "invalid_output",
   "no_model",
   "spend_cap",
+  "agent",
 ] as const);
 
 const day = z.iso.date();
@@ -87,7 +88,8 @@ export const TRIAGE_EVENTS = Object.freeze({
   ),
   /**
    * The thread is labelled Needs a look: the classifier was not sure enough
-   * (`low_confidence`, with its best guess), or could not answer. Nothing
+   * (`low_confidence`, with its best guess), could not answer, or the
+   * workspace's agents read replies instead (`agent`, CR-185). Nothing
    * automatic runs until a person picks the intent.
    */
   triageNeedsReview: defineEvent(

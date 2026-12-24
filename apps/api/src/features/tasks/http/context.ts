@@ -5,7 +5,8 @@ import type { AppEnv } from "../../../http/types.ts";
 import { viewerOf } from "../../../platform/ownership/http/viewer.ts";
 import { WRITTEN_BY_HEADER, AGENT_WRITER } from "../../approval/written.ts";
 import { readable, visibleMailboxes } from "../../inbox/visible.ts";
-import type { TaskContext, TaskViewer } from "../context.ts";
+import type { TaskViewer } from "../context.ts";
+import type { WorkContext } from "../replies/material.ts";
 
 let clock: () => number = Date.now;
 
@@ -17,7 +18,7 @@ export function setTasksClock(next: () => number): () => number {
 }
 
 export interface TaskRequest {
-  readonly context: TaskContext;
+  readonly context: WorkContext;
   readonly viewer: TaskViewer;
   /** Whether a person's agent sent it. */
   readonly byAgent: boolean;
@@ -34,6 +35,7 @@ export async function requestOf(c: Context<AppEnv>): Promise<TaskRequest> {
       workspaceId: viewer.workspaceId,
       correlationId: c.get("correlationId"),
       logger: c.get("logger"),
+      blobs: c.env.BLOBS,
     },
     viewer: { userId: viewer.userId, mailboxIds: readable(mailboxes).map(({ id }) => id) },
     byAgent: c.req.header(WRITTEN_BY_HEADER) === AGENT_WRITER,

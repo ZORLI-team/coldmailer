@@ -62,6 +62,7 @@ What the setup page and the settings screens save is kept in settings sections, 
 | `sending_pause`     | Workspace | Pause all, in the app's frame             | Whether every sequence step in the workspace waits.                                                                                |
 | `sending_domains`   | Workspace | Sending domains                           | The main domain, never used for cold campaigns.                                                                                    |
 | `reply_voice`       | Workspace | Settings, Reply voice                     | Tone, phrases never used, booking link.                                                                                            |
+| `agent_work`        | Workspace | Settings, Task types                      | Whether the workspace's own agents read and answer replies as tasks in place of the built-in AI; off at first (CR-185).            |
 | `models`            | Workspace | Settings, AI models                       | Allowed providers, whether members may choose, the monthly spend cap.                                                              |
 | `tracking`          | Workspace | Settings, Tracking domains                | Open and click tracking, links never tracked, how long opens and clicks are kept.                                                  |
 | `private_mailboxes` | Workspace | API or agent only                         | Whether workspace admins may read members' private mailboxes; every such read is audited.                                          |

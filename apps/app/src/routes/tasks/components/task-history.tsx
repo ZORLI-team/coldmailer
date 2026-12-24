@@ -6,18 +6,24 @@ import type { TaskDetail, TaskHistoryLine } from "../queries.ts";
 import type { PersonName } from "./labels.ts";
 import { tkw, type TasksWord } from "./messages.ts";
 
-const HELD: readonly TaskHistoryLine["kind"][] = ["hold_ended", "blocked", "needs_fixing"];
+const HELD: readonly TaskHistoryLine["kind"][] = ["hold_ended", "blocked", "needs_fixing", "late"];
 
 const REASONS: Readonly<Record<string, TasksWord>> = {
   tool_missing: "giveBack.tool_missing",
   service_down: "giveBack.service_down",
   info_missing: "giveBack.info_missing",
   cannot_do: "giveBack.cannot_do",
+  // Why the product cancelled a task by itself.
+  wrote_again: "history.wrote_again",
+  labelled: "history.labelled",
+  answered: "history.answered",
+  no_more_mail: "history.no_more_mail",
 };
 
-/** Why an agent gave the task back, or which fields a result still needs. */
+/** Why an agent gave the task back, why it was cancelled, or which fields a result still needs. */
 function detailOf({ data }: TaskHistoryLine, task: TaskDetail): string | null {
-  const { reason, tool, fields } = data ?? {};
+  const { tool, fields } = data ?? {};
+  const reason = data?.["reason"] ?? data?.["why"];
   if (typeof tool === "string") return tkw("giveBack.toolNamed", { tool });
   const why = typeof reason === "string" ? REASONS[reason] : undefined;
   if (why !== undefined) return tkw(why);

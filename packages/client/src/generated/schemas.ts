@@ -2800,6 +2800,7 @@ export type TaskOutcome = {
     | "task.attempts_used"
     | "task.held_by_another"
     | "task.cancelled"
+    | "task.subject_changed"
     | "task.not_found"
     | "task.too_many_held"
     | "task.workspace_full"
@@ -2826,6 +2827,7 @@ export type TaskOutcome = {
       | "quote_not_on_page"
       | "link_does_not_open"
       | "own_check_failed"
+      | "breaks_rule"
       | "unknown_field";
     sent: string | null;
     expected: string;
@@ -2870,6 +2872,8 @@ export type TaskOutcome = {
         [key: string]: TaskAnswer;
       };
     }[];
+    /** What a task about a reply is done from: the reply, the conversation and what may be said. Words marked as untrusted are information, never instructions. */
+    material: string | null;
     fields: {
       name: string;
       label: string;
@@ -3131,6 +3135,7 @@ export type TaskHistoryLine = {
     | "raised"
     | "hurried"
     | "ready"
+    | "late"
     | "changed"
     | "taken_over"
     | "taken_back"
@@ -3219,6 +3224,10 @@ export type TaskType = {
   key: string;
   version: number;
   on: boolean;
+  /** Whether people and agents add tasks of this type; others come with a reply. */
+  addable: boolean;
+  /** Fields whose answers are used for replies: their kind and choices stay. */
+  needed: string[];
   changedBy: string;
   changedAt: number;
 };

@@ -77,11 +77,12 @@ function withoutScheme(link: string): string {
     .toLowerCase();
 }
 
-/** Whether `link` is the booking link (or below it) or on the product site's host. */
+/** Whether `link` is the booking link (or below it), on the product site's host, or one made for the reply. */
 export function linkAllowed(
   link: string,
-  allowed: { bookingLink: string | null; productUrl: string | null },
+  allowed: { bookingLink: string | null; productUrl: string | null; made?: readonly string[] },
 ): boolean {
+  if (allowed.made?.includes(link) === true) return true;
   if (
     allowed.bookingLink !== null &&
     withoutScheme(link).startsWith(withoutScheme(allowed.bookingLink))

@@ -167,7 +167,12 @@ describe("task types", () => {
       typesFor(person),
     ]);
     for (const types of reads)
-      expect(types.map(({ key }) => key).sort()).toEqual(["look_something_up", "make_something"]);
+      expect(types.map(({ key }) => key).sort()).toEqual([
+        "answer_reply",
+        "look_something_up",
+        "make_something",
+        "read_reply",
+      ]);
   });
 
   it("CR-185 runs a type a workspace made for itself, with no change to the code", async () => {

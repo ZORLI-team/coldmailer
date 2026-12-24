@@ -45,7 +45,10 @@ export interface HistoryLine {
 }
 
 export type TaskEventName =
-  | { readonly type: "task.created" | "task.finished" | "task.failed" | "task.cancelled" }
+  | {
+      readonly type:
+        "task.created" | "task.finished" | "task.failed" | "task.cancelled" | "task.late";
+    }
   | {
       readonly type: "task.blocked";
       readonly reason: TaskBlockReason;

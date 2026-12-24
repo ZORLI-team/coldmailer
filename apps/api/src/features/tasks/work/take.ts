@@ -30,6 +30,7 @@ import { isConflict } from "../change.ts";
 import type { AgentRow, Condition, TaskContext, TaskRow, TaskViewer } from "../context.ts";
 import { typeVersion } from "../types/store.ts";
 import { WORKSPACE_PAUSE } from "./agents.ts";
+import type { WorkContext } from "../replies/material.ts";
 import { answer, type TaskOutcome } from "./answer.ts";
 import { briefOf } from "./brief.ts";
 import { whyNone } from "./none.ts";
@@ -133,7 +134,7 @@ async function isPaused(context: TaskContext, agent: AgentRow): Promise<boolean>
   return rows.length > 0;
 }
 
-async function given(context: TaskContext, agent: AgentRow, task: TaskRow): Promise<TaskOutcome> {
+async function given(context: WorkContext, agent: AgentRow, task: TaskRow): Promise<TaskOutcome> {
   const type = await typeVersion(context.repository, task.typeId, task.typeVersion);
   const work = await briefOf(context, task, type);
   return answer(context, "task.taken", { task, agent }, { work });
@@ -141,7 +142,7 @@ async function given(context: TaskContext, agent: AgentRow, task: TaskRow): Prom
 
 /** What the request with this number got before; null when it is new. */
 async function repeated(
-  context: TaskContext,
+  context: WorkContext,
   agent: AgentRow,
   requestId: string,
 ): Promise<TaskOutcome | null> {
@@ -211,7 +212,7 @@ async function nothing(
 
 /** The next task for `agent`, or why there is none. */
 export async function takeNext(
-  context: TaskContext,
+  context: WorkContext,
   agent: AgentRow,
   viewer: TaskViewer,
   request: TakeRequest,

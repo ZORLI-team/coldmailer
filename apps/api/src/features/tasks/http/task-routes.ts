@@ -123,7 +123,9 @@ const createTaskRoute = defineRoute({
   }),
   handler: async (c) => {
     const { context, viewer, byAgent } = await requestOf(c);
-    const { task, existing } = await createTask(context, viewer, c.req.valid("json"), { byAgent });
+    const { task, existing } = await createTask(context, viewer, c.req.valid("json"), {
+      by: byAgent ? "agent" : "person",
+    });
     return c.json({ task: await viewOf(context, task), existing }, existing ? 200 : 201);
   },
 });

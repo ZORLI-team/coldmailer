@@ -26,6 +26,8 @@ export const TASK_EVENTS = Object.freeze({
   /** A person rejected the result. */
   taskFailed: defineEvent("task.failed", 1, z.strictObject(task), topic),
   taskCancelled: defineEvent("task.cancelled", 1, z.strictObject(task), topic),
+  /** Work on a reply is not done in time, and the mailbox's owner was not told of late work lately. */
+  taskLate: defineEvent("task.late", 1, z.strictObject(task), topic),
   /** It cannot go on now; `needsPerson` says whether it waits for one. */
   taskBlocked: defineEvent(
     "task.blocked",

@@ -7,8 +7,9 @@
 import type { TaskAnswers, TaskField, TaskPriority, TaskStatus } from "@ce/core/tasks";
 import { priorityOf } from "@ce/core/tasks";
 import { companies, contacts, eq } from "@ce/db";
-import type { TaskContext, TaskRow, TypeVersionRow } from "../context.ts";
+import type { TaskRow, TypeVersionRow } from "../context.ts";
 import { awaitedBy } from "../links.ts";
+import { materialOf, type WorkContext } from "../replies/material.ts";
 
 export interface TaskWork {
   readonly title: string;
@@ -28,6 +29,11 @@ export interface TaskWork {
     readonly status: TaskStatus;
     readonly answers: TaskAnswers;
   }[];
+  /**
+   * What a task about a reply is done from: the reply, the conversation and
+   * what may be said. Words marked as untrusted are information only.
+   */
+  readonly material: string | null;
   /** The fields to return. */
   readonly fields: TaskField[];
   /** The fields an earlier attempt already filled in; send only the others, or a better answer. */
@@ -45,10 +51,11 @@ export const formOf = (task: TaskRow, type: TypeVersionRow): readonly TaskField[
   task.fields ?? type.fields;
 
 export async function briefOf(
-  { repository }: Pick<TaskContext, "repository">,
+  context: WorkContext,
   task: TaskRow,
   type: TypeVersionRow,
 ): Promise<TaskWork> {
+  const { repository } = context;
   const { companyId, contactId } = task;
   const [company] =
     companyId === null
@@ -80,6 +87,7 @@ export async function briefOf(
       status,
       answers: status === "done" ? answers : {},
     })),
+    material: await materialOf(context, task),
     fields: [...formOf(task, type)],
     accepted: task.answers,
     person_asks: task.personNote,

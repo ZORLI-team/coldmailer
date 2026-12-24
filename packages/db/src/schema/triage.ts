@@ -34,6 +34,8 @@ export interface TriageDetails {
   followUpDate: string | null;
   /** BCP 47 language tag of the reply, such as `en` or `de`. */
   language: string | null;
+  /** They ask to see, try or get something, such as a demo; absent when nobody looked for it. */
+  wantsToSee?: boolean;
 }
 
 export const triageResults = sqliteTable(
@@ -48,7 +50,7 @@ export const triageResults = sqliteTable(
     intent: text("intent"),
     confidence: real("confidence"),
     source: text("source", { enum: SOURCES }),
-    /** Why a person must pick (`low_confidence`, `invalid_output`, `no_model`, `spend_cap`). */
+    /** Why a person must pick (`low_confidence`, `invalid_output`, `no_model`, `spend_cap`), or that an agent is to (`agent`). */
     reviewReason: text("review_reason"),
     summary: text("summary"),
     details: text("details", { mode: "json" }).$type<TriageDetails>(),

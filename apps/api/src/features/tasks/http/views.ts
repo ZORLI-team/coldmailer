@@ -1,6 +1,6 @@
 /** Tasks and agents as people read them (CR-185). */
 import type { z } from "@hono/zod-openapi";
-import { isUnfinished, priorityOf } from "@ce/core/tasks";
+import { addedByProduct, fieldsReadOf, isUnfinished, priorityOf } from "@ce/core/tasks";
 import type { AgentRow, TaskContext, TaskRow, TaskViewer, TypeVersionRow } from "../context.ts";
 import { awaitedBy, waitingFor, type Awaited } from "../links.ts";
 import {
@@ -155,5 +155,11 @@ export function agentView({
 
 export function typeView(type: TaskType): z.infer<typeof typeSchema> {
   const { content, ...rest } = type;
-  return { ...content, ...rest };
+  const needed = fieldsReadOf(type.key).filter(({ required }) => required);
+  return {
+    ...content,
+    ...rest,
+    addable: !addedByProduct(type.key),
+    needed: needed.map(({ name }) => name),
+  };
 }

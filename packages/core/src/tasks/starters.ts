@@ -1,15 +1,23 @@
 /**
  * The task types every workspace starts with (CR-185): starting values, not
  * rules. A workspace changes them, switches them off or adds its own, and
- * no code depends on their words or fields.
+ * no code depends on their words. Of the types about replies (`replies.ts`)
+ * the product reads a few fields, which stay.
  */
 import { TASK_HOLD_MINUTES, TASK_PAID_HOLD_MINUTES } from "../constants/index.ts";
+import type { TaskField } from "./form.ts";
 import type { TaskTypeContent } from "./kinds.ts";
+import { REPLY_TASK_TYPES } from "./replies.ts";
 
 export interface StarterTaskType {
   /** Stays the same whatever the workspace renames it to. */
   readonly key: string;
   readonly content: TaskTypeContent;
+  /**
+   * Set when the product adds these tasks itself and acts on their result:
+   * the fields it reads. A workspace may change everything else.
+   */
+  readonly reads?: readonly string[];
 }
 
 export const STARTER_TASK_TYPES: readonly StarterTaskType[] = Object.freeze([
@@ -91,4 +99,14 @@ export const STARTER_TASK_TYPES: readonly StarterTaskType[] = Object.freeze([
       small: true,
     },
   },
+  ...REPLY_TASK_TYPES,
 ]);
+
+/** The fields of the type with this key that the product reads; none for a type it does not act on. */
+export function fieldsReadOf(key: string): readonly TaskField[] {
+  const starter = STARTER_TASK_TYPES.find((type) => type.key === key);
+  return starter?.content.fields.filter(({ name }) => starter.reads?.includes(name) === true) ?? [];
+}
+
+/** Whether the product adds the tasks of this type itself, so nobody adds one by hand. */
+export const addedByProduct = (key: string): boolean => fieldsReadOf(key).length > 0;

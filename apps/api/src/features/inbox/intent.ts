@@ -14,7 +14,17 @@
 import { getEvent, createEvent } from "@ce/core/events";
 import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
-import { auditLog, desc, eq, messages, threads, triageResults, type Row } from "@ce/db";
+import type { Logger } from "@ce/core/logger";
+import {
+  auditLog,
+  desc,
+  eq,
+  messages,
+  threads,
+  triageResults,
+  type Row,
+  type TriageDetails,
+} from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 import { planFor, type TriageIntent } from "../triage/intents.ts";
@@ -34,33 +44,45 @@ export interface IntentPick {
 }
 
 /** Labels that let held or future follow-ups go on: a person's to pick. */
-const RESUMING: ReadonlySet<PickableIntent> = new Set<PickableIntent>([
+export const RESUMING: ReadonlySet<PickableIntent> = new Set<PickableIntent>([
   "auto_reply",
   "out_of_office",
   "not_now",
 ]);
 
-export async function pickIntent(
-  context: ReadContext & { runtime: EventRuntime },
-  pick: IntentPick,
-): Promise<Row<typeof triageResults>> {
-  if (pick.byAgent === true && RESUMING.has(pick.intent))
-    throw new AppError(INBOX_ERRORS.agentMayNotResume, { details: { intent: pick.intent } });
-  const source = pick.byAgent === true ? ("agent" as const) : ("person" as const);
-  const thread = await readableThread(context, pick.threadId);
-  const { viewer, runtime, correlationId, logger } = context;
-  const repository = runtime.db.forWorkspace(viewer.workspaceId);
-  const [[label], [origin]] = await runtime.db.batch([
-    repository.select(triageResults, {
-      where: eq(triageResults.threadId, thread.threadId),
-      orderBy: [desc(triageResults.createdAt), desc(triageResults.messageId)],
-      limit: 1,
-    }),
-    repository.select(threads, { where: eq(threads.id, thread.threadId), limit: 1 }),
-  ]);
-  if (label === undefined)
-    throw new AppError(INBOX_ERRORS.nothingToLabel, { details: { threadId: thread.threadId } });
-  const plan = planFor(pick.intent, label.details);
+export interface LabelContext {
+  readonly runtime: EventRuntime;
+  readonly workspaceId: Id<"ws">;
+  readonly correlationId: string;
+  readonly logger: Logger;
+}
+
+export interface Labelling {
+  readonly intent: PickableIntent;
+  readonly source: "person" | "agent";
+  /** Whose decision it is, for the audit log. */
+  readonly by: string;
+  /** Whom the event names; null when nobody has seen the reply yet, so that its owner is told. */
+  readonly actor: string | null;
+  /** What an agent read in the reply besides the label (CR-185). */
+  readonly reading?: { readonly summary: string | null; readonly details: TriageDetails };
+}
+
+type LabelRow = Row<typeof triageResults>;
+
+/** Gives the triaged message of `label` its intent, with all that the intent table asks for. */
+export async function labelMessage(
+  context: LabelContext,
+  label: LabelRow,
+  { intent, source, by, actor, reading }: Labelling,
+): Promise<LabelRow> {
+  const { runtime, workspaceId, correlationId, logger } = context;
+  const repository = runtime.db.forWorkspace(workspaceId);
+  const [origin] = await repository.select(threads, {
+    where: eq(threads.id, label.threadId),
+    limit: 1,
+  });
+  const plan = planFor(intent, reading?.details ?? label.details);
   const contactId = (origin?.contactId ?? null) as Id<"ct"> | null;
   const companyId = (origin?.companyId ?? null) as Id<"co"> | null;
   const messageId = label.messageId as Id<"msg">;
@@ -76,12 +98,12 @@ export async function pickIntent(
         await suppressAddress(
           { runtime, logger },
           {
-            workspaceId: viewer.workspaceId,
+            workspaceId,
             address,
             reason: "unsubscribed",
             contactId,
             unsubscribe: { source: "reply", messageId },
-            actor: viewer.userId,
+            actor,
             correlationId,
           },
         );
@@ -91,16 +113,17 @@ export async function pickIntent(
   const uow = repository.unitOfWork();
   const changes = {
     status: "completed" as const,
-    intent: pick.intent,
+    intent,
     confidence: null,
     source,
     reviewReason: null,
     actions: [...plan.actions],
+    ...reading,
   };
   uow.add(repository.update(triageResults, changes, eq(triageResults.messageId, messageId)));
   uow.add(
     repository.insert(auditLog, {
-      actor: viewer.userId,
+      actor: by,
       action: "triage.labelled",
       subject: `message:${messageId}`,
       before: { status: label.status, intent: label.intent, source: label.source },
@@ -111,18 +134,18 @@ export async function pickIntent(
   const event = createEvent(
     getEvent("triage.completed"),
     {
-      workspaceId: viewer.workspaceId,
+      workspaceId,
       subject: `message:${messageId}`,
-      actor: viewer.userId,
-      correlationId,
+      actor,
+      correlationId: correlationId,
       causationId: null,
       payload: {
         messageId,
-        threadId: thread.threadId,
-        mailboxId: thread.mailboxId,
+        threadId: label.threadId,
+        mailboxId: label.mailboxId,
         contactId,
         companyId,
-        intent: pick.intent,
+        intent,
         confidence: null,
         source,
         actions: [...plan.actions],
@@ -134,6 +157,30 @@ export async function pickIntent(
     { newId: runtime.newId, now: runtime.now },
   );
   await commitAndDispatch(runtime, uow, [event], logger);
-  logger.info("inbox.intent_picked", { intent: pick.intent, actions: plan.actions.length });
+  logger.info("inbox.intent_picked", { intent, actions: plan.actions.length });
   return { ...label, ...changes };
+}
+
+export async function pickIntent(
+  context: ReadContext & { runtime: EventRuntime },
+  pick: IntentPick,
+): Promise<LabelRow> {
+  const { viewer, runtime, correlationId, logger } = context;
+  const { userId, workspaceId } = viewer;
+  if (pick.byAgent === true && RESUMING.has(pick.intent))
+    throw new AppError(INBOX_ERRORS.agentMayNotResume, { details: { intent: pick.intent } });
+  const thread = await readableThread(context, pick.threadId);
+  const [label] = await runtime.db.forWorkspace(workspaceId).select(triageResults, {
+    where: eq(triageResults.threadId, thread.threadId),
+    orderBy: [desc(triageResults.createdAt), desc(triageResults.messageId)],
+    limit: 1,
+  });
+  if (label === undefined)
+    throw new AppError(INBOX_ERRORS.nothingToLabel, { details: { threadId: thread.threadId } });
+  return await labelMessage({ runtime, workspaceId, correlationId, logger }, label, {
+    intent: pick.intent,
+    source: pick.byAgent === true ? "agent" : "person",
+    by: userId,
+    actor: userId,
+  });
 }

@@ -24,10 +24,14 @@ const RETRY_MINUTES = [
 
 const FREE = { agentId: null, personId: null, takenAt: null, blockedReason: null } as const;
 
-/** When an open task moves up by itself: a Low one, once, unless a person chose Low. */
+/**
+ * When something happens to an open task by itself: one that is told of when
+ * late, at its due time; a Low one moves up, once, unless a person chose Low.
+ */
 export function raiseAt(
-  task: Pick<TaskRow, "priority" | "priorityChosen" | "createdAt">,
+  task: Pick<TaskRow, "priority" | "priorityChosen" | "createdAt" | "dueAt" | "tellLate">,
 ): number | null {
+  if (task.tellLate && task.dueAt !== null) return task.dueAt;
   return task.priority === LOW && !task.priorityChosen
     ? task.createdAt + TASK_LOW_RAISE_DAYS * MS_PER_DAY
     : null;

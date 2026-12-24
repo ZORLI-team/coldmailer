@@ -53,6 +53,7 @@ import {
   draftNotifier,
   escalationNotifier,
   interestedNotifier,
+  lateNotifier,
   pauseNotifier,
   providerAppNotifier,
   reminderNotifier,
@@ -76,6 +77,14 @@ import { WEBHOOK_EVENT_TYPES, webhookDeliverer } from "../../features/webhooks-o
 import { closedContactGuard, triageOutcomes } from "../../features/contacts/outcomes/index.ts";
 import { enrollmentGuards } from "../../features/sequences/guards.ts";
 import { conversationForgetter, exportWriter } from "../../features/data-rights/index.ts";
+import {
+  answerStarted,
+  replyAnswered,
+  replyLabelled,
+  replyToRead,
+  resultApplier,
+  workEnder,
+} from "../../features/tasks/replies/handlers.ts";
 import { triager } from "../../features/triage/handlers.ts";
 import { coordinatorArchiver } from "../../objects/mailbox-coordinator/archive.ts";
 import { healthRecorder, mailboxesRetirer } from "../../features/mailboxes/index.ts";
@@ -135,6 +144,15 @@ export const handlers = createHandlerRegistry()
   // Reply drafting (T-035): outdate waiting drafts on a new reply, draft once it is triaged.
   .on("message.stored", outdater())
   .on("triage.completed", drafter())
+  // Replies as tasks (CR-185): ask an agent to read one, use its result, and drop what is over.
+  .on("triage.needs_review", replyToRead())
+  .on("task.finished", resultApplier())
+  .on("triage.completed", replyLabelled())
+  .on("message.sent", replyAnswered())
+  .on("message.stored", replyAnswered())
+  .on("draft.created", answerStarted())
+  .on("contact.suppressed", workEnder())
+  .on("task.late", lateNotifier())
   // Approval (T-036): reminders for waiting drafts, the undo hold, then the send.
   .on("draft.created", reminderStarter())
   .on("draft.approved", replyHolder())

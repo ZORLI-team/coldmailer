@@ -6,6 +6,7 @@
 import { TASK_RESULT_REUSE_DAYS } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import {
+  addedByProduct,
   priorityRank,
   UNFINISHED_TASK_STATUSES,
   type TaskField,
@@ -53,6 +54,8 @@ export interface NewTask {
   readonly companyId?: string | undefined;
   readonly contactId?: string | undefined;
   readonly threadId?: string | undefined;
+  /** The prospect's message it reads or answers; only the product names one. */
+  readonly messageId?: string | undefined;
   /** What it exists for, such as the message that asked for it. */
   readonly cause?: string | undefined;
   readonly priority?: TaskPriority | undefined;
@@ -156,7 +159,7 @@ function rowOf(
   type: TaskType,
   subject: Subject,
   input: NewTask,
-  by: { userId: string; agent: boolean; workKey: string },
+  by: { userId: string; agent: boolean; product: boolean; workKey: string },
 ): TaskRow {
   const { runtime, workspaceId } = context;
   const { content } = type;
@@ -166,6 +169,8 @@ function rowOf(
     priority: priorityRank(input.priority ?? content.priority),
     priorityChosen: input.priority !== undefined,
     createdAt: now,
+    dueAt: input.dueAt ?? null,
+    tellLate: by.product && input.dueAt !== undefined,
   };
   return {
     workspaceId,
@@ -178,6 +183,7 @@ function rowOf(
     fields: input.fields === undefined ? null : [...input.fields],
     tools: [...new Set([...content.tools, ...(input.tools ?? [])])],
     ...subject,
+    messageId: input.messageId ?? null,
     workKey: by.workKey,
     forProspect,
     needsApproval: content.approval === "always" || forProspect,
@@ -188,7 +194,6 @@ function rowOf(
     blockedReason: null,
     needsPerson: false,
     ...order,
-    dueAt: input.dueAt ?? null,
     dueOrder: dueOrderOf(input.dueAt ?? null),
     attempt: 0,
     version: 1,
@@ -216,11 +221,12 @@ export async function createTask(
   context: TaskContext,
   viewer: TaskViewer,
   input: NewTask,
-  { byAgent }: { byAgent: boolean },
+  { by }: { by: "person" | "agent" | "product" },
 ): Promise<CreatedTask> {
   const { runtime, repository, logger } = context;
   const type = await typeOf({ db: runtime.db, repository }, input.type);
   if (!type.on) throw new AppError(TASK_ERRORS.typeOff);
+  if (by !== "product" && addedByProduct(type.key)) throw new AppError(TASK_ERRORS.addedByProduct);
   const subject = await subjectOf(context, viewer, input);
   const { waitsFor } = input;
   if (waitsFor !== undefined)
@@ -231,7 +237,8 @@ export async function createTask(
   if (known !== null) return { task: known, existing: true };
   const task = rowOf(context, type, subject, input, {
     userId: viewer.userId,
-    agent: byAgent,
+    agent: by === "agent",
+    product: by === "product",
     workKey,
   });
   const line = { kind: "created" as const, userId: viewer.userId };

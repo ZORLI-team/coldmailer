@@ -104,13 +104,15 @@ export interface FieldEditorProps {
   number: number;
   /** Whether the person tried to save, so what is missing is marked. */
   tried: boolean;
+  /** The product acts on its answer, so its kind, choices and need stay. */
+  fixed: boolean;
   onChange: (change: Partial<FieldDraft>) => void;
   onUp: (() => void) | null;
   onRemove: (() => void) | null;
 }
 
 export function FieldEditor(props: FieldEditorProps) {
-  const { field, number, tried, onChange, onUp, onRemove } = props;
+  const { field, number, tried, fixed, onChange, onUp, onRemove } = props;
   return (
     <fieldset
       className="ce-task-type__field"
@@ -162,6 +164,7 @@ export function FieldEditor(props: FieldEditorProps) {
           {(wiring) => (
             <Choose
               wiring={wiring}
+              disabled={fixed}
               value={field.kind}
               options={KINDS.map((value) => ({ value, label: ttw(`field.kind.${value}`) }))}
               onChange={(kind) => {
@@ -171,7 +174,8 @@ export function FieldEditor(props: FieldEditorProps) {
           )}
         </Field>
       </div>
-      {takesOptions(field.kind) ? (
+      {fixed ? <p className="ui-small">{ttw("field.fixed")}</p> : null}
+      {takesOptions(field.kind) && !fixed ? (
         <Words
           label={ttw(field.kind === "table" ? "field.columns" : "field.choices")}
           error={tried && field.options.length === 0 ? ttw("field.optionsError") : undefined}
@@ -194,6 +198,7 @@ export function FieldEditor(props: FieldEditorProps) {
       <CheckboxField
         label={ttw("field.required")}
         checked={field.required}
+        disabled={fixed}
         onCheckedChange={(checked) => {
           onChange({ required: checked === true });
         }}

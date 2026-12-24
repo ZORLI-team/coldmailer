@@ -61,6 +61,11 @@ export const TASK_OUTCOMES = Object.freeze({
     "take_next",
     "A person or a reply cancelled this task. Drop the work.",
   ),
+  "task.subject_changed": outcome(
+    false,
+    "take_next",
+    "The prospect wrote again, so this result no longer fits. A new task has the new message.",
+  ),
   "task.not_found": outcome(false, "take_next", "There is no such task that you may see."),
   "task.too_many_held": outcome(
     false,

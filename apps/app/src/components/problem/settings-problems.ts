@@ -11,6 +11,7 @@ export const SETTINGS_PROBLEMS = {
     title: "tasks.problemTitle",
     codes: {
       "auth.forbidden": "tasks.forbidden",
+      "task.added_by_product": "tasks.addedByProduct",
       "task.not_found": "tasks.notFound",
       "task.changed": "tasks.changed",
       "task.wrong_state": "tasks.wrongState",
@@ -22,6 +23,7 @@ export const SETTINGS_PROBLEMS = {
       "task_type.not_found": "tasks.typeNotFound",
       "task_type.switched_off": "tasks.typeOff",
       "task_type.changed": "tasks.typeChanged",
+      "task_type.field_needed": "tasks.typeFieldNeeded",
       "task_type.name_taken": "tasks.typeNameTaken",
       "task_type.too_many": "tasks.tooManyTypes",
     },

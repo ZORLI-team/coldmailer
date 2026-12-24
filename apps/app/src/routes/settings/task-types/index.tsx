@@ -11,6 +11,7 @@ import { useTaskTypesStyles } from "../../../styles/screens/task-types.ts";
 import { useTaskAgents, useTaskTypes, useTypeChanges, type TaskType } from "../../tasks/queries.ts";
 import { SettingsHeader } from "../components/settings-header.tsx";
 import { ttw } from "./components/messages.ts";
+import { ReplyWork } from "./components/reply-work.tsx";
 
 export const Route = createFileRoute("/settings/task-types/")({
   component: TaskTypesScreen,
@@ -22,6 +23,12 @@ function summaryOf(type: TaskType): string {
     approval: ttw(`approval.${type.approval}`),
     fields: count === 1 ? ttw("fields.one") : ttw("fields.many", { count }),
   });
+}
+
+/** Tasks about replies are added by the product, so nobody is told they can add one. */
+function doneWord(on: boolean, addable: boolean) {
+  if (addable) return on ? "switchedOn" : "switchedOff";
+  return on ? "replyTypeOn" : "replyTypeOff";
 }
 
 function TypeRow({
@@ -57,7 +64,7 @@ function TypeRow({
                 { path: { typeId: id }, body: { version, on: next } },
                 {
                   onSuccess: () => {
-                    toast(ttw(next ? "switchedOn" : "switchedOff", { type: name }));
+                    toast(ttw(doneWord(next, type.addable), { type: name }));
                   },
                 },
               );
@@ -124,6 +131,7 @@ function TaskTypesScreen() {
       {holds === false ? <p className="ui-small">{ttw("readOnly")}</p> : null}
       <ApiProblem area="tasks" error={changes.change.error} />
       {body}
+      <ReplyWork />
     </div>
   );
 }

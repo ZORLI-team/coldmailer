@@ -138,6 +138,24 @@ describe("tasks", () => {
     await page.close();
   });
 
+  it("CR-185 a person gives replies to agents in Settings, and it stays that way", async () => {
+    const page = await founder.newPage();
+    await openTypes(stack, page);
+    const replies = page.getByRole("switch", { name: "On: Agents read and answer replies" });
+    await replies.click();
+    await page.getByText("New replies are tasks for your agents.").waitFor();
+    await page.reload();
+    await page.getByText(/Each reply becomes a task/).waitFor();
+    expect(await replies.getAttribute("aria-checked")).toBe("true");
+    // Its own fields stay; what the workspace adds may go.
+    await page.getByRole("link", { name: "Edit Read a reply" }).click();
+    const label = page.getByRole("group", { name: "Field 1: Label" });
+    await label.getByText(/keeps its kind and choices/).waitFor();
+    expect(await label.getByRole("button", { name: /Remove/ }).count()).toBe(0);
+    expect(await axeViolations(page)).toEqual([]);
+    await page.close();
+  });
+
   const SCREENS: readonly ((page: Page) => Promise<void>)[] = [
     (page) => openTasks(stack, page),
     (page) => openSizeTask(stack, page),

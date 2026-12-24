@@ -101,6 +101,8 @@
   "tasks.typeNotFound": "This task type is not here any more.",
   "tasks.typeOff": "This task type is switched off. Switch it on in Settings, or pick another type.",
   "tasks.typeChanged": "Someone changed this task type while you had it open. Reload the page, then change it again.",
+  "tasks.addedByProduct": "Tasks of this type are added when a prospect replies. Pick another type.",
+  "tasks.typeFieldNeeded": "This type's result is used for replies, so its own fields keep their kind and choices. Put them back, then save.",
   "tasks.typeNameTaken": "Another task type has this name. Pick a different one.",
   "tasks.tooManyTypes": "The workspace has as many task types as it may. Change one you no longer use."
 }

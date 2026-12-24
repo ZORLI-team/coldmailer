@@ -96,6 +96,10 @@ export const tasks = sqliteTable(
     threadId: text("thread_id"),
     /** The mailbox whose mail it uses; only people who may read that mailbox see it. */
     mailboxId: text("mailbox_id"),
+    /** The prospect's message it reads or answers; null for every other kind of work. */
+    messageId: text("message_id"),
+    /** Whether the mailbox's owner is told when it is not done in time; false once they were. */
+    tellLate: integer("tell_late", { mode: "boolean" }).notNull().default(false),
     /** The same work has the same key; one unfinished task per key. */
     workKey: text("work_key").notNull(),
     /** Whether a prospect will see the result; then a person always approves it. */
@@ -168,6 +172,7 @@ export const tasks = sqliteTable(
     index("tasks_type").on(table.workspaceId, table.typeId, table.status),
     index("tasks_company").on(table.workspaceId, table.companyId),
     index("tasks_contact").on(table.workspaceId, table.contactId),
+    index("tasks_thread").on(table.workspaceId, table.threadId),
     index("tasks_wake")
       .on(table.wakeAt)
       .where(sql`wake_at is not null`),

@@ -213,6 +213,7 @@ describe("migrations on local D1", () => {
       "0066_mailbox_bounce_limits.sql",
       "0067_tasks.sql",
       "0068_task_links.sql",
+      "0069_reply_tasks.sql",
     ]);
   });
 

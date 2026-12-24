@@ -96,6 +96,11 @@ export const LATER_POLICY_CONSTANTS = Object.freeze({
   TASK_WAITS_FOR_MAX: policy(10, "tasks", "fixed"),
   TASK_CHAIN_MAX: policy(5, "tasks", "fixed"),
   TASK_WAIT_MAX_DAYS: policy(30, "days", "fixed"),
+  TASK_READ_REPLY_MINUTES: policy(60, "minutes", "fixed"),
+  TASK_POSSIBLE_STOP_MINUTES: policy(15, "minutes", "fixed"),
+  TASK_ANSWER_REPLY_HOURS: policy(4, "working hours", "fixed"),
+  TASK_LATE_AGAIN_HOURS: policy(4, "hours", "fixed"),
+  TASK_SUMMARY_MAX_WORDS: policy(40, "words", "fixed"),
   TASK_AGENT_RATE_LIMIT_REQUESTS: policy(60, "requests", "fixed"),
   TASK_AGENT_RATE_LIMIT_PERIOD_SECONDS: policy(60, "seconds", "fixed"),
   // Budgets

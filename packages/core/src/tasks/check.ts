@@ -20,6 +20,7 @@ export const TASK_FIELD_CODES = Object.freeze([
   "quote_not_on_page",
   "link_does_not_open",
   "own_check_failed",
+  "breaks_rule",
   "unknown_field",
 ] as const);
 export type TaskFieldCode = (typeof TASK_FIELD_CODES)[number];

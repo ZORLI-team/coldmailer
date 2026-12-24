@@ -12,15 +12,17 @@ import { tkw } from "./messages.ts";
 export interface ChooseProps<Value extends string> {
   wiring: FieldControlProps;
   value: Value | "";
+  disabled?: boolean;
   options: readonly { value: Value; label: string }[];
   onChange: (value: Value) => void;
 }
 
 export function Choose<Value extends string>(props: ChooseProps<Value>) {
-  const { wiring, value, options, onChange } = props;
+  const { wiring, value, disabled = false, options, onChange } = props;
   return (
     <Select
       value={value}
+      disabled={disabled}
       onValueChange={(next) => {
         const option = options.find((each) => each.value === next);
         if (option !== undefined) onChange(option.value);

@@ -2,21 +2,27 @@
  * What the product does with a task by itself when its time comes (CR-185): a hold
  * that ended opens it again, or sends it to a person after the last failed
  * attempt or when paid work may be half done; a wait for a website is over;
- * a Low task moves up, once; a task that waits for others is looked at again. Run every minute for all workspaces, and for
- * one workspace when an agent asks for work and none is ready.
+ * a Low task moves up, once; work on a reply is late; a task that waits for
+ * others is looked at again. Run every minute for all workspaces, and for one
+ * workspace when an agent asks for work and none is ready.
  */
-import { TASK_FAILURES_MAX, TASK_SWEEP_BATCH, TASK_WAKE_ON_TAKE } from "@ce/core/constants";
+import {
+  TASK_FAILURES_MAX,
+  TASK_LATE_AGAIN_HOURS,
+  TASK_SWEEP_BATCH,
+  TASK_WAKE_ON_TAKE,
+} from "@ce/core/constants";
 import { toAppError } from "@ce/core/errors";
 import { parseId } from "@ce/core/ids";
 import { priorityRank } from "@ce/core/tasks";
 import type { Logger } from "@ce/core/logger";
-import { and, asc, eq, lte, tasks } from "@ce/db";
+import { and, asc, eq, gt, isNull, lte, taskHistory, tasks } from "@ce/db";
 import type { EventRuntime } from "../../../events/runtime.ts";
 import { isWorkspaceActive } from "../../../platform/provisioning/directory.ts";
 import { commitChange, isConflict, type TaskChanges } from "../change.ts";
-import { MS_PER_DAY, type TaskContext, type TaskRow } from "../context.ts";
+import { MS_PER_DAY, MS_PER_HOUR, type TaskContext, type TaskRow } from "../context.ts";
 import { settle } from "../links.ts";
-import { opened, waitsForPerson } from "../states.ts";
+import { opened, raiseAt, waitsForPerson } from "../states.ts";
 import { countFailure, pauseIfFailing } from "./agents.ts";
 import { blockedEvent } from "./giveback.ts";
 
@@ -44,6 +50,32 @@ async function holdEnded(context: TaskContext, task: TaskRow): Promise<void> {
   if (agentId !== null) await pauseIfFailing(context, agentId, task.typeId);
 }
 
+/**
+ * Nobody did it in time. It stays open for any agent, and the mailbox's
+ * owner is told, unless they were told of late work a short while ago.
+ */
+async function tellLate(context: TaskContext, task: TaskRow): Promise<void> {
+  const { repository, runtime } = context;
+  const since = runtime.now() - TASK_LATE_AGAIN_HOURS * MS_PER_HOUR;
+  const told = await repository.select(taskHistory, {
+    where: and(
+      eq(taskHistory.kind, "late"),
+      task.mailboxId === null
+        ? isNull(taskHistory.mailboxId)
+        : eq(taskHistory.mailboxId, task.mailboxId),
+      gt(taskHistory.createdAt, since),
+    ),
+    limit: 1,
+  });
+  await commitChange(
+    context,
+    task,
+    { tellLate: false, wakeAt: raiseAt({ ...task, tellLate: false }) },
+    { kind: "late" },
+    told.length === 0 ? { event: { type: "task.late" } } : {},
+  );
+}
+
 async function wake(context: TaskContext, task: TaskRow): Promise<void> {
   if (task.status === "taken") {
     await holdEnded(context, task);
@@ -55,6 +87,10 @@ async function wake(context: TaskContext, task: TaskRow): Promise<void> {
   }
   if (task.status === "blocked") {
     await commitChange(context, task, opened(task), { kind: "reopened" });
+    return;
+  }
+  if (task.status === "open" && task.tellLate) {
+    await tellLate(context, task);
     return;
   }
   const raised = task.status === "open" ? { priority: priorityRank("normal") } : {};

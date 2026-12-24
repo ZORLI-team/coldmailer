@@ -7,6 +7,12 @@ export const TASK_ERRORS = Object.freeze({
     status: 404,
     description: "There is no such task in this workspace, or you may not see it.",
   }),
+  addedByProduct: defineErrorCode("task.added_by_product", {
+    kind: "permanent",
+    status: 422,
+    description:
+      "Tasks of this type are added when a prospect replies. Choose another type for work of your own.",
+  }),
   changed: defineErrorCode("task.changed", {
     kind: "permanent",
     status: 409,
@@ -67,6 +73,12 @@ export const TASK_ERRORS = Object.freeze({
     kind: "permanent",
     status: 409,
     description: "This task type changed since you loaded it. Load it again, then change it.",
+  }),
+  typeFieldNeeded: defineErrorCode("task_type.field_needed", {
+    kind: "permanent",
+    status: 422,
+    description:
+      "This type's result is used for replies, so these fields stay, with their kind and choices. Everything else can change.",
   }),
   typeNameTaken: defineErrorCode("task_type.name_taken", {
     kind: "permanent",

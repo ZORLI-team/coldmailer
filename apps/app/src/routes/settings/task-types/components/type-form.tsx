@@ -23,6 +23,8 @@ type Change = (change: Partial<TypeDraft>) => void;
 interface PartProps {
   draft: TypeDraft;
   tried: boolean;
+  /** Fields the product acts on: their kind and choices stay. */
+  needed: readonly string[];
   change: Change;
 }
 
@@ -66,7 +68,7 @@ function What({ draft, tried, change }: PartProps) {
   );
 }
 
-function Fields({ draft, tried, change }: PartProps) {
+function Fields({ draft, tried, needed, change }: PartProps) {
   const { fields } = draft;
   return (
     <section className="ce-task-type__part" aria-label={ttw("group.fields")}>
@@ -78,6 +80,7 @@ function Fields({ draft, tried, change }: PartProps) {
           field={field}
           number={at + 1}
           tried={tried}
+          fixed={needed.includes(field.name)}
           onChange={(next) => {
             change({
               fields: fields.map((each) => (each === field ? { ...each, ...next } : each)),
@@ -92,7 +95,7 @@ function Fields({ draft, tried, change }: PartProps) {
                 }
           }
           onRemove={
-            fields.length === 1
+            fields.length === 1 || needed.includes(field.name)
               ? null
               : () => {
                   change({ fields: fields.filter((each) => each !== field) });
@@ -189,6 +192,7 @@ function Rules({ draft, tried, change }: PartProps) {
 
 export interface TypeFormProps {
   first: TypeDraft;
+  needed?: readonly string[];
   /** The button's words. */
   action: string;
   busy: boolean;
@@ -196,13 +200,14 @@ export interface TypeFormProps {
   onSave: (content: TypeContent) => void;
 }
 
-export function TypeForm({ first, action, busy, error, onSave }: TypeFormProps) {
+export function TypeForm({ first, needed = [], action, busy, error, onSave }: TypeFormProps) {
   const [draft, setDraft] = useState(first);
   const [tried, setTried] = useState(false);
   const content = readDraft(draft);
   const part: PartProps = {
     draft,
     tried,
+    needed,
     change: (next) => {
       setDraft((now) => ({ ...now, ...next }));
     },

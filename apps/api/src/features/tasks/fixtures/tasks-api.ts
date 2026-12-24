@@ -65,6 +65,11 @@ const fakeFetch: PageFetch = (input) => {
 
 export function useTasksApi(): void {
   useMailboxesApi();
+  useTasksOnly();
+}
+
+/** The fake web and the clock alone, for a harness that brings the API itself. */
+export function useTasksOnly(): void {
   const previous: { fetch?: PageFetch; clock?: () => number } = {};
   beforeAll(() => {
     previous.fetch = setOfferPageFetch(fakeFetch);
@@ -197,11 +202,11 @@ export const field = (name: string, over: Partial<TaskField> = {}): TaskField =>
   ...over,
 });
 
-/** The every-minute job, at the tests' time; the events it sends are kept. */
-export async function minute(): Promise<number> {
+/** The every-minute job, at the tests' time or `time`'s; the events it sends are kept. */
+export async function minute(time: { now(): number } = clock): Promise<number> {
   const queues = recordingQueues();
   const runtime = createEventRuntime(env, {
-    now: () => clock.now(),
+    now: () => time.now(),
     producers: queues.producers,
   });
   const logger = createLogger({ correlationId: newId("cor"), sink: () => undefined });

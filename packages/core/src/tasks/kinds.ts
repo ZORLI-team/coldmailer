@@ -50,6 +50,15 @@ export type TaskBlockReason = (typeof TASK_BLOCK_REASONS)[number];
 export const TASK_IF_AWAITED_FAILS = Object.freeze(["ask_person", "go_on", "cancel"] as const);
 export type TaskIfAwaitedFails = (typeof TASK_IF_AWAITED_FAILS)[number];
 
+/** Why the product cancelled a task by itself, in its history. */
+export const TASK_CANCEL_REASONS = Object.freeze([
+  "wrote_again",
+  "labelled",
+  "answered",
+  "no_more_mail",
+] as const);
+export type TaskCancelReason = (typeof TASK_CANCEL_REASONS)[number];
+
 /** Why an agent gives a task back. */
 export const TASK_GIVE_BACK_REASONS = Object.freeze([
   "tool_missing",
@@ -80,6 +89,7 @@ export const TASK_HISTORY_KINDS = Object.freeze([
   "raised",
   "hurried",
   "ready",
+  "late",
   "changed",
   "taken_over",
   "taken_back",

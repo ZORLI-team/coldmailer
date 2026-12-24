@@ -21,13 +21,13 @@ import {
 } from "./prompts/classify-v1.ts";
 import { classifierAnswerSchema, toDetails, type ClassifierAnswer } from "./schema.ts";
 
-export type ReviewReason = "low_confidence" | "invalid_output" | "no_model" | "spend_cap";
+export type ReviewReason = "low_confidence" | "invalid_output" | "no_model" | "spend_cap" | "agent";
 
 export type ClassifierCall = Omit<ModelCall, "task" | "promptVersion">;
 
 export type Classification =
   | { readonly kind: "answer"; readonly answer: ClassifierAnswer }
-  | { readonly kind: "failed"; readonly reason: Exclude<ReviewReason, "low_confidence"> };
+  | { readonly kind: "failed"; readonly reason: Exclude<ReviewReason, "low_confidence" | "agent"> };
 
 /** Asks the classifier; a permanent model failure is answered as `failed`, a retryable one thrown. */
 export async function classifyReply(
@@ -84,6 +84,18 @@ export function ruled(intent: TriageIntent): Decision {
     intent,
     confidence: null,
     source: "rules",
+    summary: null,
+    details: null,
+  };
+}
+
+/** A reply an agent is to read (CR-185); `mayStop` says that it may ask to stop. */
+export function leftToAgent(mayStop: boolean): Decision {
+  return {
+    status: "needs_review",
+    reason: "agent",
+    intent: mayStop ? "unsubscribe" : null,
+    confidence: null,
     summary: null,
     details: null,
   };

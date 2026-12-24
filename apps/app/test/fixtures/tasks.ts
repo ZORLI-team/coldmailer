@@ -150,6 +150,8 @@ export function taskType(change: Partial<Schemas.TaskType> = {}): Schemas.TaskTy
     small: true,
     version: 1,
     on: true,
+    addable: true,
+    needed: [],
     changedBy: "u1",
     changedAt: AT,
     ...change,
@@ -197,10 +199,19 @@ export const DECIDE = `POST ${API}/v1/tasks/${REVIEW}/decision`;
 export const FINISH = `POST ${API}/v1/tasks/${REVIEW}/finish`;
 export const TYPES = `GET ${API}/v1/task-types`;
 export const AGENTS = `GET ${API}/v1/task-agents`;
+export const AGENT_WORK = `GET ${API}/v1/settings/agent_work`;
 export const PAUSE = `POST ${API}/v1/task-agents/pause`;
 
 export const access = (...permissions: string[]) =>
   json(200, { access: { role: "Member", isOwner: false, permissions } });
+
+/** Who does the replies, as the settings route answers it. */
+export const agentWork = (replies: boolean, version = 1) => ({
+  setting: {
+    ...{ section: "agent_work", value: { replies }, version },
+    ...{ updatedAt: null, updatedBy: null },
+  },
+});
 
 /** A workspace with two tasks that need a person, two types and two agents; an owner looks. */
 export function taskRoutes(extra: Routes = {}): Routes {
@@ -216,6 +227,7 @@ export function taskRoutes(extra: Routes = {}): Routes {
         next: null,
       }),
     [AGENTS]: () => json(200, agents()),
+    [AGENT_WORK]: () => json(200, agentWork(false)),
     ...extra,
   };
 }

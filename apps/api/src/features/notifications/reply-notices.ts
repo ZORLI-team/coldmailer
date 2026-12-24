@@ -12,6 +12,7 @@ import { APPROVAL_ESCALATE_HOURS } from "@ce/core/constants";
 import type { EventEnvelope } from "@ce/core/events";
 import { idSchema } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
+import { eq, tasks } from "@ce/db";
 import { z } from "zod";
 import type { HandlerContext } from "../../events/registry.ts";
 import type { Notification } from "./deliver.ts";
@@ -164,6 +165,32 @@ export async function followUpDue(
       title: "Time to follow up",
       message: `${quoted(subject)} asked to hear back today.`,
       link: linkTo(payload.threadId),
+    },
+  };
+}
+
+const late = z.object({ taskId: idSchema("tsk"), threadId: idSchema("thr").nullable() });
+
+/** A reply waits longer than it should for an agent (CR-185): its mailbox's owner starts one, or does it. */
+export async function workLate(
+  event: EventEnvelope,
+  context: HandlerContext,
+): Promise<Notification | null> {
+  const { taskId } = parseWith(late, event.payload, { source: "task.late payload" });
+  const [task] = await context.repository.select(tasks, {
+    where: eq(tasks.id, taskId),
+    limit: 1,
+  });
+  // Done, or taken, since.
+  if (task?.status !== "open" || task.mailboxId === null) return null;
+  const mailbox = await mailboxFacts(context.repository, task.mailboxId);
+  return {
+    kind: "tasks_late",
+    audience: { kind: "people", userIds: [mailbox.ownerId] },
+    data: {
+      title: "A reply waits for your agent",
+      message: `No agent has done this in time: ${task.title}. Start your agent, or do it yourself.`,
+      link: `/tasks?task=${taskId}`,
     },
   };
 }

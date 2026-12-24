@@ -432,6 +432,11 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `TASK_WAITS_FOR_MAX` | `10` | tasks | fixed | Most tasks one task may wait for (CR-185). |
 | `TASK_CHAIN_MAX` | `5` | tasks | fixed | Most tasks in a row that wait for each other (CR-185). |
 | `TASK_WAIT_MAX_DAYS` | `30` | days | fixed | Longest time after which a task may go on without the one it waits for (CR-185). |
+| `TASK_READ_REPLY_MINUTES` | `60` | minutes | fixed | When a reply an agent is to read is late, and the mailbox's owner is told (CR-185). |
+| `TASK_POSSIBLE_STOP_MINUTES` | `15` | minutes | fixed | As `TASK_READ_REPLY_MINUTES`, for a reply whose words may ask to stop (CR-185). |
+| `TASK_ANSWER_REPLY_HOURS` | `4` | working hours | fixed | When an answer an agent is to write is late, and the mailbox's owner is told (CR-185). |
+| `TASK_LATE_AGAIN_HOURS` | `4` | hours | fixed | The owner of a mailbox is told of late work at most once in this time (CR-185). |
+| `TASK_SUMMARY_MAX_WORDS` | `40` | words | fixed | Longest one-sentence summary an agent gives of a reply (CR-185). |
 | `TASK_AGENT_RATE_LIMIT_REQUESTS` | `60` | requests | fixed | Most calls about its tasks one agent may make in one TASK_AGENT_RATE_LIMIT_PERIOD_SECONDS; more answer `assistant.slow_down` (CR-185). |
 | `TASK_AGENT_RATE_LIMIT_PERIOD_SECONDS` | `60` | seconds | fixed | The window of one agent's limit (Cloudflare's rate limiting binding takes 10 or 60) (CR-185). |
 

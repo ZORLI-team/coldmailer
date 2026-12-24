@@ -839,7 +839,7 @@ export interface Operations {
   getInstanceSetting: {
     input: {
       path: {
-        /** The settings section. A workspace's sections: `company_details`, `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`. */
+        /** The settings section. A workspace's sections: `agent_work`, `company_details`, `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`. */
         section: string;
       };
     };
@@ -1001,7 +1001,7 @@ export interface Operations {
   getSetting: {
     input: {
       path: {
-        /** The settings section. A workspace's sections: `company_details`, `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`. */
+        /** The settings section. A workspace's sections: `agent_work`, `company_details`, `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`. */
         section: string;
       };
     };
@@ -2787,7 +2787,7 @@ export interface Operations {
   updateInstanceSetting: {
     input: {
       path: {
-        /** The settings section. A workspace's sections: `company_details`, `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`. */
+        /** The settings section. A workspace's sections: `agent_work`, `company_details`, `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`. */
         section: string;
       };
       body: Schemas.SettingChange;
@@ -2824,7 +2824,7 @@ export interface Operations {
   updateSetting: {
     input: {
       path: {
-        /** The settings section. A workspace's sections: `company_details`, `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`. */
+        /** The settings section. A workspace's sections: `agent_work`, `company_details`, `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`. */
         section: string;
       };
       body: Schemas.SettingChange;

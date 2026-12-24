@@ -67,6 +67,7 @@ function EditType({ type }: { type: TaskType }) {
       ) : (
         <TypeForm
           first={opened.draft}
+          needed={type.needed}
           action={ttw("save")}
           busy={change.isPending}
           error={change.error}

@@ -14,7 +14,9 @@ import type {
   TaskFieldProblem,
 } from "@ce/core/tasks";
 import { commitChange, findTask, retrying, type TaskChanges } from "../change.ts";
-import type { AgentRow, TaskContext, TaskRow, TaskViewer } from "../context.ts";
+import type { AgentRow, TaskRow, TaskViewer } from "../context.ts";
+import { personLooks, replyProblems } from "../replies/check.ts";
+import type { WorkContext } from "../replies/material.ts";
 import { handedIn, held, waitsForPerson } from "../states.ts";
 import { typeVersion } from "../types/store.ts";
 import { clearFailures, countFailure, pauseIfFailing } from "./agents.ts";
@@ -22,7 +24,7 @@ import { answer, type TaskOutcome } from "./answer.ts";
 import { formOf } from "./brief.ts";
 import { checkAnswers, missingFields, type Checked } from "./check.ts";
 import type { PageLooker } from "./pages.ts";
-import { standingOf } from "./standing.ts";
+import { notYours, standingOf } from "./standing.ts";
 
 export interface ResultInput {
   readonly taskId: string;
@@ -49,6 +51,7 @@ const PLAIN: Readonly<Record<TaskFieldProblem["code"], string>> = {
   source_missing: "has no source",
   quote_not_on_page: "has a quote that is not on its page",
   link_does_not_open: "is a link that does not open",
+  breaks_rule: "breaks a rule for replies",
   own_check_failed: "does not pass a check the workspace added",
   unknown_field: "is not a field of this task",
 };
@@ -65,7 +68,7 @@ function sentenceOf(
 
 /** Saves what passed and says what did not; the last try gives up on what is still wrong. */
 async function refused(
-  context: TaskContext,
+  context: WorkContext,
   agent: AgentRow,
   task: TaskRow,
   submission: Submission,
@@ -106,7 +109,7 @@ async function refused(
 }
 
 async function accepted(
-  context: TaskContext,
+  context: WorkContext,
   agent: AgentRow,
   task: TaskRow,
   submission: Submission,
@@ -124,28 +127,35 @@ async function accepted(
     );
     return answer(context, "task.saved", { task: next, agent });
   }
+  const needsApproval = task.needsApproval || personLooks(task, answers);
   const next = await commitChange(
     context,
     task,
-    { ...handedIn(task, now), answers, agentNote, lastAgentId: agent.id },
-    { kind: task.needsApproval ? "submitted" : "finished", agentId: agent.id, note, answers },
     {
-      ...(task.needsApproval ? {} : { event: { type: "task.finished" as const } }),
+      ...handedIn({ ...task, needsApproval }, now),
+      needsApproval,
+      answers,
+      agentNote,
+      lastAgentId: agent.id,
+    },
+    { kind: needsApproval ? "submitted" : "finished", agentId: agent.id, note, answers },
+    {
+      ...(needsApproval ? {} : { event: { type: "task.finished" as const } }),
       queries: clearFailures(context, agent),
     },
   );
-  const code = task.needsApproval ? "task.waiting_for_approval" : "task.accepted";
+  const code = needsApproval ? "task.waiting_for_approval" : "task.accepted";
   return answer(context, code, { task: next, agent });
 }
 
 async function decided(
-  context: TaskContext,
+  context: WorkContext,
   agent: AgentRow,
   task: TaskRow,
   submission: Submission,
 ): Promise<TaskOutcome> {
   const standing = standingOf(task, agent, submission.attempt);
-  if (!standing.yours) return answer(context, standing.code, { task, agent });
+  if (!standing.yours) return await notYours(context, agent, task, standing.code);
   const { form, checked, finish } = submission;
   let answers: TaskAnswers = { ...task.answers, ...checked.accepted };
   let problems = [
@@ -155,18 +165,41 @@ async function decided(
   if (problems.length > 0 && task.tries + 1 >= TASK_RESULT_TRIES_MAX) {
     // The last try: what need not be there is recorded as not found.
     const optional = new Set(form.filter(({ required }) => !required).map(({ name }) => name));
-    const given = problems.filter(({ name }) => optional.has(name) && !(name in answers));
+    const given = problems.filter(
+      ({ name, code }) => optional.has(name) && !(name in answers) && code !== "breaks_rule",
+    );
     answers = { ...answers, ...Object.fromEntries(given.map(({ name }) => [name, NOT_FOUND])) };
-    problems = problems.filter(({ name, code }) => !optional.has(name) && code !== "unknown_field");
+    // A broken rule is never let go: the person who takes over must see it.
+    problems = problems.filter(
+      ({ name, code }) =>
+        code === "breaks_rule" || (!optional.has(name) && code !== "unknown_field"),
+    );
   }
   return problems.length > 0
     ? await refused(context, agent, task, submission, { answers, problems })
     : await accepted(context, agent, task, submission, answers);
 }
 
+/** Adds what the product itself asks of a result about a reply. */
+async function checkedReply(
+  context: WorkContext,
+  task: TaskRow,
+  checked: Checked,
+): Promise<Checked> {
+  const problems = await replyProblems(context, task, { ...task.answers, ...checked.accepted });
+  if (problems.length === 0) return checked;
+  const wrong = new Set(problems.map(({ name }) => name));
+  return {
+    accepted: Object.fromEntries(
+      Object.entries(checked.accepted).filter(([name]) => !wrong.has(name)),
+    ),
+    problems: [...checked.problems, ...problems],
+  };
+}
+
 /** What came of the result `input`: accepted, saved in part, or what to fix. */
 export async function submitResult(
-  context: TaskContext,
+  context: WorkContext,
   agent: AgentRow,
   viewer: TaskViewer,
   input: ResultInput,
@@ -176,10 +209,10 @@ export async function submitResult(
   const task = await findTask(context, taskId, viewer);
   if (task === null) return answer(context, "task.not_found", { agent });
   const standing = standingOf(task, agent, attempt);
-  if (!standing.yours) return answer(context, standing.code, { task, agent });
+  if (!standing.yours) return await notYours(context, agent, task, standing.code);
   // A held task keeps its form, so the pages are read once, before anything is decided.
   const form = formOf(task, await typeVersion(context.repository, task.typeId, task.typeVersion));
-  const checked = await checkAnswers(form, input.fields, pages);
+  const checked = await checkedReply(context, task, await checkAnswers(form, input.fields, pages));
   return await retrying(context, taskId, viewer, (current) =>
     decided(context, agent, current, { taskId, attempt, note, finish, form, checked }),
   );
