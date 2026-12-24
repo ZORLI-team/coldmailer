@@ -76,7 +76,7 @@ async function smtpMailbox(as: As, visibility = "shared"): Promise<Id<"mbx">> {
   return (await created.json<{ mailbox: { id: Id<"mbx"> } }>()).mailbox.id;
 }
 
-/** Sends once from the mailbox and has that send bounce: one in one is over the pause rate. */
+/** Sends once from the mailbox and has that send bounce, with one bounce enough to pause it. */
 async function pauseByBounce(workspaceId: Id<"ws">, mailboxId: Id<"mbx">): Promise<void> {
   const stub = coordinatorFor(env.MAILBOX_COORDINATOR, mailboxId);
   const key = `test:${crypto.randomUUID()}`;
@@ -87,6 +87,7 @@ async function pauseByBounce(workspaceId: Id<"ws">, mailboxId: Id<"mbx">): Promi
     mailboxId,
     workspaceId,
     key,
+    policy: { bouncePauseMin: 1 },
     correlationId: newId("cor"),
   });
   expect(status.paused).toBe(true);

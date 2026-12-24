@@ -161,6 +161,7 @@ describe("bounce pause", () => {
     const status = await mailbox.stub.recordBounce({
       ...idsOf(mailbox),
       key: "msg-0",
+      policy: { bouncePauseMin: 1 },
       correlationId,
       causationId,
     });
@@ -202,6 +203,7 @@ describe("bounce pause", () => {
     await mailbox.stub.recordBounce({
       ...idsOf(mailbox),
       key: "msg-0",
+      policy: { bouncePauseMin: 1 },
       correlationId: newId("cor"),
     });
     clock.advance(MS_PER_HOUR);

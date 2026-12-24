@@ -1,10 +1,11 @@
 /**
  * The workspace's sending rules (CR-139), from the `sending` settings
  * section: the daily cap per mailbox, the warm-up ramp, the gap between
- * sends, the bounce rate that pauses a mailbox, and how long a first email
+ * sends, the bounces that pause a mailbox, and how long a first email
  * may be. Members see them; Owners and Admins change them (settings.update),
  * within any limit the instance sets (`setting.over_limit`).
  */
+import { BOUNCE_PAUSE_MIN_HIGHEST, BOUNCE_PAUSE_WINDOW_DAYS } from "@ce/core/constants";
 import { Button, Field, Input, Sheet, SheetClose, SheetContent, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
@@ -32,8 +33,25 @@ const LABELS: Readonly<Record<keyof SendingRules, SendingWord>> = {
   spacingMinSeconds: "sending.spacingMin",
   spacingMaxSeconds: "sending.spacingMax",
   bouncePauseRate: "sending.bounceRate",
+  bouncePauseMin: "sending.bounceMin",
   firstEmailMaxWords: "sending.maxWords",
   firstEmailMaxLinks: "sending.maxLinks",
+};
+
+const HINTS: Readonly<Partial<Record<keyof SendingRules, SendingWord>>> = {
+  dailyCap: "sending.dailyCapHint",
+  bouncePauseMin: "sending.bounceMinHint",
+};
+
+const LEAST_ONE: ReadonlySet<keyof SendingRules> = new Set([
+  "dailyCap",
+  "rampStartPerDay",
+  "bouncePauseMin",
+]);
+
+const MOST: Readonly<Partial<Record<keyof SendingRules, number>>> = {
+  bouncePauseRate: PERCENT,
+  bouncePauseMin: BOUNCE_PAUSE_MIN_HIGHEST,
 };
 
 type Draft = Record<keyof SendingRules, string>;
@@ -51,6 +69,7 @@ function summaryOf(rules: SendingRules): string {
     min: rules.spacingMinSeconds,
     max: rules.spacingMaxSeconds,
     rate: shown("bouncePauseRate", rules.bouncePauseRate),
+    bounces: rules.bouncePauseMin,
   });
 }
 
@@ -110,26 +129,31 @@ function RulesSheet(props: { rules: SendingRules; version: number; onClose: () =
         }
       >
         <form id={FORM_ID} className="ce-app-form" onSubmit={onSubmit}>
-          {RULE_KEYS.map((key) => (
-            <Field
-              key={key}
-              label={snw(LABELS[key])}
-              hint={key === "dailyCap" ? snw("sending.dailyCapHint") : undefined}
-            >
-              <Input
-                type="number"
-                inputMode={key === "bouncePauseRate" ? "decimal" : "numeric"}
-                min={key === "dailyCap" || key === "rampStartPerDay" ? 1 : 0}
-                max={key === "bouncePauseRate" ? PERCENT : undefined}
-                step={key === "bouncePauseRate" ? "any" : 1}
-                required
-                value={draft[key]}
-                onChange={(event) => {
-                  setDraft({ ...draft, [key]: event.target.value });
-                }}
-              />
-            </Field>
-          ))}
+          {RULE_KEYS.map((key) => {
+            const hint = HINTS[key];
+            return (
+              <Field
+                key={key}
+                label={snw(LABELS[key])}
+                hint={
+                  hint === undefined ? undefined : snw(hint, { days: BOUNCE_PAUSE_WINDOW_DAYS })
+                }
+              >
+                <Input
+                  type="number"
+                  inputMode={key === "bouncePauseRate" ? "decimal" : "numeric"}
+                  min={LEAST_ONE.has(key) ? 1 : 0}
+                  max={MOST[key]}
+                  step={key === "bouncePauseRate" ? "any" : 1}
+                  required
+                  value={draft[key]}
+                  onChange={(event) => {
+                    setDraft({ ...draft, [key]: event.target.value });
+                  }}
+                />
+              </Field>
+            );
+          })}
           <ApiProblem area="sending" error={save.error} />
         </form>
       </SheetContent>

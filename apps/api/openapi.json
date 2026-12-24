@@ -2602,7 +2602,38 @@
                 "minimum": 0,
                 "description": "Of the same sends, how many a provider reported as marked spam."
               },
-              "pauseRate": { "type": "number", "minimum": 0, "maximum": 1 },
+              "pauseRate": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "A bounce rate above this, from `pauseMin` bounces on, pauses it: its own, or the workspace's."
+              },
+              "pauseMin": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "description": "Fewer bounces than this never pause it: its own, or the workspace's."
+              },
+              "ownLimits": {
+                "type": "object",
+                "properties": {
+                  "pauseRate": {
+                    "type": ["number", "null"],
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Its own bounce rate, a share of sends; null follows the workspace's.",
+                    "example": 0.03
+                  },
+                  "pauseMin": {
+                    "type": ["integer", "null"],
+                    "minimum": 1,
+                    "maximum": 10,
+                    "description": "Its own fewest bounces; null follows the workspace's.",
+                    "example": 3
+                  }
+                },
+                "required": ["pauseRate", "pauseMin"],
+                "description": "The bounce limits set for this mailbox alone (CR-183)."
+              },
               "domain": {
                 "type": "string",
                 "enum": ["pending", "passing", "failing", "not_added"],
@@ -2622,6 +2653,8 @@
               "refused",
               "complaints",
               "pauseRate",
+              "pauseMin",
+              "ownLimits",
               "domain"
             ]
           },
@@ -2664,6 +2697,32 @@
         "type": "object",
         "properties": { "mailbox": { "$ref": "#/components/schemas/MailboxHealth" } },
         "required": ["mailbox"]
+      },
+      "MailboxWithBounceLimits": {
+        "type": "object",
+        "properties": { "mailbox": { "$ref": "#/components/schemas/MailboxHealth" } },
+        "required": ["mailbox"]
+      },
+      "SaveBounceLimits": {
+        "type": "object",
+        "properties": {
+          "pauseRate": {
+            "type": ["number", "null"],
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Its own bounce rate, a share of sends; null follows the workspace's.",
+            "example": 0.03
+          },
+          "pauseMin": {
+            "type": ["integer", "null"],
+            "minimum": 1,
+            "maximum": 10,
+            "description": "Its own fewest bounces; null follows the workspace's.",
+            "example": 3
+          }
+        },
+        "required": ["pauseRate", "pauseMin"],
+        "additionalProperties": false
       },
       "SignatureList": {
         "type": "object",
@@ -12885,7 +12944,7 @@
         "operationId": "getMailboxHealth",
         "tags": ["mailboxes"],
         "summary": "Every mailbox's health and sending today",
-        "description": "Your mailboxes and the shared ones (for Owners and Admins, also members' private ones, as metadata): connection status, today's sends against today's cap on the ramp, warm-up, and the bounce rate over BOUNCE_PAUSE_WINDOW_DAYS that pauses a mailbox above BOUNCE_PAUSE_RATE, with the emails refused by spam filters or reported as spam.",
+        "description": "Your mailboxes and the shared ones (for Owners and Admins, also members' private ones, as metadata): connection status, today's sends against today's cap on the ramp, warm-up, and the bounce rate over BOUNCE_PAUSE_WINDOW_DAYS with the rate and the fewest bounces that pause the mailbox, with the emails refused by spam filters or reported as spam.",
         "x-permission": "resources.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "responses": {
@@ -12999,6 +13058,74 @@
           },
           "404": {
             "description": "The workspace has no such mailbox you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mailboxes/{id}/bounce-limits": {
+      "put": {
+        "operationId": "saveBounceLimits",
+        "tags": ["mailboxes"],
+        "summary": "Set a mailbox's own bounce limits",
+        "description": "Replaces both: the bounce rate and the fewest bounces, over BOUNCE_PAUSE_WINDOW_DAYS, that pause this mailbox. Null follows the workspace's `sending` setting. Used from the next bounce on; a paused mailbox stays paused.",
+        "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^mbx_[0-9A-HJKMNP-TV-Z]{26}$",
+              "example": "mbx_01JD0000000000000000000001"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/SaveBounceLimits" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The mailbox's health with its limits.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MailboxWithBounceLimits" }
+              }
+            }
+          },
+          "400": {
+            "description": "A value is out of range.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `settings.update` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such mailbox you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The rate goes past the limit set for the instance.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

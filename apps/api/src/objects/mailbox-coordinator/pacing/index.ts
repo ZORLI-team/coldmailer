@@ -6,7 +6,7 @@
  * `pacing`, `startSync` and `syncNow`.
  */
 export { alarmWork, CoordinatorAlarm, nextAlarmAt, REFRESH_AT_KEY } from "./alarm.ts";
-export { bounceWindow, overBounceRate, type BounceWindow } from "./bounces.ts";
+export { bounceWindow, type BounceWindow } from "./bounces.ts";
 export {
   CATCH_UP_INTERVAL_MS,
   catchUpSyncs,

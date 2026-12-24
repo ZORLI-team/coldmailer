@@ -1247,7 +1247,17 @@ export type MailboxHealth = {
     refused: number;
     /** Of the same sends, how many a provider reported as marked spam. */
     complaints: number;
+    /** A bounce rate above this, from `pauseMin` bounces on, pauses it: its own, or the workspace's. */
     pauseRate: number;
+    /** Fewer bounces than this never pause it: its own, or the workspace's. */
+    pauseMin: number;
+    /** The bounce limits set for this mailbox alone (CR-183). */
+    ownLimits: {
+      /** Its own bounce rate, a share of sends; null follows the workspace's. */
+      pauseRate: number | null;
+      /** Its own fewest bounces; null follows the workspace's. */
+      pauseMin: number | null;
+    };
     /** Its sending domain: `passing` lets it send; `pending`, `failing` or `not_added` pauses its sends until the domain's checks pass. */
     domain: "pending" | "passing" | "failing" | "not_added";
   };
@@ -1267,6 +1277,17 @@ export type PausedMailbox = {
 
 export type ResumedMailbox = {
   mailbox: MailboxHealth;
+};
+
+export type MailboxWithBounceLimits = {
+  mailbox: MailboxHealth;
+};
+
+export type SaveBounceLimits = {
+  /** Its own bounce rate, a share of sends; null follows the workspace's. */
+  pauseRate: number | null;
+  /** Its own fewest bounces; null follows the workspace's. */
+  pauseMin: number | null;
 };
 
 export type SignatureList = {

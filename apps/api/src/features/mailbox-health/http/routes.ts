@@ -2,7 +2,8 @@
  * The Mailboxes screen's routes (T-040), registered at `/v1/mailboxes`
  * beside the connection routes: every mailbox's health and sending
  * (`resources.read`), and pausing or resuming a mailbox's sends
- * (`mailboxes.connect`; its owner, or an Owner or Admin).
+ * (`mailboxes.connect`; its owner, or an Owner or Admin), and a mailbox's own
+ * bounce limits (`settings.update`, as the workspace's; CR-183).
  */
 import { parseId } from "@ce/core/ids";
 import { createRoute } from "@hono/zod-openapi";
@@ -16,11 +17,19 @@ import { viewerOf } from "../../../platform/ownership/http/index.ts";
 import type { Viewer } from "../../../platform/ownership/index.ts";
 import { mailboxIdParamsSchema } from "../../mailboxes/http/schemas.ts";
 import { listHealth, type HealthContext } from "../health.ts";
+import { saveBounceLimits } from "../limits.ts";
 import { pauseMailbox, resumeMailbox } from "../pause.ts";
-import { mailboxHealthListSchema, pausedSchema, resumedSchema } from "./schemas.ts";
+import {
+  limitedSchema,
+  mailboxHealthListSchema,
+  pausedSchema,
+  resumedSchema,
+  saveBounceLimitsSchema,
+} from "./schemas.ts";
 
 export const MAILBOXES_READ = "resources.read";
 export const MAILBOXES_CONNECT = "mailboxes.connect";
+export const SETTINGS_UPDATE = "settings.update";
 
 const json = <Schema>(description: string, schema: Schema) => ({
   description,
@@ -57,7 +66,7 @@ export const listMailboxHealthRoute = defineRoute({
     description:
       "Your mailboxes and the shared ones (for Owners and Admins, also members' private ones, as metadata): " +
       "connection status, today's sends against today's cap on the ramp, warm-up, and the bounce rate over " +
-      "BOUNCE_PAUSE_WINDOW_DAYS that pauses a mailbox above BOUNCE_PAUSE_RATE, " +
+      "BOUNCE_PAUSE_WINDOW_DAYS with the rate and the fewest bounces that pause the mailbox, " +
       "with the emails refused by spam filters or reported as spam.",
     responses: {
       200: json("The mailboxes, by address.", mailboxHealthListSchema),
@@ -125,6 +134,47 @@ export const resumeMailboxRoute = defineRoute({
     const id = parseId(c.req.valid("param").id, "mbx");
     const viewer = await resolveViewer(c);
     const mailbox = await resumeMailbox(await healthOf(c), viewer, id, c.get("correlationId"));
+    return c.json({ mailbox }, 200);
+  },
+});
+
+export const saveBounceLimitsRoute = defineRoute({
+  permission: SETTINGS_UPDATE,
+  route: createRoute({
+    method: "put",
+    path: "/{id}/bounce-limits",
+    operationId: "saveBounceLimits",
+    tags: ["mailboxes"],
+    summary: "Set a mailbox's own bounce limits",
+    description:
+      "Replaces both: the bounce rate and the fewest bounces, over BOUNCE_PAUSE_WINDOW_DAYS, that pause this mailbox. " +
+      "Null follows the workspace's `sending` setting. Used from the next bounce on; a paused mailbox stays paused.",
+    request: {
+      params: mailboxIdParamsSchema,
+      body: {
+        required: true,
+        content: { "application/json": { schema: saveBounceLimitsSchema } },
+      },
+    },
+    responses: {
+      200: json("The mailbox's health with its limits.", limitedSchema),
+      400: errorResponse("A value is out of range."),
+      401: errorResponse("Not signed in."),
+      403: errorResponse("Missing the `settings.update` permission."),
+      404: errorResponse("The workspace has no such mailbox you may see."),
+      422: errorResponse("The rate goes past the limit set for the instance."),
+    },
+  }),
+  handler: async (c) => {
+    const id = parseId(c.req.valid("param").id, "mbx");
+    const viewer = await resolveViewer(c);
+    const mailbox = await saveBounceLimits(
+      await healthOf(c),
+      viewer,
+      id,
+      c.req.valid("json"),
+      c.get("correlationId"),
+    );
     return c.json({ mailbox }, 200);
   },
 });

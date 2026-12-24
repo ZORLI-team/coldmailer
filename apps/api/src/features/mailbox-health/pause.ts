@@ -15,7 +15,7 @@ import { listHealth, type HealthContext, type MailboxHealthView } from "./health
 
 type NotAllowed = (typeof MAILBOX_HEALTH_ERRORS)[keyof typeof MAILBOX_HEALTH_ERRORS];
 
-async function find(
+export async function find(
   context: HealthContext,
   viewer: Viewer,
   mailboxId: Id<"mbx">,

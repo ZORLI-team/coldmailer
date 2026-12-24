@@ -2,6 +2,7 @@
 // suppression and mailbox health (AC-F025-3), with reports in the shapes
 // Postfix, Gmail and Exchange write. The bounce.detected handler is
 // idempotent (CL-EVENT-03) and keeps the event's ids (CL-EVENT-04).
+import { mailboxBounceLimits } from "@ce/db";
 import {
   delayedBounce,
   exchangeBounce,
@@ -61,6 +62,15 @@ describe("bounces", () => {
   it("AC-F025-3 a Postfix report: stored in the thread, bounce.detected, the address suppressed and the mailbox paused by its bounce rate", async () => {
     const { workspaceId } = await provisionedWorkspace();
     const mailbox = await connectedSmtp(workspaceId);
+    // CR-183: this mailbox's own limits let one bounce pause it.
+    const database = db();
+    await database.batch([
+      database.forWorkspace(workspaceId).insert(mailboxBounceLimits, {
+        mailboxId: mailbox.mailboxId,
+        pauseMin: 1,
+        updatedBy: "user_test",
+      }),
+    ]);
     const cold = await sendCold(mailbox);
     await servers.deliver(mailbox.address, postfixBounce(reportFor(mailbox, cold)).raw);
     await mailbox.read();
@@ -120,6 +130,20 @@ describe("bounces", () => {
       coldEmail(other, { to: [{ address: cold.to.address, name: null }] }),
     );
     expect(again).toMatchObject({ outcome: "blocked", reason: "suppressed" });
+  });
+
+  it("CR-183 one bounce leaves a new mailbox sending; the address is still never emailed again", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const mailbox = await connectedSmtp(workspaceId);
+    const cold = await sendCold(mailbox);
+    await servers.deliver(mailbox.address, postfixBounce(reportFor(mailbox, cold)).raw);
+    await mailbox.read();
+    await runHandlers(workspaceId, ["bounce.detected"]);
+    expect(await isSuppressed(db(), cold.to.address)).toBe(true);
+    expect(await mailbox.stub.pacing()).toMatchObject({
+      paused: false,
+      bounces: { sent: 1, bounced: 1 },
+    });
   });
 
   it("AC-F025-3 CL-EVENT-03 the same bounce.detected delivered twice suppresses and counts once", async () => {

@@ -32,7 +32,13 @@ import { MAILBOX_RESOURCE, type MailboxProvider, type Visibility } from "../mail
 import { listConnected, type MailboxRow } from "../mailboxes/store.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 import type { Logger } from "@ce/core/logger";
-import { sendingPolicy } from "../send/settings.ts";
+import {
+  bounceLimitsOf,
+  everyBounceLimits,
+  withBounceLimits,
+  type BounceLimits,
+} from "../send/bounce-limits.ts";
+import { sendingPolicy, type SendingPolicy } from "../send/settings.ts";
 import { domainOfAddress } from "../domains/model.ts";
 
 export const HEALTH_STATUSES = Object.freeze([
@@ -63,8 +69,11 @@ export interface MailboxSending {
   /** Of the same sends: refused by a spam filter or sender rule, and reported as spam. */
   readonly refused: number;
   readonly complaints: number;
-  /** A bounce rate above this pauses the mailbox. */
+  /** At least `pauseMin` bounces and a bounce rate above `pauseRate` pause the mailbox. */
   readonly pauseRate: number;
+  readonly pauseMin: number;
+  /** The mailbox's own of the two; null where it follows the workspace (CR-183). */
+  readonly ownLimits: BounceLimits;
   readonly domain: MailboxDomainState;
 }
 
@@ -94,6 +103,7 @@ export interface MailboxHealthView {
 interface Known {
   readonly domains: ReadonlyMap<string, SendingDomainStatus>;
   readonly syncs: ReadonlyMap<string, Row<typeof mailboxSyncs>>;
+  readonly limits: ReadonlyMap<string, BounceLimits>;
 }
 
 function readingOf(sync: Row<typeof mailboxSyncs> | undefined): MailboxReading {
@@ -122,6 +132,7 @@ function statusOf(owner: Owner, health: string | null): HealthStatus {
 function sendingOf(
   pacing: PacingStatus | null,
   policy: ReturnType<typeof resolvePolicy>,
+  ownLimits: BounceLimits,
   domain: MailboxDomainState,
 ): MailboxSending {
   const dailyCap = pacing?.dailyCap ?? dailyCapOn(0, policy);
@@ -138,6 +149,8 @@ function sendingOf(
     refused: pacing?.refused ?? 0,
     complaints: pacing?.complaints ?? 0,
     pauseRate: policy.bouncePauseRate,
+    pauseMin: policy.bouncePauseMin,
+    ownLimits,
     domain,
   };
 }
@@ -148,11 +161,13 @@ async function viewOf(
   owner: Owner,
   access: Exclude<Access, "audited">,
   viewer: Viewer,
-  policy: Awaited<ReturnType<typeof sendingPolicy>>["pacing"],
+  workspacePolicy: SendingPolicy,
   known: Known,
 ): Promise<MailboxHealthView> {
   const id = row.id as Id<"mbx">;
   const stub = coordinatorFor(context.coordinators, id);
+  const ownLimits = known.limits.get(id) ?? bounceLimitsOf(undefined);
+  const policy = withBounceLimits(workspacePolicy, ownLimits);
   const [status, pacing] = await Promise.all([
     // Health is kept on the row since CR-123 (PERF-6); pacing still comes live.
     row.provider === "smtp" || row.health !== null
@@ -172,6 +187,7 @@ async function viewOf(
     sending: sendingOf(
       pacing,
       resolvePolicy(policy),
+      ownLimits,
       known.domains.get(domainOfAddress(row.address)) ?? "not_added",
     ),
     reading: readingOf(known.syncs.get(id)),
@@ -185,7 +201,7 @@ export async function listHealth(
 ): Promise<MailboxHealthView[]> {
   const { db } = context.runtime;
   const workspace = db.forWorkspace(viewer.workspaceId);
-  const [rows, owners, policy, domainRows, syncRows] = await Promise.all([
+  const [rows, owners, policy, domainRows, syncRows, limits] = await Promise.all([
     listConnected(db, viewer.workspaceId),
     workspace.select(resourceScopes, {
       where: eq(resourceScopes.resourceType, MAILBOX_RESOURCE),
@@ -194,10 +210,12 @@ export async function listHealth(
     sendingPolicy(context.runtime, context.logger, viewer.workspaceId),
     workspace.select(sendingDomains, { limit: SENDING_DOMAINS_MAX }),
     workspace.select(mailboxSyncs, { limit: MAILBOXES_MAX }),
+    everyBounceLimits(db, viewer.workspaceId),
   ]);
   const known: Known = {
     domains: new Map(domainRows.map((row) => [row.domain, row.status])),
     syncs: new Map(syncRows.map((row) => [row.mailboxId, row])),
+    limits,
   };
   const ownerOf = new Map(owners.map((owner) => [owner.resourceId, owner]));
   const visible = rows.flatMap((row) => {
@@ -208,7 +226,7 @@ export async function listHealth(
   });
   return Promise.all(
     visible.map(({ row, owner, access }) =>
-      viewOf(context, row, owner, access, viewer, policy.pacing, known),
+      viewOf(context, row, owner, access, viewer, policy, known),
     ),
   );
 }

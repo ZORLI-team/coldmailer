@@ -1,7 +1,7 @@
 /**
  * The sending rules' data (CR-139): read and save the `sending` workspace
  * section (`apps/api/src/features/send/settings.ts`): how fast each mailbox
- * sends, the bounce rate that pauses it, and how long a first email may be.
+ * sends, the bounces that pause it, and how long a first email may be.
  */
 import { useGetSetting, useUpdateSetting } from "@ce/client";
 import { DAILY_CAP_WARMED, RAMP_START_PER_DAY, RAMP_STEP_PER_DAY } from "@ce/core/constants";
@@ -18,6 +18,8 @@ export interface SendingRules {
   spacingMaxSeconds: number;
   /** A share of sends, 0 to 1. */
   bouncePauseRate: number;
+  /** Fewer bounces than this never pause a mailbox (CR-183). */
+  bouncePauseMin: number;
   firstEmailMaxWords: number;
   firstEmailMaxLinks: number;
 }
@@ -29,6 +31,7 @@ export const RULE_KEYS = [
   "spacingMinSeconds",
   "spacingMaxSeconds",
   "bouncePauseRate",
+  "bouncePauseMin",
   "firstEmailMaxWords",
   "firstEmailMaxLinks",
 ] as const satisfies readonly (keyof SendingRules)[];

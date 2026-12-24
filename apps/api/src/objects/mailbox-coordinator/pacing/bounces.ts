@@ -2,7 +2,8 @@
  * The pause limits (AC-F021-3, CR-169), over the last BOUNCE_PAUSE_WINDOW_DAYS
  * and against the sends that left the mailbox in that time:
  *
- * - bounces above BOUNCE_PAUSE_RATE;
+ * - bounces, at least the policy's `bouncePauseMin` and above its
+ *   `bouncePauseRate`, which a workspace or a mailbox may set (CR-183);
  * - emails refused by spam filters or sender rules, at least
  *   REFUSAL_PAUSE_MIN and above REFUSAL_PAUSE_RATE;
  * - emails reported as spam, at least COMPLAINT_PAUSE_MIN and above
@@ -57,17 +58,12 @@ export function bounceWindow(state: PacingState, now: number): BounceWindow {
   return problemWindow(state, "bounce", now);
 }
 
-/** True when the window's rate is above the policy's pause rate. */
-export function overBounceRate(window: BounceWindow, policy: PacingPolicy): boolean {
-  return window.sent > 0 && window.rate > policy.bouncePauseRate;
-}
-
 function overLimit(kind: ProblemKind, window: BounceWindow, policy: PacingPolicy): boolean {
-  if (kind === "bounce") return overBounceRate(window, policy);
-  const [least, rate] =
-    kind === "refusal"
-      ? [REFUSAL_PAUSE_MIN, REFUSAL_PAUSE_RATE]
-      : [COMPLAINT_PAUSE_MIN, COMPLAINT_PAUSE_RATE];
+  const [least, rate] = {
+    bounce: [policy.bouncePauseMin, policy.bouncePauseRate],
+    refusal: [REFUSAL_PAUSE_MIN, REFUSAL_PAUSE_RATE],
+    complaint: [COMPLAINT_PAUSE_MIN, COMPLAINT_PAUSE_RATE],
+  }[kind] as [number, number];
   return window.sent > 0 && window.bounced >= least && window.rate > rate;
 }
 
