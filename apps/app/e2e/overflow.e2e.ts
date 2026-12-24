@@ -62,15 +62,13 @@ const TABS: Readonly<Record<string, readonly string[]>> = {
 
 let stack: Stack;
 let browser: Browser;
-let founder: BrowserContext;
 
 beforeAll(async () => {
   stack = await startStack();
   browser = await chromium.launch();
-  founder = await browser.newContext();
-  const page = await founder.newPage();
-  await finishSetup(stack, page);
-  await page.close();
+  const setup = await browser.newContext();
+  await finishSetup(stack, await setup.newPage());
+  await setup.close();
   seedDemoDatabase(stack);
 });
 
@@ -78,6 +76,22 @@ afterAll(async () => {
   await browser.close();
   await stack.close();
 });
+
+/**
+ * The founder in a browser of their own. Opening every screen makes about 450
+ * requests, faster than a person would, and one sign-in may make
+ * API_RATE_LIMIT_REQUESTS a minute, so each width signs in for itself.
+ */
+async function signedIn(): Promise<BrowserContext> {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(`${stack.appOrigin}/settings`);
+  await page.getByRole("button", { name: "Continue to sign in" }).click();
+  await page.waitForURL(`${stack.appOrigin}/settings`);
+  await page.getByRole("heading", { level: 1 }).first().waitFor();
+  await page.close();
+  return context;
+}
 
 /** Waits for the screen's title and for its loading placeholders to go. */
 async function settle(page: Page): Promise<void> {
@@ -120,6 +134,7 @@ async function firstDetail(page: Page, section: string): Promise<string> {
 describe("no sideways overflow", () => {
   for (const width of RESPONSIVE_WIDTHS)
     it(`UI-24 CL-UI-05 no screen scrolls sideways, in the page or a table, at ${String(width)}px`, async () => {
+      const founder = await signedIn();
       const page = await founder.newPage();
       await page.setViewportSize({ width, height: HEIGHT });
       const problems: string[] = [];
@@ -134,7 +149,7 @@ describe("no sideways overflow", () => {
         await settle(page);
         problems.push(...(await problemsAt(page, path)));
       }
-      await page.close();
+      await founder.close();
       expect(problems).toEqual([]);
     }, 600_000);
 });
