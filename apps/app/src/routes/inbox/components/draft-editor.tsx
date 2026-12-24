@@ -1,8 +1,8 @@
 /**
  * The composer with a draft to review (F-030, design/screens/Main.dc.html's
  * reply form): the agent's text in the Letter family, editable; Approve and
- * send (an edit is saved as a new version first); Save edit; Make it
- * shorter or a rewrite on your instruction; Discard. A draft that failed
+ * send (an edit is saved as a new version first); Save edit; asking an
+ * agent for a shorter one or for changes (CR-186); Discard. A draft that failed
  * its checks says which and waits for your version. Only those who may
  * approve it (AC-F030-1) can act on it. Below 1200 px (T-094, CR-114;
  * boards TabletInbox and MobileThread) the buttons are Approve and send,
@@ -26,9 +26,9 @@ import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
 import { UnsavedGuard } from "../../../components/unsaved/unsaved-guard.tsx";
 import { useViewport } from "../../../components/layout/viewport.ts";
 import type { Draft, InboxMessage } from "../queries.ts";
+import { Rewriting, StateNotice } from "./draft-notices.tsx";
 import { DraftSources } from "./draft-sources.tsx";
 import { DraftVersions } from "./draft-versions.tsx";
-import { checkKey } from "./labels.ts";
 import { iw } from "./messages.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { TextDialog } from "./text-dialog.tsx";
@@ -38,31 +38,6 @@ export interface DraftEditorProps {
   draft: Draft;
   from: string | null;
   messages: readonly InboxMessage[];
-}
-
-function StateNotice({ draft }: { draft: Draft }) {
-  if (draft.status === "needs_input")
-    return (
-      <Notice tone="caution" title={iw("inbox.input.title")}>
-        {iw("inbox.input.text")}
-        <ul className="ce-inbox__claims">
-          {draft.failedChecks.map((check) => (
-            <li key={check}>{iw(checkKey(check))}</li>
-          ))}
-        </ul>
-      </Notice>
-    );
-  if (draft.statusReason === "send_blocked" || draft.statusReason === "send_failed")
-    return (
-      <Notice tone="caution" title={iw("inbox.notSent.title")}>
-        {iw(
-          draft.statusReason === "send_blocked" ? "inbox.notSent.blocked" : "inbox.notSent.failed",
-        )}
-      </Notice>
-    );
-  if (draft.holding)
-    return <Notice title={iw("inbox.holding.title")}>{iw("inbox.holding.text")}</Notice>;
-  return null;
 }
 
 export function DraftEditor({ draft, from, messages }: DraftEditorProps) {
@@ -78,6 +53,8 @@ export function DraftEditor({ draft, from, messages }: DraftEditorProps) {
   const changed = text.trim() !== (draft.body ?? "").trim();
   const waiting = draft.status === "needs_approval";
   const allowed = draft.canApprove;
+  // The holding reply is the workspace's own words, changed in its settings.
+  const rewritable = !draft.holding;
   const busy = [
     changes.saveToApprove,
     changes.approve,
@@ -157,20 +134,24 @@ export function DraftEditor({ draft, from, messages }: DraftEditorProps) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem
-              onSelect={() => {
-                rewrite(iw("inbox.composer.shorterInstruction"));
-              }}
-            >
-              {iw("inbox.composer.shorter")}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onSelect={() => {
-                setRewriting(true);
-              }}
-            >
-              {iw("inbox.composer.rewrite")}
-            </DropdownMenuItem>
+            {rewritable ? (
+              <>
+                <DropdownMenuItem
+                  onSelect={() => {
+                    rewrite(iw("inbox.composer.shorterInstruction"));
+                  }}
+                >
+                  {iw("inbox.composer.shorter")}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={() => {
+                    setRewriting(true);
+                  }}
+                >
+                  {iw("inbox.composer.rewrite")}
+                </DropdownMenuItem>
+              </>
+            ) : null}
             <DropdownMenuItem
               danger
               onSelect={() => {
@@ -183,22 +164,26 @@ export function DraftEditor({ draft, from, messages }: DraftEditorProps) {
         </DropdownMenu>
       ) : (
         <>
-          <Button
-            disabled={!allowed || busy}
-            onClick={() => {
-              rewrite(iw("inbox.composer.shorterInstruction"));
-            }}
-          >
-            {iw("inbox.composer.shorter")}
-          </Button>
-          <Button
-            disabled={!allowed || busy}
-            onClick={() => {
-              setRewriting(true);
-            }}
-          >
-            {iw("inbox.composer.rewrite")}
-          </Button>
+          {rewritable ? (
+            <>
+              <Button
+                disabled={!allowed || busy}
+                onClick={() => {
+                  rewrite(iw("inbox.composer.shorterInstruction"));
+                }}
+              >
+                {iw("inbox.composer.shorter")}
+              </Button>
+              <Button
+                disabled={!allowed || busy}
+                onClick={() => {
+                  setRewriting(true);
+                }}
+              >
+                {iw("inbox.composer.rewrite")}
+              </Button>
+            </>
+          ) : null}
           <Button
             variant="quiet"
             disabled={!allowed || busy}
@@ -229,6 +214,7 @@ export function DraftEditor({ draft, from, messages }: DraftEditorProps) {
           </span>
         </div>
         <StateNotice draft={draft} />
+        <Rewriting rewriting={draft.rewriting} />
         {allowed ? null : <Notice>{iw("inbox.composer.notAllowed")}</Notice>}
         <label htmlFor={textId} className="sr-only">
           {iw("inbox.composer.text")}

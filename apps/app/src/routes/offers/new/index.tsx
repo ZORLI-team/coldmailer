@@ -1,6 +1,6 @@
 /**
  * `/offers/new` (F-033; T-043): describing what the workspace sells, by
- * hand or from the agent's draft of the product page (AC-F033-2). Saved as
+ * hand or by their agent from the product page (AC-F033-2). Saved as
  * version 1, shared with the workspace; then its own screen opens.
  */
 import { toast } from "@ce/ui";
@@ -36,7 +36,6 @@ function NewOfferScreen() {
         saveLabel={ofw("offers.editor.create")}
         saving={changes.create.isPending}
         error={changes.create.error}
-        agent={changes.draft}
         onSave={(draft) => {
           changes.create.mutate(
             { body: bodyOf(draft) },

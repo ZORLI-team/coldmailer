@@ -109,12 +109,13 @@ describe("the guide pieces", () => {
     // No hand-written tool sends, launches, resumes or approves: those stay a person's click.
     expect([...named].filter((tool) => /send|launch|resume|approve/.test(tool ?? ""))).toEqual([]);
     const needs: Record<string, string[]> = {
+      "prompt.agent": ["do_tasks"],
       "prompt.mailbox": ["start_mailbox_connection"],
       "prompt.domain": ["add_domain", "check_domain"],
       "prompt.domain.any": ["add_domain", "check_domain"],
-      "prompt.offer": ["draft_offer_from_url", "create_offer"],
+      "prompt.offer": ["create_offer"],
       "prompt.domain.fix": ["check_domain", "list_domains"],
-      "prompt.offer.any": ["draft_offer_from_url", "create_offer"],
+      "prompt.offer.any": ["create_offer"],
       "prompt.persona": ["list_persona_templates", "start_persona_from_template"],
       "prompt.sequence": ["list_sequence_templates", "start_sequence_from_template"],
       "prompt.companies": ["preview_import", "import_companies"],

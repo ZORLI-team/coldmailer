@@ -9,7 +9,8 @@
  */
 import { and, asc, eq, exists, gt, isNotNull, isNull, lte, not, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { taskAgents, taskAlerts, tasks } from "../schema/tasks.ts";
+import { taskAgents, taskAlerts } from "../schema/task-agents.ts";
+import { tasks } from "../schema/tasks.ts";
 
 export interface DueTask {
   readonly id: string;

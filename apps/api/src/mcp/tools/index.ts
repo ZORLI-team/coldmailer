@@ -42,21 +42,12 @@ import {
   getSmtpConnectLinkTool,
   startMailboxConnectionTool,
 } from "./mailboxes.ts";
-import {
-  createOfferTool,
-  draftOfferFromUrlTool,
-  getOfferTool,
-  listOffersTool,
-  updateOfferTool,
-} from "./offers.ts";
+import { createOfferTool, getOfferTool, listOffersTool, updateOfferTool } from "./offers.ts";
 import {
   createPersonaTool,
-  draftPersonaFromOfferTool,
-  getPersonaBuilderTool,
   getPersonaTool,
   listPersonasTool,
   listPersonaTemplatesTool,
-  messagePersonaBuilderTool,
   startPersonaFromTemplateTool,
   updatePersonaTool,
 } from "./personas.ts";
@@ -108,14 +99,10 @@ export const OUTREACH_TOOLS: readonly AgentTool[] = Object.freeze([
   getOfferTool,
   createOfferTool,
   updateOfferTool,
-  draftOfferFromUrlTool,
   listPersonasTool,
   getPersonaTool,
   createPersonaTool,
-  draftPersonaFromOfferTool,
   updatePersonaTool,
-  getPersonaBuilderTool,
-  messagePersonaBuilderTool,
   listPersonaTemplatesTool,
   startPersonaFromTemplateTool,
   listSequencesTool,

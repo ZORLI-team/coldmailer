@@ -1,6 +1,7 @@
 /**
  * What stops sending even once every Home step is done (CR-123, UI-3): a
- * signed-out mailbox, or a sending domain failing its checks.
+ * signed-out mailbox, a sending domain failing its checks, or work that waits
+ * while no agent is running (CR-186).
  */
 import { ht } from "./messages.ts";
 import type { StepLink, StepReads } from "./steps.ts";
@@ -14,7 +15,7 @@ export interface Attention {
   action: string;
 }
 
-/** Signed-out mailboxes and failing sending domains. */
+/** Signed-out mailboxes, failing sending domains, and work no agent is there to do. */
 export function needsAttention(reads: StepReads): Attention[] {
   const mailboxes = (reads.mailboxes.data?.items ?? [])
     .filter((mailbox) => mailbox.status === "reconnect_needed")
@@ -32,5 +33,20 @@ export function needsAttention(reads: StepReads): Attention[] {
       link: { to: "/mailboxes/domains", hash: "records-to-fix" } as const,
       action: ht("attention.domain.open"),
     }));
-  return [...mailboxes, ...domains];
+  // Before the first agent, connecting one is a step of its own.
+  const { connected = false, waiting = 0 } = reads.agents.data ?? {};
+  const agents =
+    connected && waiting > 0
+      ? [
+          {
+            key: "agents",
+            text: ht(waiting === 1 ? "attention.agent.one" : "attention.agent.many", {
+              count: waiting,
+            }),
+            link: { to: "/tasks" } as const,
+            action: ht("attention.agent.open"),
+          },
+        ]
+      : [];
+  return [...mailboxes, ...domains, ...agents];
 }

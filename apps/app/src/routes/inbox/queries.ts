@@ -128,8 +128,8 @@ export function useThreadDraft(threadId: string | undefined) {
     {
       enabled: useWorkspaceChosen() && !!threadId,
       refetchInterval: (query) => {
-        const status = query.state.data?.draft?.status;
-        return status !== undefined && MOVING.has(status)
+        const draft = query.state.data?.draft ?? null;
+        return draft !== null && (MOVING.has(draft.status) || draft.rewriting !== null)
           ? DRAFT_REFRESH_SECONDS * MS_PER_SECOND
           : false;
       },

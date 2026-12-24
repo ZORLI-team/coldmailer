@@ -15,6 +15,7 @@ import {
   resetHome,
   useWidth,
   violations,
+  taskAgents,
 } from "./fixtures/home-page.ts";
 
 vi.mock("@buildbase/sdk/react", async () => (await import("./fixtures/sdk.ts")).sdkModule);
@@ -80,7 +81,10 @@ describe("Home's agent card", () => {
 describe("Home on a phone", () => {
   it("T-092 CR-123 UI-18 Home is the first tab; the steps after the next fold away; the agent is in the one Help row", async () => {
     useWidth(375);
-    installNetwork(emptyWorkspace({ [HOME.mailboxes]: () => json(200, { items: [mailbox()] }) }));
+    installNetwork(emptyWorkspace({
+        [HOME.agents]: () => json(200, taskAgents(true)),
+        [HOME.mailboxes]: () => json(200, { items: [mailbox()] }),
+      }));
     await openHome();
     const tabs = screen.getByRole("navigation", { name: "Main" });
     expect(
@@ -97,11 +101,11 @@ describe("Home on a phone", () => {
       "page",
     );
     const setup = screen.getByRole("region", { name: "Setup" });
-    expect(within(setup).getAllByRole("listitem")).toHaveLength(1);
+    expect(within(setup).getAllByRole("listitem")).toHaveLength(2);
     const more = within(setup).getByRole("button", { name: "6 more steps" });
     expect(more.getAttribute("aria-expanded")).toBe("false");
     await userEvent.click(more);
-    expect(within(setup).getAllByRole("listitem")).toHaveLength(8);
+    expect(within(setup).getAllByRole("listitem")).toHaveLength(9);
     expect(within(setup).getByRole("button", { name: "Show fewer steps" })).toBeTruthy();
     const main = screen.getByRole("main");
     expect(within(main).queryByRole("link", { name: "Connect an agent" })).toBeNull();

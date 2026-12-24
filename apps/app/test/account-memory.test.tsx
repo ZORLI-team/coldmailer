@@ -62,7 +62,7 @@ describe("suggested commitments", () => {
     const section = await suggestedSection();
     expect(section.getByText("the usual discount applies to your first order")).toBeTruthy();
     expect(section.getByText("Discount")).toBeTruthy();
-    expect(section.getByText(/to Raj Patel · 3 Nov 2026 · read by the AI/)).toBeTruthy();
+    expect(section.getByText(/to Raj Patel · 3 Nov 2026 · read by/)).toBeTruthy();
   });
 
   it("CR-131 Keep corrects the words first and sends only what changed", async () => {

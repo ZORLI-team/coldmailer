@@ -10,6 +10,8 @@ import { currentPath, renderAppAt } from "./fixtures/render-app.tsx";
 import { resetSdk } from "./fixtures/sdk.ts";
 import {
   access,
+  AGENTS,
+  agents,
   ASKING,
   asking,
   DECIDE,
@@ -57,6 +59,21 @@ describe("the list of tasks", () => {
     expect(screen.getByRole("button", { name: "Needs you 2" }).ariaPressed).toBe("true");
     const menu = screen.getByRole("navigation", { name: "Main" });
     expect(within(menu).getByRole("link", { name: /Tasks.*2 need you/ })).toBeTruthy();
+    expect(await violations()).toEqual([]);
+  });
+
+  it("CR-186 says when work waits and no agent is running, with the prompt that starts one", async () => {
+    installNetwork(
+      taskRoutes({ [AGENTS]: () => json(200, { ...agents(), connected: false, waiting: 2 }) }),
+    );
+    renderAppAt("/tasks");
+    await screen.findByText("No agent is running");
+    expect(screen.getByText(/^2 tasks are waiting\./)).toBeTruthy();
+    const main = within(screen.getByRole("main"));
+    expect(main.getByRole("button", { name: "Copy prompt" })).toBeTruthy();
+    expect(main.getByRole("link", { name: "Connect an agent" }).getAttribute("href")).toBe(
+      "/settings/connect-agent",
+    );
     expect(await violations()).toEqual([]);
   });
 

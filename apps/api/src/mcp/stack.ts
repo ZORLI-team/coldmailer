@@ -36,7 +36,7 @@ export const MCP_PATH = "/mcp";
 const SITE = Object.freeze({
   name: BRAND.slug,
   description:
-    "Cold email outreach with AI research: a unified inbox, reply drafts that wait for approval, and campaigns.",
+    "Cold email outreach your AI agent works in: a unified inbox, reply drafts that wait for approval, and campaigns.",
 });
 const SERVER_INFO = Object.freeze({ name: BRAND.slug, version: "1.0.0" });
 const INSTRUCTIONS =
@@ -46,7 +46,7 @@ const INSTRUCTIONS =
   "get_thread; reply drafts: get_thread_draft, create_reply_draft, rewrite_draft, " +
   "queue_reply_for_approval. Set up and run outreach: mailboxes (start_mailbox_connection for " +
   "Google; get_smtp_connect_link for SMTP and IMAP, whose password a person types " +
-  "in the app), sending domains, offers, personas, sequences and their templates, companies and " +
+  "in the app), sending domains, offers, personas, sequences and their templates (you write them: read the product's page yourself, state only what it says, and show the person before you save), companies and " +
   "imports, campaigns (create a draft, change, pause, archive) and get_results. " +
   "Before you find, research, check or rank companies, load the research-companies skill of the " +
   "workspace, or call get_research_guide: it holds what the workspace sells and who fits, as saved now. " +

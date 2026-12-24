@@ -8,6 +8,7 @@
 import { CALIBRATION_SAMPLE_SIZE } from "@ce/core/constants";
 import { ht, type HomeKey } from "./messages.ts";
 import {
+  agentStep,
   calibrationStep,
   campaignStep,
   companiesStep,
@@ -34,7 +35,7 @@ export function allAnswered(reads: StepReads): boolean {
   return Object.values(reads).every((read: Read<unknown>) => !read.isPending);
 }
 
-type StepKey = "mailbox" | "domain" | "offer" | "persona" | "sequence" | "companies";
+type StepKey = "agent" | "mailbox" | "domain" | "offer" | "persona" | "sequence" | "companies";
 
 interface Definition {
   id: StepId;
@@ -46,6 +47,14 @@ interface Definition {
 }
 
 const DEFINITIONS: readonly Definition[] = [
+  {
+    // First: every step after it can be handed to the agent (CR-186).
+    id: "agent",
+    start: { to: "/settings/connect-agent" },
+    open: { to: "/tasks" },
+    outcome: (reads) => outcomeOf(reads.agents, agentStep),
+    prompt: () => ht("prompt.agent"),
+  },
   {
     id: "mailbox",
     start: { to: "/mailboxes/connect" },

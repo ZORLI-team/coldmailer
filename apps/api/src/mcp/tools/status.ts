@@ -81,7 +81,7 @@ const STEPS: readonly Step[] = [
     from: "offers",
     done: () => true,
     path: APP_PATHS.offers,
-    tools: ["draft_offer_from_url", "create_offer"],
+    tools: ["create_offer"],
   },
   {
     id: "persona",

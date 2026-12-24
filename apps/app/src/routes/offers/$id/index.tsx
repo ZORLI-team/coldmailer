@@ -116,7 +116,6 @@ function OfferScreen() {
             saveLabel={ofw("offers.editor.save", { version: offer.version + 1 })}
             saving={changes.save.isPending}
             error={changes.save.error}
-            agent={changes.draft}
             onSave={(draft) => {
               changes.save.mutate(
                 { path: { id }, body: { ...bodyOf(draft), version: offer.version } },

@@ -147,7 +147,7 @@ describe("Connect an agent", () => {
       within(panel).getByText(/Settings, then Connectors, then Add custom connector/),
     ).toBeTruthy();
     expect(within(panel).getByText(`Name it ${BRAND.name} so you can find it.`)).toBeTruthy();
-    expect(within(panel).getByText("How many threads need a reply?")).toBeTruthy();
+    expect(within(panel).getByText(/do_tasks tool to work through my open tasks/)).toBeTruthy();
     expect(
       within(panel)
         .getByRole("link", { name: "Open Claude connectors (opens in a new tab)" })
@@ -200,7 +200,7 @@ describe("Connect an agent", () => {
       within(main).getByText(/they never send email, launch a campaign or approve anything/),
     ).toBeTruthy();
     const can = screen.getByRole("region", { name: "What your agent can do" });
-    expect(within(can).getByText(/Write reply drafts/)).toBeTruthy();
+    expect(within(can).getByText(/Read replies, write the answers/)).toBeTruthy();
     const never = screen.getByRole("region", { name: "Always you, here" });
     expect(within(never).getByText("Approving and sending a reply.")).toBeTruthy();
     expect(within(never).getByText(/Launching or resuming a campaign/)).toBeTruthy();

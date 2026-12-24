@@ -54,7 +54,7 @@ Home gives the exact prompt for the step you are on, with **Copy prompt**, and o
 
 **Tasks**, in the navigation, is a list of work for your agents. Add a task with **Add a task**: pick a type, such as **Look something up**, give it a title and say what the agent needs to know. Then tell any connected agent:
 
-> Work through the tasks in Zorli. Take one, do it as its steps say, send the result, then take the next. Stop when there are none left.
+> Work through the tasks in Zorli. Take one, do it as its steps say, hand in the result, then take the next. Stop when there are none left.
 
 Several agents can work at once. Each task goes to one agent, and if that agent stops, another takes over with what was saved so far.
 

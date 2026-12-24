@@ -26,11 +26,8 @@ const WRITES = [
   "check_domain",
   "create_offer",
   "update_offer",
-  "draft_offer_from_url",
   "create_persona",
-  "draft_persona_from_offer",
   "update_persona",
-  "message_persona_builder",
   "start_persona_from_template",
   "create_sequence",
   "update_sequence",
@@ -49,7 +46,6 @@ const WRITES = [
   "write_domain_records",
   // CR-180: adding and removing an answer became one tool by action.
   "manage_offer_answers",
-  "reset_persona_builder",
   "stop_sequence_contact",
   "move_back_company",
   // CR-185: starting and marking became one tool by action, as did both kinds of tracking.
@@ -213,9 +209,6 @@ describe("what an agent may do", () => {
         /nothing is sent|sends no email|only then is it sent|stops|sending stops/i,
       );
     for (const name of [
-      "draft_offer_from_url",
-      "draft_persona_from_offer",
-      "message_persona_builder",
       "research_companies",
       "calibrate_persona",
     ])

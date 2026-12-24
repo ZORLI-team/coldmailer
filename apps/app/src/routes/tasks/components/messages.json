@@ -231,7 +231,7 @@
   "agents.empty": "No agent has asked for work yet",
   "agents.emptyText": "Connect Claude, ChatGPT, Cursor or another agent, then give it this prompt. Several can work at once: each task goes to one agent.",
   "agents.connect": "Connect an agent",
-  "agents.prompt": "Use the {product} do_tasks tool to work through my open tasks. Take one, do it as its steps say, send the result, then take the next. Stop when there are none left.",
+  "agents.prompt": "Use the {product} do_tasks tool to work through my open tasks. Take one, do it as its steps say, hand in the result, then take the next. Stop when there are none left.",
   "why.waits": "Waits for: {tasks}.",
   "why.waitsUntil": "Waits for: {tasks}. It goes on without it at {time}.",
   "why.waits_soon": "What it waited for is done. The next free agent takes it soon.",
@@ -266,5 +266,10 @@
   "fact.rule": "Added by the rule",
   "history.suggested": "It waits for someone to say yes",
   "history.accepted": "{who} said yes",
-  "history.they_answered": "They answered before it started."
+  "history.they_answered": "They answered before it started.",
+  "history.asked_again": "Someone asked for other changes to the same reply.",
+  "nobody": "No agent is running",
+  "nobody.one": "1 task is waiting. Open your AI app and paste the prompt to start it.",
+  "nobody.many": "{count} tasks are waiting. Open your AI app and paste the prompt to start them.",
+  "nobody.copy": "Copy prompt"
 }

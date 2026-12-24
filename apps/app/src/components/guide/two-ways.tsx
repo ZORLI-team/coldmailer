@@ -16,10 +16,19 @@ export interface TwoWaysProps {
   action: ReactNode;
   /** The exact prompt for an agent. */
   prompt: string;
+  /** Said above the prompt, where it comes after the action and not in its place. */
+  promptLabel?: string | undefined;
   headingLevel?: 2 | 3;
 }
 
-export function TwoWays({ title, text, action, prompt, headingLevel = 2 }: TwoWaysProps) {
+export function TwoWays({
+  title,
+  text,
+  action,
+  prompt,
+  promptLabel,
+  headingLevel = 2,
+}: TwoWaysProps) {
   return (
     <div className="ce-two-ways">
       <EmptyState
@@ -28,7 +37,7 @@ export function TwoWays({ title, text, action, prompt, headingLevel = 2 }: TwoWa
         headingLevel={headingLevel}
         action={<div className="ce-two-ways__action">{action}</div>}
       />
-      <AgentPrompt prompt={prompt} look="compact" />
+      <AgentPrompt prompt={prompt} look="compact" label={promptLabel} />
     </div>
   );
 }

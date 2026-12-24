@@ -222,7 +222,7 @@ describe("an agent drafts where there is no draft (T-088)", () => {
     const again = await callTool(api, member, "create_reply_draft", {
       workspaceId,
       threadId: thread.threadId,
-      instruction: "Shorter, please.",
+      body: REPLY,
     });
     expect(await errorCode(again)).toBe("conflict");
     // A colleague's agent cannot draft in the member's private mailbox.

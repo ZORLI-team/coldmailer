@@ -2,6 +2,7 @@
 import type { HomeStep, StepId } from "./steps.ts";
 
 const SCREENS: readonly (readonly [prefix: string, id: StepId])[] = [
+  ["/settings/connect-agent", "agent"],
   ["/mailboxes/domains", "domain"],
   ["/mailboxes", "mailbox"],
   ["/offers", "offer"],

@@ -15,6 +15,8 @@ export interface AgentPromptProps {
   prompt: string;
   /** "full": a heading and the agent's limits; "compact": one "Or ask your agent" line. */
   look?: "full" | "compact";
+  /** The compact line's own words. */
+  label?: string | undefined;
   /** The heading level that fits the page outline, for the full look. */
   headingLevel?: 2 | 3;
   className?: string;
@@ -44,6 +46,7 @@ export function copyPrompt(prompt: string): void {
 export function AgentPrompt({
   prompt,
   look = "full",
+  label,
   headingLevel = 3,
   className,
 }: AgentPromptProps) {
@@ -63,7 +66,7 @@ export function AgentPrompt({
     return (
       <div className={cn("ce-prompt ce-prompt--compact", className)}>
         <span id={labelId} className="ui-small ce-prompt__or">
-          {gt("prompt.or")}
+          {label ?? gt("prompt.or")}
         </span>
         <code className="ui-small ce-prompt__text">{prompt}</code>
         <span className="ui-small ce-prompt__limits">{gt("prompt.limitsShort")}</span>

@@ -243,20 +243,20 @@ describe("the composer", () => {
     await waitFor(() => {
       expect(network.sent(EDIT)[0]?.body).toEqual({ version: 2, body: DRAFT_BODY });
     });
-    await userEvent.click(within(form).getByRole("button", { name: "Make it shorter" }));
+    await userEvent.click(within(form).getByRole("button", { name: "Ask for a shorter one" }));
     await waitFor(() => {
       expect(network.sent(REWRITE)[0]?.body).toEqual({
         version: 2,
         instruction: "Make it shorter.",
       });
     });
-    await userEvent.click(within(form).getByRole("button", { name: "Ask for a rewrite" }));
-    const dialog = await screen.findByRole("dialog", { name: "Ask for a rewrite" });
+    await userEvent.click(within(form).getByRole("button", { name: "Ask for changes" }));
+    const dialog = await screen.findByRole("dialog", { name: "Ask your agent for changes" });
     await userEvent.type(
       within(dialog).getByLabelText("What should change?"),
       "Mention the Xero sync",
     );
-    await userEvent.click(within(dialog).getByRole("button", { name: "Rewrite" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Ask for changes" }));
     await waitFor(() => {
       expect(network.sent(REWRITE)[1]?.body).toEqual({
         version: 2,
@@ -281,14 +281,32 @@ describe("the composer", () => {
     );
     await openThread();
     const form = await composer();
-    await userEvent.click(within(form).getByRole("button", { name: "Ask for a rewrite" }));
-    const dialog = await screen.findByRole("dialog", { name: "Ask for a rewrite" });
+    await userEvent.click(within(form).getByRole("button", { name: "Ask for changes" }));
+    const dialog = await screen.findByRole("dialog", { name: "Ask your agent for changes" });
     await userEvent.type(within(dialog).getByLabelText("What should change?"), "Shorter");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Rewrite" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Ask for changes" }));
     await waitFor(() => {
       expect(network.sent(REWRITE)[0]?.body).toEqual({ version: 2, instruction: "Shorter" });
     });
     expect(network.sent(APPROVE)).toEqual([]);
     expect(network.sent(EDIT)).toEqual([]);
+  });
+  it("CR-186 a draft an agent is asked to change says so, with the words and the task, and can still be sent", async () => {
+    const taskId = "tsk_01JD0000000000000000000001";
+    installNetwork(
+      inboxRoutes({
+        [THREAD_DRAFT]: () =>
+          json(200, { draft: draft({ rewriting: { taskId, instruction: "Mention the pilot" } }) }),
+      }),
+    );
+    await openThread();
+    const form = await composer();
+    expect(within(form).getByText("Your agent is asked to change this")).toBeTruthy();
+    expect(within(form).getByText(/“Mention the pilot”/)).toBeTruthy();
+    expect(
+      within(form).getByRole("link", { name: "See the task" }).getAttribute("href"),
+    ).toContain(taskId);
+    expect(within(form).getByRole("button", { name: "Approve and send" })).toBeTruthy();
+    expect(await violations()).toEqual([]);
   });
 });

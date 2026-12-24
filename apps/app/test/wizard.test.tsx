@@ -69,7 +69,7 @@ describe("the wizard pattern", () => {
       "prompt.finish": ["list_mailboxes", "update_campaign"],
       "prompt.companies": ["preview_import", "import_companies"],
       "prompt.review": ["get_campaign"],
-      "prompt.offer": ["draft_offer_from_url", "create_offer"],
+      "prompt.offer": ["create_offer"],
       "prompt.persona": ["list_persona_templates", "start_persona_from_template"],
       "prompt.sequence": ["list_sequence_templates", "start_sequence_from_template"],
       "prompt.mailbox": ["start_mailbox_connection"],

@@ -1,6 +1,6 @@
 // T-043: the offer screens (F-033 screens: Offer editor) in jsdom: the list
-// with its empty and error states (CL-UI-04); describing an offer from the
-// agent's draft of the product page, then saving it (AC-F033-2); editing
+// with its empty and error states (CL-UI-04); describing an offer
+// and saving it, by hand since an agent does it over MCP (CR-186); editing
 // into a new version and reading an earlier one (AC-F033-1); the approved
 // answers (AC-F033-3); and the personas leading to the offers (AC-F015-5).
 import { screen, waitFor, within } from "@testing-library/react";
@@ -11,7 +11,6 @@ import { API, apiError, installNetwork, json } from "./fixtures/fake-api.ts";
 import {
   ADD_ANSWER,
   CREATE,
-  DRAFT,
   LIST,
   offer,
   OFFER_ID,
@@ -47,18 +46,6 @@ async function editor() {
   return within(await screen.findByRole("form", { name: "Offer" }));
 }
 
-const DRAFTED = {
-  offer: {
-    name: "InvoiceBot",
-    oneLiner: "InvoiceBot sends payment reminders and stops them when an invoice is paid.",
-    productUrl: "https://invoicebot.example/",
-    valueProps: ["Stops reminders the moment a client pays", "Works with QuickBooks Online"],
-    proofPoints: [],
-    pricing: { text: null, published: false },
-  },
-  page: { url: "https://invoicebot.example/", title: "InvoiceBot: payment reminders" },
-};
-
 describe("the offers list", () => {
   it("AC-F015-5 the personas lead to the offers, which list each one's version and whether reply drafts use it", async () => {
     installNetwork(offerRoutes({ [PERSONAS]: () => json(200, { items: [], next: null }) }));
@@ -90,46 +77,30 @@ describe("the offers list", () => {
 });
 
 describe("describing an offer", () => {
-  it("AC-F033-2 the agent drafts the offer from the product page into the form; the person saves it", async () => {
+  it("CR-186 a person describes the offer and saves it; an agent does the same with a prompt", async () => {
     const network = installNetwork(
       offerRoutes({
-        [DRAFT]: () => json(200, DRAFTED),
         [CREATE]: () => json(201, offer({ version: 1, contentVersion: 1, answers: [] })),
       }),
     );
     renderAppAt("/offers/new");
-    const agent = within(await screen.findByRole("form", { name: "Draft from your product page" }));
-    await userEvent.type(agent.getByLabelText("Page to read"), "invoicebot.example");
-    await userEvent.click(agent.getByRole("button", { name: "Draft from this page" }));
-    expect(agent.getByText(/Use an address that starts with https:\/\//)).toBeTruthy();
-    expect(network.sent(DRAFT)).toHaveLength(0);
-    await userEvent.clear(agent.getByLabelText("Page to read"));
-    await userEvent.type(agent.getByLabelText("Page to read"), "https://invoicebot.example/");
-    await userEvent.click(agent.getByRole("button", { name: "Draft from this page" }));
-    expect(await agent.findByText("Drafted from InvoiceBot: payment reminders.")).toBeTruthy();
-    expect(network.sent(DRAFT)[0]?.body).toEqual({ productUrl: "https://invoicebot.example/" });
-
     const form = await editor();
-    expect(form.getByLabelText<HTMLInputElement>("Name").value).toBe("InvoiceBot");
-    expect(form.getByLabelText<HTMLInputElement>("Benefit 2").value).toBe(
-      "Works with QuickBooks Online",
-    );
-    expect(network.sent(CREATE)).toHaveLength(0);
-    expect(await violations()).toEqual([]);
+    expect(screen.getByRole("button", { name: "Fill in with your AI" })).toBeTruthy();
+    expect(screen.queryByRole("form", { name: "Draft from your product page" })).toBeNull();
+    await userEvent.type(form.getByLabelText("Name"), "InvoiceBot");
+    await userEvent.type(form.getByLabelText("One-liner"), "It reminds clients to pay.");
     await userEvent.click(form.getByRole("button", { name: "Save offer" }));
     await waitFor(() => {
       expect(currentPath()).toBe(`/offers/${OFFER_ID}`);
     });
-    expect(network.sent(CREATE)[0]?.body).toEqual({
-      ...DRAFTED.offer,
-      pricing: { text: null, published: false },
+    expect(network.sent(CREATE)[0]?.body).toMatchObject({
+      name: "InvoiceBot",
+      oneLiner: "It reminds clients to pay.",
     });
   });
 
-  it("says what is missing before saving, and why the agent could not read a page", async () => {
-    const network = installNetwork(
-      offerRoutes({ [DRAFT]: () => apiError(422, "offer.page_unreachable") }),
-    );
+  it("says what is missing before saving", async () => {
+    const network = installNetwork(offerRoutes());
     renderAppAt("/offers/new");
     const form = await editor();
     await userEvent.click(form.getByRole("button", { name: "Save offer" }));
@@ -138,10 +109,6 @@ describe("describing an offer", () => {
     await userEvent.click(form.getByLabelText("Replies may name these prices"));
     expect(form.getByText("Write the prices replies may name, or clear the box.")).toBeTruthy();
     expect(network.sent(CREATE)).toHaveLength(0);
-    const agent = within(screen.getByRole("form", { name: "Draft from your product page" }));
-    await userEvent.type(agent.getByLabelText("Page to read"), "https://invoicebot.example");
-    await userEvent.click(agent.getByRole("button", { name: "Draft from this page" }));
-    expect(await agent.findByText(/The agent could not read that page/)).toBeTruthy();
   });
 });
 

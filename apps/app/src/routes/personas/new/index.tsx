@@ -11,9 +11,6 @@ import { AgentFill } from "../../../components/guide/agent-fill.tsx";
 import { gt } from "../../../components/guide/messages.ts";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { pew } from "../components/messages.ts";
-import { AgentChat } from "../components/agent-chat/agent-chat.tsx";
-import { AgentLayout } from "../components/agent-chat/agent-layout.tsx";
-import { usePersonaAgent } from "../components/agent-chat/use-persona-agent.ts";
 import { bodyOf, EMPTY_DRAFT } from "../components/draft.ts";
 import { PersonaEditor } from "../components/persona-editor.tsx";
 import { PersonaTemplatePicker } from "../components/template-picker/template-picker.tsx";
@@ -28,7 +25,6 @@ function NewPersonaScreen() {
   usePersonasStyles();
   const changes = usePersonaChanges();
   const navigate = useNavigate();
-  const agent = usePersonaAgent(EMPTY_DRAFT);
   return (
     <div className="ce-app-page">
       <PageHeader
@@ -42,31 +38,25 @@ function NewPersonaScreen() {
           </>
         }
       />
-      <AgentLayout
-        chat={<AgentChat personaKey="new" draftNow={agent.draftNow} onDraft={agent.setProposal} />}
-      >
-        <PersonaEditor
-          initial={EMPTY_DRAFT}
-          proposal={agent.proposal}
-          onDraftChange={agent.onDraftChange}
-          offer={null}
-          isNew
-          saveLabel={pew("personas.editor.create")}
-          saving={changes.create.isPending}
-          error={changes.create.error}
-          onSave={(draft, shared) => {
-            changes.create.mutate(
-              { body: { ...bodyOf(draft), scope: shared ? "shared" : "personal" } },
-              {
-                onSuccess: (persona) => {
-                  toast(pew("personas.editor.created", { name: persona.name }));
-                  void navigate({ to: "/personas/$id", params: { id: persona.id } });
-                },
+      <PersonaEditor
+        initial={EMPTY_DRAFT}
+        offer={null}
+        isNew
+        saveLabel={pew("personas.editor.create")}
+        saving={changes.create.isPending}
+        error={changes.create.error}
+        onSave={(draft, shared) => {
+          changes.create.mutate(
+            { body: { ...bodyOf(draft), scope: shared ? "shared" : "personal" } },
+            {
+              onSuccess: (persona) => {
+                toast(pew("personas.editor.created", { name: persona.name }));
+                void navigate({ to: "/personas/$id", params: { id: persona.id } });
               },
-            );
-          }}
-        />
-      </AgentLayout>
+            },
+          );
+        }}
+      />
     </div>
   );
 }

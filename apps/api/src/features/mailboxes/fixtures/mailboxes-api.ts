@@ -3,9 +3,8 @@
  * permissions checked and refuse on request, a caller read from test
  * headers, a fake clock, a random MASTER_KEY per run (shared with the
  * coordinators), provisioned and archived workspaces, provider apps added as
- * an admin would, and a scripted OAuth connector and mail server tester that
- * stand in for Google and the SMTP and IMAP servers (no outside
- * host is called). Fake values only.
+ * an admin would, and a scripted OAuth connector and mail server tester in
+ * place of Google and the SMTP and IMAP servers. Fake values only.
  */
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import { createLogger } from "@ce/core/logger";

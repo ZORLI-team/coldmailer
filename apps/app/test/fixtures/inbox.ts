@@ -127,6 +127,7 @@ export function draft(overrides: Record<string, unknown> = {}) {
     drafted: { version: 1, body: DRAFT_BODY },
     approval: null,
     canApprove: true,
+    rewriting: null,
     updatedAt: NOW,
     ...overrides,
   };

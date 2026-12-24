@@ -26,7 +26,6 @@ async function openFill(path: string) {
 
 describe("Fill in with your AI", () => {
   for (const [path, asks] of [
-    ["/start", /draft an offer from my product page.*draft a persona from that offer/],
     ["/offers/new", /draft an offer from my product page/],
     ["/personas/new", /draft a persona from my offer/],
     ["/sequences/new", /write a sequence of three short emails/],
@@ -72,15 +71,13 @@ describe("Fill in with your AI", () => {
       .join("\n");
     const needs: Record<string, string[]> = {
       "for.start": [
-        "draft_offer_from_url",
         "create_offer",
-        "draft_persona_from_offer",
         "create_persona",
         "list_sequence_templates",
         "start_sequence_from_template",
       ],
-      "for.offer": ["draft_offer_from_url", "create_offer"],
-      "for.persona": ["list_offers", "draft_persona_from_offer", "create_persona"],
+      "for.offer": ["create_offer"],
+      "for.persona": ["list_offers", "create_persona"],
       "for.sequence": ["list_sequence_templates", "create_sequence"],
       "for.companies": ["preview_import", "import_companies"],
       "for.domain": ["add_domain", "check_domain"],

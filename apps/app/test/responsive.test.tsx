@@ -158,8 +158,8 @@ describe("the inbox on a phone and a tablet", () => {
       within(menu)
         .getAllByRole("menuitem")
         .map((item) => item.textContent),
-    ).toEqual(["Make it shorter", "Ask for a rewrite", "Discard"]);
-    await userEvent.click(within(menu).getByRole("menuitem", { name: "Make it shorter" }));
+    ).toEqual(["Ask for a shorter one", "Ask for changes", "Discard"]);
+    await userEvent.click(within(menu).getByRole("menuitem", { name: "Ask for a shorter one" }));
     await waitFor(() => {
       expect(network.sent(REWRITE)).toHaveLength(1);
     });
@@ -181,7 +181,7 @@ describe("the inbox on a phone and a tablet", () => {
     renderAppAt(`/inbox?thread=${PRIYA}`);
     const form = await screen.findByRole("form", { name: "Reply" });
     expect(within(form).queryByRole("group", { name: "Reply actions" })).toBeNull();
-    for (const name of ["Approve and send", "Save edit", "Make it shorter", "Discard"])
+    for (const name of ["Approve and send", "Save edit", "Ask for a shorter one", "Discard"])
       expect(within(form).getByRole("button", { name })).toBeTruthy();
     const list = screen.getByRole("region", { name: "Conversations" });
     expect(within(list).getByRole("radiogroup", { name: "Which mailboxes" })).toBeTruthy();
