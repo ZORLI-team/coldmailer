@@ -39,6 +39,8 @@ Home gives the exact prompt for the step you are on, with **Copy prompt**, and o
 | Set your signature | `In Zorli, set my signature to: <your name, company and website>` |
 | See an email first | `In Zorli, send me a test of the first email in my sequence.` |
 | Import companies | `In Zorli, preview this import, then import it: <paste a CSV or a list of company domains>` |
+| Find companies that fit | `Research 10 companies that fit my persona. Use Zorli for who fits, show me why each one does, and import the ones I pick.` |
+| Check one company | `Is <company website> a fit for us? Use Zorli for who fits.` |
 | Calibrate your persona | `In Zorli, start calibration for my persona, show me the 10 sample companies with what research found, and help me mark each a fit or not.` |
 | Launch a campaign | `In Zorli, create a draft campaign from my offer, persona and sequence, then give me the link where I review it and launch it.` |
 | Improve first emails | `In Zorli, read the first emails waiting in Review, improve the weakest three, and show me what you changed. I will approve them.` |
@@ -55,6 +57,12 @@ Ask *"In Zorli, show me what needs me"*. Claude and ChatGPT show a card with wha
 ![The What needs you card](../screenshots/agent-cards/needs-you-680-light.png)
 
 If your agent was connected before this card existed and does not find it, refresh or reconnect the connector.
+
+## Research that follows your settings
+
+When you ask your agent to find or check companies, it first reads a research guide made from your workspace: your offers, your personas with who fits and what rules a company out, your buying signals, and the companies you marked in calibration. The guide is made fresh each time it is read, so change a persona and the next research follows it. You never write or update it.
+
+The agent searches the web itself, so use an app with web search turned on. It shows you what it found with a link for each reason, and imports nothing until you agree. In a long chat, ask it to load the guide again after you change a setting.
 
 ## Tell it what to keep in mind: attributes
 

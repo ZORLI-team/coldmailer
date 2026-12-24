@@ -16,6 +16,11 @@ const REJECTION = {
   title: "Reject a contact's angle, or undo your rejection",
 };
 
+// CR-181: applying and dismissing share one tool, so the research guide fits within MCP_TOOLS_MAX.
+const PROPOSAL = {
+  name: "answer_persona_proposal",
+  title: "Apply or dismiss a change calibration proposes to a persona",
+};
 // CR-180: one tool for both, which makes room for manage_site_signals within MCP_TOOLS_MAX.
 const ANSWERS = {
   name: "manage_offer_answers",
@@ -95,8 +100,8 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   getCalibration: read(),
   startCalibration: write(PERSONA, { credits: true }),
   markCalibrationCompany: write(PERSONA),
-  applyPersonaProposal: write(PERSONA),
-  dismissPersonaProposal: write(PERSONA),
+  applyPersonaProposal: write(PERSONA, { group: action(PROPOSAL, "apply") }),
+  dismissPersonaProposal: write(PERSONA, { group: action(PROPOSAL, "dismiss") }),
   getPersonaResearch: tool("read", "get_persona_research"),
   researchCompanies: tool("write", "research_companies"),
   stopPersonaResearch: write(PERSONA),

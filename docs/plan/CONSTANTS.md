@@ -316,6 +316,9 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `PUBLIC_RATE_LIMIT_PERIOD_SECONDS`   | `60`  | seconds    | fixed | The window of the public routes' rate limit (CR-144).                                                                                                                                        |
 | `MCP_TOOLS_MAX`                      | `120` | tools      | fixed | Most tools of the API's own (hand-written and route tools, CR-122) the MCP endpoint lists; BuildBase's read-only built-ins come on top.                                                      |
 | `MCP_CARD_NAMES_MAX`                 | `2`   | names      | fixed | Most names one row of an agent card shows (companies, subjects, addresses); the rest are a number (CR-159).                                                                                  |
+| `MCP_SKILL_ITEMS_MAX`                | `10`  | items      | fixed | Most offers, and most personas, a skill made from a workspace's settings holds; it names the tools that read the rest (CR-181). |
+| `MCP_SKILL_WORKSPACES_MAX`           | `5`   | workspaces | fixed | Most of a person's workspaces whose skills the MCP endpoint lists (CR-181). |
+| `SKILL_DESCRIPTION_MAX_CHARACTERS`   | `1024`| characters | fixed | Longest description of a skill, the Agent Skills specification's limit (CR-181). |
 
 ## Tracking
 

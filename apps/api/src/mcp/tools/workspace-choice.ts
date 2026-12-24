@@ -10,13 +10,13 @@
 import { AgentToolError, type AgentToolContext } from "../../platform/buildbase/index.ts";
 import { requireSession, type OutreachToolContext } from "../workspace-api.ts";
 
-interface OutreachWorkspace {
+export interface OutreachWorkspace {
   id: string;
   name: string;
 }
 
 /** The person's workspaces, as BuildBase lists them for their session. */
-async function workspacesOf(ctx: AgentToolContext): Promise<OutreachWorkspace[]> {
+export async function workspacesOf(ctx: AgentToolContext): Promise<OutreachWorkspace[]> {
   try {
     const listed = await ctx.bb.workspace.list();
     return listed.map((workspace) => ({ id: workspace._id, name: workspace.name }));
