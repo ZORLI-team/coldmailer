@@ -184,6 +184,7 @@ export function draftAnswer(state, draft) {
     threadId: draft.threadId,
     mailboxId: state.mailbox.id,
     messageId: draft.inboundId,
+    holding: false,
     intent: draft.intent,
     replyMode: "full",
     status: draft.status,
