@@ -1,5 +1,5 @@
 /**
- * The part of the standard `URL` this folder uses. @ce/core compiles with no
+ * The part of the standard `URL` this package uses. @ce/core compiles with no
  * browser, Node or Workers types, and every one of those runtimes has `URL`.
  */
 declare class URL {
@@ -8,4 +8,7 @@ declare class URL {
   readonly protocol: string;
   readonly hostname: string;
   readonly port: string;
+  readonly href: string;
+  readonly username: string;
+  readonly password: string;
 }

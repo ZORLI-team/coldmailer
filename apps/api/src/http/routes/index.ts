@@ -44,6 +44,7 @@ import {
   threadRoutes,
 } from "../../features/inbox/index.ts";
 import { modelGatewaySection, modelRoutes, modelsSection } from "../../features/models/index.ts";
+import { agentWorkSection } from "../../features/tasks/replies/setting.ts";
 import { draftingSources, replyVoiceSection } from "../../features/drafting/index.ts";
 import {
   companyRoutes,
@@ -54,11 +55,12 @@ import {
 import { contactFindingSection, contactRoutes } from "../../features/contacts/index.ts";
 import { fitRoutes } from "../../features/fit/index.ts";
 import { ownSignalRoutes } from "../../features/site-signals/index.ts";
+import { TASK_API } from "../../features/tasks/index.ts";
 import { attributeRoutes } from "../../features/attributes/index.ts";
 import { outreachDirectory } from "../../features/inbound/directory.ts";
 import { offerRoutes, offerSource } from "../../features/offers/index.ts";
 import { personaRoutes } from "../../features/personas/index.ts";
-import { calibrationRoutes, reviewRoutes } from "../../features/review/index.ts";
+import { calibrationRoutes, emailGroupRoutes, reviewRoutes } from "../../features/review/index.ts";
 import { resultRoutes } from "../../features/results/index.ts";
 import {
   trackingDomainRoutes,
@@ -159,7 +161,7 @@ mailServerTesters.define(smtpImapTester((address, options) => connect(address, o
 // Sending domains (T-028): the workspace's main domain, and the resolver the DNS checks ask.
 settingsSections.define(sendingDomainsSection).define(dnsResolverSection);
 // Send interface (T-030): sending values (pacing, first-email lint); reply voice (CR-139).
-settingsSections.define(sendingSection).define(replyVoiceSection);
+settingsSections.define(sendingSection).define(replyVoiceSection).define(agentWorkSection);
 // AI model layer (T-032): the workspace's rules for members and spend cap, and the instance's AI Gateway.
 settingsSections.define(modelsSection).define(modelGatewaySection);
 // AI agents (CR-111): the BuildBase auth client agents sign in with; its secret is in the vault.
@@ -254,12 +256,15 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/imports", importRoutes);
   register(api, "/v1/attributes", attributeRoutes); // Attributes of companies, contacts, members (CR-127).
   register(api, "/v1/site-signals", ownSignalRoutes); // Signals a workspace defines (CR-180).
+  // Tasks the workspace's agents do (CR-185): the list, the types and the agents at work.
+  for (const [path, routes] of TASK_API) register(api, path, routes);
   // Fit scoring (T-049): the rejected list, a company's fit, and moving a rejected company back.
   register(api, "/v1/fit", fitRoutes);
   // Contact finding (T-050): a company's checked addresses.
   register(api, "/v1/contacts", contactRoutes);
   // Review queue and calibration (T-052): approve or reject angles, a persona's sample and proposals.
   register(api, "/v1/review", reviewRoutes);
+  register(api, "/v1/email-groups", emailGroupRoutes);
   // The calibration routes also research the rest of a persona's companies (CR-121).
   register(api, "/v1/personas", calibrationRoutes);
   // Campaigns and company ownership (T-053): campaigns, launch and pause, do-not-contact domains,

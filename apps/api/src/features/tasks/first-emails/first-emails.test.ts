@@ -1,0 +1,186 @@
+// CR-185: the first emails of a company that fits are written by the
+// workspace's agents, with no model of the product's: one task for each
+// person, checked as the built-in AI's emails are, then waiting in Review.
+import { MAX_CONTACTS_PER_COMPANY } from "@ce/core/constants";
+import { describe, expect, it } from "vitest";
+import { researchOf, server } from "../../../workflows/research/fixtures/research.ts";
+import {
+  addPerson,
+  anglesIn,
+  emailTasks,
+  prospect,
+  toWriteTo,
+  written,
+} from "../fixtures/first-emails.ts";
+import {
+  answers,
+  letAgentsResearch,
+  research,
+  researchedAs,
+  settle,
+  useResearchTasks,
+} from "../fixtures/research.ts";
+import { takeWork } from "../fixtures/replies.ts";
+import { answerOf, clock, decide, MINUTE, refusedWith, send } from "../fixtures/tasks-api.ts";
+
+useResearchTasks();
+
+type Prospect = Awaited<ReturnType<typeof toWriteTo>>;
+
+const review = (each: Prospect, action: string, body: Record<string, unknown> = {}) =>
+  send("POST", `/v1/review/${each.contactId}/${action}`, each.person, {
+    runId: each.runId,
+    ...body,
+  });
+
+describe("a first email an agent writes", () => {
+  it("CR-185 becomes one task for the person, with the rules and what research found", async () => {
+    const each = await toWriteTo();
+    await settle(each, true);
+    const [row, ...others] = await emailTasks(each);
+    expect(others).toEqual([]);
+    expect(row).toMatchObject({
+      status: "open",
+      title: "Write to Daniel Okafor at Northwind Studio",
+      contactId: each.contactId,
+      companyId: each.companyId,
+      runId: each.runId,
+    });
+    const { work } = await takeWork(each.person);
+    expect(work.type).toBe("Write a first email");
+    expect(work.material).toContain("Every statement about the company or the person must rest on");
+    expect(work.material).toContain("Now hiring: Billing Coordinator.");
+    expect(work.material).toContain("InvoiceBot");
+    expect(work.material).toContain("Operations Director");
+    expect(server.calls).toEqual([]);
+  });
+
+  it("CR-185 its checked result waits in Review with its sources, and no model is asked", async () => {
+    const each = await toWriteTo();
+    const outcome = await researchedAs(each, written());
+    expect(outcome.code, outcome.message).toBe("task.accepted");
+    await settle(each, true);
+    const [angle, ...others] = await anglesIn(each.workspaceId);
+    expect(others).toEqual([]);
+    expect(angle).toMatchObject({
+      status: "ready",
+      reason: null,
+      contactId: each.contactId,
+      provider: "agent",
+      promptVersion: "write_first_email.v1",
+      claims: [{ about: "prospect", sources: [{ quote: "Billing Coordinator" }] }],
+    });
+    const queue = await answerOf<{ items: { contactId: string }[] }>(
+      send("GET", "/v1/review", each.person),
+    );
+    expect(queue.items.map(({ contactId }) => contactId)).toEqual([each.contactId]);
+    const { events } = await researchOf(each.workspaceId, each.companyId);
+    expect(events.filter(({ type }) => type === "research.completed")).toHaveLength(1);
+    expect(server.calls).toEqual([]);
+  });
+
+  it("CR-185 what breaks a rule is refused with the field to put right", async () => {
+    const each = await toWriteTo();
+    const { worker, task } = await takeWork(each.person);
+    const refused = await worker.result(
+      task,
+      written({
+        ask: "Tell me when you have time.",
+        bridge: "We save teams 37 hours a month.",
+        facts: [
+          {
+            claim: "you are hiring a Billing Coordinator",
+            about: "prospect",
+            label: "E5",
+            quote: "Billing Manager",
+          },
+        ],
+      }),
+    );
+    expect(refused.code).toBe("task.result_needs_fixing");
+    expect(refused.fields?.map(({ name, code }) => [name, code]).toSorted()).toEqual([
+      ["ask", "breaks_rule"],
+      ["bridge", "breaks_rule"],
+      ["facts", "breaks_rule"],
+    ]);
+    expect(await anglesIn(each.workspaceId)).toEqual([]);
+    const again = await worker.result(task, written());
+    expect(again.code, again.message).toBe("task.accepted");
+  });
+
+  it("CR-185 a slot left in the text and words past the limit are refused at once", async () => {
+    const each = await toWriteTo();
+    const { worker, task } = await takeWork(each.person);
+    const slot = await worker.result(task, written({ opener: "Hi {{first_name}}, a word." }));
+    expect(slot.fields?.map(({ name }) => name)).toEqual(["opener"]);
+    const long = await worker.result(task, written({ bridge: `${"word ".repeat(150)}end.` }));
+    expect(long.fields).toMatchObject([{ name: "bridge", code: "too_long" }]);
+  });
+
+  it("CR-185 written again, it takes the place of the first, and nobody approves it unread", async () => {
+    const each = await toWriteTo();
+    await researchedAs(each, written());
+    const [read] = await anglesIn(each.workspaceId);
+    const [task] = await emailTasks(each);
+    await decide(each.person, task?.id ?? "", "reopen", "Shorter, please.");
+    clock.advance(MINUTE);
+    await researchedAs(each, written({ bridge: "Studios often lose hours to invoices." }));
+    const [now, ...others] = await anglesIn(each.workspaceId);
+    expect(others).toEqual([]);
+    expect(now?.slots["bridge"]).toBe("Studios often lose hours to invoices.");
+    await refusedWith(review(each, "approve", { writtenAt: read?.writtenAt }), 409);
+  });
+
+  it("CR-185 after a person's decision a later result changes nothing", async () => {
+    const each = await toWriteTo();
+    await researchedAs(each, written());
+    const [task] = await emailTasks(each);
+    await answerOf(review(each, "reject", { reason: "wrong_person" }));
+    await decide(each.person, task?.id ?? "", "reopen");
+    await researchedAs(each, written({ subject: "Something else" }));
+    expect((await anglesIn(each.workspaceId))[0]?.slots["subject"]).toBe("Billing at Northwind");
+  });
+});
+
+describe("which first emails are asked for", () => {
+  it("CR-185 none for a company that does not fit", async () => {
+    const each = await prospect();
+    await research(each);
+    await researchedAs(each, [
+      {
+        name: "rules_out_1",
+        value: true,
+        source_url: `https://${each.domain}/`,
+        quote: "We are a creative studio",
+      },
+    ]);
+    expect(await emailTasks(each)).toEqual([]);
+  });
+
+  it("CR-185 at most as many people of a company as the product writes to", async () => {
+    const each = await prospect();
+    for (let at = 0; at < MAX_CONTACTS_PER_COMPANY; at += 1)
+      await addPerson(each, { name: `Person ${String(at)}`, email: null, title: "Partner" });
+    await research(each);
+    await researchedAs(each, answers(each));
+    expect(await emailTasks(each)).toHaveLength(MAX_CONTACTS_PER_COMPANY);
+  });
+
+  it("CR-185 a company researched again ends the work its earlier run asked for", async () => {
+    const each = await toWriteTo();
+    const again = await research(each);
+    const [first] = await emailTasks(each);
+    expect(first).toMatchObject({ status: "cancelled", runId: each.runId });
+    await researchedAs(each, answers(each));
+    const [, second] = await emailTasks(each);
+    expect(second).toMatchObject({ status: "open", runId: again.runId });
+  });
+
+  it("CR-185 with the switch off the product's model writes them as before", async () => {
+    const each = await prospect();
+    await letAgentsResearch(each.workspaceId, false);
+    await research(each);
+    expect(server.calls.length).toBeGreaterThan(0);
+    expect(await emailTasks(each)).toEqual([]);
+  });
+});

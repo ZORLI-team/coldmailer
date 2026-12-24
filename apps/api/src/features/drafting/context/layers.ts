@@ -188,6 +188,13 @@ export interface SchedulingLayer {
   readonly bookingLink: string | null;
 }
 
+/** What a task done before the reply found or made (CR-185), such as a demo's link. */
+export interface ResultItem {
+  readonly label: string;
+  readonly id: string;
+  readonly text: string;
+}
+
 export interface DraftingContext {
   readonly rules: RulesLayer;
   readonly voice: VoiceLayer;
@@ -201,6 +208,8 @@ export interface DraftingContext {
   readonly scheduling: SchedulingLayer;
   readonly account: AccountLayer | null;
   readonly attributes: AttributesLayer | null;
+  /** Results of the tasks an agent's answer waited for; absent when it waited for none. */
+  readonly results?: readonly ResultItem[];
   /** The trims applied to fit DRAFT_CONTEXT_MAX_CHARACTERS, in the order they ran. */
   readonly trims: readonly TrimStep[];
 }

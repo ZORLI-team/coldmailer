@@ -61,6 +61,13 @@ describe("private mailboxes in the workspace export", () => {
     expect(hidden("threads").map((row) => row["subject"])).toEqual([null]);
     expect(hidden("draft_versions").every((row) => row["body"] === null)).toBe(true);
     expect(JSON.stringify(hidden("inbox_search_documents"))).not.toContain("Pricing?");
+    // CR-185: a task about a private conversation, and what its history says.
+    expect(hidden("tasks").map((row) => row["title"])).toEqual([
+      null,
+      "Who runs billing?",
+      "Sum up the week",
+    ]);
+    expect(hidden("task_history").map((row) => row["note"])).toEqual([null, null]);
 
     await database.batch([
       scoped.update(
@@ -73,6 +80,7 @@ describe("private mailboxes in the workspace export", () => {
     expect(own("threads").map((row) => row["subject"])).toEqual([
       "Invoices at Acme for Dana Okafor",
     ]);
+    expect(own("task_history")[0]?.["note"]).toBe("They asked for a price.");
     expect(own("draft_versions").some((row) => typeof row["body"] === "string")).toBe(true);
   });
 

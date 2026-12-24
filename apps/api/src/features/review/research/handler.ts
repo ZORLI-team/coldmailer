@@ -10,6 +10,9 @@
  *   the batch is running, the next company starts; a run that found no credits (`no_credits`, hosted mode) stops the batch,
  *   and its queued companies are skipped as `no_credits`.
  *
+ * - `research.handed_over`: an agent goes on with a company (CR-185), so
+ *   the next one starts.
+ *
  * Each step is safe to repeat: a claimed company is never started twice and
  * an ended batch is left as it is.
  */
@@ -51,7 +54,9 @@ export function researchBatchAdvancer(deps: BatchHandlerDeps = workerDeps): Even
       if (event.type !== "research.batch_requested") {
         const batch = await batchOfRuns(handlerContext.repository, event.correlationId);
         if (batch === null) return;
-        await recordEnding(handlerContext.repository, batch.id, event);
+        // One handed to an agent (CR-185) has not ended, but leaves room for the next.
+        if (event.type !== "research.handed_over")
+          await recordEnding(handlerContext.repository, batch.id, event);
         if (batch.status !== "running") return;
         batchId = batch.id;
       }

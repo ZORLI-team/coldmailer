@@ -34,12 +34,16 @@ export interface CheckFailure {
 
 /** The labels a claim may cite, by what they prove. */
 function labelsOf(context: DraftingContext) {
-  const evidence = new Set(context.company?.evidence.map((item) => item.label) ?? []);
+  const results = context.results?.map((item) => item.label) ?? [];
+  const evidence = new Set([
+    ...(context.company?.evidence.map((item) => item.label) ?? []),
+    ...results,
+  ]);
   const theirs = new Set(
     context.thread.messages.filter((entry) => entry.from === "them").map((entry) => entry.label),
   );
   const messages = new Set(context.thread.messages.map((entry) => entry.label));
-  const facts = new Set(context.offer?.facts.map((fact) => fact.label) ?? []);
+  const facts = new Set([...(context.offer?.facts.map((fact) => fact.label) ?? []), ...results]);
   return { evidence, theirs, messages, facts };
 }
 
@@ -89,6 +93,7 @@ export function contextCorpus(context: DraftingContext, ours = false): string {
     ...(account?.commitments.map((item) => `${item.text} ${item.to ?? ""}`) ?? []),
     ...(account?.notes ?? []),
     ...(account?.relationships ?? []),
+    ...(context.results?.map((item) => item.text) ?? []),
     // The workspace recorded these (CR-128); a figure in one is not invented.
     ...[
       ...(attributes?.company ?? []),
@@ -133,6 +138,7 @@ function textFailures(answer: DraftAnswer, context: DraftingContext): CheckFailu
   const allowed = {
     bookingLink: context.scheduling.bookingLink,
     productUrl: context.offer?.productUrl ?? null,
+    made: context.results?.flatMap((item) => linksOf(item.text)) ?? [],
   };
   for (const link of linksOf(answer.body))
     if (!linkAllowed(link, allowed)) failures.push({ check: "link_not_allowed", detail: link });

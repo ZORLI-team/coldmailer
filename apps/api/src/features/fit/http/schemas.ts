@@ -1,6 +1,6 @@
 /** Request and answer schemas of `/v1/fit` (F-038). */
 import { FIT_REASON_MAX_CHARACTERS, FIT_SCORE_MAX } from "@ce/core/constants";
-import { FIT_RULES, FIT_SOURCES, FIT_STATUSES } from "@ce/core/fit";
+import { FIT_TURN_AWAY_RULES, FIT_SOURCES, FIT_STATUSES } from "@ce/core/fit";
 import { z } from "@hono/zod-openapi";
 
 const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
@@ -37,7 +37,7 @@ export const fitSchema = z
     }),
     score: z.number().int().min(0).max(FIT_SCORE_MAX).nullable(),
     threshold: z.number().int().min(0).max(FIT_SCORE_MAX),
-    rule: z.enum(FIT_RULES).nullable(),
+    rule: z.enum(FIT_TURN_AWAY_RULES).nullable(),
     reason: z.string().max(FIT_REASON_MAX_CHARACTERS).openapi({
       description: "One plain line: why it was accepted, rejected or left unscored.",
     }),

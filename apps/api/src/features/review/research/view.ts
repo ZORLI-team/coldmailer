@@ -36,6 +36,7 @@ function outcomeOf(
       : { outcome: "failed", reason: "not_started" };
   }
   if (brief.status === "running") return { outcome: "running", reason: null };
+  if (brief.status === "waiting") return { outcome: "waiting", reason: null };
   if (brief.status === "completed") return { outcome: "researched", reason: null };
   if (brief.status === "thin") return { outcome: "researched", reason: brief.thinReason };
   return { outcome: "failed", reason: brief.failureReason };
@@ -57,6 +58,7 @@ export async function batchView(db: Database, workspaceId: Id<"ws">, batch: Batc
     failed: 0,
     skipped: 0,
     replaced: 0,
+    waiting: 0,
   };
   const items = batch.items.map((item) => {
     const found = company.get(item.companyId);

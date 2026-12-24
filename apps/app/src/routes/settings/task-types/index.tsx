@@ -1,0 +1,139 @@
+/**
+ * `/settings/task-types` (CR-185): what agents can be asked to do. The
+ * types are data the workspace changes: each can be edited, switched off or
+ * joined by a new one, and a paused type says so.
+ */
+import { Button, EmptyState, Loading, StatusChip, Switch, toast } from "@ce/ui";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
+import { OFFERS_UPDATE, useHolds } from "../../../lib/access.ts";
+import { useTaskTypesStyles } from "../../../styles/screens/task-types.ts";
+import { useTaskAgents, useTaskTypes, useTypeChanges, type TaskType } from "../../tasks/queries.ts";
+import { SettingsHeader } from "../components/settings-header.tsx";
+import { ttw } from "./components/messages.ts";
+import { ReplyWork } from "./components/reply-work.tsx";
+import { ResearchWork } from "./components/research-work.tsx";
+
+export const Route = createFileRoute("/settings/task-types/")({
+  component: TaskTypesScreen,
+});
+
+function summaryOf(type: TaskType): string {
+  const count = type.fields.length;
+  return ttw("summary", {
+    approval: ttw(`approval.${type.approval}`),
+    fields: count === 1 ? ttw("fields.one") : ttw("fields.many", { count }),
+  });
+}
+
+/** Tasks about replies are added by the product, so nobody is told they can add one. */
+function doneWord(on: boolean, addable: boolean) {
+  if (addable) return on ? "switchedOn" : "switchedOff";
+  return on ? "replyTypeOn" : "replyTypeOff";
+}
+
+function TypeRow({
+  type,
+  paused,
+  changes,
+  edits,
+}: {
+  type: TaskType;
+  paused: boolean;
+  changes: ReturnType<typeof useTypeChanges>;
+  edits: boolean;
+}) {
+  const { id, name, on, version } = type;
+  return (
+    <li className="ce-app-settings__row">
+      <span className="ce-app-settings__text">
+        <span className="ce-app-settings__title">
+          {name} {paused ? <StatusChip tone="caution">{ttw("paused")}</StatusChip> : null}
+        </span>
+        <span className="ui-small">{type.description}</span>
+        <span className="ui-small">{summaryOf(type)}</span>
+      </span>
+      {edits ? (
+        <span className="ce-task-types__actions">
+          <Switch
+            label={ttw("on")}
+            aria-label={ttw("onOne", { type: name })}
+            checked={on}
+            disabled={changes.change.isPending}
+            onCheckedChange={(next) => {
+              changes.change.mutate(
+                { path: { typeId: id }, body: { version, on: next } },
+                {
+                  onSuccess: () => {
+                    toast(ttw(doneWord(next, type.addable), { type: name }));
+                  },
+                },
+              );
+            }}
+          />
+          <Button asChild>
+            <Link
+              to="/settings/task-types/$id"
+              params={{ id }}
+              aria-label={ttw("editOne", { type: name })}
+            >
+              {ttw("edit")}
+            </Link>
+          </Button>
+        </span>
+      ) : null}
+    </li>
+  );
+}
+
+function TaskTypesScreen() {
+  useTaskTypesStyles();
+  const types = useTaskTypes();
+  const paused = useTaskAgents().data?.pauses.types ?? [];
+  const changes = useTypeChanges();
+  const holds = useHolds(OFFERS_UPDATE);
+  const edits = holds === true;
+
+  let body;
+  if (types.isPending) body = <Loading shape="list" label={ttw("loading")} />;
+  else if (types.isError) body = <ApiProblem area="tasks" error={types.error} />;
+  else if (types.data.items.length === 0)
+    body = <EmptyState title={ttw("empty")} text={ttw("emptyText")} />;
+  else
+    body = (
+      <>
+        <p className="ui-small">{ttw("listText")}</p>
+        <ul className="ce-app-settings__list" aria-label={ttw("list")}>
+          {types.data.items.map((type) => (
+            <TypeRow
+              key={type.id}
+              type={type}
+              paused={paused.includes(type.id)}
+              changes={changes}
+              edits={edits}
+            />
+          ))}
+        </ul>
+      </>
+    );
+  return (
+    <div className="ce-app-page ce-settings">
+      <SettingsHeader
+        title={ttw("title")}
+        text={ttw("text")}
+        actions={
+          edits ? (
+            <Button asChild variant="primary">
+              <Link to="/settings/task-types/new">{ttw("add")}</Link>
+            </Button>
+          ) : undefined
+        }
+      />
+      {holds === false ? <p className="ui-small">{ttw("readOnly")}</p> : null}
+      <ApiProblem area="tasks" error={changes.change.error} />
+      {body}
+      <ResearchWork />
+      <ReplyWork />
+    </div>
+  );
+}

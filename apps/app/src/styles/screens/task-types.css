@@ -1,0 +1,64 @@
+/* Settings: Task types (CR-185): the list's switches, and the form with one
+   box for each field an agent brings back. Tokens only. */
+.ce-task-types__actions {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+}
+.ce-task-type,
+.ce-task-type__part,
+.ce-task-type__field,
+.ce-task-type__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.ce-task-type {
+  gap: var(--space-6);
+}
+.ce-task-type__part > p,
+.ce-task-type__part > h2 {
+  margin: 0;
+}
+.ce-task-type__field {
+  margin: 0;
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-panel);
+}
+.ce-task-type__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+.ce-task-type__moves {
+  display: flex;
+  gap: var(--space-2);
+}
+/* Settings: Rules (CR-185): lists of boxes to tick, side by side where they fit. */
+.ce-task-rule__picks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ce-task-rule__picks > legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+}
+.ce-task-rule__boxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+}
+/* The versions' numbers scroll inside their own box on a phone. */
+.ce-task-type__versions {
+  overflow-x: auto;
+}

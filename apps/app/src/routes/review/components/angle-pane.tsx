@@ -12,9 +12,10 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { formatMoment } from "../../../lib/format.ts";
 import { rw } from "./messages.ts";
-import { useDecisions, useReviewItem, type ReviewItem } from "../queries.ts";
+import { useDecisions, useReviewItem, type EmailGroup, type ReviewItem } from "../queries.ts";
 import { ApproveDialog } from "./approve-dialog.tsx";
 import { FirstEmail } from "./first-email.tsx";
+import { useApproveInGroup } from "./groups/approve-in-group.ts";
 import { REASON_KEYS } from "./labels.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { RejectPicker } from "./reject-picker.tsx";
@@ -79,12 +80,16 @@ function Checks({ item }: { item: ReviewItem }) {
   );
 }
 
-function Body({ item }: { item: ReviewItem }) {
+function Body({ item, group }: { item: ReviewItem; group: EmailGroup | undefined }) {
   const decisions = useDecisions();
+  const inGroup = useApproveInGroup(group, decisions.approve);
   const [editing, setEditing] = useState(item.status === "flagged" && item.email === null);
   const [slots, setSlots] = useState<Record<string, string>>(item.slots);
   const [approving, setApproving] = useState(false);
   const edited = item.aiSlots.some((name) => (slots[name] ?? "") !== (item.slots[name] ?? ""));
+  const changes = edited
+    ? Object.fromEntries(item.aiSlots.map((name) => [name, slots[name] ?? ""]))
+    : null;
   const open = item.review === null;
   return (
     <>
@@ -106,17 +111,20 @@ function Body({ item }: { item: ReviewItem }) {
             </Button>
             <Button
               variant="primary"
+              busy={inGroup !== null && decisions.approve.isPending}
               onClick={() => {
-                setApproving(true);
+                if (inGroup === null) setApproving(true);
+                else inGroup(item, changes);
               }}
             >
-              {rw("review.approve.action")}
+              {rw(inGroup === null ? "review.approve.action" : "group.approveOne")}
             </Button>
           </div>
         ) : null}
       </div>
       <Decided item={item} />
       <ApiProblem area="review" error={decisions.reject.error} />
+      {inGroup === null ? null : <ApiProblem area="review" error={decisions.approve.error} />}
       <div className="ce-review__columns">
         <div className="ce-review__main">
           <section className="ce-review__email" aria-label={rw("review.email.title")}>
@@ -158,11 +166,7 @@ function Body({ item }: { item: ReviewItem }) {
           open
           onOpenChange={setApproving}
           item={item}
-          slots={
-            edited
-              ? Object.fromEntries(item.aiSlots.map((name) => [name, slots[name] ?? ""]))
-              : null
-          }
+          slots={changes}
           approve={decisions.approve}
         />
       ) : null}
@@ -170,12 +174,20 @@ function Body({ item }: { item: ReviewItem }) {
   );
 }
 
-export function AnglePane({ contactId }: { contactId: string }) {
+export interface AnglePaneProps {
+  contactId: string;
+  /** The group whose sample is being read (CR-185): one click approves, and the next email opens. */
+  group?: EmailGroup | undefined;
+}
+
+export function AnglePane({ contactId, group }: AnglePaneProps) {
   const item = useReviewItem(contactId);
   return (
     <section className="ce-review__detail" aria-label={rw("review.detail.label")}>
       <TextLink asChild standalone size="small" className="ce-review__back">
-        <Link to="/review">{rw("review.back")}</Link>
+        <Link to="/review" search={group === undefined ? {} : { group: group.id }}>
+          {rw("review.back")}
+        </Link>
       </TextLink>
       {item.isPending ? (
         <Loading shape="page" label={rw("review.loadingOne")} />
@@ -185,6 +197,7 @@ export function AnglePane({ contactId }: { contactId: string }) {
         <Body
           key={[item.data.contactId, item.data.runId, item.data.edit?.at].join(":")}
           item={item.data}
+          group={group}
         />
       )}
     </section>

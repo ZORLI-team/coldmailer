@@ -158,6 +158,18 @@ export interface Operations {
     output: Schemas.DraftAnswer;
     errorStatus: 400 | 401 | 403 | 404 | 409;
   };
+  /** Approve the rest of a group, once every email of its sample is approved: `POST /v1/email-groups/{id}/approve`, needs `drafts.approve`. */
+  approveEmailGroup: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.ApproveRestInput;
+    };
+    inputRequired: true;
+    output: Schemas.EmailGroup;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
   /** Archive an attribute: its values are kept, and drafts and first emails stop reading them: `POST /v1/attributes/{attributeId}/archive`, needs `settings.update`. */
   archiveAttribute: {
     input: {
@@ -274,6 +286,30 @@ export interface Operations {
     };
     errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
   };
+  /** Change a rule, switch it on or off, or remove it: `PATCH /v1/task-rules/{ruleId}`, needs `offers.update`. */
+  changeTaskRule: {
+    input: {
+      path: {
+        ruleId: string;
+      };
+      body: Schemas.ChangeTaskRule;
+    };
+    inputRequired: true;
+    output: Schemas.TaskRule;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
+  };
+  /** Change a task type, or switch it on or off: `PATCH /v1/task-types/{typeId}`, needs `offers.update`. */
+  changeTaskType: {
+    input: {
+      path: {
+        typeId: string;
+      };
+      body: Schemas.ChangeTaskType;
+    };
+    inputRequired: true;
+    output: Schemas.TaskType;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
   /** Check a sending domain's MX, SPF, DKIM and DMARC records now: `POST /v1/domains/{id}/check`, needs `settings.update`. */
   checkSendingDomain: {
     input: {
@@ -346,6 +382,13 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.ConnectedMailbox;
     errorStatus: 400 | 401 | 403 | 409 | 422 | 503;
+  };
+  /** Count the tasks in each group: `GET /v1/tasks/summary`, needs `resources.read`. */
+  countTasks: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.TaskSummary;
+    errorStatus: 401 | 403;
   };
   /** Count the threads of each inbox filter: `GET /v1/threads/counts`, needs `threads.read_shared`. */
   countThreads: {
@@ -443,6 +486,57 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.OwnSiteSignal;
     errorStatus: 400 | 401 | 403 | 409 | 422;
+  };
+  /** Add a task for the agents: `POST /v1/tasks`, needs `offers.update`. */
+  createTask: {
+    input: {
+      headers?: {
+        /** Optional. A key you choose (at most 255 characters) so a retried create is not made twice: the same key and body within 86400 seconds answer the first answer again, with `Idempotent-Replayed: true`. */
+        "Idempotency-Key"?: string;
+      };
+      body: Schemas.CreateTask;
+    };
+    inputRequired: true;
+    output: Schemas.CreatedTask;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
+  };
+  /** Add a rule: when something happens, only if it fits, add these tasks: `POST /v1/task-rules`, needs `offers.update`. */
+  createTaskRule: {
+    input: {
+      headers?: {
+        /** Optional. A key you choose (at most 255 characters) so a retried create is not made twice: the same key and body within 86400 seconds answer the first answer again, with `Idempotent-Replayed: true`. */
+        "Idempotency-Key"?: string;
+      };
+      body: Schemas.CreateTaskRule;
+    };
+    inputRequired: true;
+    output: Schemas.TaskRule;
+    errorStatus: 400 | 401 | 403 | 422;
+  };
+  /** Add a task type: its guide, its fields and its rules: `POST /v1/task-types`, needs `offers.update`. */
+  createTaskType: {
+    input: {
+      headers?: {
+        /** Optional. A key you choose (at most 255 characters) so a retried create is not made twice: the same key and body within 86400 seconds answer the first answer again, with `Idempotent-Replayed: true`. */
+        "Idempotency-Key"?: string;
+      };
+      body: Schemas.CreateTaskType;
+    };
+    inputRequired: true;
+    output: Schemas.TaskType;
+    errorStatus: 400 | 401 | 403 | 409 | 422;
+  };
+  /** Decide on a task: approve, ask for changes, reject, try again, take over or cancel: `POST /v1/tasks/{taskId}/decision`, needs `drafts.approve`. */
+  decideTask: {
+    input: {
+      path: {
+        taskId: string;
+      };
+      body: Schemas.TaskDecision;
+    };
+    inputRequired: true;
+    output: Schemas.Task;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
   };
   /** Delete a person everywhere in the workspace, keeping only their suppression hash: `POST /v1/people/delete`, needs `data.export`, and a recent sign-in. */
   deletePerson: {
@@ -542,6 +636,18 @@ export interface Operations {
     output: Schemas.ReviewItem;
     errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
   };
+  /** Change what an unfinished task says, its priority or its due time: `PATCH /v1/tasks/{taskId}`, needs `offers.update`. */
+  editTask: {
+    input: {
+      path: {
+        taskId: string;
+      };
+      body: Schemas.EditTask;
+    };
+    inputRequired: true;
+    output: Schemas.Task;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
   /** Enrol a contact by email address; its first step waits for the send window: `POST /v1/sequences/{id}/enrollments`, needs `campaigns.launch`. */
   enrolContact: {
     input: {
@@ -557,6 +663,18 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.Enrolment;
     errorStatus: 400 | 401 | 403 | 404 | 409 | 422 | 503;
+  };
+  /** Finish a task yourself with your own result: `POST /v1/tasks/{taskId}/finish`, needs `drafts.approve`. */
+  finishTask: {
+    input: {
+      path: {
+        taskId: string;
+      };
+      body: Schemas.FinishTask;
+    };
+    inputRequired: true;
+    output: Schemas.Task;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
   };
   /** Forget the Cloudflare API token: `DELETE /v1/domains/cloudflare-token`, needs `settings.update`, and a recent sign-in. */
   forgetCloudflareToken: {
@@ -714,6 +832,17 @@ export interface Operations {
     output: Schemas.DraftAnswer;
     errorStatus: 400 | 401 | 403 | 404;
   };
+  /** A group of first emails: its sample, and what is left to do: `GET /v1/email-groups/{id}`, needs `resources.read`. */
+  getEmailGroup: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.EmailGroup;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
   /** One event, its handlers and its follow-ups: `GET /v1/events/{id}`, needs `events.read`. */
   getEvent: {
     input: {
@@ -758,7 +887,7 @@ export interface Operations {
   getInstanceSetting: {
     input: {
       path: {
-        /** The settings section. A workspace's sections: `company_details`, `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`. */
+        /** The settings section. A workspace's sections: `agent_work`, `company_details`, `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`. */
         section: string;
       };
     };
@@ -920,7 +1049,7 @@ export interface Operations {
   getSetting: {
     input: {
       path: {
-        /** The settings section. A workspace's sections: `company_details`, `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`. */
+        /** The settings section. A workspace's sections: `agent_work`, `company_details`, `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`. */
         section: string;
       };
     };
@@ -934,6 +1063,17 @@ export interface Operations {
     inputRequired: false;
     output: Schemas.PublicSetupStatus;
     errorStatus: never;
+  };
+  /** Read a task: its details, its result so far and its history: `GET /v1/tasks/{taskId}`, needs `resources.read`. */
+  getTask: {
+    input: {
+      path: {
+        taskId: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.TaskDetail;
+    errorStatus: 400 | 401 | 403 | 404;
   };
   /** Read a thread: its messages and its triage label: `GET /v1/threads/{id}`, needs `threads.read_shared`. */
   getThread: {
@@ -965,6 +1105,30 @@ export interface Operations {
     output: Schemas.TrackingDomainsSetup;
     errorStatus: 401 | 403;
   };
+  /** Give a task back, saying why: `POST /v1/tasks/{taskId}/give-back`, needs `offers.update`. */
+  giveBackTask: {
+    input: {
+      path: {
+        taskId: string;
+      };
+      body: Schemas.GiveBackTask;
+    };
+    inputRequired: true;
+    output: Schemas.TaskOutcome;
+    errorStatus: 400 | 401 | 403;
+  };
+  /** Keep a task you are still working on: `POST /v1/tasks/{taskId}/hold`, needs `offers.update`. */
+  holdTask: {
+    input: {
+      path: {
+        taskId: string;
+      };
+      body: Schemas.TaskHold;
+    };
+    inputRequired: true;
+    output: Schemas.TaskOutcome;
+    errorStatus: 400 | 401 | 403;
+  };
   /** Add do-not-contact domains from a CSV (such as a CRM's export): `POST /v1/campaigns/do-not-contact/import`, needs `campaigns.launch`. */
   importDoNotContact: {
     input: {
@@ -973,6 +1137,17 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.DoNotContactImportResult;
     errorStatus: 400 | 401 | 403 | 422;
+  };
+  /** Ask an agent to suggest a change to a task type: `POST /v1/task-types/{typeId}/improve`, needs `offers.update`. */
+  improveTaskType: {
+    input: {
+      path: {
+        typeId: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.CreatedTask;
+    errorStatus: 401 | 403 | 404 | 422;
   };
   /** Get a one-time ticket to open the inbox's live updates: `POST /v1/live/tickets`, needs `threads.read_shared`. */
   issueLiveTicket: {
@@ -991,6 +1166,18 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.Campaign;
     errorStatus: 401 | 403 | 404 | 409 | 422;
+  };
+  /** Limit an agent to some types of task: `PUT /v1/task-agents/{agentId}/types`, needs `drafts.approve`. */
+  limitTaskAgent: {
+    input: {
+      path: {
+        agentId: string;
+      };
+      body: Schemas.TaskAgentLimit;
+    };
+    inputRequired: true;
+    output: Schemas.TaskAgents;
+    errorStatus: 400 | 401 | 403 | 404;
   };
   /** List the commitments suggested from messages we sent that wait for a person: `GET /v1/companies/{id}/account/suggestions`, needs `resources.read`. */
   listAccountSuggestions: {
@@ -1166,6 +1353,13 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.DraftVersionPage;
     errorStatus: 400 | 401 | 403 | 404;
+  };
+  /** First emails that can be approved together, and the newest groups: `GET /v1/email-groups`, needs `resources.read`. */
+  listEmailGroups: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.EmailGroups;
+    errorStatus: 400 | 401 | 403;
   };
   /** A sequence's enrolments, newest first: `GET /v1/sequences/{id}/enrollments`, needs `resources.read`. */
   listEnrollments: {
@@ -1449,6 +1643,54 @@ export interface Operations {
     output: Schemas.StuckSends;
     errorStatus: 400 | 401 | 403;
   };
+  /** See the agents at work: what each does now, and what is paused: `GET /v1/task-agents`, needs `resources.read`. */
+  listTaskAgents: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.TaskAgents;
+    errorStatus: 401 | 403;
+  };
+  /** List the rules that add tasks: when, only if and do: `GET /v1/task-rules`, needs `resources.read`. */
+  listTaskRules: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.TaskRulePage;
+    errorStatus: 401 | 403;
+  };
+  /** List a task type's versions with how their tasks turned out: `GET /v1/task-types/{typeId}/versions`, needs `resources.read`. */
+  listTaskTypeVersions: {
+    input: {
+      path: {
+        typeId: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.TaskTypeVersionPage;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** List the task types: what each asks for, returns and needs: `GET /v1/task-types`, needs `resources.read`. */
+  listTaskTypes: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.TaskTypePage;
+    errorStatus: 401 | 403;
+  };
+  /** List tasks: what needs you, is in progress, waits or is done: `GET /v1/tasks`, needs `resources.read`. */
+  listTasks: {
+    input: {
+      query?: {
+        group?: "needs_you" | "in_progress" | "waiting" | "done";
+        typeId?: string;
+        companyId?: string;
+        contactId?: string;
+        threadId?: string;
+        page?: number;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.TaskPage;
+    errorStatus: 400 | 401 | 403;
+  };
   /** List the threads of the mailboxes you may read, newest first: `GET /v1/threads`, needs `threads.read_shared`. */
   listThreads: {
     input: {
@@ -1581,6 +1823,15 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.PausedMailbox;
     errorStatus: 401 | 403 | 404;
+  };
+  /** Pause or resume one agent, a person's agents, a type of task, or everything: `POST /v1/task-agents/pause`, needs `drafts.approve`. */
+  pauseTaskAgents: {
+    input: {
+      body: Schemas.TaskPause;
+    };
+    inputRequired: true;
+    output: Schemas.TaskPauses;
+    errorStatus: 400 | 401 | 403 | 404;
   };
   /** Pick the intent of a thread's newest reply: `PUT /v1/threads/{id}/intent`, needs `threads.label`. */
   pickThreadIntent: {
@@ -2271,6 +2522,18 @@ export interface Operations {
     output: Schemas.InboxThreadPage;
     errorStatus: 400 | 401 | 403;
   };
+  /** Give the waiting emails of a stopped group back to the agents, to be written again: `POST /v1/email-groups/{id}/send-back`, needs `drafts.approve`. */
+  sendBackEmailGroup: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.SendBackEmailGroupInput;
+    };
+    inputRequired: true;
+    output: Schemas.EmailGroup;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
   /** Tell the persona agent something; it may read pages and changes the draft: `POST /v1/personas/{id}/agent/messages`, needs `offers.update`. */
   sendPersonaAgentMessage: {
     input: {
@@ -2283,6 +2546,18 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.PersonaAgentConversation;
     errorStatus: 400 | 401 | 402 | 403 | 404 | 409 | 422 | 503;
+  };
+  /** Send a task's result, or save a part of it: `POST /v1/tasks/{taskId}/result`, needs `offers.update`. */
+  sendTaskResult: {
+    input: {
+      path: {
+        taskId: string;
+      };
+      body: Schemas.TaskResult;
+    };
+    inputRequired: true;
+    output: Schemas.TaskOutcome;
+    errorStatus: 400 | 401 | 403;
   };
   /** Email yourself a test from a mailbox: `POST /v1/mailboxes/{id}/test-email`, needs `mailboxes.connect`. */
   sendTestEmail: {
@@ -2368,6 +2643,15 @@ export interface Operations {
     output: Schemas.Calibration;
     errorStatus: 401 | 403 | 404 | 409 | 422 | 503;
   };
+  /** Group a campaign's waiting first emails, to approve them by reading a sample: `POST /v1/email-groups`, needs `drafts.approve`. */
+  startEmailGroup: {
+    input: {
+      body: Schemas.StartEmailGroupInput;
+    };
+    inputRequired: true;
+    output: Schemas.EmailGroup;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
+  };
   /** Copy a persona template into the workspace as your own personal persona: `POST /v1/template-library/personas/{id}/start`, needs `offers.update`. */
   startLibraryPersona: {
     input: {
@@ -2415,6 +2699,18 @@ export interface Operations {
     output: Schemas.DraftAnswer;
     errorStatus: 400 | 401 | 402 | 403 | 404 | 409;
   };
+  /** Stop a group being read; what was approved stays approved: `POST /v1/email-groups/{id}/stop`, needs `drafts.approve`. */
+  stopEmailGroup: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.StopEmailGroupInput;
+    };
+    inputRequired: true;
+    output: Schemas.EmailGroup;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
   /** Stop an enrolment: no further step is sent: `POST /v1/enrollments/{id}/stop`, needs `campaigns.launch`. */
   stopEnrollment: {
     input: {
@@ -2458,6 +2754,15 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.SyncedMailbox;
     errorStatus: 401 | 403 | 404 | 409;
+  };
+  /** Take the next task, with everything needed to do it: `POST /v1/tasks/next`, needs `offers.update`. */
+  takeNextTask: {
+    input: {
+      body: Schemas.NextTask;
+    };
+    inputRequired: true;
+    output: Schemas.TaskOutcome;
+    errorStatus: 400 | 401 | 403;
   };
   /** Send a signed `webhook.test` delivery to the endpoint now: `POST /v1/webhook-endpoints/{id}/test`, needs `settings.update`. */
   testWebhookEndpoint: {
@@ -2506,6 +2811,17 @@ export interface Operations {
     };
     inputRequired: true;
     output: Schemas.DraftAnswer;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** Take back the approvals of a group whose emails are not sent yet: `POST /v1/email-groups/{id}/undo`, needs `drafts.approve`. */
+  undoEmailGroup: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.EmailGroup;
     errorStatus: 400 | 401 | 403 | 404 | 409;
   };
   /** Undo your own rejection of a contact's angle, within REVIEW_UNDO_SECONDS: `POST /v1/review/{contactId}/reject/undo`, needs `drafts.approve`. */
@@ -2599,7 +2915,7 @@ export interface Operations {
   updateInstanceSetting: {
     input: {
       path: {
-        /** The settings section. A workspace's sections: `company_details`, `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`. */
+        /** The settings section. A workspace's sections: `agent_work`, `company_details`, `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`. */
         section: string;
       };
       body: Schemas.SettingChange;
@@ -2636,7 +2952,7 @@ export interface Operations {
   updateSetting: {
     input: {
       path: {
-        /** The settings section. A workspace's sections: `company_details`, `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`. */
+        /** The settings section. A workspace's sections: `agent_work`, `company_details`, `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`. */
         section: string;
       };
       body: Schemas.SettingChange;
@@ -2873,6 +3189,17 @@ export const operations = {
     permission: "drafts.approve",
     recentSignIn: false,
   },
+  approveEmailGroup: {
+    method: "POST",
+    path: "/v1/email-groups/{id}/approve",
+    pathParams: ["id"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 202,
+    permission: "drafts.approve",
+    recentSignIn: false,
+  },
   archiveAttribute: {
     method: "POST",
     path: "/v1/attributes/{attributeId}/archive",
@@ -2983,6 +3310,28 @@ export const operations = {
     permission: "resources.share",
     recentSignIn: false,
   },
+  changeTaskRule: {
+    method: "PATCH",
+    path: "/v1/task-rules/{ruleId}",
+    pathParams: ["ruleId"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
+  changeTaskType: {
+    method: "PATCH",
+    path: "/v1/task-types/{typeId}",
+    pathParams: ["typeId"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
   checkSendingDomain: {
     method: "POST",
     path: "/v1/domains/{id}/check",
@@ -3048,6 +3397,17 @@ export const operations = {
     successStatus: 201,
     permission: "mailboxes.connect",
     recentSignIn: true,
+  },
+  countTasks: {
+    method: "GET",
+    path: "/v1/tasks/summary",
+    pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
   },
   countThreads: {
     method: "GET",
@@ -3135,6 +3495,50 @@ export const operations = {
     body: true,
     successStatus: 201,
     permission: "offers.update",
+    recentSignIn: false,
+  },
+  createTask: {
+    method: "POST",
+    path: "/v1/tasks",
+    pathParams: [],
+    queryParams: [],
+    headerParams: ["Idempotency-Key"],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
+  createTaskRule: {
+    method: "POST",
+    path: "/v1/task-rules",
+    pathParams: [],
+    queryParams: [],
+    headerParams: ["Idempotency-Key"],
+    body: true,
+    successStatus: 201,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
+  createTaskType: {
+    method: "POST",
+    path: "/v1/task-types",
+    pathParams: [],
+    queryParams: [],
+    headerParams: ["Idempotency-Key"],
+    body: true,
+    successStatus: 201,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
+  decideTask: {
+    method: "POST",
+    path: "/v1/tasks/{taskId}/decision",
+    pathParams: ["taskId"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "drafts.approve",
     recentSignIn: false,
   },
   deletePerson: {
@@ -3236,6 +3640,17 @@ export const operations = {
     permission: "drafts.approve",
     recentSignIn: false,
   },
+  editTask: {
+    method: "PATCH",
+    path: "/v1/tasks/{taskId}",
+    pathParams: ["taskId"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
   enrolContact: {
     method: "POST",
     path: "/v1/sequences/{id}/enrollments",
@@ -3245,6 +3660,17 @@ export const operations = {
     body: true,
     successStatus: 201,
     permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  finishTask: {
+    method: "POST",
+    path: "/v1/tasks/{taskId}/finish",
+    pathParams: ["taskId"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "drafts.approve",
     recentSignIn: false,
   },
   forgetCloudflareToken: {
@@ -3410,6 +3836,17 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "threads.read_shared",
+    recentSignIn: false,
+  },
+  getEmailGroup: {
+    method: "GET",
+    path: "/v1/email-groups/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
     recentSignIn: false,
   },
   getEvent: {
@@ -3632,6 +4069,17 @@ export const operations = {
     permission: "public",
     recentSignIn: false,
   },
+  getTask: {
+    method: "GET",
+    path: "/v1/tasks/{taskId}",
+    pathParams: ["taskId"],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
   getThread: {
     method: "GET",
     path: "/v1/threads/{id}",
@@ -3665,6 +4113,28 @@ export const operations = {
     permission: "instance_settings.read",
     recentSignIn: false,
   },
+  giveBackTask: {
+    method: "POST",
+    path: "/v1/tasks/{taskId}/give-back",
+    pathParams: ["taskId"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
+  holdTask: {
+    method: "POST",
+    path: "/v1/tasks/{taskId}/hold",
+    pathParams: ["taskId"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
   importDoNotContact: {
     method: "POST",
     path: "/v1/campaigns/do-not-contact/import",
@@ -3674,6 +4144,17 @@ export const operations = {
     body: true,
     successStatus: 200,
     permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  improveTaskType: {
+    method: "POST",
+    path: "/v1/task-types/{typeId}/improve",
+    pathParams: ["typeId"],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "offers.update",
     recentSignIn: false,
   },
   issueLiveTicket: {
@@ -3696,6 +4177,17 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  limitTaskAgent: {
+    method: "PUT",
+    path: "/v1/task-agents/{agentId}/types",
+    pathParams: ["agentId"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "drafts.approve",
     recentSignIn: false,
   },
   listAccountSuggestions: {
@@ -3817,6 +4309,17 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "threads.read_shared",
+    recentSignIn: false,
+  },
+  listEmailGroups: {
+    method: "GET",
+    path: "/v1/email-groups",
+    pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
     recentSignIn: false,
   },
   listEnrollments: {
@@ -4083,6 +4586,61 @@ export const operations = {
     permission: "threads.read_shared",
     recentSignIn: false,
   },
+  listTaskAgents: {
+    method: "GET",
+    path: "/v1/task-agents",
+    pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  listTaskRules: {
+    method: "GET",
+    path: "/v1/task-rules",
+    pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  listTaskTypeVersions: {
+    method: "GET",
+    path: "/v1/task-types/{typeId}/versions",
+    pathParams: ["typeId"],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  listTaskTypes: {
+    method: "GET",
+    path: "/v1/task-types",
+    pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  listTasks: {
+    method: "GET",
+    path: "/v1/tasks",
+    pathParams: [],
+    queryParams: ["group", "typeId", "companyId", "contactId", "threadId", "page"],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
   listThreads: {
     method: "GET",
     path: "/v1/threads",
@@ -4191,6 +4749,17 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "mailboxes.connect",
+    recentSignIn: false,
+  },
+  pauseTaskAgents: {
+    method: "POST",
+    path: "/v1/task-agents/pause",
+    pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "drafts.approve",
     recentSignIn: false,
   },
   pickThreadIntent: {
@@ -4842,10 +5411,32 @@ export const operations = {
     permission: "threads.read_shared",
     recentSignIn: false,
   },
+  sendBackEmailGroup: {
+    method: "POST",
+    path: "/v1/email-groups/{id}/send-back",
+    pathParams: ["id"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "drafts.approve",
+    recentSignIn: false,
+  },
   sendPersonaAgentMessage: {
     method: "POST",
     path: "/v1/personas/{id}/agent/messages",
     pathParams: ["id"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
+  sendTaskResult: {
+    method: "POST",
+    path: "/v1/tasks/{taskId}/result",
+    pathParams: ["taskId"],
     queryParams: [],
     headerParams: [],
     body: true,
@@ -4930,6 +5521,17 @@ export const operations = {
     permission: "offers.update",
     recentSignIn: false,
   },
+  startEmailGroup: {
+    method: "POST",
+    path: "/v1/email-groups",
+    pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "drafts.approve",
+    recentSignIn: false,
+  },
   startLibraryPersona: {
     method: "POST",
     path: "/v1/template-library/personas/{id}/start",
@@ -4971,6 +5573,17 @@ export const operations = {
     headerParams: [],
     body: true,
     successStatus: 201,
+    permission: "drafts.approve",
+    recentSignIn: false,
+  },
+  stopEmailGroup: {
+    method: "POST",
+    path: "/v1/email-groups/{id}/stop",
+    pathParams: ["id"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
     permission: "drafts.approve",
     recentSignIn: false,
   },
@@ -5018,6 +5631,17 @@ export const operations = {
     permission: "mailboxes.connect",
     recentSignIn: false,
   },
+  takeNextTask: {
+    method: "POST",
+    path: "/v1/tasks/next",
+    pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
   testWebhookEndpoint: {
     method: "POST",
     path: "/v1/webhook-endpoints/{id}/test",
@@ -5059,6 +5683,17 @@ export const operations = {
     headerParams: [],
     body: false,
     successStatus: 200,
+    permission: "drafts.approve",
+    recentSignIn: false,
+  },
+  undoEmailGroup: {
+    method: "POST",
+    path: "/v1/email-groups/{id}/undo",
+    pathParams: ["id"],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 202,
     permission: "drafts.approve",
     recentSignIn: false,
   },

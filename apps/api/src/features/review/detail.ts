@@ -195,6 +195,7 @@ export async function reviewDetail(db: Database, member: PersonaViewer, contactI
     },
     useCase: angle.useCase,
     pain: angle.pain,
+    writtenAt: angle.writtenAt,
     aiSlots: aiSlotsOf(angle),
     slots: slotTextsOf(angle),
     edit:

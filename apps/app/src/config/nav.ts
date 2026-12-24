@@ -18,7 +18,8 @@
  * The entries stand in groups (CR-155): the day's work first, without a
  * heading, then who and what a campaign is made of, then what sending rests
  * on. Sending domains and Do not contact have their own entries, so neither
- * hides behind another screen.
+ * hides behind another screen. Tasks is the work agents do (CR-185); on a
+ * phone it is in the menu.
  */
 import type { IconName } from "@ce/ui/icons";
 import type { MessageKey } from "../messages/index.ts";
@@ -44,6 +45,7 @@ export type BuiltScreen =
   | "/"
   | "/inbox"
   | "/review"
+  | "/tasks"
   | "/companies"
   | "/campaigns"
   | "/sequences"
@@ -58,6 +60,7 @@ export const mainNav: readonly NavEntry[] = [
   { id: "home", icon: "activity", label: "nav.home", to: "/", tab: true },
   { id: "inbox", icon: "inbox", label: "nav.inbox", to: "/inbox", tab: true },
   { id: "review", icon: "review", label: "nav.review", to: "/review", tab: true },
+  { id: "tasks", icon: "agentAction", label: "nav.tasks", to: "/tasks" },
   { id: "campaigns", icon: "campaigns", label: "nav.campaigns", to: "/campaigns", tab: true },
   { id: "results", icon: "results", label: "nav.results", to: "/results" },
   {

@@ -12,6 +12,7 @@ import { ADMIN_DECISIONS } from "./decisions-admin.ts";
 import { ATTRIBUTE_DECISIONS } from "./decisions-attributes.ts";
 import { OUTREACH_DECISIONS } from "./decisions-outreach.ts";
 import { SITE_SIGNAL_DECISIONS } from "./decisions-site-signals.ts";
+import { TASK_DECISIONS } from "./decisions-tasks.ts";
 import { WORKSPACE_DECISIONS } from "./decisions-workspace.ts";
 
 export const AGENT_DECISIONS: Readonly<Record<string, AgentDecision>> = Object.freeze({
@@ -20,5 +21,6 @@ export const AGENT_DECISIONS: Readonly<Record<string, AgentDecision>> = Object.f
   ...ACCOUNT_DECISIONS,
   ...ATTRIBUTE_DECISIONS,
   ...SITE_SIGNAL_DECISIONS,
+  ...TASK_DECISIONS,
   ...ADMIN_DECISIONS,
 });

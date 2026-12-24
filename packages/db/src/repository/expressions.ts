@@ -6,9 +6,16 @@
 import { sql, type SQL } from "drizzle-orm";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 
+const MS_PER_DAY = 86_400_000;
+
 /** `column + delta`, for counters changed inside a batch's transaction. */
 export function increment(column: SQLiteColumn, delta: number): SQL<number> {
   return sql<number>`${column} + ${delta}`;
+}
+
+/** `column + days`, in milliseconds, for a time some days after another. */
+export function daysAfter(column: SQLiteColumn, days: SQLiteColumn): SQL<number> {
+  return sql<number>`${column} + ${days} * ${MS_PER_DAY}`;
 }
 
 /**
@@ -128,4 +135,27 @@ export function siteSignalChecked(
 /** How many different values a column has over a group: for `aggregate`. */
 export function countDistinct(column: SQLiteColumn): SQL<number> {
   return sql<number>`count(distinct ${column})`;
+}
+
+/**
+ * Whether every item of `column`, a JSON array of texts, is one of `values`
+ * (bound as one JSON parameter): a task's tools among an agent's (CR-185).
+ */
+export function allAmong(column: SQLiteColumn, values: readonly string[]): SQL {
+  return sql`not exists (select 1 from json_each(${column}) needed where needed.value not in (select value from json_each(${JSON.stringify(values)})))`;
+}
+
+/** `value` compared with a number: for the counts of `ScopedRepository.count` in a filter. */
+export function lessThan(value: SQL<number>, limit: number): SQL {
+  return sql`${value} < ${limit}`;
+}
+
+/** One more than the largest `column` of the rows a subquery reads, 1 for none: `next(repository.first(...))`. */
+export function nextAfter(largest: SQL): SQL<number> {
+  return sql<number>`coalesce(${largest}, 0) + 1`;
+}
+
+/** Another column's value, for a change that copies it. */
+export function valueOf(column: SQLiteColumn): SQL {
+  return sql`${column}`;
 }

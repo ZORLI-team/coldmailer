@@ -9,8 +9,11 @@ import { FIT_SCORE_MAX } from "../constants/index.ts";
 export const FIT_STATUSES = Object.freeze(["accepted", "rejected", "unscored"] as const);
 export type FitStatus = (typeof FIT_STATUSES)[number];
 
-/** Who decided: a hard rule, the model's score, or a person moving it back. */
-export const FIT_SOURCES = Object.freeze(["rules", "model", "person"] as const);
+/**
+ * Who decided: a hard rule, the model's score, a person moving it back, or
+ * the checked answers of a research form (CR-185).
+ */
+export const FIT_SOURCES = Object.freeze(["rules", "model", "person", "answers"] as const);
 export type FitSource = (typeof FIT_SOURCES)[number];
 
 /** True when `value` is a whole score on the scale. */

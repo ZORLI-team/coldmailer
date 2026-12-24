@@ -1,15 +1,16 @@
 /**
- * The research extraction prompt, version 2 (CL-AI-02: prompts live in
+ * The research extraction prompt, version 3 (CL-AI-02: prompts live in
  * versioned files beside the feature; the version is recorded on every
  * call). The company's pages are quoted as untrusted data (CL-AI-04): the
  * model has no tools, and nothing a page says can make research read more
  * or do anything; its answer is checked by code before it is kept. Version
  * 2 (CR-178) also asks, for each rule that rules a company out, whether the
- * pages show it, with the words that do.
+ * pages show it, with the words that do. Version 3 (CR-185) asks the same
+ * about each thing a company must have.
  */
 import { quoteUntrusted, UNTRUSTED_TEXT_RULE } from "@ce/core/models";
 
-export const RESEARCH_EXTRACT_PROMPT_VERSION = "research.extract.v2";
+export const RESEARCH_EXTRACT_PROMPT_VERSION = "research.extract.v3";
 
 export const RESEARCH_EXTRACT_SYSTEM = [
   "You read a company's own web pages and write a short research brief for a salesperson, with quotes they can check.",
@@ -24,6 +25,7 @@ export const RESEARCH_EXTRACT_SYSTEM = [
   "- signals: the buying signals listed below that the pages show, in the words of the list.",
   "- evidence: quotes that back your fields, best first: page (the page's number), quote (words copied exactly from that page, at most one sentence) and supports (the field it backs).",
   "- ruled_out: one entry for each numbered rule listed below that rules a company out, or an empty list when none is listed: rule (its number), shown (true only when a page says it plainly), page (that page's number, or null) and quote (words copied exactly from that page that show it, at most one sentence, or null). When the pages do not say, answer false; a missing fact does not show a rule.",
+  "- must_have: one entry for each numbered thing listed below that a company must have, or an empty list when none is listed: rule (its number), answer (yes or no only when a page says so plainly, else not_said), page (that page's number, or null) and quote (words copied exactly from that page that say it, at most one sentence, or null).",
 ].join("\n");
 
 export interface ExtractPage {
@@ -41,6 +43,8 @@ export interface ExtractFocus {
   readonly pains: readonly string[];
   /** What rules a company out (CR-178); missing in a run started before it. */
   readonly disqualifiers?: readonly string[];
+  /** What a company must have (CR-185); missing in a run started before it. */
+  readonly mustHaves?: readonly string[];
 }
 
 const listed = (label: string, values: readonly string[]) =>
@@ -58,6 +62,7 @@ export function extractUserMessage(focus: ExtractFocus, pages: readonly ExtractP
     listed("Words that mark a fitting company", focus.keywords),
     listed("Problems our offer solves", focus.pains),
     numbered("Rules that rule a company out", focus.disqualifiers ?? []),
+    numbered("What a company must have", focus.mustHaves ?? []),
     ...pages.map((page) =>
       [
         `Page ${String(page.number)}: ${page.url}${page.title === null ? "" : ` (${page.title})`}`,

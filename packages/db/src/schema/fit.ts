@@ -10,7 +10,9 @@
  *   hard rule (`rule` names it; no score), the model (its 0 to 100 score and
  *   one-line reason), or a person who moved a rejected company back
  *   (AC-F038-3): it is then `accepted` with `source` `person`, and keeps the
- *   reason and score it was rejected with, plus who moved it and when.
+ *   reason and score it was rejected with, plus who moved it and when. An
+ *   agent's research (CR-185) has `source` `answers`: its checked answers
+ *   decided, and a score orders the companies that fit.
  */
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { scopeColumns } from "./columns.ts";
@@ -26,12 +28,12 @@ export const fitScores = sqliteTable(
     /** The research run (`cor_` id) that scored it. */
     runId: text("run_id").notNull(),
     status: text("status", { enum: ["accepted", "rejected", "unscored"] }).notNull(),
-    source: text("source", { enum: ["rules", "model", "person"] }).notNull(),
+    source: text("source", { enum: ["rules", "model", "person", "answers"] }).notNull(),
     /** The model's 0 to 100 score, or null when a rule decided or none was given. */
     score: integer("score"),
     /** The persona version's threshold when it was scored. */
     threshold: integer("threshold").notNull(),
-    /** The hard rule that rejected it (`size`, `region`, `disqualifier`), or null. */
+    /** The hard rule that rejected it (`size`, `region`, `disqualifier`, `signal`, `must_have`), or null. */
     rule: text("rule"),
     /** One plain line: the rule's or the model's reason, or why it is unscored. */
     reason: text("reason").notNull(),

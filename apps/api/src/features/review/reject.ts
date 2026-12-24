@@ -22,6 +22,7 @@ import {
   REJECT_REASONS,
   type RejectReason,
 } from "./events.ts";
+import { stopGroupsQuery } from "./groups/store.ts";
 import { deleteReviewQuery, insertReviewQuery, reviewOf } from "./store.ts";
 
 export interface DecisionContext {
@@ -52,13 +53,17 @@ export async function rejectAngle(
     sequenceId: null,
     mailboxId: null,
     enrollmentId: null,
+    groupId: null,
     reviewedBy: member.userId,
     reviewedAt: now,
   };
   const events = { ...runtime, actor: member.userId, correlationId: context.correlationId };
   await commitAndDispatch(
     runtime,
-    workspace.unitOfWork().add(insertReviewQuery(workspace, fields)),
+    workspace
+      .unitOfWork()
+      .add(insertReviewQuery(workspace, fields))
+      .add(stopGroupsQuery(workspace, angle, now)),
     [angleRejected(events, member.workspaceId, angle, input.reason)],
     logger,
   );

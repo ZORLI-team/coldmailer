@@ -24,6 +24,7 @@ import {
 import { reminderStarter, replyHolder, replySender } from "../../features/approval/handlers.ts";
 import { draftingSources, schedulingSource, voiceSource } from "../../features/drafting/index.ts";
 import {
+  emailGroupWorker,
   proposalsFromMarks,
   proposalsFromRejections,
   newPersonWriter,
@@ -53,6 +54,7 @@ import {
   draftNotifier,
   escalationNotifier,
   interestedNotifier,
+  lateNotifier,
   pauseNotifier,
   providerAppNotifier,
   reminderNotifier,
@@ -76,6 +78,23 @@ import { WEBHOOK_EVENT_TYPES, webhookDeliverer } from "../../features/webhooks-o
 import { closedContactGuard, triageOutcomes } from "../../features/contacts/outcomes/index.ts";
 import { enrollmentGuards } from "../../features/sequences/guards.ts";
 import { conversationForgetter, exportWriter } from "../../features/data-rights/index.ts";
+import {
+  answerStarted,
+  replyAnswered,
+  replyLabelled,
+  replyToRead,
+  replyHeld,
+  resultApplier,
+  workEnder,
+} from "../../features/tasks/replies/handlers.ts";
+import {
+  firstEmailsToWrite,
+  firstEmailWritten,
+  outdatedWorkEnder,
+} from "../../features/tasks/first-emails/handlers.ts";
+import { typeToImprove } from "../../features/tasks/improve/handlers.ts";
+import { companyToResearch, researchTaskEnded } from "../../features/tasks/research/handlers.ts";
+import { RULE_EVENTS, ruleRunner } from "../../features/tasks/rules/handlers.ts";
 import { triager } from "../../features/triage/handlers.ts";
 import { coordinatorArchiver } from "../../objects/mailbox-coordinator/archive.ts";
 import { healthRecorder, mailboxesRetirer } from "../../features/mailboxes/index.ts";
@@ -135,6 +154,28 @@ export const handlers = createHandlerRegistry()
   // Reply drafting (T-035): outdate waiting drafts on a new reply, draft once it is triaged.
   .on("message.stored", outdater())
   .on("triage.completed", drafter())
+  // Replies as tasks (CR-185): ask an agent to read one, use its result, and drop what is over.
+  .on("triage.needs_review", replyToRead())
+  .on("task.finished", resultApplier())
+  // Research as tasks (CR-185): ask an agent, then go on from its answers.
+  .on("research.handed_over", companyToResearch())
+  .on("task.finished", researchTaskEnded())
+  .on("task.failed", researchTaskEnded())
+  .on("task.cancelled", researchTaskEnded())
+  // First emails as tasks (CR-185): one for each person of a company that fits, then into Review.
+  .on("research.completed", firstEmailsToWrite())
+  .on("task.finished", firstEmailWritten())
+  .on("research.started", outdatedWorkEnder())
+  // Task types improve from how their tasks turn out (CR-185).
+  .on("task.finished", typeToImprove())
+  .on("task.failed", typeToImprove())
+  .on("triage.completed", replyLabelled())
+  .on("message.sent", replyAnswered())
+  .on("message.stored", replyAnswered())
+  .on("draft.created", answerStarted())
+  .on("contact.suppressed", workEnder())
+  .on("task.late", lateNotifier())
+  .on("task.late", replyHeld())
   // Approval (T-036): reminders for waiting drafts, the undo hold, then the send.
   .on("draft.created", reminderStarter())
   .on("draft.approved", replyHolder())
@@ -182,10 +223,13 @@ export const handlers = createHandlerRegistry()
   .on("angle.rejection_undone", proposalsFromRejections())
   // Research beyond calibration (CR-121): a batch starts a few runs, and the next as each ends.
   .on("research.batch_requested", researchBatchAdvancer())
+  .on("research.handed_over", researchBatchAdvancer())
   .on("research.completed", researchBatchAdvancer())
   .on("research.failed", researchBatchAdvancer())
   // Someone added to a company after its research (CR-175): their first email, for Review.
   .on("angle.requested", newPersonWriter())
+  // First emails approved in groups (CR-185): a few at a time, each through its own approval.
+  .on("email_group.batch_queued", emailGroupWorker())
   // Campaigns (T-053, T-080): launching or resuming wakes the enrolments; archiving stops them.
   .on("campaign.launched", enrollmentWaker())
   .on("campaign.resumed", enrollmentWaker())
@@ -205,6 +249,9 @@ export const handlers = createHandlerRegistry()
   // Data rights (T-065): the export job, and an archived workspace's persona agent conversations.
   .on("export.requested", exportWriter())
   .on("workspace.archived", conversationForgetter());
+
+// Rules that add tasks (CR-185): each event that can start one.
+for (const type of RULE_EVENTS) handlers.on(type, ruleRunner());
 
 // Outgoing webhooks (T-061): each offered event type goes to the endpoints that take it.
 for (const type of WEBHOOK_EVENT_TYPES) handlers.on(type, webhookDeliverer());

@@ -1,9 +1,9 @@
 /** The fit row as the API answers it: the model, provider and prompt stay inside. */
-import { FIT_RULES, type FitRule } from "@ce/core/fit";
+import { FIT_TURN_AWAY_RULES, type FitTurnAwayRule } from "@ce/core/fit";
 import type { FitRow } from "../store.ts";
 
-const isRule = (rule: string | null): rule is FitRule =>
-  rule !== null && (FIT_RULES as readonly string[]).includes(rule);
+const isRule = (rule: string | null): rule is FitTurnAwayRule =>
+  rule !== null && (FIT_TURN_AWAY_RULES as readonly string[]).includes(rule);
 
 export function fitView(row: FitRow) {
   return {

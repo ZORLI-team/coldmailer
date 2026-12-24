@@ -8,7 +8,7 @@
  *   (its number, counted across the company's briefs, and its `cor_` id, which is also its Workflow instance; the
  *   brief of the last saved run stays readable while a new one runs),
  *   the persona version it read for, where it stands (`running`,
- *   `completed`, `thin`, `failed`, `stopped`), the brief and the extracted
+ *   `waiting` for an agent (CR-185), `completed`, `thin`, `failed`, `stopped`), the brief and the extracted
  *   fields (`ResearchFacts`), the pages it read (each stored in R2 under
  *   `pages/<domain>/<hash>.html`), whether it waits for a person's review
  *   (thin research, AC-F037-4), and the model and prompt version used.
@@ -51,6 +51,20 @@ export interface ResearchFacts {
    * pages that show it, or null when they do not (CR-178). Missing before it.
    */
   disqualifiers?: { rule: string; quote: string | null }[];
+  /** What a company must have, and what its pages say about it (CR-185): null when they do not. */
+  mustHaves?: { rule: string; answer: boolean | null; quote: string | null }[];
+  /** The answers to the questions the workspace added to its research task (CR-185). */
+  answers?: { name: string; value: string; url: string | null }[];
+}
+
+/** What a run keeps while an agent researches the company (CR-185). */
+export interface ResearchHandover {
+  /** The pages it saved, which the agent reads. */
+  pages: ResearchPage[];
+  /** The request that started the run: its batch is found by it. */
+  correlationId: string;
+  /** The version of the ended task the run goes on from; missing while it waits. */
+  readonly finish?: number | undefined;
 }
 
 export const researchBriefs = sqliteTable(
@@ -68,8 +82,10 @@ export const researchBriefs = sqliteTable(
     personaId: text("persona_id").notNull(),
     personaVersion: integer("persona_version").notNull(),
     status: text("status", {
-      enum: ["running", "completed", "thin", "failed", "stopped"],
+      enum: ["running", "waiting", "completed", "thin", "failed", "stopped"],
     }).notNull(),
+    /** Set once an agent was asked to do the research; the run goes on when its task ends. */
+    handedOver: text("handed_over", { mode: "json" }).$type<ResearchHandover>(),
     /** Why the research is thin (a reason of `research.completed`), or null. */
     thinReason: text("thin_reason"),
     /** Why the run failed or stopped (a reason of `research.failed`), or null. */

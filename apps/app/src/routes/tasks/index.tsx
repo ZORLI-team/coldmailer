@@ -1,0 +1,85 @@
+/**
+ * `/tasks` (CR-185): the work agents do. The first tab lists the tasks in
+ * four groups, what needs a person first; the second shows who works on
+ * what, and pauses them. A task opens beside the list, at an address of its
+ * own (`?task=`), where a person approves, sends back or takes over.
+ */
+import { Button } from "@ce/ui";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
+import { PageHeader } from "../../components/layout/page-header.tsx";
+import { ScreenPart, ScreenTabs, type ScreenTab } from "../../components/layout/screen-tabs.tsx";
+import { OFFERS_UPDATE, useHolds } from "../../lib/access.ts";
+import { usePersonName } from "../../lib/team-members.ts";
+import { useTasksStyles } from "../../styles/screens/tasks.ts";
+import { AddTask } from "./components/add-task.tsx";
+import { Agents } from "./components/agents.tsx";
+import { tkw } from "./components/messages.ts";
+import { TaskList } from "./components/task-list.tsx";
+import { TaskSheet } from "./components/task-sheet.tsx";
+import { parseTasksSearch, type TasksTab } from "./components/search-params.ts";
+
+export const Route = createFileRoute("/tasks/")({
+  validateSearch: parseTasksSearch,
+  component: TasksScreen,
+});
+
+const TABS: readonly ScreenTab<TasksTab>[] = [
+  { id: "list", label: tkw("tab.list") },
+  { id: "agents", label: tkw("tab.agents") },
+];
+
+function TasksScreen() {
+  useTasksStyles();
+  const search = Route.useSearch();
+  const navigate = useNavigate();
+  const adds = useHolds(OFFERS_UPDATE) === true;
+  const nameOf = usePersonName({ you: tkw("you"), someone: tkw("someone") });
+  const [adding, setAdding] = useState(false);
+  const tab = search.tab ?? "list";
+  return (
+    <div className="ce-app-page ce-tasks">
+      <PageHeader
+        title={tkw("title")}
+        text={tkw("text")}
+        actions={
+          adds ? (
+            <Button
+              variant="primary"
+              onClick={() => {
+                setAdding(true);
+              }}
+            >
+              {tkw("add")}
+            </Button>
+          ) : undefined
+        }
+      />
+      <ScreenTabs label={tkw("parts")} tabs={TABS} open={tab} />
+      <ScreenPart shown>
+        {tab === "list" ? <TaskList search={search} nameOf={nameOf} /> : <Agents nameOf={nameOf} />}
+      </ScreenPart>
+      {search.task === undefined ? null : (
+        <TaskSheet
+          key={search.task}
+          id={search.task}
+          nameOf={nameOf}
+          onClose={() => {
+            void navigate({
+              to: "/tasks",
+              search: { ...search, task: undefined },
+              resetScroll: false,
+            });
+          }}
+        />
+      )}
+      {adding ? (
+        <AddTask
+          onClose={() => {
+            setAdding(false);
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}

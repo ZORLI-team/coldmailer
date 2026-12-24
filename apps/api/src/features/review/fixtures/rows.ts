@@ -150,6 +150,8 @@ export interface ContactFacts {
   readonly status?: "ready" | "flagged";
   /** Slots the AI wrote that the template lacks (check `slot_unknown`). */
   readonly extraSlots?: Readonly<Record<string, string>>;
+  /** What the email was written with. */
+  readonly writtenWith?: string;
 }
 
 /** A person at the company with a checked address, and the angle the run wrote for them. */
@@ -236,7 +238,7 @@ export async function contactWithAngle(
       attempts: flagged ? 2 : 1,
       model: null,
       provider: null,
-      promptVersion: null,
+      promptVersion: facts.writtenWith ?? null,
       writtenAt: clock.now(),
     }),
   ]);

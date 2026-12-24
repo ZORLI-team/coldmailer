@@ -87,7 +87,7 @@ export async function readDraft(context: ReadContext, draftId: string): Promise<
   );
 }
 
-/** The thread's newest draft, or null when it has none. */
+/** The thread's newest draft, or null when it has none or only a holding reply that is over. */
 export async function readThreadDraft(
   context: ReadContext,
   threadId: string,
@@ -102,7 +102,11 @@ export async function readThreadDraft(
     orderBy: [desc(drafts.basisAt), desc(drafts.createdAt)],
     limit: 1,
   });
-  return draft === undefined ? null : await viewOf(context, draft, canApprove);
+  // After a holding reply the answer itself is still to be written.
+  const over = draft?.status === "sent" || draft?.status === "discarded";
+  return draft === undefined || (draft.isHolding && over)
+    ? null
+    : await viewOf(context, draft, canApprove);
 }
 
 /**

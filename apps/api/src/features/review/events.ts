@@ -95,6 +95,18 @@ export function angleRejected(
   });
 }
 
+export function angleApprovalUndone(
+  context: ReviewEventContext,
+  workspaceId: Id<"ws">,
+  angle: AngleRef,
+  enrollmentId: string,
+): EventInput {
+  return eventOf(context, workspaceId, "angle.approval_undone", `contact:${angle.contactId}`, {
+    ...refOf(angle),
+    enrollmentId,
+  });
+}
+
 export function angleRejectionUndone(
   context: ReviewEventContext,
   workspaceId: Id<"ws">,

@@ -79,6 +79,27 @@ export function ruledOutBy(
   });
 }
 
+/**
+ * What the pages say about each thing a company must have (CR-185): yes or
+ * no only with a quote that appears in the page it names, else null.
+ */
+export function mustHavesIn(
+  answer: Pick<ExtractionAnswer, "must_have">,
+  pages: readonly SourcePage[],
+  rules: readonly string[],
+): { rule: string; answer: boolean | null; quote: string | null }[] {
+  return rules.map((rule, at) => {
+    for (const { rule: number, answer: said, page, quote } of answer.must_have) {
+      if (number !== at + 1 || said === "not_said") continue;
+      const source = pages.find((each) => each.number === page);
+      const snippet = snippetOf(quote ?? "");
+      if (source === undefined || snippet.length > RESEARCH_SNIPPET_MAX_CHARACTERS) continue;
+      if (appearsIn(snippet, source.text)) return { rule, answer: said === "yes", quote: snippet };
+    }
+    return { rule, answer: null, quote: null };
+  });
+}
+
 /** The quotes that appear in their stored pages, ranked best first. */
 export function verifiedEvidence(
   answer: Pick<ExtractionAnswer, "evidence">,

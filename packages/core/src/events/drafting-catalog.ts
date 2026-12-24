@@ -34,8 +34,9 @@ export const DRAFT_INPUT_REASONS = Object.freeze([
   "spend_cap",
 ] as const);
 
-/** What started a drafting run: a triaged reply, a newer reply, or a person's rewrite instruction. */
-export const DRAFT_CAUSES = Object.freeze(["triage", "redraft", "rewrite"] as const);
+/** What started a drafting run: a triaged reply, a newer reply, a person's rewrite
+ * instruction, or an answer that takes long, with the workspace's own words. */
+export const DRAFT_CAUSES = Object.freeze(["triage", "redraft", "rewrite", "holding"] as const);
 
 const ids = {
   draftId: idSchema("drf"),

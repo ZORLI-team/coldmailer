@@ -15,6 +15,8 @@ type SettingsPath =
   | "/settings/booking"
   | "/settings/contact-finding"
   | "/settings/attributes"
+  | "/settings/task-types"
+  | "/settings/task-rules"
   | "/settings/developers"
   | "/settings/models"
   | "/settings/deployment";
@@ -26,6 +28,8 @@ const PAGES: readonly { to: SettingsPath; label: ShellKey; admin?: boolean }[] =
   { to: "/settings/booking", label: "settingsNav.booking" },
   { to: "/settings/contact-finding", label: "settingsNav.contactFinding" },
   { to: "/settings/attributes", label: "settingsNav.attributes" },
+  { to: "/settings/task-types", label: "settingsNav.taskTypes" },
+  { to: "/settings/task-rules", label: "settingsNav.taskRules" },
   { to: "/settings/developers", label: "settingsNav.developers" },
   { to: "/settings/models", label: "settingsNav.models" },
   { to: "/settings/deployment", label: "settingsNav.deployment", admin: true },

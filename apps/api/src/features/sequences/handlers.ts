@@ -38,12 +38,12 @@ import type { StopReason } from "./events.ts";
 import { outOfOfficeResumeAt, settledThrough } from "./replies.ts";
 import { sendingPauseSection, sendingPaused } from "./settings.ts";
 import {
-  changeEach,
   pauseEnrollment,
   resumeEnrollment,
   stopEnrollment,
   type ChangeContext,
 } from "./transitions.ts";
+import { changeEach } from "./change-each.ts";
 
 type SQL = NonNullable<SelectOptions["where"]>;
 

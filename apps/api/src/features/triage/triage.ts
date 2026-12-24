@@ -1,7 +1,8 @@
 /**
  * Triage of one stored message (F-027): header rules first (AC-F027-1), then
  * a plain request to stop (CR-164), then the classifier on the reply's newest text (AC-F027-2), Needs a look below
- * TRIAGE_CONFIDENCE_MIN or when no model could answer (AC-F027-3), and the
+ * TRIAGE_CONFIDENCE_MIN or when no model could answer (AC-F027-3) or when
+ * the workspace's agents read its replies (CR-185), and the
  * intent table's actions (AC-F027-4): an unsubscribe is suppressed here,
  * everything else travels in `triage.completed`. The triage row and its
  * event are added to the handler's batch, with its processed mark.
@@ -10,14 +11,17 @@ import type { EventEnvelope, EventInput } from "@ce/core/events";
 import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
+import { READ_REPLY } from "@ce/core/tasks";
 import { and, desc, eq, lt, messages, threads, triageResults, type ScopedRepository } from "@ce/db";
 import type { HandlerContext } from "../../events/registry.ts";
 import type { ModelRunner } from "../models/index.ts";
 import type { SuppressContext } from "../suppression/index.ts";
+import { agentsDo } from "../tasks/replies/setting.ts";
 import {
   classifyReply,
   decide,
   decideAutomatic,
+  leftToAgent,
   ruled,
   type ClassifierCall,
   type Decision,
@@ -28,6 +32,7 @@ import { CLASSIFY_PROMPT_VERSION } from "./prompts/classify-v1.ts";
 import { readStored, type BlobReader } from "./read.ts";
 import { headerVerdict } from "./rules.ts";
 import { asksToStop } from "./stop-words.ts";
+import { mayAskToStop, saysAway } from "./away-words.ts";
 import { whoAskedToStop } from "./who-asked.ts";
 
 export interface TriageTarget {
@@ -48,7 +53,7 @@ export interface TriageDeps {
 
 type MessageRow = typeof messages.$inferSelect;
 
-async function lastSentText(
+export async function lastSentText(
   repository: ScopedRepository,
   blobs: BlobReader,
   row: MessageRow,
@@ -84,6 +89,13 @@ async function decideFor(
   // CR-164: a person's plain "stop" never waits for a model.
   if (verdict === null && asksToStop(read.text))
     return { decision: ruled("unsubscribe"), asked: false };
+  // An automatic reply nobody reads is an absence notice when its words say so (CR-185).
+  const unread = () => ruled(saysAway(read.subject, read.text) ? "out_of_office" : "auto_reply");
+  if (await agentsDo(repository, READ_REPLY))
+    return {
+      decision: verdict === "auto_reply" ? unread() : leftToAgent(mayAskToStop(read.text)),
+      asked: false,
+    };
   const classification = await classifyReply(deps.runner, call, {
     arrivedOn: new Date(row.sentAt ?? row.createdAt).toISOString().slice(0, 10),
     automatic: verdict === "auto_reply",
@@ -92,8 +104,9 @@ async function decideFor(
     attachments: read.attachments,
     lastSent: await lastSentText(repository, deps.blobs, row),
   });
+  if (verdict !== "auto_reply") return { decision: decide(classification), asked: true };
   return {
-    decision: verdict === "auto_reply" ? decideAutomatic(classification) : decide(classification),
+    decision: classification.kind === "failed" ? unread() : decideAutomatic(classification),
     asked: true,
   };
 }

@@ -13,9 +13,11 @@ import { FIT_REASON_MAX_CHARACTERS } from "@ce/core/constants";
 import { checkFitRules, type FitCompany, type FitSiteSignals } from "@ce/core/fit";
 import { and, companies, eq, personaVersions, type ResearchFacts } from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
+import type { AgentFindings } from "../../workflows/research/run.ts";
 import type { ResearchContext } from "../../workflows/research/deps.ts";
 import type { ResearchRunParams } from "../../workflows/research/params.ts";
 import { companyScored } from "./events.ts";
+import { fitOfAnswers, mustHaveMissing } from "./answers.ts";
 import type { ScorePersona } from "./prompts/score-v2.ts";
 import { scoreCompany, type FitDecision } from "./score.ts";
 import { fitOf, saveFitQuery, type FitFields } from "./store.ts";
@@ -29,6 +31,8 @@ export interface ResearchFound {
   readonly facts: ResearchFacts | null;
   /** What the run's `detect signals` step saw (CR-141); null or absent when no page was read. */
   readonly siteSignals?: FitSiteSignals | null;
+  /** Set when an agent did the research (CR-185): its checked answers decide, not the model. */
+  readonly agent?: AgentFindings | null;
   /** What the extraction read and who answered it (CR-178); null or absent when it did not run. */
   readonly read?: ReadBasis | null;
 }
@@ -69,6 +73,14 @@ function ruledOutLines(facts: ResearchFacts | null): string[] {
   );
 }
 
+const SAID = { true: "the pages say yes", false: "the pages say no", null: "the pages do not say" };
+
+/** What the pages say about each thing a company must have (CR-185), a line each. */
+const mustHaveLines = (facts: ResearchFacts | null): string[] =>
+  (facts?.mustHaves ?? []).map(
+    ({ rule, answer }) => `Must have, "${rule}": ${SAID[String(answer) as keyof typeof SAID]}`,
+  );
+
 /** Research's brief and fields as the lines the prompt quotes. */
 export function researchLines(brief: string | null, facts: ResearchFacts | null): string[] {
   const list = (label: string, values: readonly string[]) =>
@@ -83,6 +95,7 @@ export function researchLines(brief: string | null, facts: ResearchFacts | null)
     list("Tools", facts?.tools ?? []),
     list("Buying signals seen", facts?.signals ?? []),
     ...ruledOutLines(facts),
+    ...mustHaveLines(facts),
   ].filter((line) => line !== null);
 }
 
@@ -114,6 +127,10 @@ async function decide(
   kept: KeptScore | null,
 ): Promise<FitDecision> {
   const facts = factsFor(company, found);
+  if (found.agent !== undefined && found.agent !== null)
+    return fitOfAnswers(persona, threshold, facts, { found: found.facts, agent: found.agent });
+  const missing = mustHaveMissing(found.facts);
+  if (missing !== null) return missing;
   if (found.thinReason === null && found.brief !== null)
     return await scoreCompany(
       research.runner,
@@ -158,7 +175,10 @@ export async function scoreFit(
   const { runtime, logger } = research;
   const workspace = runtime.db.forWorkspace(params.workspaceId);
   const existing = await fitOf(workspace, params.companyId, params.personaId);
-  if (existing?.runId === params.runId) return null;
+  // A task that was reopened gives the same run new answers, and those are scored.
+  const byAgent = found.agent !== undefined && found.agent !== null;
+  const sameRun = existing?.runId === params.runId;
+  if (sameRun && !byAgent) return null;
   // A person moved it back (AC-F038-3): a new run keeps their decision, so its contacts and
   // angles are found and written instead of the model rejecting it again (CR-139).
   if (
@@ -194,6 +214,8 @@ export async function scoreFit(
     company,
     found.siteSignals ?? null,
   );
+  // The step ran before for these answers.
+  if (sameRun && existing.inputsHash === inputsHash) return null;
   const decision = await decide(
     research,
     params,
@@ -210,14 +232,14 @@ export async function scoreFit(
     runId: params.runId,
     status: decision.status,
     source: decision.source,
-    score: "score" in decision ? decision.score : null,
+    score: "score" in decision ? (decision.score ?? null) : null,
     threshold,
-    rule: "rule" in decision ? decision.rule : null,
+    rule: "rule" in decision ? (decision.rule ?? null) : null,
     reason: decision.reason.slice(0, FIT_REASON_MAX_CHARACTERS),
     model: "model" in decision ? decision.model : null,
     provider: "provider" in decision ? decision.provider : null,
     promptVersion: "promptVersion" in decision ? decision.promptVersion : null,
-    inputsHash: decision.source === "model" ? inputsHash : null,
+    inputsHash: byAgent || decision.source === "model" ? inputsHash : null,
     scoredAt: runtime.now(),
     movedBackBy: null,
     movedBackAt: null,

@@ -25,7 +25,7 @@ import {
   useResearch,
   web,
 } from "./fixtures/research.ts";
-import { RESEARCH_EXTRACT_PROMPT_VERSION } from "./prompts/extract-v2.ts";
+import { RESEARCH_EXTRACT_PROMPT_VERSION } from "./prompts/extract-v3.ts";
 import { researchSource } from "./source.ts";
 import { startResearch } from "./start.ts";
 

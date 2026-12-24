@@ -173,6 +173,7 @@ describe("the alert check", () => {
       "domain_recheck",
       "approval_reminders",
       "follow_ups",
+      "tasks",
       "tracking_domains",
       "tracking_retention",
       "webhook_retries",

@@ -36,6 +36,7 @@ import { draftOnRequest as requested, type DraftRequest } from "./request.ts";
 import { rewriteDraft as rewrite, type RewriteContext, type RewriteRequest } from "./rewrite.ts";
 import type { Landed } from "./store.ts";
 
+export { agentReplyFailures, writtenOnce, type AgentReply } from "./agent-reply.ts";
 export { checkDraft, contextCorpus, failedChecks, type CheckFailure } from "./check/checker.ts";
 export { buildContext, type DraftTarget } from "./context/build.ts";
 export {
@@ -55,7 +56,14 @@ export {
   type SourceRequest,
 } from "./context/sources.ts";
 export { fitContext } from "./context/trim.ts";
-export { draftReply, outdateDrafts, type DraftingDeps } from "./draft.ts";
+export {
+  draftReply,
+  landReply,
+  outdateDrafts,
+  type DraftingDeps,
+  type ReplyWriter,
+  type TriagedReply,
+} from "./draft.ts";
 export { newerMessages } from "./owed.ts";
 export { DRAFTING_ERRORS } from "./errors.ts";
 export { DRAFT_CHECKS, DRAFT_INPUT_REASONS, type DraftCheck } from "./events.ts";

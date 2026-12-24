@@ -89,6 +89,7 @@ export const WHY = Object.freeze({
   mcp: "the MCP endpoint's own",
   browser: "a browser redirect or live connection, not an API call",
   data: "exporting or erasing workspace data stays a person's",
+  judges: "it judges, stops or restarts agents' own work, which stays a person's",
   approves: "it decides who may approve replies, which stays a person's",
 } as const);
 

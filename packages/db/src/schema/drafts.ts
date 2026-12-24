@@ -2,8 +2,8 @@
  * Reply drafts (F-029, built by T-035).
  *
  * - `drafts`: one reply being prepared in a thread, answering the prospect's
- *   newest message (`message_id`, unique in the workspace, received at
- *   `basis_at`). `status` follows docs/REFERENCE.md, Approval: `drafting`
+ *   newest message (`message_id`, received at `basis_at`; one answer and one
+ *   holding reply for each). `status` follows docs/REFERENCE.md, Approval: `drafting`
  *   while a draft is (re)written, `needs_input` when its checks failed twice
  *   or no model could write it (`status_reason`), `needs_approval` when every
  *   check passed; approval (T-036) moves it on to `approved`, `sending`,
@@ -83,9 +83,15 @@ export const drafts = sqliteTable(
     /** The check codes the current version failed. */
     failedChecks: text("failed_checks", { mode: "json" }).$type<string[]>().notNull(),
     outdatedAt: integer("outdated_at"),
+    /** The short text that goes out first when the answer takes long (CR-185); the answer is a draft of its own. */
+    isHolding: integer("is_holding", { mode: "boolean" }).notNull().default(false),
   },
   (table) => [
-    uniqueIndex("drafts_workspace_message").on(table.workspaceId, table.messageId),
+    uniqueIndex("drafts_workspace_message_holding").on(
+      table.workspaceId,
+      table.messageId,
+      table.isHolding,
+    ),
     index("drafts_workspace_thread").on(table.workspaceId, table.threadId, table.status),
     index("drafts_workspace_status").on(table.workspaceId, table.status, table.updatedAt),
   ],

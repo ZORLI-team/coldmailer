@@ -10,6 +10,9 @@
  * discard it (nothing must go out); other intents with no reply (an
  * absence notice, an automatic reply, a bounce) give the draft back the
  * state it waited in, since they change nothing it says.
+ *
+ * Who writes is the caller's: drafting's model, or an agent (CR-185), whose
+ * text comes later, so its writer first answers that there is none yet.
  */
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
@@ -27,9 +30,10 @@ import {
 import type { ModelRunner } from "../models/index.ts";
 import type { BlobReader } from "../triage/read.ts";
 import { buildContext } from "./context/build.ts";
+import type { DraftingContext } from "./context/layers.ts";
 import type { DraftingSources } from "./context/sources.ts";
 import { emitOutdated } from "./events.ts";
-import { generateDraft } from "./generate.ts";
+import { generateDraft, type Generation } from "./generate.ts";
 import { CLOSING_INTENTS, newerTakesOver, owedReply } from "./owed.ts";
 import {
   latestVersionOf,
@@ -59,6 +63,19 @@ export interface TriagedReply {
   readonly correlationId: string;
 }
 
+/** A reply's text with what it was written from. */
+export interface WrittenReply {
+  readonly context: DraftingContext;
+  readonly generation: Generation;
+  readonly requestedBy: string;
+  readonly promptVersion?: string | undefined;
+}
+
+/** Writes the text of `reply`; null when it is not written now. */
+export type ReplyWriter = (
+  reply: TriagedReply & { readonly mode: "full" | "short" },
+) => Promise<WrittenReply | null>;
+
 export function arrivedAt(row: Pick<Row<typeof messages>, "sentAt" | "createdAt">): number {
   return row.sentAt ?? row.createdAt;
 }
@@ -69,6 +86,8 @@ async function waitingDrafts(repository: ScopedRepository, threadId: string): Pr
     orderBy: [desc(drafts.basisAt)],
   });
 }
+
+const SUPERSEDED = { discard: true, reason: "superseded" } as const;
 
 /** Discards waiting drafts (`reason`), or gives drafts being redrafted back the state they waited in. */
 function settle(
@@ -102,9 +121,43 @@ function settle(
   }
 }
 
+/** Drafting's own writer: the context layers, the model and its checks. */
+const modelWriter =
+  (load: () => Promise<DraftingDeps>, repository: ScopedRepository): ReplyWriter =>
+  async (reply) => {
+    const { runner, blobs, logger, sources } = await load();
+    const { context } = await buildContext({ repository, blobs, sources }, reply);
+    const generation = await generateDraft(
+      runner,
+      {
+        workspaceId: reply.workspaceId,
+        scope: { mailboxId: reply.mailboxId },
+        actor: null,
+        correlationId: reply.correlationId,
+      },
+      context,
+    );
+    logger.info("drafting.drafted", {
+      failure: generation.failure,
+      attempts: generation.attempts.length,
+      trims: context.trims.length,
+    });
+    return { context, generation, requestedBy: "system" };
+  };
+
 /** Drafts (or redrafts, discards or restores) the thread's reply after triage; null when nothing was written. */
 export async function draftReply(
   load: () => Promise<DraftingDeps>,
+  repository: ScopedRepository,
+  sink: BatchSink,
+  reply: TriagedReply,
+): Promise<Landed | null> {
+  return await landReply(modelWriter(load, repository), repository, sink, reply);
+}
+
+/** As `draftReply`, with the text from `write`. */
+export async function landReply(
+  write: ReplyWriter,
   repository: ScopedRepository,
   sink: BatchSink,
   reply: TriagedReply,
@@ -118,16 +171,17 @@ export async function draftReply(
   // A newer message from the prospect is triaged too; its run drafts the reply, unless it is
   // quiet (an absence notice, an automatic reply), which changes nothing the reply says (CR-139).
   if (await newerTakesOver(repository, reply.threadId, basisAt)) return null;
-  const waiting = (await waitingDrafts(repository, reply.threadId)).filter(
+  const open = (await waitingDrafts(repository, reply.threadId)).filter(
     (draft) => draft.basisAt <= basisAt,
   );
   if (reply.reply === "none") {
     const closing = CLOSING_INTENTS.includes(reply.intent);
-    settle(repository, sink, waiting, { discard: closing, reason: reply.intent });
+    settle(repository, sink, open, { discard: closing, reason: reply.intent });
     // A real reply whose run stood aside for this quiet message is drafted now (CR-139).
     const owed = closing ? null : await owedReply(repository, reply, basisAt);
-    return owed === null ? null : await draftReply(load, repository, sink, owed);
+    return owed === null ? null : await landReply(write, repository, sink, owed);
   }
+  const waiting = open.filter(({ isHolding }) => !isHolding);
   const existing = waiting[0] ?? null;
   if (
     existing?.messageId === reply.messageId &&
@@ -136,26 +190,19 @@ export async function draftReply(
   )
     return null;
   const mode = reply.reply;
-  const deps = await load();
-  const built = await buildContext(
-    { repository, blobs: deps.blobs, sources: deps.sources },
-    { ...reply, mode },
-  );
-  const generation = await generateDraft(
-    deps.runner,
-    {
-      workspaceId: reply.workspaceId,
-      scope: { mailboxId: reply.mailboxId },
-      actor: null,
-      correlationId: reply.correlationId,
-    },
-    built.context,
-  );
+  const written = await write({ ...reply, mode });
+  if (written === null) return null;
   if (existing !== null && existing.messageId !== reply.messageId && existing.status !== "drafting")
     emitOutdated(sink, existing, reply.messageId);
-  // Older waiting drafts in the thread (from races) are folded into this one.
-  settle(repository, sink, waiting.slice(1), { discard: true, reason: "superseded" });
-  const landed = writeRun(repository, sink, {
+  // Older waiting drafts in the thread (from races) are folded into this one, and a holding
+  // reply nobody approved yet has nothing left to hold.
+  settle(
+    repository,
+    sink,
+    open.filter((draft) => draft !== existing),
+    SUPERSEDED,
+  );
+  return writeRun(repository, sink, {
     existing,
     latest: existing === null ? 0 : await latestVersionOf(repository, existing.id),
     basis: {
@@ -168,19 +215,10 @@ export async function draftReply(
       intent: reply.intent,
       mode,
     },
-    context: built.context,
-    generation,
+    ...written,
     cause: existing === null ? "triage" : "redraft",
-    requestedBy: "system",
     instruction: null,
   });
-  deps.logger.info("drafting.drafted", {
-    status: landed.status,
-    reason: landed.reason,
-    attempts: generation.attempts.length,
-    trims: built.context.trims.length,
-  });
-  return landed;
 }
 
 /** Moves the thread's waiting drafts older than `message` back to drafting (AC-F029-4). */
@@ -196,7 +234,14 @@ export async function outdateDrafts(
       lt(drafts.basisAt, message.at),
     ),
   });
-  for (const draft of rows) {
+  // They wrote again before the short reply went out: only an answer is worth sending now.
+  settle(
+    repository,
+    sink,
+    rows.filter(({ isHolding }) => isHolding),
+    SUPERSEDED,
+  );
+  for (const draft of rows.filter(({ isHolding }) => !isHolding)) {
     sink.add(
       repository.update(
         drafts,

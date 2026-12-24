@@ -29,6 +29,7 @@ import { shootHomeDemo, shootHomeStart } from "./home-shots.ts";
 import { openNavigationMenu, shootShell, type ShootAt } from "./shell-shots.ts";
 import { startStack } from "./stack.ts";
 import { shootStart } from "./start-shots.ts";
+import { shootTasks } from "./tasks-shots.ts";
 import { shootTemplates } from "./templates-shots.ts";
 import { shootTrackingDomains } from "./tracking-domains-shots.ts";
 import { shootUnsubscribe } from "./unsubscribe-shots.ts";
@@ -250,6 +251,7 @@ try {
   );
   await wizardPage.close();
   await shootResults(stack, (state, open) => shoot(asAdmin, "results", state, open));
+  await shootTasks(stack, admin, (state, open) => shoot(asAdmin, "tasks", state, open));
   const byScreen = (screen: string, state: string, open: (page: Page) => Promise<void>) =>
     shoot(asAdmin, screen, state, open);
   // Saving a key or a secret needs a recent sign-in (AC-F011-4), and the run is older by now.

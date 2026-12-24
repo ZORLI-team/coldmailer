@@ -44,6 +44,8 @@ export const APP_PATHS = Object.freeze({
   review: "/review",
   reviewContact: (contactId: string) => `/review?contact=${contactId}`,
   results: "/results",
+  tasks: "/tasks",
+  task: (id: string) => `/tasks?task=${id}`,
 });
 
 /** `answer` with the app screen it concerns. */

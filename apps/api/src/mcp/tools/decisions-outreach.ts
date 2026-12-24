@@ -7,6 +7,7 @@
  * domain off do-not-contact are an agent's too (CR-125).
  */
 import { action, link, read, tool, write, WHY, type AgentDecision } from "./decision-kinds.ts";
+import { TASKS } from "./decisions-tasks.ts";
 
 const PERSONA = "/personas/{id}";
 const REVIEW = "/review";
@@ -25,6 +26,16 @@ const PROPOSAL = {
 const ANSWERS = {
   name: "manage_offer_answers",
   title: "Add an approved answer to an offer, or remove one",
+};
+
+// CR-185: two tools each became one by action, which makes room for the task tools.
+const CALIBRATION = {
+  name: "calibrate_persona",
+  title: "Start a persona's calibration, or mark one of its sample companies",
+};
+const TRACKING = {
+  name: "set_tracking",
+  title: "Set the link and open tracking of a campaign or a sequence step",
 };
 
 // CR-163: one tool for the four kinds, so the outreach tools fit within MCP_TOOLS_MAX.
@@ -96,10 +107,18 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   approveAngle: tool("link", "get_handoff_link"),
   rejectAngle: write(REVIEW, { group: action(REJECTION, "reject") }),
   undoRejection: write(REVIEW, { group: action(REJECTION, "undo") }),
+  // First emails approved in groups (CR-185): each approval of a group is a person's click.
+  listEmailGroups: read({ group: action(TASKS, "email_groups") }),
+  getEmailGroup: read({ group: action(TASKS, "email_group") }),
+  startEmailGroup: link(REVIEW, WHY.sends),
+  approveEmailGroup: link(REVIEW, WHY.sends),
+  stopEmailGroup: link(REVIEW, WHY.sends),
+  sendBackEmailGroup: link(REVIEW, WHY.sends),
+  undoEmailGroup: link(REVIEW, WHY.sends),
   // Calibration and research (T-052, CR-121).
   getCalibration: read(),
-  startCalibration: write(PERSONA, { credits: true }),
-  markCalibrationCompany: write(PERSONA),
+  startCalibration: write(PERSONA, { group: action(CALIBRATION, "start"), credits: true }),
+  markCalibrationCompany: write(PERSONA, { group: action(CALIBRATION, "mark_company") }),
   applyPersonaProposal: write(PERSONA, { group: action(PROPOSAL, "apply") }),
   dismissPersonaProposal: write(PERSONA, { group: action(PROPOSAL, "dismiss") }),
   getPersonaResearch: tool("read", "get_persona_research"),
@@ -132,7 +151,7 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   listResultThreads: read(),
   // Link and open tracking (T-058).
   listTrackingControls: read(),
-  setCampaignTracking: write("/campaigns/{campaignId}"),
-  setStepTracking: write("/sequences/{sequenceId}"),
+  setCampaignTracking: write("/campaigns/{campaignId}", { group: action(TRACKING, "campaign") }),
+  setStepTracking: write("/sequences/{sequenceId}", { group: action(TRACKING, "step") }),
   getMessageTrackingActivity: read(),
 });

@@ -13,6 +13,8 @@ import {
   eq,
   evidence,
   researchBriefs,
+  inArray,
+  type ResearchHandover,
   type Row,
   type ScopedQuery,
   type ScopedRepository,
@@ -64,14 +66,19 @@ export function isRunning(brief: BriefRow | null, runId: string): brief is Brief
   return brief !== null && brief.runId === runId && brief.status === "running";
 }
 
-function ofRun(params: ResearchRunParams) {
-  return and(
+const named = (params: {
+  readonly companyId: string;
+  readonly personaId: string;
+  readonly runId: string;
+}) =>
+  and(
     eq(researchBriefs.companyId, params.companyId),
     eq(researchBriefs.personaId, params.personaId),
     eq(researchBriefs.runId, params.runId),
-    eq(researchBriefs.status, "running"),
   );
-}
+
+const ofRun = (params: ResearchRunParams) =>
+  and(named(params), eq(researchBriefs.status, "running"));
 
 /**
  * The brief as a new run starts it: the persona's old brief stays until this
@@ -91,6 +98,7 @@ export function startQuery(
     personaId: params.personaId,
     personaVersion: params.personaVersion,
     status: "running" as const,
+    handedOver: null,
     failureReason: null,
     startedBy: params.actor,
     startedAt: now,
@@ -171,6 +179,45 @@ export function saveQueries(
   return queries;
 }
 
+/** The run waits for an agent's research (CR-185), with the pages the agent reads. */
+export function handOverQuery(
+  workspace: ScopedRepository,
+  params: ResearchRunParams,
+  handedOver: ResearchHandover,
+): ScopedQuery<unknown> {
+  return workspace.update(researchBriefs, { status: "waiting", handedOver }, ofRun(params));
+}
+
+/** The run goes on after its task ended, also a second time when the task was reopened. */
+export function resumeQuery(
+  workspace: ScopedRepository,
+  params: ResearchRunParams,
+  handedOver: ResearchHandover,
+): ScopedQuery<unknown> {
+  return workspace.update(
+    researchBriefs,
+    {
+      status: "running",
+      failureReason: null,
+      handedOver: { ...handedOver, finish: params.finish },
+    },
+    named(params),
+  );
+}
+
+/** The brief of a run whose task was cancelled. */
+export function endWaitingQuery(
+  workspace: ScopedRepository,
+  params: ResearchRunParams,
+  now: number,
+): ScopedQuery<unknown> {
+  return workspace.update(
+    researchBriefs,
+    { status: "stopped", failureReason: "task_cancelled", finishedAt: now },
+    and(named(params), eq(researchBriefs.status, "waiting")),
+  );
+}
+
 /** The brief of a run that ended without one (failed, or stopped with its workspace). */
 export function endQuery(
   workspace: ScopedRepository,
@@ -183,10 +230,9 @@ export function endQuery(
     researchBriefs,
     { status, failureReason: reason, finishedAt: now },
     and(
-      eq(researchBriefs.companyId, params.companyId),
-      eq(researchBriefs.personaId, params.personaId),
-      eq(researchBriefs.runId, params.runId),
-      eq(researchBriefs.status, "running"),
+      named(params),
+      // Archiving the workspace also ends a run that waits for an agent.
+      inArray(researchBriefs.status, ["running", "waiting"]),
     ),
   );
 }
@@ -203,7 +249,9 @@ export async function evidenceOf(
   });
 }
 
-/** The workspace's runs that have not ended. */
+/** The workspace's runs that have not ended, those that wait for an agent too. */
 export async function runningBriefs(workspace: ScopedRepository): Promise<BriefRow[]> {
-  return await workspace.select(researchBriefs, { where: eq(researchBriefs.status, "running") });
+  return await workspace.select(researchBriefs, {
+    where: inArray(researchBriefs.status, ["running", "waiting"]),
+  });
 }

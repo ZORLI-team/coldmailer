@@ -23,6 +23,7 @@ const TONES: Readonly<Record<Outcome, StatusChipProps["tone"]>> = {
   failed: "caution",
   skipped: "neutral",
   replaced: "neutral",
+  waiting: "waiting",
 };
 
 export function ResearchItems({ batch }: { batch: ResearchBatch }) {

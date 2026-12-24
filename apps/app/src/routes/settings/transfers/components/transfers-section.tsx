@@ -24,7 +24,7 @@ import { useState, type SyntheticEvent } from "react";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { OWNERSHIP_MANAGE, useHolds } from "../../../../lib/access.ts";
 import { t } from "../../../../messages/index.ts";
-import { useTeamMembers } from "../../attributes/components/team-members.ts";
+import { useTeamMembers } from "../../../../lib/team-members.ts";
 import { SettingsRow } from "../../components/settings-row.tsx";
 import { leaversOf, useAwaitingTransfers, useGiveItems, type Leaver } from "../queries.ts";
 import { trw } from "./messages.ts";

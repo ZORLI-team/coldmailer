@@ -29,6 +29,8 @@ const READY_TIMEOUT_MS = 180_000;
 /** How much of a Worker's output a startup failure shows. */
 const OUTPUT_TAIL_CHARACTERS = 4000;
 const POLL_MS = 250;
+/** Wrangler prints its whole table again for each migration, which passes Node's 1 MB. */
+export const OUTPUT_MAX_BYTES = 64 * 1024 * 1024;
 
 export interface Stack {
   appOrigin: string;
@@ -60,7 +62,12 @@ async function freePort(): Promise<number> {
 
 function run(command: string, args: string[], cwd: string): void {
   const env = { ...process.env, NODE_ENV: "production", WRANGLER_SEND_METRICS: "false" };
-  const result = spawnSync(command, args, { cwd, encoding: "utf8", env });
+  const result = spawnSync(command, args, {
+    cwd,
+    encoding: "utf8",
+    env,
+    maxBuffer: OUTPUT_MAX_BYTES,
+  });
   if (result.status !== 0)
     throw new Error(`${command} ${args.join(" ")} failed:\n${result.stdout}${result.stderr}`);
 }

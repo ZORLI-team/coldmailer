@@ -20,7 +20,7 @@ import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from "cloud
 import { researchContextOn, type ResearchBindings } from "./deps.ts";
 import { researchRunParamsSchema, type ResearchRunParams } from "./params.ts";
 import { runResearch, type RunOutcome, type StepRunner } from "./run.ts";
-import { endRun, RESEARCH_STEPS } from "./steps.ts";
+import { endRun, RESEARCH_STEPS, STEPS_AFTER_AGENT } from "./steps.ts";
 
 export { RESEARCH_ERRORS } from "./errors.ts";
 export { researchRunParamsSchema, type ResearchRunParams } from "./params.ts";
@@ -56,8 +56,7 @@ export class ResearchWorkflow extends WorkflowEntrypoint<ResearchBindings, Resea
       source: "research workflow params",
     });
     const context = { research: researchContextOn(this.env, params), params };
-    return await runResearch(workflowRunner(step), RESEARCH_STEPS, context, (each) =>
-      endRun(each, "error"),
-    );
+    const steps = params.finish === undefined ? RESEARCH_STEPS : STEPS_AFTER_AGENT;
+    return await runResearch(workflowRunner(step), steps, context, (each) => endRun(each, "error"));
   }
 }

@@ -24,6 +24,7 @@ export {
   type EventTopic,
 } from "./envelope.ts";
 export { COMPLAINT_FEEDBACK_TYPES } from "./inbound-catalog.ts";
+export { EMAIL_GROUP_STATUSES } from "./review-catalog.ts";
 export { EVENT_ERRORS } from "./errors.ts";
 export {
   causedBy,

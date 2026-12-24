@@ -1,0 +1,216 @@
+/**
+ * Reading tasks (CR-185): the four groups people see, each with why a task
+ * stands there; one task with its history; and the agents at work.
+ */
+import { TASK_AGENT_ACTIVE_MINUTES, TASK_PAGE_SIZE } from "@ce/core/constants";
+import {
+  and,
+  asc,
+  countAll,
+  countDistinct,
+  desc,
+  eq,
+  gt,
+  inArray,
+  inJsonList,
+  isNotNull,
+  or,
+  taskAgents,
+  taskHistory,
+  taskPauses,
+  tasks,
+  taskTypeVersions,
+  type Row,
+} from "@ce/db";
+import { visibleTo } from "./change.ts";
+import {
+  MS_PER_DAY,
+  MS_PER_MINUTE,
+  type AgentRow,
+  type Condition,
+  type TaskContext,
+  type TaskRow,
+  type TaskViewer,
+  type TypeVersionRow,
+} from "./context.ts";
+import { WORKSPACE_PAUSE } from "./work/agents.ts";
+
+type Reading = Pick<TaskContext, "repository">;
+
+export const TASK_GROUPS = Object.freeze(["needs_you", "in_progress", "waiting", "done"] as const);
+export type TaskGroup = (typeof TASK_GROUPS)[number];
+
+function inGroup(group: TaskGroup): Condition | undefined {
+  switch (group) {
+    case "needs_you":
+      return and(inArray(tasks.status, ["review", "blocked"]), eq(tasks.needsPerson, true));
+    case "in_progress":
+      return eq(tasks.status, "taken");
+    case "waiting":
+      return and(inArray(tasks.status, ["open", "blocked"]), eq(tasks.needsPerson, false));
+    case "done":
+      return inArray(tasks.status, ["done", "failed", "cancelled"]);
+  }
+}
+
+/** Waiting tasks stand in the order they are given out; the others newest first. */
+const orderOf = (group: TaskGroup) =>
+  group === "waiting"
+    ? [asc(tasks.priority), asc(tasks.dueOrder), asc(tasks.createdAt), asc(tasks.id)]
+    : [desc(tasks.updatedAt), desc(tasks.id)];
+
+export interface TaskFilter {
+  readonly group: TaskGroup;
+  readonly typeId?: string | undefined;
+  readonly companyId?: string | undefined;
+  readonly contactId?: string | undefined;
+  readonly threadId?: string | undefined;
+  /** From 1. */
+  readonly page: number;
+}
+
+const matching = ({ typeId, companyId, contactId, threadId }: Omit<TaskFilter, "group" | "page">) =>
+  and(
+    typeId === undefined ? undefined : eq(tasks.typeId, typeId),
+    companyId === undefined ? undefined : eq(tasks.companyId, companyId),
+    contactId === undefined ? undefined : eq(tasks.contactId, contactId),
+    threadId === undefined ? undefined : eq(tasks.threadId, threadId),
+  );
+
+export async function listTasks(
+  { repository }: Reading,
+  viewer: TaskViewer,
+  filter: TaskFilter,
+): Promise<{ rows: TaskRow[]; more: boolean }> {
+  const rows = await repository.select(tasks, {
+    where: and(inGroup(filter.group), matching(filter), visibleTo(viewer)),
+    orderBy: orderOf(filter.group),
+    limit: TASK_PAGE_SIZE + 1,
+    offset: (filter.page - 1) * TASK_PAGE_SIZE,
+  });
+  return { rows: rows.slice(0, TASK_PAGE_SIZE), more: rows.length > TASK_PAGE_SIZE };
+}
+
+/** How many tasks the person sees in each group. */
+export async function countTasks(
+  { repository }: Reading,
+  viewer: TaskViewer,
+): Promise<Record<TaskGroup, number>> {
+  const count = async (group: TaskGroup) => {
+    const [row] = await repository.aggregate(
+      tasks,
+      { count: countAll },
+      { where: and(inGroup(group), visibleTo(viewer)), groupBy: [tasks.workspaceId] },
+    );
+    return row?.count ?? 0;
+  };
+  const [needsYou, inProgress, waiting, done] = await Promise.all(TASK_GROUPS.map(count));
+  return {
+    needs_you: needsYou ?? 0,
+    in_progress: inProgress ?? 0,
+    waiting: waiting ?? 0,
+    done: done ?? 0,
+  };
+}
+
+export async function historyOf(
+  { repository }: Reading,
+  taskId: string,
+): Promise<Row<typeof taskHistory>[]> {
+  return await repository.select(taskHistory, {
+    where: eq(taskHistory.taskId, taskId),
+    orderBy: [asc(taskHistory.version)],
+  });
+}
+
+/** The agents with these ids, by id. */
+export async function agentsById(
+  { repository }: Reading,
+  ids: readonly (string | null)[],
+): Promise<Map<string, AgentRow>> {
+  const wanted = [...new Set(ids.filter((id) => id !== null))];
+  if (wanted.length === 0) return new Map();
+  const rows = await repository.select(taskAgents, { where: inJsonList(taskAgents.id, wanted) });
+  return new Map(rows.map((row) => [row.id, row]));
+}
+
+/** The type versions these tasks are done by, by `<type>:<version>`. */
+export async function typesOfTasks(
+  { repository }: Reading,
+  rows: readonly TaskRow[],
+): Promise<Map<string, TypeVersionRow>> {
+  const wanted = [...new Set(rows.map(({ typeId }) => typeId))];
+  if (wanted.length === 0) return new Map();
+  const versions = await repository.select(taskTypeVersions, {
+    where: inJsonList(taskTypeVersions.typeId, wanted),
+  });
+  return new Map(versions.map((row) => [versionKey(row.typeId, row.version), row]));
+}
+export const versionKey = (typeId: string, version: number) => `${typeId}:${String(version)}`;
+
+/** An agent with what it does now and has done today. */
+export interface AgentAtWork {
+  readonly agent: AgentRow;
+  readonly tasks: readonly TaskRow[];
+  readonly doneToday: number;
+  /** Results of today that a check or a person sent back. */
+  readonly sentBackToday: number;
+}
+
+/** The agents that called lately, hold a task or are paused, newest call first. */
+export async function agentsAtWork(
+  { repository, runtime }: Pick<TaskContext, "repository" | "runtime">,
+  viewer: TaskViewer,
+): Promise<AgentAtWork[]> {
+  const now = runtime.now();
+  const holding = and(eq(tasks.status, "taken"), isNotNull(tasks.agentId));
+  const agents = await repository.select(taskAgents, {
+    where: or(
+      gt(taskAgents.lastSeenAt, now - TASK_AGENT_ACTIVE_MINUTES * MS_PER_MINUTE),
+      isNotNull(taskAgents.pausedAt),
+      inArray(taskAgents.id, repository.values(tasks, tasks.agentId, holding)),
+    ),
+    orderBy: [desc(taskAgents.lastSeenAt), asc(taskAgents.number)],
+    limit: TASK_PAGE_SIZE + TASK_PAGE_SIZE,
+  });
+  const held = await repository.select(tasks, { where: and(holding, visibleTo(viewer)) });
+  const lines = await repository.aggregate(
+    taskHistory,
+    {
+      agentId: taskHistory.agentId,
+      kind: taskHistory.kind,
+      count: countDistinct(taskHistory.taskId),
+    },
+    {
+      where: and(
+        inJsonList(
+          taskHistory.agentId,
+          agents.map(({ id }) => id),
+        ),
+        gt(taskHistory.createdAt, now - MS_PER_DAY),
+        inArray(taskHistory.kind, ["submitted", "finished", "needs_fixing"]),
+      ),
+      groupBy: [taskHistory.agentId, taskHistory.kind],
+    },
+  );
+  const today = (agentId: string, kinds: readonly string[]) =>
+    lines
+      .filter((line) => line.agentId === agentId && kinds.includes(line.kind))
+      .reduce((total, { count }) => total + count, 0);
+  return agents.map((agent) => ({
+    agent,
+    tasks: held.filter(({ agentId }) => agentId === agent.id),
+    doneToday: today(agent.id, ["submitted", "finished"]),
+    sentBackToday: today(agent.id, ["needs_fixing"]),
+  }));
+}
+
+/** What is paused as a whole: the workspace, people by user id, and types by id. */
+export async function pausesOf({ repository }: Reading) {
+  const scopes = (await repository.select(taskPauses)).map(({ scope }) => scope);
+  return {
+    workspace: scopes.includes(WORKSPACE_PAUSE),
+    types: scopes.filter((scope) => scope.startsWith("tty_")),
+    people: scopes.filter((scope) => scope !== WORKSPACE_PAUSE && !scope.startsWith("tty_")),
+  };
+}

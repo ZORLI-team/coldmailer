@@ -74,7 +74,8 @@ async function namedItems(
     let reason: string | null = null;
     if (domain === undefined) reason = "not_found";
     else if (blocked.has(domain)) reason = "do_not_contact";
-    else if (own.some((brief) => brief.status === "running")) reason = "running";
+    else if (own.some(({ status }) => status === "running" || status === "waiting"))
+      reason = "running";
     else if (own.some((brief) => isResearchedFor(brief, personaId, personaVersion)))
       reason = "researched";
     return { companyId, state: reason === null ? "queued" : "skipped", runId: null, reason };

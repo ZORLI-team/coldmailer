@@ -1,0 +1,226 @@
+/* The Tasks screen (CR-185): the list with its groups and type filter, the
+   agents, and one task beside the list. Tokens only; the media queries name
+   the canvas's breakpoint (834 px). */
+
+.ce-tasks__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+}
+.ce-tasks__type {
+  width: auto;
+  min-width: 180px;
+}
+.ce-tasks__list,
+.ce-agents,
+.ce-agent__tasks ul,
+.ce-task__items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* A row says why the task stands there, so its lines wrap instead of being cut. */
+.ce-tasks__list .ce-row {
+  padding-block: var(--space-3);
+}
+.ce-tasks__list .ce-row__title,
+.ce-tasks__list .ce-row__snippet {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ce-tasks__list .ce-row__sub {
+  overflow-wrap: anywhere;
+}
+.ce-tasks__pages {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: center;
+}
+
+/* The agents. */
+.ce-agents {
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-lg);
+}
+.ce-agents__actions,
+.ce-agent__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.ce-agent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+}
+.ce-agent + .ce-agent {
+  border-top: var(--border-width) solid var(--line);
+}
+.ce-agent p {
+  margin: 0;
+}
+.ce-agent__head {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+.ce-agent__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ce-agent__types {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+/* One task, beside the list: wider than the design system's drawer, since
+   it holds an answer with its sources. */
+.ce-task.ce-drawer {
+  width: min(600px, 100vw);
+}
+.ce-task .ce-drawer__title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ce-task p,
+.ce-task h3 {
+  margin: 0;
+}
+.ce-task__body,
+.ce-task section,
+.ce-task__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.ce-task__body {
+  gap: var(--space-5);
+}
+.ce-task__state {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: flex-start;
+  overflow-wrap: anywhere;
+}
+.ce-task__value,
+.ce-task__items {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.ce-task__quiet {
+  color: var(--ink-secondary);
+}
+.ce-task__unchecked {
+  color: var(--caution);
+}
+.ce-task__line {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.ce-task__table {
+  overflow-x: auto;
+}
+.ce-task__answers,
+.ce-task__facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+}
+.ce-task__answers dt,
+.ce-task__facts dt {
+  color: var(--ink-secondary);
+  font: var(--type-ui-small);
+}
+.ce-task__answers dd,
+.ce-task__facts dd {
+  margin: 0;
+}
+.ce-task__answer dd {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+.ce-task__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+}
+.ce-task__others {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ce-task__others li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+/* The decisions stay in view under a long task. */
+.ce-task__foot {
+  position: sticky;
+  bottom: calc(-1 * var(--space-5));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: auto calc(-1 * var(--space-5)) calc(-1 * var(--space-5));
+  padding: var(--space-4) var(--space-5);
+  border-top: var(--border-width) solid var(--line);
+  background: var(--surface-panel);
+}
+.ce-task__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+
+@media (max-width: 1199.98px) {
+  .ce-task .ce-btn,
+  .ce-agent .ce-btn {
+    min-height: var(--control-lg);
+  }
+}
+@media (max-width: 833.98px) {
+  .ce-tasks__type,
+  .ce-agents__actions > .ce-btn {
+    width: 100%;
+  }
+}
+
+/* A suggested change to a task type: now and suggested, side by side where they fit. */
+.ce-suggestion__sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+.ce-suggestion__side {
+  min-width: 0;
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow-wrap: anywhere;
+}
+.ce-suggestion__side dt {
+  color: var(--ink-secondary);
+  font: var(--type-ui-small);
+}
+.ce-suggestion__side dd {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}

@@ -18,7 +18,7 @@ import {
 } from "@ce/ui";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { MAILBOXES_SEND_SHARED, OWNERSHIP_MANAGE, useHolds } from "../../../lib/access.ts";
-import { useTeamMembers } from "../../settings/attributes/components/team-members.ts";
+import { useTeamMembers } from "../../../lib/team-members.ts";
 import { useAssignThread, useMailboxes, type InboxThread, type Mailbox } from "../queries.ts";
 import { iw } from "./messages.ts";
 

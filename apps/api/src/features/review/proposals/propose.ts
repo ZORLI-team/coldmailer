@@ -19,7 +19,7 @@
  *   wrong-person rejections: remove it.
  */
 import { FIT_SCORE_MAX, PERSONA_PROPOSAL_MIN_SIGNALS } from "@ce/core/constants";
-import { mentions, type FitRule } from "@ce/core/fit";
+import { mentions, type FitTurnAwayRule } from "@ce/core/fit";
 import type { CalibrationMark, RejectReason } from "../events.ts";
 
 export const PROPOSAL_KINDS = Object.freeze([
@@ -68,9 +68,9 @@ export interface MarkedCompany {
   readonly text: string;
   readonly fit: {
     readonly status: "accepted" | "rejected" | "unscored";
-    readonly source: "rules" | "model" | "person";
+    readonly source: "rules" | "model" | "answers" | "person";
     readonly score: number | null;
-    readonly rule: FitRule | null;
+    readonly rule: FitTurnAwayRule | null;
   } | null;
 }
 
@@ -134,7 +134,7 @@ function thresholds(persona: PersonaFacts, marks: readonly MarkedCompany[]): Pro
 }
 
 function hardRules(persona: PersonaFacts, marks: readonly MarkedCompany[]): Proposal[] {
-  const turnedAway = (rule: FitRule) =>
+  const turnedAway = (rule: FitTurnAwayRule) =>
     marks.filter(
       (each) => each.mark === "fit" && each.fit?.status === "rejected" && each.fit.rule === rule,
     );

@@ -67,8 +67,11 @@ export async function startResearch(
   // One run per company at a time, whichever persona it reads for, so run
   // numbers stay unique; a brief still `running` whose Workflow died does not count (CR-139).
   const briefs = await briefsOf(workspace, input.companyId);
+  // One that waits for an agent holds up only its own persona (CR-185).
+  if (briefs.some((brief) => brief.status === "waiting" && brief.personaId === input.personaId))
+    throw new AppError(RESEARCH_ERRORS.alreadyRunning);
   for (const brief of briefs)
-    if (brief.status === "running" && (await runs.isRunning(brief.runId)))
+    if (brief.status === "running" && (await runs.isRunning(brief.runId, brief.handedOver?.finish)))
       throw new AppError(RESEARCH_ERRORS.alreadyRunning);
   const existing = briefs.find((brief) => brief.personaId === input.personaId) ?? null;
   const lastRun = Math.max(0, ...briefs.map((brief) => brief.run));

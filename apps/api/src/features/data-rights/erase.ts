@@ -6,9 +6,9 @@
  * approvals and reminders, enrolments and their instance-wide address rows, results rows, meetings
  * they booked (CR-158), angles and reviews, evidence that quotes them, what the account memory
  * recorded as said to them or as their introductions (CR-124; by name only, CR-128), the attributes
- * set on their contact (CR-127), what the account history kept about them (CR-133), contact and
- * addresses, threads and the webhook deliveries whose body names any of them. Rows that only point
- * at them (approved answers, their enrolment's company claim) lose the link and stay.
+ * set on their contact (CR-127), what the account history kept about them (CR-133), the tasks that
+ * name them (CR-185), contact and addresses, threads and the webhook deliveries whose body names
+ * any of them. Rows that only point at them (approved answers, their enrolment's company claim) lose the link and stay.
  */
 import type { Id } from "@ce/core/ids";
 import {
@@ -32,6 +32,7 @@ import {
   drafts,
   draftVersions,
   eq,
+  emailGroupItems,
   enrollments,
   evidence,
   siteSignals,
@@ -57,6 +58,7 @@ import {
   type ScopedRepository,
 } from "@ce/db";
 import { reindexThread } from "../inbox/index.ts";
+import { eraseTasks } from "./erase-tasks.ts";
 import type { Person } from "./person.ts";
 
 /** The ids that name the person anywhere: contacts, threads, messages, drafts and enrolments. */
@@ -204,23 +206,18 @@ export function eraseStatements(
       meetings,
       or(inJsonList(meetings.contactId, contactIds), inJsonList(meetings.address, addresses)),
     ),
-    repository.delete(angles, inJsonList(angles.contactId, contactIds)),
-    repository.delete(angleReviews, inJsonList(angleReviews.contactId, contactIds)),
-    repository.delete(
-      accountCommitments,
-      or(
-        inJsonList(accountCommitments.contactId, contactIds),
-        inJsonList(accountCommitments.toAddress, addresses),
-        inJsonList(accountCommitments.threadId, threadIds),
-      ),
+    ...[angles, angleReviews, emailGroupItems].map((table) =>
+      repository.delete(table, inJsonList(table.contactId, contactIds)),
     ),
-    // Suggested commitments (CR-131): what was suggested from mail to them, kept or not.
-    repository.delete(
-      accountCommitmentSuggestions,
-      or(
-        inJsonList(accountCommitmentSuggestions.contactId, contactIds),
-        inJsonList(accountCommitmentSuggestions.toAddress, addresses),
-        inJsonList(accountCommitmentSuggestions.threadId, threadIds),
+    // Commitments, and the ones suggested from mail to them, kept or not (CR-131).
+    ...[accountCommitments, accountCommitmentSuggestions].map((table) =>
+      repository.delete(
+        table,
+        or(
+          inJsonList(table.contactId, contactIds),
+          inJsonList(table.toAddress, addresses),
+          inJsonList(table.threadId, threadIds),
+        ),
       ),
     ),
     repository.delete(
@@ -236,7 +233,7 @@ export function eraseStatements(
       or(
         inJsonList(accountIntroductions.introducedBy, contactIds),
         inJsonList(accountIntroductions.threadId, threadIds),
-        // By name only at one of their companies: "Dana" elsewhere is someone else (CR-139).
+        // By name only at one of their companies, here and below: "Dana" elsewhere is someone else (CR-139).
         ...(person.companyIds.length === 0
           ? []
           : [
@@ -262,7 +259,6 @@ export function eraseStatements(
         inJsonList(accountHistory.entityId, contactIds),
         inJsonList(accountHistory.toAddress, addresses),
         inJsonList(accountHistory.threadId, threadIds),
-        // By name only at one of their companies: "Dana" elsewhere is someone else (CR-139).
         ...(person.companyIds.length === 0
           ? []
           : [
@@ -273,11 +269,11 @@ export function eraseStatements(
             ]),
       ),
     ),
+    ...eraseTasks(repository, { contactIds, threadIds, quotes }),
     ...(quotes.length === 0
       ? []
       : [
           repository.delete(evidence, containsAny(evidence.snippet, quotes)),
-          // Page code, but a tag can carry a name (CR-141).
           repository.delete(siteSignals, containsAny(siteSignals.snippet, quotes)),
         ]),
     repository.delete(

@@ -59,7 +59,7 @@ async function sampleOf(starter: ResearchStarter, workspaceId: Id<"ws">): Promis
               workspace.values(
                 researchBriefs,
                 researchBriefs.companyId,
-                notInArray(researchBriefs.status, ["running"]),
+                notInArray(researchBriefs.status, ["running", "waiting"]),
               ),
             ),
             idle,

@@ -5,7 +5,7 @@
  * company and what the import and research named.
  */
 import { REVIEW_FEEDBACK_MAX } from "@ce/core/constants";
-import { FIT_RULES, type FitRule } from "@ce/core/fit";
+import { FIT_TURN_AWAY_RULES, type FitTurnAwayRule } from "@ce/core/fit";
 import {
   and,
   angleReviews,
@@ -22,8 +22,8 @@ import type { Feedback, Proposal } from "./propose.ts";
 
 export type ProposalRow = Row<typeof personaProposals>;
 
-const isRule = (rule: string | null): rule is FitRule =>
-  rule !== null && (FIT_RULES as readonly string[]).includes(rule);
+const isRule = (rule: string | null): rule is FitTurnAwayRule =>
+  rule !== null && (FIT_TURN_AWAY_RULES as readonly string[]).includes(rule);
 
 export async function feedbackFor(
   workspace: ScopedRepository,

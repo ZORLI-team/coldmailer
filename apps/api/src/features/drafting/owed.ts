@@ -35,7 +35,7 @@ function replyOf(intent: string | null): "full" | "short" | "none" | null {
 }
 
 /** Triaged, asking for no reply, and closing nothing. */
-function isQuiet(result: TriageRow | undefined): boolean {
+export function isQuiet(result: TriageRow | undefined): boolean {
   return (
     result?.status === "completed" &&
     replyOf(result.intent) === "none" &&
@@ -126,7 +126,7 @@ export async function owedReply(
     const mode = replyOf(result?.intent ?? null);
     if (result?.status !== "completed" || mode === null || mode === "none") return null;
     const [drafted] = await repository.select(drafts, {
-      where: eq(drafts.messageId, message.id),
+      where: and(eq(drafts.messageId, message.id), eq(drafts.isHolding, false)),
       limit: 1,
     });
     if (drafted !== undefined) return null;

@@ -13,6 +13,10 @@ import { countriesOf, countriesOfAll } from "./regions.ts";
 export const FIT_RULES = Object.freeze(["size", "region", "disqualifier", "signal"] as const);
 export type FitRule = (typeof FIT_RULES)[number];
 
+/** Every rule that can turn a company away: also something it must have and does not (CR-185). */
+export const FIT_TURN_AWAY_RULES = Object.freeze([...FIT_RULES, "must_have"] as const);
+export type FitTurnAwayRule = (typeof FIT_TURN_AWAY_RULES)[number];
+
 /** What the rules read of a persona version. */
 export interface FitPersona {
   readonly employeesMin: number | null;

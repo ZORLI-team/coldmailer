@@ -38,6 +38,7 @@ export const researchBatchSchema = z
       failed: count,
       skipped: count,
       replaced: count,
+      waiting: count,
     }),
     items: z.array(
       z.object({
@@ -46,7 +47,7 @@ export const researchBatchSchema = z
         domain: z.string().nullable(),
         outcome: z.enum(ITEM_OUTCOMES).openapi({
           description:
-            "Where it stands. `replaced`: researched again since, by a later request, and how this run ended was not saved (requests made before CR-179 only).",
+            "Where it stands. `replaced`: researched again since, by a later request, and how this run ended was not saved (requests made before CR-179 only). `waiting`: a task for the workspace's agents (CR-185).",
         }),
         reason: z.string().nullable().openapi({
           description:

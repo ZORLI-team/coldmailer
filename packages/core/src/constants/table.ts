@@ -269,7 +269,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   WEBHOOK_DELIVERY_RETENTION_DAYS: policy(30, "days", "fixed"),
   WEBHOOK_PURGE_WORKSPACES_PER_SWEEP: policy(10, "workspaces", "fixed"),
   API_KEYS_MAX: policy(20, "keys", "fixed"),
-  MCP_RATE_LIMIT_REQUESTS: policy(120, "requests", "fixed"),
+  MCP_RATE_LIMIT_REQUESTS: policy(600, "requests", "fixed"),
   MCP_RATE_LIMIT_PERIOD_SECONDS: policy(60, "seconds", "fixed"),
   API_RATE_LIMIT_REQUESTS: policy(600, "requests", "fixed"),
   API_RATE_LIMIT_PERIOD_SECONDS: policy(60, "seconds", "fixed"),

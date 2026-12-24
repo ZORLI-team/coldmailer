@@ -19,6 +19,9 @@
  * runs at a time from the research queue by `researchBatchAdvancer`. People
  * added to a company after its research get their first emails from the
  * research it has (CR-175, `new-people/`).
+ *
+ * First emails that passed every check may be approved in a group by reading
+ * a sample of them (CR-185, `groups/`).
  */
 export { approveAngle, type ApproveContext, type ApproveInput } from "./approve.ts";
 export { startCalibration } from "./calibration/start.ts";
@@ -31,7 +34,14 @@ export {
   type CalibrationMark,
   type RejectReason,
 } from "./events.ts";
-export { calibrationRoutes, reviewRoutes, setReviewResearchRuns } from "./http/index.ts";
+export { EMAIL_GROUP_ERRORS } from "./groups/errors.ts";
+export { emailGroupWorker, EMAIL_GROUP_HANDLER } from "./groups/handlers.ts";
+export {
+  calibrationRoutes,
+  emailGroupRoutes,
+  reviewRoutes,
+  setReviewResearchRuns,
+} from "./http/index.ts";
 export { researchBatchAdvancer, RESEARCH_BATCH_HANDLER } from "./research/handler.ts";
 export {
   proposalsFromMarks,

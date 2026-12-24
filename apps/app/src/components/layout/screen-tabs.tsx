@@ -12,7 +12,16 @@ import "../../styles/screens/screen-tabs.css";
 
 /** Every tab a screen has, so a link to one is checked. */
 export type ScreenTabId =
-  "progress" | "emails" | "contacts" | "settings" | "calibrate" | "fits" | "signals" | "versions";
+  | "progress"
+  | "emails"
+  | "contacts"
+  | "settings"
+  | "calibrate"
+  | "fits"
+  | "signals"
+  | "versions"
+  | "list"
+  | "agents";
 
 export interface ScreenTab<Id extends ScreenTabId> {
   readonly id: Id;

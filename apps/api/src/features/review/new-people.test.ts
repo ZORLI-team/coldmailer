@@ -30,7 +30,8 @@ import {
   web,
 } from "../angles/fixtures/angles.ts";
 import { dns, knownPerson } from "../contacts/fixtures/contacts.ts";
-import { outboxEvents } from "@ce/db";
+import { outboxEvents, tasks } from "@ce/db";
+import { letAgentsResearch } from "../tasks/fixtures/research.ts";
 import { newPersonWriter } from "./new-people/handler.ts";
 
 useResearch();
@@ -143,6 +144,23 @@ describe("people added after their company's research", () => {
     expect(queue.items.map((item) => item.contactId)).toContain(s.added);
     expect((await listed(s)).items).toEqual([]);
     expect((await ask(s)).status).toBe(422);
+  });
+
+  it("CR-185 their first email becomes a task where the workspace's agents write them", async () => {
+    const s = await withNewPerson();
+    await letAgentsResearch(s.workspaceId);
+    const calls = server.calls.length;
+    expect((await ask(s)).status).toBe(202);
+    await deliver(s.workspaceId);
+    expect(server.calls).toHaveLength(calls);
+    expect(await db().forWorkspace(s.workspaceId).select(tasks)).toMatchObject([
+      {
+        status: "open",
+        contactId: s.added,
+        runId: s.runId,
+        title: "Write to Priya Shah at Northwind Studio",
+      },
+    ]);
   });
 
   it("CR-175 a repeated request writes nobody twice", async () => {

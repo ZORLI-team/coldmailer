@@ -19,7 +19,7 @@ import { useState } from "react";
 import { AttributeValues } from "../../../../components/attributes/attribute-values.tsx";
 import { ME } from "../../../../components/attributes/queries.ts";
 import { aaw } from "./messages.ts";
-import { useTeamMembers, type TeamMember } from "./team-members.ts";
+import { useTeamMembers, type TeamMember } from "../../../../lib/team-members.ts";
 
 function MemberPicker(props: {
   team: readonly TeamMember[];

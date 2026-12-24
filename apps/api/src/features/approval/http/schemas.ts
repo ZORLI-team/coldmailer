@@ -76,6 +76,8 @@ const draftSchema = z
     threadId: z.string(),
     mailboxId: z.string(),
     messageId: z.string(),
+    /** The workspace's short reply that goes out before the answer (CR-185). */
+    holding: z.boolean(),
     intent: z.string(),
     replyMode: z.enum(["full", "short"]),
     status: z.enum([
@@ -148,6 +150,7 @@ export function draftRecord(view: DraftView) {
     threadId: draft.threadId,
     mailboxId: draft.mailboxId,
     messageId: draft.messageId,
+    holding: draft.isHolding,
     intent: draft.intent,
     replyMode: draft.replyMode,
     status: draft.status,

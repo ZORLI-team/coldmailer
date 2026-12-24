@@ -120,6 +120,9 @@ export const reviewItemSchema = z
     }),
     useCase: z.string().nullable(),
     pain: z.string().nullable(),
+    writtenAt: z.number().int().openapi({
+      description: "When the email was written, or written again. Approving names it.",
+    }),
     aiSlots: z.array(z.string()).openapi({ description: "The first email's AI slots, in order." }),
     slots: z.record(z.string(), z.string()),
     edit: z
@@ -166,6 +169,10 @@ export const approveSchema = z
     editedAt: z.number().int().nullable().optional().openapi({
       description:
         "The `edit.at` of the email as you read it; left out when it had no edit. An email edited since is refused (`review.email_changed`).",
+    }),
+    writtenAt: z.number().int().optional().openapi({
+      description:
+        "The `writtenAt` of the email as you read it. One an agent wrote again since is refused (`review.email_changed`).",
     }),
   })
   .refine((input) => (input.sequenceId === undefined) === (input.mailboxId === undefined), {
@@ -227,7 +234,9 @@ export const calibrationSchema = z
             companyId: z.string(),
             name: z.string(),
             domain: z.string().nullable(),
-            research: z.enum(["running", "completed", "thin", "failed", "stopped"]).nullable(),
+            research: z
+              .enum(["running", "waiting", "completed", "thin", "failed", "stopped"])
+              .nullable(),
             brief: z.string().nullable(),
             fit: z
               .object({

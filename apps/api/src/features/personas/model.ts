@@ -49,6 +49,9 @@ export const NO_SITE_SIGNALS: SiteSignalPart = Object.freeze({
   why: null,
 });
 
+/** Nothing a company must have: what a version saved before it reads as (CR-185). */
+export const NO_MUST_HAVES: ListPart = Object.freeze({ values: [], why: null });
+
 export interface PersonaContent extends Readonly<Record<ListPartKey, ListPart>> {
   readonly name: string;
   readonly offerId: string | null;
@@ -56,4 +59,6 @@ export interface PersonaContent extends Readonly<Record<ListPartKey, ListPart>> 
   readonly research: ResearchPart;
   /** Its site signal rules (CR-141); left out, a new version keeps the previous one's. */
   readonly siteSignals?: SiteSignalPart;
+  /** What a company must have (CR-185); left out, a new version keeps the previous one's. */
+  readonly mustHaves?: ListPart;
 }

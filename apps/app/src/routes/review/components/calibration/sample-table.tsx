@@ -18,6 +18,7 @@ import type { CalibrationChanges, SampleCompany } from "../../queries.ts";
 
 function found(company: SampleCompany): string {
   if (company.research === "running" || company.research === null) return rw("calibration.reading");
+  if (company.research === "waiting") return rw("calibration.withAgents");
   if (company.research === "failed" || company.research === "stopped")
     return rw("calibration.failed");
   const said = company.brief ?? company.fit?.reason ?? rw("calibration.thin");
@@ -51,7 +52,7 @@ export function SampleTable({
       </TableHeader>
       <TableBody>
         {sample.map((company) => {
-          const ready = company.research !== "running" && company.research !== null;
+          const ready = !["running", "waiting", null].includes(company.research);
           return (
             <TableRow key={company.companyId}>
               <TableCell className="ui-label">{company.name}</TableCell>

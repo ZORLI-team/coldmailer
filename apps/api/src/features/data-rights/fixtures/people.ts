@@ -27,6 +27,7 @@ import {
 } from "../../inbox/fixtures/threads.ts";
 import { database } from "../../inbox/fixtures/inbox.ts";
 import { accountRows } from "./account-rows.ts";
+import { taskRows } from "./task-rows.ts";
 import { MAILBOX, mailRows, outreachRows, T0, type RowContext } from "./rows.ts";
 
 export { MAILBOX } from "./rows.ts";
@@ -221,6 +222,7 @@ async function footprint(
     ...mailRows(context),
     ...(await outreachRows(context)),
     ...accountRows(context),
+    ...taskRows(context),
     // A signal of the workspace's own can match a line that names them (CR-180).
     context.repository.insert(siteSignals, {
       companyId: company.companyId,

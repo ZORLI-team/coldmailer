@@ -16,11 +16,15 @@
  * settled at the Workers AI tokens it used; without enough credits the draft
  * lands as Needs your input with the spend cap reason, as when the
  * workspace's AI spend cap is reached, and no model is asked.
+ *
+ * Where the workspace's agents answer replies (CR-185), a task is added in
+ * place of the model's draft, and nothing is charged.
  */
 import { BILLING_DRAFT_CREDITS } from "@ce/core/constants";
 import { isAppError } from "@ce/core/errors";
 import type { EventEnvelope } from "@ce/core/events";
 import { idSchema } from "@ce/core/ids";
+import { ANSWER_REPLY } from "@ce/core/tasks";
 import { parseWith } from "@ce/core/validation";
 import { eq, messages } from "@ce/db";
 import { z } from "zod";
@@ -33,7 +37,15 @@ import {
   workerBilling,
 } from "../../platform/billing/index.ts";
 import type { ModelRunner } from "../models/index.ts";
-import { arrivedAt, draftReply, outdateDrafts, type DraftingDeps } from "./draft.ts";
+import { agentsDo } from "../tasks/replies/setting.ts";
+import {
+  arrivedAt,
+  draftReply,
+  landReply,
+  outdateDrafts,
+  type DraftingDeps,
+  type ReplyWriter,
+} from "./draft.ts";
 import type { BatchSink } from "./store.ts";
 
 export const DRAFTING_HANDLERS = Object.freeze({
@@ -92,6 +104,24 @@ function workspaceOf(event: EventEnvelope) {
   return parseWith(idSchema("ws"), event.workspaceId, { source: "event workspace" });
 }
 
+/** Leaves the text to the workspace's agents (CR-185): it lands when their task is done. */
+const askAgent =
+  (event: EventEnvelope, context: HandlerContext): ReplyWriter =>
+  async (reply) => {
+    const [{ askToAnswer }, { taskContextOf }, { replyTrigger }, { answerWaitsFor, runRules }] =
+      await Promise.all([
+        import("../tasks/replies/list.ts"),
+        import("../tasks/replies/handlers.ts"),
+        import("../tasks/rules/triggers.ts"),
+        import("../tasks/rules/run.ts"),
+      ]);
+    const work = await taskContextOf(event, context);
+    // What a rule adds for this reply, such as a demo, is done before the answer.
+    const ran = await runRules(work, await replyTrigger(work, reply));
+    await askToAnswer(work, reply, { waitsFor: answerWaitsFor(ran) });
+    return null;
+  };
+
 export function drafter(): EventHandler {
   return Object.freeze({
     name: DRAFTING_HANDLERS.drafted,
@@ -100,12 +130,13 @@ export function drafter(): EventHandler {
         source: "triage.completed payload",
       });
       const workspaceId = workspaceOf(event);
+      const triaged = { ...payload, workspaceId, correlationId: event.correlationId };
+      if (await agentsDo(context.repository, ANSWER_REPLY)) {
+        await landReply(askAgent(event, context), context.repository, sinkOf(context), triaged);
+        return;
+      }
       const draft = (wrap: (runner: ModelRunner) => ModelRunner) =>
-        draftReply(() => depsFor(context, wrap), context.repository, sinkOf(context), {
-          ...payload,
-          workspaceId,
-          correlationId: event.correlationId,
-        });
+        draftReply(() => depsFor(context, wrap), context.repository, sinkOf(context), triaged);
       const work = {
         key: `draft:${event.id}`,
         credits: BILLING_DRAFT_CREDITS,

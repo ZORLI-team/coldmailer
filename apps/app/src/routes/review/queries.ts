@@ -7,18 +7,25 @@ import { RESEARCH_PROGRESS_REFRESH_SECONDS } from "@ce/core/constants";
 import {
   useApplyPersonaProposal,
   useApproveAngle,
+  useApproveEmailGroup,
   useDismissPersonaProposal,
   useGetCalibration,
+  useGetEmailGroup,
   useGetPersonaResearch,
   useGetProspectDirectory,
   useGetReviewItem,
+  useListEmailGroups,
   useListReviewQueue,
   useMarkCalibrationCompany,
   useRejectAngle,
   useUndoRejection,
   useResearchCompanies,
+  useSendBackEmailGroup,
   useStartCalibration,
+  useStartEmailGroup,
+  useStopEmailGroup,
   useStopPersonaResearch,
+  useUndoEmailGroup,
   type Schemas,
 } from "@ce/client";
 import { useQueryClient } from "@tanstack/react-query";
@@ -27,6 +34,8 @@ import { useEveryCampaign } from "../../lib/every-page.ts";
 
 export type QueueItem = Schemas.ReviewQueueItem;
 export type ReviewItem = Schemas.ReviewItem;
+export type EmailGroup = Schemas.EmailGroup;
+export type EmailGroups = Schemas.EmailGroups;
 export type Calibration = Schemas.Calibration;
 export type Proposal = Calibration["proposals"][number];
 export type SampleCompany = NonNullable<Calibration["calibration"]>["sample"][number];
@@ -66,14 +75,49 @@ function useRefresh(...keys: string[]) {
   return () => Promise.all(keys.map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
 }
 
+/** What a decision on a first email changes. */
+const DECIDED = ["listReviewQueue", "getReviewItem", "getEmailGroup", "listEmailGroups"] as const;
+
 export function useDecisions() {
-  const refresh = useRefresh("listReviewQueue", "getReviewItem");
+  const refresh = useRefresh(...DECIDED);
   return {
     approve: useApproveAngle({ onSuccess: refresh }),
     reject: useRejectAngle({ onSuccess: refresh }),
     undoReject: useUndoRejection({ onSuccess: refresh }),
   };
 }
+
+/** First emails that may be approved together (CR-185), and the newest groups. */
+export function useEmailGroups() {
+  return useListEmailGroups({}, { enabled: useWorkspaceChosen() });
+}
+
+/** One group, read again while its emails are being approved or taken back. */
+export function useEmailGroup(id: string) {
+  return useGetEmailGroup(
+    { path: { id } },
+    {
+      enabled: useWorkspaceChosen(),
+      refetchInterval: (query) =>
+        ["approving", "undoing"].includes(query.state.data?.status ?? "")
+          ? RESEARCH_PROGRESS_REFRESH_SECONDS * MS_PER_SECOND
+          : false,
+    },
+  );
+}
+
+export function useGroupChanges() {
+  const refresh = useRefresh(...DECIDED);
+  return {
+    start: useStartEmailGroup({ onSuccess: refresh }),
+    approve: useApproveEmailGroup({ onSettled: refresh }),
+    stop: useStopEmailGroup({ onSuccess: refresh }),
+    sendBack: useSendBackEmailGroup({ onSuccess: refresh }),
+    undo: useUndoEmailGroup({ onSettled: refresh }),
+  };
+}
+
+export type GroupChanges = ReturnType<typeof useGroupChanges>;
 
 export type Decisions = ReturnType<typeof useDecisions>;
 

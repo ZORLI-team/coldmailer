@@ -8,7 +8,7 @@
 import { getTableName, is } from "drizzle-orm";
 import { SQLiteTable } from "drizzle-orm/sqlite-core";
 import * as schema from "../schema/index.ts";
-import type { ScopedTable } from "./scoped-repository.ts";
+import type { ScopedTable } from "./rows.ts";
 
 export interface NamedTable {
   readonly name: string;

@@ -14,6 +14,7 @@ import { ADMIN_DECISIONS } from "./decisions-admin.ts";
 import { ACCOUNT_DECISIONS } from "./decisions-accounts.ts";
 import { ATTRIBUTE_DECISIONS } from "./decisions-attributes.ts";
 import { SITE_SIGNAL_DECISIONS } from "./decisions-site-signals.ts";
+import { TASK_DECISIONS } from "./decisions-tasks.ts";
 import { OUTREACH_DECISIONS } from "./decisions-outreach.ts";
 import {
   resumesSending,
@@ -61,6 +62,7 @@ describe("every route's agent decision", () => {
       ACCOUNT_DECISIONS,
       ATTRIBUTE_DECISIONS,
       SITE_SIGNAL_DECISIONS,
+      TASK_DECISIONS,
       ADMIN_DECISIONS,
     ];
     const sizes = groups.map((group) => Object.keys(group).length);
@@ -139,6 +141,7 @@ describe("the route tools", () => {
     expect([...groups.keys()].sort()).toEqual([
       "answer_persona_proposal",
       "archive_or_restore_item",
+      "calibrate_persona",
       "choose_model",
       "manage_account_memory",
       "manage_attributes",
@@ -146,8 +149,10 @@ describe("the route tools", () => {
       "manage_saved_view",
       "manage_signature",
       "manage_site_signals",
+      "manage_tasks",
       "manage_tracking_domain",
       "reject_angle",
+      "set_tracking",
       "withdraw_reply_draft",
     ]);
     for (const [name, actions] of groups) {

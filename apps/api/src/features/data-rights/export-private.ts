@@ -40,6 +40,9 @@ export const PRIVATE_CONTENT_COLUMNS: Readonly<Record<string, ContentColumns>> =
   draft_versions: { by: "draftId", columns: ["body", "details", "trims", "instruction"] },
   account_commitments: { by: "mailboxId", columns: ["text", "value"] },
   account_history: { by: "mailboxId", columns: ["detail", "beforeValue", "afterValue"] },
+  // CR-185: a task may quote the conversation it is about.
+  tasks: { by: "mailboxId", columns: ["title", "details", "answers", "agentNote", "personNote"] },
+  task_history: { by: "mailboxId", columns: ["note", "answers"] },
 });
 
 export type Redact = (table: string, row: Row) => Row;

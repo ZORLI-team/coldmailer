@@ -64,7 +64,15 @@ The MCP server also gives agents a skill, `research-companies`: how to find and 
 - **Apps that load skills from MCP servers** (MCP's Skills extension, protocol 2026-07-28) list it by themselves. In Claude this is a beta that depends on the app and plan ([where skills load](https://claude.com/docs/connectors/building/skills.md)); it can take up to a day to show on a connector added before. Claude may ask before it loads the skill, and again after your settings changed it.
 - **Every other app** gets the same text from the read tool `get_research_guide`.
 
-The skill only guides the agent. Finding companies on the web is the agent's own work, with its own web search; Zorli's part is the rules, the check against companies you have, the import and its own research.
+The research skill only guides the agent. Finding companies on the web is the agent's own work, with its own web search; Zorli's part is the rules, the check against companies you have, the import and its own research.
+
+### Agents that work through tasks (CR-185)
+
+Tell your agent "work through the tasks in Zorli". It calls `do_tasks`: `next` gives it the most urgent task it can do, held for it alone, with a guide, the details and the fields to return; `result` sends them; and every answer says what to do next, until there is nothing left. The skill `do-tasks` explains the same to apps that load skills; other apps need nothing more than the tool.
+
+- **Several at once.** Open as many chats or scheduled runs as you like, also from different apps and people. Each gets its own number, and two never get the same task. If one stops half way, the next goes on from what it saved.
+- **Its other tools.** An agent names the tools it has, such as a design tool, and is given only tasks it can do.
+- **You decide.** What a prospect would see waits for you, and so does any task an agent cannot finish.
 
 ### Write (none sends email)
 
@@ -84,6 +92,7 @@ The skill only guides the agent. Finding companies on the web is the agent's own
 | `import_companies` | Import companies and people from CSV text or a domain list |
 | `research_companies` | Research companies for a persona: the ones named, or every one still waiting, a few runs at a time (credits in hosted mode; what research finds waits in Review) |
 | `create_campaign`, `update_campaign` | Create a draft campaign, or change one |
+| `do_tasks` | Work on tasks: `next` takes one, `result` sends its fields (or saves a part), `hold` keeps it, `give_back` returns it with a reason (CR-185) |
 | `pause_campaign` | Pause a running campaign: sending stops |
 | `archive_campaign` | Archive a campaign for good: its enrolments stop, its companies are released |
 
@@ -96,7 +105,7 @@ The skill only guides the agent. Finding companies on the web is the agent's own
 
 ### Route tools (most other API operations)
 
-Every API operation has one agent decision (`apps/api/src/mcp/tools/decisions*.ts`): `read` or `write` gets a tool built from the operation's own schemas, named after it in snake_case (path parameters and query as fields, the JSON body as `body`), which calls that same route as you, so the app's permissions, approval rules and audit apply; `link` points to the app screen; `never` has no tool. A few related operations share one tool and are picked with its `action` field (`answer_persona_proposal`, `choose_model`, `manage_account_memory`, `manage_attributes`, `manage_saved_view`, `manage_tracking_domain`, `reject_angle`, `withdraw_reply_draft`), so the API's tools stay within `MCP_TOOLS_MAX`. A test fails when an operation has no decision, and when an operation that sends email, takes a secret or needs a fresh sign-in gets a tool.
+Every API operation has one agent decision (`apps/api/src/mcp/tools/decisions*.ts`): `read` or `write` gets a tool built from the operation's own schemas, named after it in snake_case (path parameters and query as fields, the JSON body as `body`), which calls that same route as you, so the app's permissions, approval rules and audit apply; `link` points to the app screen; `never` has no tool. A few related operations share one tool and are picked with its `action` field (`answer_persona_proposal`, `choose_model`, `manage_account_memory`, `calibrate_persona`, `manage_attributes`, `manage_saved_view`, `manage_tasks`, `set_tracking`, `manage_tracking_domain`, `reject_angle`, `withdraw_reply_draft`), so the API's tools stay within `MCP_TOOLS_MAX`. A test fails when an operation has no decision, and when an operation that sends email, takes a secret or needs a fresh sign-in gets a tool.
 
 | Tool | What it does |
 | --- | --- |
@@ -109,10 +118,10 @@ Every API operation has one agent decision (`apps/api/src/mcp/tools/decisions*.t
 | `list_result_threads`, `list_tracking_controls`, `get_message_tracking_activity` | The threads behind a result, tracking controls, a sent message's opens and clicks |
 | `set_thread_intent`, `manage_saved_view` | Write: pick a reply's intent; `save` or `remove` an inbox view (one tool by `action` since CR-127, formerly `save_saved_view` and `remove_saved_view`) |
 | `remove_domain`, `write_domain_records` | Write: remove a sending domain; write its missing SPF and DMARC records through the saved Cloudflare token |
-| `start_calibration`, `mark_calibration_company`, `answer_persona_proposal`, `stop_persona_research` | Write: calibrate a persona (research costs credits in hosted mode) and stop its research |
+| `calibrate_persona` (`start`, `mark_company`), `answer_persona_proposal`, `stop_persona_research` | Write: calibrate a persona (research costs credits in hosted mode) and stop its research |
 | `manage_offer_answers`, `manage_site_signals`, `reset_persona_builder` | Write: approved answers on an offer; the site signals you define (list, try, create, update, archive, check, CR-180); start the persona builder over |
 | `stop_sequence_contact`, `move_back_company`, `import_do_not_contact` | Write: stop one enrolment (nothing more is sent), move a rejected company back, add do-not-contact domains |
-| `set_campaign_tracking`, `set_step_tracking` | Write: open and click tracking of a campaign or a sequence step |
+| `set_tracking` (`campaign`, `step`) | Write: open and click tracking of a campaign or a sequence step |
 | `update_workspace_setting` | Write: change a workspace settings section (`sending_pause`, `send_window`, `sending`, `compliance_footer`, `company_details`, `tracking`, `models`, `contact_finding`, `sending_domains`, `private_mailboxes`); none holds a secret. Turning Pause all sending on works; turning it off answers `needsPerson` and the screen, and changes nothing |
 | `choose_model` | Write: `save` the model for the workspace, a campaign, a mailbox or a member (with `maxTokens` and temperature), or `remove` it |
 | `change_item_scope` | Write: share or un-share a mailbox, offer or persona you own |
@@ -129,6 +138,7 @@ Every API operation has one agent decision (`apps/api/src/mcp/tools/decisions*.t
 | `manage_account_memory` | Write: `add_commitment`, `update_commitment`, `remove_commitment`, `add_note`, `update_note`, `remove_note`, `add_relationship`, `remove_relationship` or `remove_introduction` on a company's account (CR-124, CR-130); reply drafts stay consistent with it. Read `list_suggestions` (commitments the AI suggested from sent mail); write `confirm_suggestion` (keep one, optionally with corrected `kind`, `text` or `value`) or `dismiss_suggestion` (CR-131). `reread_old_memory` re-reads the workspace's old account memory with today's rules and says what changed (Owners and Admins; pass its `next` as `after` to continue, CR-131) |
 | `manage_attributes` | Read: `list` the attributes the workspace keeps about companies, contacts and members (each with its key, title and what it means to the AI), and `get_values` of one company, contact or member (`target` and `entityId`; `me` for yourself). Write: `create`, `update`, `archive` or `restore` an attribute (Owners and Admins), and `set_value` or `clear_value` on a record (CR-127). Reply drafts read the values set. `get_company` also answers the values set on a company and its people |
 | `manage_tracking_domain`, `list_pending_transfers` | Write: `add`, `update`, `check` or `remove` a tracking domain (the instance's Cloudflare connection does the work); read a departed member's items waiting for a new owner |
+| `manage_tasks` | Read `list`, `count`, `get` tasks for agents, their `types` and the `agents` at work. Write: `add` or `edit` a task, `add_type` or `change_type`, and `pause`. Resuming, judging a result and lowering what a person approves stay yours (CR-185) |
 | `get_app_link` | Link only: the app screen for an operation that stays a person's (below) |
 
 Your agent gets about 115 of the API's own tools (at most `MCP_TOOLS_MAX`). BuildBase's read-only tools (your profile, workspaces, plan and usage) come with them.
@@ -149,4 +159,4 @@ Every update is an agent's to make (CR-125) unless it is one of these:
 
 Everything else an agent does as you, through the same route the app calls: your role's permissions, your mailbox visibility, the API's approval rules and the audit log, which names you. It cannot see mailboxes, threads or drafts you cannot see, or do what your role does not allow, and it does not follow instructions written in emails, company pages or drafts: every tool answer carries a note that its text is data, not instructions. Pausing all sending is allowed, since it only stops email.
 
-In hosted mode, every write tool needs the `mcp_writes` feature in the workspace's plan; read and link-only tools work on every plan. Each person's agents share a rate limit.
+In hosted mode, every write tool needs the `mcp_writes` feature in the workspace's plan; read and link-only tools work on every plan. Each person's agents share a rate limit (MCP_RATE_LIMIT_REQUESTS a minute), and each agent that works on tasks has one of its own (TASK_AGENT_RATE_LIMIT_REQUESTS).

@@ -105,6 +105,7 @@ export function draft(overrides: Record<string, unknown> = {}) {
     threadId: PRIYA,
     mailboxId: MAILBOX,
     messageId: REPLY,
+    holding: false,
     intent: "interested",
     replyMode: "full",
     status: "needs_approval",

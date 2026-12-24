@@ -6,67 +6,23 @@
 import { D1_BOUND_PARAMETERS_MAX } from "@ce/core/constants";
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
-import {
-  and,
-  eq,
-  isNull,
-  sql,
-  type InferInsertModel,
-  type InferSelectModel,
-  type SQL,
-} from "drizzle-orm";
+import { and, eq, isNull, sql, type InferInsertModel, type SQL } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
-import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
+import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
+import { rowsFrom } from "./insert-from.ts";
 import type { QueryRegistry, ScopedQuery } from "./query.ts";
+import {
+  SCOPE_FIELDS,
+  type AggregateValue,
+  type InsertOptions,
+  type InsertRow,
+  type NewRow,
+  type Row,
+  type RowChanges,
+  type ScopedTable,
+  type SelectOptions,
+} from "./rows.ts";
 import { UnitOfWork, type UnitOfWorkOptions } from "./unit-of-work.ts";
-
-/** A table with `workspace_id`, `created_at` and `updated_at` (CL-DATA-02). */
-export type ScopedTable = SQLiteTable & {
-  workspaceId: SQLiteColumn;
-  createdAt: SQLiteColumn;
-  updatedAt: SQLiteColumn;
-};
-
-type ScopeField = "workspaceId" | "createdAt" | "updatedAt";
-const SCOPE_FIELDS: readonly string[] = ["workspaceId", "createdAt", "updatedAt"];
-
-/** A row to insert: the repository sets the workspace and timestamps. */
-export type NewRow<T extends ScopedTable> = {
-  [
-    Key in keyof InferInsertModel<T> as Key extends ScopeField ? never : Key
-  ]: InferInsertModel<T>[Key];
-};
-/**
- * Columns to change: the workspace and creation time never change. A value
- * may be an SQL expression, worked out by D1 inside the batch's transaction
- * (counters, values read from other rows of the same workspace).
- */
-export type RowChanges<T extends ScopedTable> = {
-  [Key in keyof NewRow<T>]?: NewRow<T>[Key] | SQL;
-};
-export type Row<T extends ScopedTable> = InferSelectModel<T>;
-
-/** The value an aggregate field reads: a column's type, or the type given to `sql<T>`. */
-export type AggregateValue<Field> =
-  Field extends SQL<infer Value>
-    ? Value
-    : Field extends SQLiteColumn
-      ? Field["_"]["notNull"] extends true
-        ? Field["_"]["data"]
-        : Field["_"]["data"] | null
-      : never;
-
-export interface SelectOptions {
-  where?: SQL | undefined;
-  orderBy?: readonly (SQL | SQLiteColumn)[];
-  limit?: number;
-  offset?: number;
-}
-
-export interface InsertOptions {
-  /** Skip rows that would break a unique index instead of failing (`ON CONFLICT DO NOTHING`). */
-  ignoreConflicts?: boolean;
-}
 
 export interface RepositoryContext {
   db: DrizzleD1Database;
@@ -136,7 +92,7 @@ export class ScopedRepository {
 
   insert<T extends ScopedTable>(
     table: T,
-    rows: NewRow<T> | readonly NewRow<T>[],
+    rows: InsertRow<T> | NewRow<T> | readonly NewRow<T>[],
     options: InsertOptions = {},
   ): ScopedQuery<Row<T>[]> {
     const list: readonly object[] = Array.isArray(rows) ? rows : [rows];
@@ -155,6 +111,35 @@ export class ScopedRepository {
       options.ignoreConflicts === true
         ? insert.onConflictDoNothing().returning()
         : insert.returning(),
+    );
+  }
+
+  /**
+   * One new row of `table` for each matching row of `source`, both in this
+   * scope: `insert into table select ... from source where ...`. A value is
+   * a column of `source`, an SQL expression, or fixed; a column left out is
+   * null. For a line that must exist only if an update of the same batch
+   * matched (the history of a task that was taken, CR-185).
+   */
+  insertFrom<T extends ScopedTable>(
+    table: T,
+    source: ScopedTable,
+    values: { [Key in keyof NewRow<T>]?: NewRow<T>[Key] | SQL | SQLiteColumn },
+    where: SQL | undefined,
+  ): ScopedQuery<Row<T>[]> {
+    const time = this.#context.now();
+    const given: Record<string, unknown> = {
+      ...withoutScopeFields(values),
+      workspaceId: this.workspaceId,
+      createdAt: time,
+      updatedAt: time,
+    };
+    const { db, registry } = this.#context;
+    return registry.track(
+      db
+        .insert(table)
+        .select(rowsFrom(table, source, given, this.#filter(source, where)))
+        .returning(),
     );
   }
 

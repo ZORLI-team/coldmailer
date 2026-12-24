@@ -37,7 +37,9 @@ import {
   deleteReviewQuery,
   insertReviewQuery,
   reviewOf,
+  beingRewritten,
 } from "./store.ts";
+import { wasSent } from "./groups/undo.ts";
 
 export interface ApproveInput {
   readonly contactId: string;
@@ -51,6 +53,10 @@ export interface ApproveInput {
   readonly slots?: Readonly<Record<string, string>> | undefined;
   /** The `edit.at` of the email the person read, or null (or left out) when it showed no edit. */
   readonly editedAt?: number | null | undefined;
+  /** The `writtenAt` of the email the person read; left out, only edits are looked at. */
+  readonly writtenAt?: number | undefined;
+  /** The group it is approved with, unread itself (CR-185). */
+  readonly groupId?: string | undefined;
 }
 
 export interface ApproveContext {
@@ -81,6 +87,8 @@ export async function decidableAngle(
   });
   if (fit?.runId !== angle.runId || fit.status !== "accepted")
     throw new AppError(REVIEW_ERRORS.angleStale, { details: { fit: fit?.status ?? null } });
+  if (await beingRewritten(db.forWorkspace(member.workspaceId), angle))
+    throw new AppError(REVIEW_ERRORS.beingRewritten);
   return angle;
 }
 
@@ -155,9 +163,14 @@ export async function approveAngle(
   const workspaceId = member.workspaceId;
   const angle = await decidableAngle(enrolling, member, input.contactId, input.runId);
   // No one approves text they were not shown: an edit made since, by an agent say, is read first.
-  if (angle.editedAt !== (input.editedAt ?? null)) throw new AppError(REVIEW_ERRORS.emailChanged);
+  if (
+    angle.editedAt !== (input.editedAt ?? null) ||
+    angle.writtenAt !== (input.writtenAt ?? angle.writtenAt)
+  )
+    throw new AppError(REVIEW_ERRORS.emailChanged);
   const { slots, edited } = approvedSlots(angle, input.slots);
   const workspace = runtime.db.forWorkspace(workspaceId);
+  if (await wasSent(workspace, angle)) throw new AppError(REVIEW_ERRORS.alreadyEmailing);
   const [[contact], [company]] = await Promise.all([
     contactsById(workspace, [angle.contactId]),
     companiesById(workspace, [angle.companyId]),
@@ -212,6 +225,7 @@ export async function approveAngle(
     sequenceId: enrollment.sequenceId,
     mailboxId: enrollment.mailboxId,
     enrollmentId: enrollment.id,
+    groupId: input.groupId ?? null,
     reviewedBy: member.userId,
     reviewedAt: runtime.now(),
   });

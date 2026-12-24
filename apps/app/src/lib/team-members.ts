@@ -32,3 +32,16 @@ export function useTeamMembers(enabled: boolean) {
     },
   });
 }
+
+/** Reads a user id as a person: "You", a member's name, or the words for someone not known here. */
+export function usePersonName(words: {
+  you: string;
+  someone: string;
+}): (id: string | null) => string {
+  const myId = useSaaSAuth().user?.id ?? null;
+  const team = useTeamMembers(true);
+  return (id) => {
+    if (id !== null && id === myId) return words.you;
+    return team.data?.find((member) => member.id === id)?.name ?? words.someone;
+  };
+}

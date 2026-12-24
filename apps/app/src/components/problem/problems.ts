@@ -9,6 +9,7 @@
 import { fillMessage } from "../../messages/fill.ts";
 import { t, type MessageKey } from "../../messages/index.ts";
 import words from "./messages.json";
+import { REVIEW_PROBLEMS } from "./review-problems.ts";
 import { SETTINGS_PROBLEMS } from "./settings-problems.ts";
 
 export type WordKey = MessageKey | keyof typeof words;
@@ -227,34 +228,7 @@ export const PROBLEMS = {
   },
   ...SETTINGS_PROBLEMS,
   results: { title: "results.problemTitle", codes: { "auth.forbidden": "results.forbidden" } },
-  review: {
-    title: "review.problemTitle",
-    codes: {
-      "auth.forbidden": "review.forbidden",
-      "review.not_enrollable": "review.problem.notEnrollable",
-      "review.angle_offer_differs": "review.problem.offerDiffers",
-      "review.time_zone_needed": "review.problem.timeZone",
-      "review.sequence_slots_missing": "review.problem.slots",
-      "review.angle_flagged": "review.problem.flagged",
-      "review.already_reviewed": "review.problem.decided",
-      "review.email_changed": "review.problem.emailChanged",
-      "review.already_emailing": "review.problem.alreadyEmailing",
-      "sequence.already_enrolled": "review.problem.enrolled",
-      "calibration.no_companies": "review.problem.noCompanies",
-      "proposal.no_longer_applies": "review.problem.stale",
-      "campaign.contact_cooling_down": "review.problem.coolingDown",
-      "campaign.archived": "review.problem.archived",
-      "campaign.do_not_contact": "review.problem.doNotContact",
-      "campaign.company_claimed": "review.problem.claimed",
-      "booking.meeting_upcoming": MEETING_UPCOMING,
-      "campaign.none_for_persona": "review.problem.noCampaign",
-      "research_batch.running": "review.problem.researchRunning",
-      "research_batch.nothing_to_research": "review.problem.nothingToResearch",
-      "new_people.nothing_to_write": "review.problem.noNewPeople",
-      "research_batch.not_running": "review.problem.researchNotRunning",
-      "research.already_running": "review.problem.companyResearching",
-    },
-  },
+  ...REVIEW_PROBLEMS,
   sendingDomains: {
     title: "sendingDomains.problemTitle",
     codes: { "auth.forbidden": "sendingDomains.forbidden" },

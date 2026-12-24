@@ -50,6 +50,8 @@ const INSTRUCTIONS =
   "imports, campaigns (create a draft, change, pause, archive) and get_results. " +
   "Before you find, research, check or rank companies, load the research-companies skill of the " +
   "workspace, or call get_research_guide: it holds what the workspace sells and who fits, as saved now. " +
+  "When they ask you to work on tasks, load the do-tasks skill or just call do_tasks: each answer says " +
+  "what to do next. manage_tasks shows, adds and changes tasks. " +
   "Most other things you can do in the app have a tool named after the API operation " +
   "(read ones change nothing; write ones change the workspace and send no email). " +
   "Nothing you do sends email: launching or resuming a campaign, approving reviewed contacts " +

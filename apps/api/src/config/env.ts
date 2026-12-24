@@ -26,6 +26,7 @@ export interface WorkerBindings {
   MCP_RATE_LIMITER?: RateLimit;
   API_RATE_LIMITER?: RateLimit;
   PUBLIC_RATE_LIMITER?: RateLimit;
+  TASK_AGENT_RATE_LIMITER?: RateLimit;
 }
 
 /**
