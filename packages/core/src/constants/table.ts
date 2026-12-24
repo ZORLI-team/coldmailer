@@ -26,6 +26,8 @@ export const POLICY_CONSTANTS = Object.freeze({
   DNS_LOOKUP_TIMEOUT_SECONDS: policy(5, "seconds", "fixed"),
   UNSUBSCRIBE_TOKEN_MAX_CHARACTERS: policy(256, "characters", "fixed"),
   BOUNCE_PAUSE_RATE: policy(0.03, "ratio", "workspace"),
+  BOUNCE_PAUSE_MIN: policy(3, "emails", "workspace"),
+  BOUNCE_PAUSE_MIN_HIGHEST: policy(10, "emails", "fixed"),
   BOUNCE_PAUSE_WINDOW_DAYS: policy(7, "days", "fixed"),
   REFUSAL_PAUSE_RATE: policy(0.05, "ratio", "fixed"),
   REFUSAL_PAUSE_MIN: policy(3, "emails", "fixed"),

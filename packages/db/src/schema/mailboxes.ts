@@ -11,6 +11,7 @@ import {
   index,
   integer,
   primaryKey,
+  real,
   sqliteTable,
   text,
   uniqueIndex,
@@ -112,6 +113,21 @@ export interface SenderTagRow {
   name: string;
   value: string;
 }
+
+/** A mailbox's own bounce limits (CR-183); a null one follows the workspace's `sending` setting. */
+export const mailboxBounceLimits = sqliteTable(
+  "mailbox_bounce_limits",
+  {
+    ...scopeColumns(),
+    mailboxId: text("mailbox_id").primaryKey(),
+    /** A share of sends, 0 to 1. */
+    pauseRate: real("pause_rate"),
+    pauseMin: integer("pause_min"),
+    /** BuildBase user id of who last saved it. */
+    updatedBy: text("updated_by").notNull(),
+  },
+  (table) => [index("mailbox_bounce_limits_workspace").on(table.workspaceId, table.mailboxId)],
+);
 
 /** What a mailbox's `{{sender_...}}` tags say (CR-164); a blank field is stored as null. */
 export const mailboxSenderDetails = sqliteTable(

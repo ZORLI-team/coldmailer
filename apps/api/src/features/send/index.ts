@@ -36,5 +36,6 @@ export {
 } from "./model.ts";
 export { setMailNetwork, type MailNetwork } from "./network.ts";
 export { send, type SendContext } from "./send.ts";
+export { mailboxPacing } from "./bounce-limits.ts";
 export { sendingPolicy, sendingSection, type SendingPolicy } from "./settings.ts";
 export { findByKey, findMessage, type MessageRow } from "./store.ts";

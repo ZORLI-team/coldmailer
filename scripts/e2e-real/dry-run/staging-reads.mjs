@@ -8,6 +8,7 @@ import {
   DAILY_CAP_WARMED,
   RAMP_START_PER_DAY,
   RAMP_STEP_PER_DAY,
+  BOUNCE_PAUSE_MIN,
   BOUNCE_PAUSE_RATE,
 } from "@ce/core/constants";
 import { failure } from "./staging-state.mjs";
@@ -91,6 +92,8 @@ export function stagingReads({ clock, state, scenario }) {
                     refused: 0,
                     complaints: 0,
                     pauseRate: BOUNCE_PAUSE_RATE,
+                    pauseMin: BOUNCE_PAUSE_MIN,
+                    ownLimits: { pauseRate: null, pauseMin: null },
                     domain: "passing",
                   },
                   reading: { lastReadAt: null, failingSince: null, errorCode: null },

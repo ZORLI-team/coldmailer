@@ -236,6 +236,7 @@ describe("pacing through the mailbox's coordinator", () => {
       mailboxId: mailbox.mailboxId,
       workspaceId,
       key: first.idempotencyKey,
+      policy: { bouncePauseMin: 1 },
       correlationId: newId("cor"),
     });
     clock.advance(SEND_SPACING_MAX_SECONDS * MS_PER_SECOND);

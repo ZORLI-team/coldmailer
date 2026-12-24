@@ -47,6 +47,7 @@ const TABLES = [
   "inbox_search_documents",
   "inbox_threads",
   "mailbox_app_links",
+  "mailbox_bounce_limits",
   "mailbox_credentials",
   "mailbox_sender_details",
   "mailbox_syncs",
@@ -201,6 +202,7 @@ describe("migrations on local D1", () => {
       "0063_angle_attempts.sql",
       "0064_fit_inputs.sql",
       "0065_own_site_signals.sql",
+      "0066_mailbox_bounce_limits.sql",
     ]);
   });
 

@@ -80,6 +80,7 @@ export const WHY = Object.freeze({
   secret: "it takes a password, secret or key",
   keys: "the screen manages the workspace's keys and signing secrets",
   sends: "it starts or restarts email",
+  limits: "it can loosen what stops a mailbox that bounces",
   fresh: "the API asks for a fresh sign-in, which only a person gives",
   instance: "instance and deployment admin",
   inbound: "an outside service calls it",

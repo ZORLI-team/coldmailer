@@ -182,7 +182,7 @@ What went wrong with an email after it was sent (CR-169), read from the reports 
 
 | Problem | How it is known | The person | The mailbox |
 | --- | --- | --- | --- |
-| Bounced | A permanent failure: the address does not exist | Never emailed again; their sequence stops | Pauses above BOUNCE_PAUSE_RATE |
+| Bounced | A permanent failure: the address does not exist | Never emailed again; their sequence stops | Pauses above BOUNCE_PAUSE_RATE, from BOUNCE_PAUSE_MIN bounces; a workspace may change both, and a mailbox may have its own (CR-183) |
 | Refused | A policy or spam-filter status (x.7.x), or a refusal whose text speaks of spam. Exchange's rules about who may write to one address are not counted | 5.7.x: their sequence stops, and the address is not suppressed. 4.7.x: goes on | Pauses above REFUSAL_PAUSE_RATE, from REFUSAL_PAUSE_MIN refusals |
 | Soft bounced | Any other temporary failure, a full mailbox included | Their sequence stops at the SOFT_BOUNCE_STOP_EMAILS'th email to them that soft bounces | Goes on |
 | Reported as spam | A complaint report (RFC 5965) of type `abuse`, `fraud`, `opt-out` or `opt-out-list` that names an email the workspace sent | Never emailed again, in any workspace; their sequence stops | Pauses above COMPLAINT_PAUSE_RATE, from COMPLAINT_PAUSE_MIN reports |

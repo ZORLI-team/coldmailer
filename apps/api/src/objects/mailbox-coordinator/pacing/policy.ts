@@ -1,11 +1,12 @@
 /**
  * The pacing policy of one mailbox (F-021, docs/plan/CONSTANTS.md Sending):
  * its warmed daily cap, the ramp a new mailbox climbs to it, the random gap
- * between two sends and the bounce rate that pauses it. Each defaults to its
+ * between two sends, and the bounce rate and count that pause it. Each defaults to its
  * constant; these are workspace-scoped constants, so the send interface may
  * pass the workspace's own values, which are checked here.
  */
 import {
+  BOUNCE_PAUSE_MIN,
   BOUNCE_PAUSE_RATE,
   DAILY_CAP_WARMED,
   RAMP_START_PER_DAY,
@@ -27,6 +28,8 @@ const fields = {
   spacingMaxSeconds: z.number().int().nonnegative(),
   /** A bounce rate above this, over BOUNCE_PAUSE_WINDOW_DAYS, pauses the mailbox. */
   bouncePauseRate: z.number().min(0).max(1),
+  /** Fewer bounces than this in that window never pause it (CR-183). */
+  bouncePauseMin: z.number().int().positive(),
 };
 
 export const pacingPolicySchema = z
@@ -48,6 +51,7 @@ export const DEFAULT_PACING_POLICY: PacingPolicy = Object.freeze({
   spacingMinSeconds: SEND_SPACING_MIN_SECONDS,
   spacingMaxSeconds: SEND_SPACING_MAX_SECONDS,
   bouncePauseRate: BOUNCE_PAUSE_RATE,
+  bouncePauseMin: BOUNCE_PAUSE_MIN,
 });
 
 /** The policy to apply: the given fields over the constants, checked as a whole. */
