@@ -68,6 +68,55 @@ export async function take(call: Call, name: string): Promise<Taken> {
   };
 }
 
+export const IMPROVE_TASK = 'Improve "Look something up"';
+
+/**
+ * Two answers a person turned down for the same reason, the first by a note
+ * for every task of the type, and the change an agent suggests from them.
+ * Answers the suggestion's task.
+ */
+export async function seedSuggestion(call: Call): Promise<string> {
+  const cases: string[] = [];
+  for (const title of ["Count the offices of Fernway", "Count the offices of Harbor Labs"]) {
+    const { agent, attempt, taskId } = await (async () => {
+      await call("POST", "/v1/tasks", {
+        ...{ type: "look_something_up", title, priority: "top", forProspect: true },
+      });
+      return take(call, "Claude research");
+    })();
+    const fields = [
+      {
+        name: "answer",
+        value: "Three offices",
+        source_url: "https://fernway.example/about",
+        quote: "our three offices",
+      },
+    ];
+    await work(call, `/v1/tasks/${taskId}/result`, { agent, attempt, fields, finish: true });
+    const { version } = await call("GET", `/v1/tasks/${taskId}`);
+    const note = "Name the cities too.";
+    await call("POST", `/v1/tasks/${taskId}/decision`, { action: "reject", version, note });
+    cases.push(taskId);
+  }
+  const { items } = (await call("GET", "/v1/task-types")) as { items: Json[] };
+  const type = items.find(({ key }) => key === "look_something_up");
+  const improve = `/v1/task-types/${String(type?.["id"])}/improve`;
+  const { task } = (await call("POST", improve)) as { task: Json };
+  const { agent, attempt, taskId } = await take(call, "Claude research");
+  if (taskId !== task["id"]) throw new Error("the agent got another task");
+  const values = {
+    change: true,
+    why: "Both answers were turned down for the same reason: a number without the cities.",
+    version: type?.["version"],
+    cases,
+    guide: `${String(type?.["guide"])}\nWhen you count places, name each city.`,
+    field_changes: [{ field: "answer", setting: "max_words", value: 60 }],
+  };
+  const fields = Object.entries(values).map(([name, value]) => ({ name, value }));
+  await work(call, `/v1/tasks/${taskId}/result`, { agent, attempt, fields, finish: true });
+  return taskId;
+}
+
 /** Tasks in every group: to approve, asked about, being worked on, waiting and done. */
 export async function seedTasks(call: Call): Promise<void> {
   const add = (type: string, title: string, more: Json = {}) =>
@@ -126,6 +175,12 @@ export async function openSizeTask(stack: Stack, page: Page): Promise<void> {
   await sheet.getByRole("button", { name: "Approve" }).waitFor();
 }
 
+export async function openSuggestion(stack: Stack, page: Page, taskId: string): Promise<void> {
+  await page.goto(`${stack.appOrigin}/tasks?task=${taskId}`);
+  const sheet = page.getByRole("dialog", { name: IMPROVE_TASK });
+  await sheet.getByRole("region", { name: "Tasks that show it" }).waitFor();
+}
+
 export async function openAgents(stack: Stack, page: Page): Promise<void> {
   await page.goto(`${stack.appOrigin}/tasks?tab=agents`);
   await page.getByRole("list", { name: "Agents" }).waitFor();
@@ -140,6 +195,7 @@ export async function openLookUpType(stack: Stack, page: Page): Promise<void> {
   await openTypes(stack, page);
   await page.getByRole("link", { name: "Edit Look something up" }).click();
   await page.getByRole("button", { name: "Save" }).waitFor();
+  await page.getByRole("region", { name: "How it does" }).getByRole("table").waitFor();
 }
 
 export async function openRules(stack: Stack, page: Page): Promise<void> {
@@ -159,9 +215,12 @@ export async function shootTasks(
   context: BrowserContext,
   shoot: Shoot,
 ): Promise<void> {
-  await seedTasks(await apiCaller(stack, context));
+  const call = await apiCaller(stack, context);
+  const suggestion = await seedSuggestion(call);
+  await seedTasks(call);
   await shoot("list", (page) => openTasks(stack, page));
   await shoot("task", (page) => openSizeTask(stack, page));
+  await shoot("suggestion", (page) => openSuggestion(stack, page, suggestion));
   await shoot("agents", (page) => openAgents(stack, page));
   await shoot("types", (page) => openTypes(stack, page));
   await shoot("type", (page) => openLookUpType(stack, page));

@@ -13,14 +13,17 @@ import { finishSetup } from "./setup-flow.ts";
 import { startStack, type Stack } from "./stack.ts";
 import {
   apiCaller,
+  IMPROVE_TASK,
   openAgents,
   openDemoRule,
   openLookUpType,
   openRules,
   openSizeTask,
+  openSuggestion,
   openTasks,
   openTypes,
   SAMPLE_TASK,
+  seedSuggestion,
   seedTasks,
   take,
   work,
@@ -107,6 +110,34 @@ describe("tasks", () => {
     await sheet.waitFor({ state: "detached" });
     await page.getByRole("button", { name: /^Done/ }).click();
     await page.getByRole("link", { name: new RegExp(TITLE) }).waitFor();
+    await page.close();
+  });
+
+  it("CR-185 a person reads a suggested change to a type, approves it, and can go back", async () => {
+    const taskId = await seedSuggestion(call);
+    for (const width of [375, 1280]) {
+      const small = await founder.newPage();
+      await small.setViewportSize({ width, height: 900 });
+      await openSuggestion(stack, small, taskId);
+      expect(await axeViolations(small)).toEqual([]);
+      expect(await scrollsSideways(small)).toBe(false);
+      await small.close();
+    }
+    const page = await founder.newPage();
+    await openSuggestion(stack, page, taskId);
+    const sheet = page.getByRole("dialog", { name: IMPROVE_TASK });
+    const guide = sheet.getByRole("region", { name: "Steps", exact: true });
+    await guide.getByText("When you count places, name each city.").waitFor();
+    await sheet.getByText("At most 60 words").waitFor();
+    await sheet.getByRole("button", { name: "Approve" }).click();
+    await page.getByText("Approved.").waitFor();
+
+    await openLookUpType(stack, page);
+    const steps = page.getByRole("textbox", { name: "Steps the agent follows" });
+    expect(await steps.inputValue()).toContain("name each city");
+    await page.getByRole("button", { name: "Use version 1 again" }).click();
+    await page.getByText("Version 1 is in use again, as a new version.").waitFor();
+    expect(await steps.inputValue()).not.toContain("name each city");
     await page.close();
   });
 

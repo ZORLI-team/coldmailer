@@ -15,7 +15,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { axeViolations, scrollsSideways } from "./browser.ts";
 import { seedDemoDatabase } from "./demo-seed.ts";
 import { openDemoPersona } from "./personas-shots.ts";
-import { openProspect, openReview } from "./review-shots.ts";
+import { openGroup, openProspect, openReview } from "./review-shots.ts";
 import { finishSetup } from "./setup-flow.ts";
 import { pickTimeZone } from "./time-zone.ts";
 import { startStack, type Stack } from "./stack.ts";
@@ -81,6 +81,9 @@ describe("the review queue", () => {
         expect(await axeViolations(page)).toEqual([]);
         expect(await scrollsSideways(page)).toBe(false);
         await prospect(page).getByRole("button", { name: "Edit draft" }).click();
+        expect(await axeViolations(page)).toEqual([]);
+        expect(await scrollsSideways(page)).toBe(false);
+        await openGroup(stack, page);
         expect(await axeViolations(page)).toEqual([]);
         expect(await scrollsSideways(page)).toBe(false);
         await openDemoPersona(stack, page);

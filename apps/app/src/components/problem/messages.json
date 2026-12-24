@@ -108,7 +108,7 @@
   "tasks.addedByProduct": "Tasks of this type are added by themselves. Pick another type.",
   "tasks.typeFieldNeeded": "This type's result is used for replies, so its own fields keep their kind and choices. Put them back, then save.",
   "tasks.typeNameTaken": "Another task type has this name. Pick a different one.",
-  "tasks.guideFull": "The guide of this task type has no room for the note. Shorten the guide first, or decide without adding the note.",
+  "tasks.guideFull": "The steps of this task type have no room for the note. Shorten them first, or decide without adding the note.",
   "tasks.nothingToLearn": "There is nothing to learn from yet: no finished task of this type was changed, turned down or sent back.",
   "tasks.tooManyTypes": "The workspace has as many task types as it may. Change one you no longer use.",
   "tasks.ruleNotFound": "This rule was removed.",

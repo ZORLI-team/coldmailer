@@ -69,7 +69,7 @@ describe("a suggested change", () => {
     renderAppAt(`/tasks?task=${REVIEW}`);
     const sheet = await openTask();
     expect(sheet.getByText("Three people added the year.")).toBeTruthy();
-    const guide = within(sheet.getByRole("region", { name: "Guide" }));
+    const guide = within(sheet.getByRole("region", { name: "Steps" }));
     expect(guide.getByText("3. Give the year.")).toBeTruthy();
     expect(guide.queryByText("1. Search.")).toBeNull();
     const field = within(sheet.getByRole("region", { name: "Field: Answer" }));

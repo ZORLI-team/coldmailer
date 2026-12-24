@@ -115,7 +115,7 @@
   "versions.version": "Version",
   "versions.since": "{version}, since {date}",
   "versions.finished": "Finished",
-  "versions.changed": "Changed by you",
+  "versions.changed": "Changed by a person",
   "versions.turnedDown": "Turned down",
   "versions.wentWrong": "Sent back by a check",
   "versions.share": "{count} ({percent}%)",

@@ -37,6 +37,50 @@ export async function openProspect(page: Page, who: string): Promise<void> {
     .waitFor();
 }
 
+const GROUP_ID = "egr_01JD0000000000000000000001";
+
+/**
+ * A group of first emails being read (CR-185), answered in the browser: the
+ * demo has too few emails for one. Its sample is the demo's own emails.
+ */
+export async function openGroup(stack: Stack, page: Page): Promise<void> {
+  const summary = {
+    ...{ id: GROUP_ID, status: "reading", campaignId: "cam_01JD0000000000000000000001" },
+    ...{ campaignName: "Agency finance leads", writtenWith: "v1", emails: 24 },
+    ...{ startedAt: Date.now(), stopReason: null, note: null, startedBy: null },
+    ...{ decidedBy: null, decidedAt: null },
+  };
+  await openReview(stack, page);
+  const links = page.getByRole("region", { name: "Waiting for review" }).getByRole("link");
+  const hrefs = await links.evaluateAll((all) => all.map((link) => link.getAttribute("href")));
+  const contacts = hrefs.flatMap((href) => /contact=(ct_\w+)/.exec(href ?? "")?.[1] ?? []);
+  const sample = contacts.slice(0, 4).map((contactId, at) => ({
+    ...{ contactId, runId: "run_01JD0000000000000000000001", contactName: "Prospect" },
+    ...{ companyName: `Company ${String(at + 1)}`, state: at === 0 ? "approved" : "waiting" },
+    why: null,
+  }));
+  const counts = { toRead: 3, read: 1, edited: 0, rest: 20, approvedTogether: 0, left: 0 };
+  await page.route(/\/v1\/email-groups/, (route) =>
+    route.fulfill({
+      headers: {
+        "Access-Control-Allow-Origin": stack.appOrigin,
+        "Access-Control-Allow-Credentials": "true",
+      },
+      json: route.request().url().includes(GROUP_ID)
+        ? {
+            ...summary,
+            ...{ counts: { ...counts, unsent: 0 }, sample, left: [] },
+            ...{ mayApproveRest: false, maySendBack: false, mayUndo: false },
+          }
+        : { possible: [], groups: [summary] },
+    }),
+  );
+  await page.reload();
+  await page.getByRole("link", { name: "Go on reading" }).click();
+  const reading = page.getByRole("region", { name: "Emails to read" });
+  await reading.getByText("Company 2").waitFor();
+}
+
 /** Saves docs/screenshots/review/. */
 export async function shootReview(stack: Stack, shoot: Shoot): Promise<void> {
   seedDemoDatabase(stack);
@@ -52,6 +96,7 @@ export async function shootReview(stack: Stack, shoot: Shoot): Promise<void> {
     await openReview(stack, page);
     await openProspect(page, "Arjun Mehta");
   });
+  await shoot("group", (page) => openGroup(stack, page));
   await shoot("edit", async (page) => {
     await openReview(stack, page);
     await openProspect(page, "Arjun Mehta");

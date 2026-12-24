@@ -75,7 +75,7 @@ function Cases({ cases }: Pick<Shown, "cases">) {
       <ul className="ce-task__items">
         {cases.map(({ id, title }) => (
           <li key={id}>
-            <TextLink asChild>
+            <TextLink asChild standalone size="small">
               <Link to="/tasks" search={{ task: id }}>
                 {title}
               </Link>
