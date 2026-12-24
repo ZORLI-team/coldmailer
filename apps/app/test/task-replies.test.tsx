@@ -105,6 +105,35 @@ describe("who does the replies", () => {
   });
 });
 
+describe("who does the research", () => {
+  it("CR-185 gives research to agents, and leaves who does the replies as it is", async () => {
+    const { setting } = agentWork(true, 5);
+    let now = { setting };
+    const network = installNetwork(
+      taskRoutes({
+        [AGENT_WORK]: () => json(200, now),
+        [SAVE]: () => {
+          now = {
+            setting: { ...setting, value: { replies: true, research: true } as never, version: 6 },
+          };
+          return json(200, now);
+        },
+      }),
+    );
+    renderAppAt("/settings/task-types");
+    const part = within(await screen.findByRole("region", { name: "Research" }));
+    await part.findByText(/The built-in AI researches companies/);
+    await userEvent.click(part.getByRole("switch", { name: "On: Agents research companies" }));
+    await screen.findByText("New research is tasks for your agents.");
+    await part.findByText(/Every quote is checked/);
+    expect(network.sent(SAVE)[0]?.body).toEqual({
+      value: { replies: true, research: true },
+      version: 5,
+    });
+    expect(await violations()).toEqual([]);
+  });
+});
+
 describe("the short reply when an answer takes long", () => {
   const holding = (holdingReply: string | null, version = 3) => {
     const { setting } = agentWork(true, version);

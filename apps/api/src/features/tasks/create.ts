@@ -56,6 +56,8 @@ export interface NewTask {
   readonly threadId?: string | undefined;
   /** The prospect's message it reads or answers; only the product names one. */
   readonly messageId?: string | undefined;
+  /** The research run it belongs to; only the product names one. */
+  readonly runId?: string | undefined;
   /** The rule that adds it, the person it is for, and the time it may start; only rules name these. */
   readonly ruleId?: string | undefined;
   readonly assigneeId?: string | undefined;
@@ -190,6 +192,7 @@ function rowOf(
     tools: [...new Set([...content.tools, ...(input.tools ?? [])])],
     ...subject,
     messageId: input.messageId ?? null,
+    runId: input.runId ?? null,
     ruleId: input.ruleId ?? null,
     askFirst: input.suggest ?? false,
     assigneeId: input.assigneeId ?? null,

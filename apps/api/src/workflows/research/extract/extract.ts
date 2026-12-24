@@ -23,9 +23,15 @@ import {
   RESEARCH_EXTRACT_PROMPT_VERSION,
   RESEARCH_EXTRACT_SYSTEM,
   type ExtractFocus,
-} from "../prompts/extract-v2.ts";
+} from "../prompts/extract-v3.ts";
 import type { ResearchRunParams } from "../params.ts";
-import { ruledOutBy, verifiedEvidence, type KeptEvidence, type SourcePage } from "./evidence.ts";
+import {
+  mustHavesIn,
+  ruledOutBy,
+  verifiedEvidence,
+  type KeptEvidence,
+  type SourcePage,
+} from "./evidence.ts";
 import { extractionSchema, factsOf } from "./schema.ts";
 
 export interface Extraction {
@@ -48,7 +54,7 @@ export type ExtractOutcome =
 
 /** The stored copy of each page read, numbered from 1. */
 export async function sourcePages(
-  cache: PageCache,
+  cache: Pick<PageCache, "stored">,
   pages: readonly ResearchPage[],
 ): Promise<{ sources: SourcePage[]; pages: ResearchPage[] }> {
   const sources: SourcePage[] = [];
@@ -121,6 +127,7 @@ export async function extract(
     ...focus.keywords,
     ...focus.pains,
   ]);
+  const mustHaves = focus.mustHaves ?? [];
   const text = sources.reduce((total, source) => total + source.text.length, 0);
   return {
     kind: "extracted",
@@ -129,6 +136,9 @@ export async function extract(
       facts: {
         ...factsOf(answer.value),
         disqualifiers: ruledOutBy(answer.value, sources, focus.disqualifiers ?? []),
+        ...(mustHaves.length === 0
+          ? {}
+          : { mustHaves: mustHavesIn(answer.value, sources, mustHaves) }),
       },
       readHash: await sha256Hex(message),
       evidence,

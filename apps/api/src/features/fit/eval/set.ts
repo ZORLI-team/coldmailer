@@ -15,7 +15,7 @@ import {
   FIT_EVAL_MIN_PER_KIND,
   FIT_THRESHOLD_DEFAULT,
 } from "@ce/core/constants";
-import { FIT_RULES, isFitScore, type FitRule } from "@ce/core/fit";
+import { FIT_RULES, isFitScore, type FitRule, type FitTurnAwayRule } from "@ce/core/fit";
 import { parseWith } from "@ce/core/validation";
 import { z } from "zod";
 
@@ -87,7 +87,7 @@ export type FitCase = z.output<typeof fitCaseSchema>;
 export interface FitOutcome {
   readonly id: string;
   readonly status: "accepted" | "rejected" | "unscored";
-  readonly rule: FitRule | null;
+  readonly rule: FitTurnAwayRule | null;
   readonly score: number | null;
   /** Whether the model was asked. */
   readonly modelCalls: number;

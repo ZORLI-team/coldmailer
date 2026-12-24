@@ -23,6 +23,7 @@ export const RESEARCH_FAILURE_REASONS = Object.freeze([
   "not_found",
   "error",
   "no_credits",
+  "task_cancelled",
 ] as const);
 export type FailureReason = (typeof RESEARCH_FAILURE_REASONS)[number];
 
@@ -33,7 +34,7 @@ export interface EventClock {
 
 export function researchEvent(
   clock: EventClock,
-  type: "research.started" | "research.completed" | "research.failed",
+  type: "research.started" | "research.handed_over" | "research.completed" | "research.failed",
   params: ResearchRunParams,
   extra: Record<string, unknown> = {},
 ): EventInput {

@@ -9,7 +9,15 @@
  */
 import { AppError, CORE_ERRORS, isAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
-import { and, eq, personaVersions, personas, type Database, type ResourceScope } from "@ce/db";
+import {
+  and,
+  eq,
+  personaVersions,
+  personas,
+  type Database,
+  type ResourceScope,
+  type ScopedRepository,
+} from "@ce/db";
 import { claimResource } from "../../platform/ownership/index.ts";
 import { assertOwnSignals } from "../site-signals/index.ts";
 import { PERSONA_ERRORS } from "./errors.ts";
@@ -68,6 +76,7 @@ function versionRow(personaId: string, version: number, content: PersonaContent,
             boosted: [...content.siteSignals.boosted],
             why: content.siteSignals.why,
           },
+    mustHaves: content.mustHaves === undefined ? null : listOf(content.mustHaves),
     savedBy: actor,
   };
 }
@@ -89,6 +98,23 @@ async function assertOffer(db: Database, workspaceId: Id<"ws">, offerId: string 
   const names = await offerNames(db.forWorkspace(workspaceId), [offerId]);
   if (!names.has(offerId))
     throw new AppError(PERSONA_ERRORS.offerNotFound, { details: { offerId } });
+}
+
+/** The content with what it leaves out from the version before: the site signal rules (CR-141) and must-haves (CR-185). */
+async function withLeftOut(
+  workspace: ScopedRepository,
+  current: PersonaRow,
+  content: PersonaContent,
+): Promise<PersonaContent> {
+  if (content.siteSignals !== undefined && content.mustHaves !== undefined) return content;
+  const previous = await versionOf(workspace, current.id, current.version);
+  const siteSignals = content.siteSignals ?? previous?.siteSignals ?? undefined;
+  const mustHaves = content.mustHaves ?? previous?.mustHaves ?? undefined;
+  return {
+    ...content,
+    ...(siteSignals === undefined ? {} : { siteSignals }),
+    ...(mustHaves === undefined ? {} : { mustHaves }),
+  };
 }
 
 export async function createPersona(
@@ -139,12 +165,7 @@ export async function savePersonaVersion(
   await assertOffer(db, workspaceId, input.content.offerId);
   await assertSignals(db, workspaceId, input.content);
   const version = current.version + 1;
-  // A save that leaves out the site signal rules keeps the previous version's (CR-141).
-  const previous =
-    input.content.siteSignals === undefined
-      ? ((await versionOf(workspace, personaId, current.version))?.siteSignals ?? null)
-      : null;
-  const content = previous === null ? input.content : { ...input.content, siteSignals: previous };
+  const content = await withLeftOut(workspace, current, input.content);
   try {
     await db.batch([
       workspace.insert(personaVersions, versionRow(personaId, version, content, userId)),

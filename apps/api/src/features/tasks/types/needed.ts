@@ -1,4 +1,4 @@
-/** The fields of the reply types whose answers the product acts on (CR-185): those stay. */
+/** The fields of the product's own task types whose answers the product acts on (CR-185): those stay. */
 import { AppError } from "@ce/core/errors";
 import { fieldsReadOf, type TaskTypeContent } from "@ce/core/tasks";
 import { TASK_ERRORS } from "../errors.ts";

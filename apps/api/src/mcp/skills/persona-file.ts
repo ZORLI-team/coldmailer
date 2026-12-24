@@ -56,6 +56,7 @@ export function personaFile({ persona, marked }: SkillPersona, own: OwnSignals):
       ...field("Industries", companies.industries),
       ...field("Size", sizeOf(companies)),
       ...field("Places", companies.locations),
+      ...field("Must have", persona.mustHaves.values),
       ...field("Its site must show", signals(siteSignals.required)),
       ...why(companies.why),
     ]),

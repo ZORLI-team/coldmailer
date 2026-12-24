@@ -106,4 +106,21 @@ describe("how a request's research ended", () => {
     ]);
     expect(await s.outcomes()).toEqual({ [run.companyId]: ["failed", "not_started"] });
   });
+
+  it("CR-185 a company handed to an agent leaves room for the next, and counts once it is researched", async () => {
+    const s = await requested(RESEARCH_BATCH_CONCURRENCY + 1);
+    const [first] = s.runs;
+    if (first === undefined) throw new Error("no run");
+    await finish(s.workspaceId, first, { status: "waiting" });
+    const runs = startsIn(s.workspaceId);
+    expect(runs).toHaveLength(RESEARCH_BATCH_CONCURRENCY + 1);
+    expect((await s.outcomes())[first.companyId]).toEqual(["waiting", null]);
+    for (const run of runs.slice(1)) await finish(s.workspaceId, run, { status: "waiting" });
+    expect((await read(s.path, s.as)).batch).toMatchObject({
+      status: "finished",
+      counts: { waiting: RESEARCH_BATCH_CONCURRENCY + 1, running: 0 },
+    });
+    await finish(s.workspaceId, first, { status: "completed" });
+    expect((await s.outcomes())[first.companyId]).toEqual(["researched", null]);
+  });
 });

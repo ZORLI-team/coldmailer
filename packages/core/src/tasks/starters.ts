@@ -2,12 +2,13 @@
  * The task types every workspace starts with (CR-185): starting values, not
  * rules. A workspace changes them, switches them off or adds its own, and
  * no code depends on their words. Of the types about replies (`replies.ts`)
- * the product reads a few fields, which stay.
+ * and companies (`research.ts`) the product reads a few fields, which stay.
  */
 import { TASK_HOLD_MINUTES, TASK_PAID_HOLD_MINUTES } from "../constants/index.ts";
 import type { TaskField } from "./form.ts";
 import type { TaskTypeContent } from "./kinds.ts";
 import { REPLY_TASK_TYPES } from "./replies.ts";
+import { RESEARCH_TASK_TYPES } from "./research.ts";
 
 export interface StarterTaskType {
   /** Stays the same whatever the workspace renames it to. */
@@ -100,6 +101,7 @@ export const STARTER_TASK_TYPES: readonly StarterTaskType[] = Object.freeze([
     },
   },
   ...REPLY_TASK_TYPES,
+  ...RESEARCH_TASK_TYPES,
 ]);
 
 /** The fields of the type with this key that the product reads; none for a type it does not act on. */

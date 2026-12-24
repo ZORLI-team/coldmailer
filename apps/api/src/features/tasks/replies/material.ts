@@ -135,18 +135,26 @@ async function toAnswer(context: WorkContext, task: TaskRow): Promise<string | n
   ].join("\n\n");
 }
 
+async function read(context: WorkContext, task: TaskRow): Promise<string | null> {
+  if (task.runId !== null) {
+    const { toResearch } = await import("../research/material.ts");
+    return await toResearch(context, task);
+  }
+  if (task.messageId === null) return null;
+  // Work a rule adds after a reply is done with that reply in view.
+  if (task.ruleId !== null) return await toRead(context, task);
+  const key = await typeKeyOf(context, task);
+  if (key === READ_REPLY) return await toRead(context, task);
+  return key === ANSWER_REPLY ? await toAnswer(context, task) : null;
+}
+
 /** What the task's agent works from; null for any other kind of task, or when the mail is gone. */
 export async function materialOf(context: WorkContext, task: TaskRow): Promise<string | null> {
-  if (task.messageId === null) return null;
-  const key = await typeKeyOf(context, task);
   try {
-    // Work a rule adds after a reply is done with that reply in view.
-    if (task.ruleId !== null) return await toRead(context, task);
-    if (key === READ_REPLY) return await toRead(context, task);
-    return key === ANSWER_REPLY ? await toAnswer(context, task) : null;
+    return await read(context, task);
   } catch (error) {
     const { code, kind } = toAppError(error);
-    // The task is already held: without the material the agent can still read the conversation.
+    // The task is already held: without the material the agent can still read the pages it is about.
     context.logger.warn("task material not read", { taskId: task.id, code, kind });
     return null;
   }

@@ -99,6 +99,8 @@ export const tasks = sqliteTable(
     mailboxId: text("mailbox_id"),
     /** The prospect's message it reads or answers; null for every other kind of work. */
     messageId: text("message_id"),
+    /** The research run it belongs to (a `cor_` id); null for every other kind of work. */
+    runId: text("run_id"),
     /** Whether the mailbox's owner is told when it is not done in time; false once they were. */
     tellLate: integer("tell_late", { mode: "boolean" }).notNull().default(false),
     /** The rule that added it; null when nobody's rule did. */
@@ -179,6 +181,7 @@ export const tasks = sqliteTable(
     index("tasks_type").on(table.workspaceId, table.typeId, table.status),
     index("tasks_company").on(table.workspaceId, table.companyId),
     index("tasks_contact").on(table.workspaceId, table.contactId),
+    index("tasks_run").on(table.workspaceId, table.runId),
     index("tasks_thread").on(table.workspaceId, table.threadId),
     index("tasks_wake")
       .on(table.wakeAt)

@@ -16,5 +16,7 @@ export const researchRunParamsSchema = z.strictObject({
   /** BuildBase user id of who started it, or null for the system. */
   actor: z.string().min(1).max(200).nullable(),
   correlationId: z.string().min(1).max(200),
+  /** Set when an agent did the research (CR-185): the version its task ended at. The run goes on from its answers. */
+  finish: z.number().int().positive().optional(),
 });
 export type ResearchRunParams = z.infer<typeof researchRunParamsSchema>;

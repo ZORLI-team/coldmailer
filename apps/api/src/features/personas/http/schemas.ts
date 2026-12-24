@@ -139,6 +139,9 @@ export const personaInputSchema = z
     disqualifiers: listPart("Skip when: what rules a company out."),
     research: researchPart,
     siteSignals: siteSignalsPart.optional(),
+    mustHaves: listPart(
+      "What a company must have, each as a short statement a page could show, such as `Sells online`. Left out of a new version, the previous version's are kept.",
+    ).optional(),
   })
   .openapi("PersonaInput");
 
@@ -229,6 +232,7 @@ export const personaSchema = z
       .openapi({
         description: "How fit scoring uses site signals (CR-141); empty lists when none.",
       }),
+    mustHaves: listShape.openapi({ description: "What a company must have (CR-185)." }),
     ...sharing,
     savedBy: z.string().openapi({ description: "Who saved this version." }),
     savedAt: z.number().int(),

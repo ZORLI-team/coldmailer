@@ -183,7 +183,7 @@ describe("a holding reply", () => {
     const read = await answerOf<{ setting: { value: object; version: number } }>(
       send("GET", "/v1/settings/agent_work", owner),
     );
-    expect(read.setting.value).toEqual({ replies: true, holdingReply: null });
+    expect(read.setting.value).toEqual({ replies: true, research: false, holdingReply: null });
     const { version } = read.setting;
     const save = (holdingReply: string) =>
       send("PUT", "/v1/settings/agent_work", owner, {

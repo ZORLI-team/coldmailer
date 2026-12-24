@@ -438,6 +438,8 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `TASK_LATE_AGAIN_HOURS` | `4` | hours | fixed | The owner of a mailbox is told of late work at most once in this time (CR-185). |
 | `TASK_HOLDING_REPLY_MAX_CHARACTERS` | `500` | characters | fixed | Longest short reply that goes out for approval first when an answer is late (CR-185). |
 | `TASK_SUMMARY_MAX_WORDS` | `40` | words | fixed | Longest one-sentence summary an agent gives of a reply (CR-185). |
+| `TASK_RESEARCH_SUMMARY_MAX_WORDS` | `100` | words | fixed | Longest summary of a company an agent may hand in (CR-185). |
+| `FIT_SIGNAL_POINTS` | `10` | points | fixed | Points above the persona's threshold for each buying signal an agent's checked research shows, at most FIT_SCORE_MAX (CR-185). |
 | `TASK_RULES_MAX` | `50` | rules | fixed | Most rules a workspace may have (CR-185). |
 | `TASK_RULE_STEPS_MAX` | `4` | tasks | fixed | Most tasks one rule adds at a time; with the answer that waits for them, a chain stays within TASK_CHAIN_MAX (CR-185). |
 | `TASK_RULE_CHOICES_MAX` | `50` | choices | fixed | Most personas, or campaigns, one rule may name (CR-185). |

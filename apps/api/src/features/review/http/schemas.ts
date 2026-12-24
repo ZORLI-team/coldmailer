@@ -227,7 +227,9 @@ export const calibrationSchema = z
             companyId: z.string(),
             name: z.string(),
             domain: z.string().nullable(),
-            research: z.enum(["running", "completed", "thin", "failed", "stopped"]).nullable(),
+            research: z
+              .enum(["running", "waiting", "completed", "thin", "failed", "stopped"])
+              .nullable(),
             brief: z.string().nullable(),
             fit: z
               .object({

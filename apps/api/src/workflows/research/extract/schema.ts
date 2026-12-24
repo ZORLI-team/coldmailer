@@ -15,6 +15,7 @@
  * | `signals` | The persona's buying signals its pages show. |
  * | `evidence` | Quotes that back the fields: the page's number, the exact words, the field. |
  * | `ruled_out` | For each rule that rules a company out: whether its pages show it, and the quote (CR-178). |
+ * | `must_have` | For each thing a company must have: whether its pages say so, and the quote (CR-185). |
  *
  * Every quote is checked against the stored page before it is kept
  * (`evidence.ts`); the rest of the answer is stored as the brief's facts.
@@ -64,6 +65,16 @@ export const extractionSchema = z.object({
       z.object({
         rule: z.number().int().positive(),
         shown: z.boolean(),
+        page: z.number().int().positive().nullable(),
+        quote: z.string().max(RESEARCH_PAGE_TEXT_MAX_CHARACTERS).nullable(),
+      }),
+    )
+    .default([]),
+  must_have: z
+    .array(
+      z.object({
+        rule: z.number().int().positive(),
+        answer: z.enum(["yes", "no", "not_said"]),
         page: z.number().int().positive().nullable(),
         quote: z.string().max(RESEARCH_PAGE_TEXT_MAX_CHARACTERS).nullable(),
       }),

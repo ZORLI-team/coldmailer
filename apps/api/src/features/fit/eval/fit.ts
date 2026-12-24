@@ -58,8 +58,8 @@ export async function evaluateFitCase(
   return {
     id: item.id,
     status: decision.status,
-    rule: "rule" in decision ? decision.rule : null,
-    score: "score" in decision ? decision.score : null,
+    rule: "rule" in decision ? (decision.rule ?? null) : null,
+    score: "score" in decision ? (decision.score ?? null) : null,
     modelCalls: calls() - before,
   };
 }

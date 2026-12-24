@@ -1,4 +1,4 @@
-/** Whether agents read and answer replies (CR-185): read and save the `agent_work` workspace section. */
+/** Whether agents do the replies and the research (CR-185): read and save the `agent_work` workspace section. */
 import { useGetSetting, useUpdateSetting } from "@ce/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useWorkspaceChosen } from "../../../lib/workspace-chosen.ts";
@@ -8,11 +8,12 @@ const path = { section: "agent_work" };
 
 interface AgentWork {
   readonly replies?: boolean;
+  readonly research?: boolean;
   readonly holdingReply?: string | null;
 }
 
-/** `on` is undefined until the setting is read. */
-export function useAgentReplies() {
+/** `replies` and `research` are undefined until the setting is read. */
+export function useAgentWork() {
   const queryClient = useQueryClient();
   const read = useGetSetting({ path }, { enabled: useWorkspaceChosen() });
   const save = useUpdateSetting({
@@ -22,7 +23,8 @@ export function useAgentReplies() {
   const setting = read.data?.setting;
   const holding = setting?.value["holdingReply"];
   return {
-    on: setting === undefined ? undefined : setting.value["replies"] === true,
+    replies: setting === undefined ? undefined : setting.value["replies"] === true,
+    research: setting === undefined ? undefined : setting.value["research"] === true,
     /** The short reply that goes out first when an answer takes long; empty for none. */
     holdingReply: typeof holding === "string" ? holding : "",
     version: setting?.version,

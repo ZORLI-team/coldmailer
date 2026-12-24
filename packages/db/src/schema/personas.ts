@@ -9,7 +9,7 @@
  *   sells, and each part (titles, seniority, company filters, signals,
  *   keywords, negative keywords, pains, disqualifiers and research settings),
  *   each with the why note that explains it (AC-F034-1), and its site
- *   signal rules (CR-141).
+ *   signal rules (CR-141) and what a company must have (CR-185).
  */
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { scopeColumns } from "./columns.ts";
@@ -90,6 +90,8 @@ export const personaVersions = sqliteTable(
     pains: text("pains", { mode: "json" }).$type<PersonaListPart>().notNull(),
     disqualifiers: text("disqualifiers", { mode: "json" }).$type<PersonaListPart>().notNull(),
     research: text("research", { mode: "json" }).$type<PersonaResearchPart>().notNull(),
+    /** What a company must have (CR-185); null for versions saved before it, read as none. */
+    mustHaves: text("must_haves", { mode: "json" }).$type<PersonaListPart>(),
     /** Its site signal rules (CR-141); null for versions saved before them, read as none. */
     siteSignals: text("site_signals", { mode: "json" }).$type<PersonaSiteSignalPart>(),
     /** BuildBase user id of who saved this version. */

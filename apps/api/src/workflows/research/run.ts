@@ -7,10 +7,19 @@
  * knows nothing of Workflows: tests drive it with a fake runner.
  */
 import type { ResearchPage } from "@ce/db";
+import type { NamedPerson } from "../../features/tasks/research/people.ts";
 import type { Extraction } from "./extract/extract.ts";
 import type { SiteThinReason } from "./fetch/fetcher.ts";
-import type { ExtractFocus } from "./prompts/extract-v2.ts";
+import type { ExtractFocus } from "./prompts/extract-v3.ts";
 import type { ResearchSignals } from "./signals.ts";
+
+/** What an agent's result says beside the extraction. */
+export interface AgentFindings {
+  /** The people it named, each found on the page given for them. */
+  readonly people: readonly NamedPerson[];
+  /** Why a person turned the company down, or null when nobody did. */
+  readonly turnedDown: string | null;
+}
 
 /** What the steps hand on: small, plain data (a Workflow keeps each step's answer). */
 export interface ResearchState {
@@ -22,6 +31,8 @@ export interface ResearchState {
   readonly extraction: Extraction | null;
   /** The site signals the stored pages show (CR-141); null or missing before `detect signals`, or when no page was read. */
   readonly signals?: ResearchSignals | null;
+  /** Set when an agent did the research (CR-185). */
+  readonly agent?: AgentFindings | null;
 }
 
 export const EMPTY_STATE: ResearchState = Object.freeze({
@@ -32,7 +43,7 @@ export const EMPTY_STATE: ResearchState = Object.freeze({
 });
 
 export interface RunOutcome {
-  readonly status: "completed" | "thin" | "failed" | "stopped";
+  readonly status: "completed" | "thin" | "failed" | "stopped" | "waiting";
   /** The thin, failure or stop reason, or null. */
   readonly reason: string | null;
 }

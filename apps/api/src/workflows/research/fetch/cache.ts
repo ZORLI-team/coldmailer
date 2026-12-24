@@ -69,22 +69,29 @@ export interface PageCache {
   put(url: string, html: string, via: ReadVia, finalUrl?: string): Promise<StoredPage>;
 }
 
+/** The pages already stored, for one who only reads them. */
+export function storedPages(bucket: Pick<R2Bucket, "get">): Pick<PageCache, "stored"> {
+  return Object.freeze({
+    async stored(url: string): Promise<StoredPage | null> {
+      const object = await bucket.get(await pageKey(url));
+      if (object === null) return null;
+      const meta = object.customMetadata ?? {};
+      const fetchedAt = Number(meta["fetchedAt"]);
+      const hash = meta["hash"];
+      if (!Number.isFinite(fetchedAt) || hash === undefined) return null;
+      return {
+        url: meta["url"] ?? url,
+        html: await object.text(),
+        hash,
+        fetchedAt,
+        via: meta["via"] === "browser" ? "browser" : "fetch",
+      };
+    },
+  });
+}
+
 export function r2PageCache(bucket: R2Bucket, now: () => number): PageCache {
-  async function stored(url: string): Promise<StoredPage | null> {
-    const object = await bucket.get(await pageKey(url));
-    if (object === null) return null;
-    const meta = object.customMetadata ?? {};
-    const fetchedAt = Number(meta["fetchedAt"]);
-    const hash = meta["hash"];
-    if (!Number.isFinite(fetchedAt) || hash === undefined) return null;
-    return {
-      url: meta["url"] ?? url,
-      html: await object.text(),
-      hash,
-      fetchedAt,
-      via: meta["via"] === "browser" ? "browser" : "fetch",
-    };
-  }
+  const { stored } = storedPages(bucket);
   return Object.freeze({
     stored,
     async fresh(url: string) {

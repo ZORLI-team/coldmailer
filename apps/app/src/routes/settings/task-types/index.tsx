@@ -12,6 +12,7 @@ import { useTaskAgents, useTaskTypes, useTypeChanges, type TaskType } from "../.
 import { SettingsHeader } from "../components/settings-header.tsx";
 import { ttw } from "./components/messages.ts";
 import { ReplyWork } from "./components/reply-work.tsx";
+import { ResearchWork } from "./components/research-work.tsx";
 
 export const Route = createFileRoute("/settings/task-types/")({
   component: TaskTypesScreen,
@@ -131,6 +132,7 @@ function TaskTypesScreen() {
       {holds === false ? <p className="ui-small">{ttw("readOnly")}</p> : null}
       <ApiProblem area="tasks" error={changes.change.error} />
       {body}
+      <ResearchWork />
       <ReplyWork />
     </div>
   );

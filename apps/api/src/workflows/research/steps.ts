@@ -6,6 +6,8 @@
  * angles (T-051) add their steps here, before `save`.
  *
  * 1. `read pages`: robots.txt, the R2 cache, fetch and Browser Run (`fetch/`).
+ *    Where the workspace's agents do the research, `ask an agent` then ends
+ *    this instance, and a second one goes on from step 3 (`agent-steps.ts`).
  * 2. `extract`: the model's brief and fields, the quotes verified (`extract/`).
  * 3. `detect signals`: the site signals the stored pages show, no request
  *    of its own (CR-141, `signals.ts`), and the workspace's own (CR-180); the quotable ones follow the evidence.
@@ -25,105 +27,22 @@
  * time it used (CR-051, CR-072); with too few credits the run stops as
  * `no_credits` before the step's work.
  */
-import { BILLING_RESEARCH_STEP_CREDITS } from "@ce/core/constants";
-import { isAppError } from "@ce/core/errors";
 import { companies, eq, personaVersions, and } from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
 import { writeAnglesInRun } from "../../features/angles/index.ts";
 import { findContactsInRun } from "../../features/contacts/index.ts";
 import { scoreFit } from "../../features/fit/index.ts";
-import { BILLING_ERRORS, workerBilling, type Charge } from "../../platform/billing/index.ts";
-import { isWorkspaceActive } from "../../platform/provisioning/index.ts";
-import type { ResearchContext } from "./deps.ts";
-import { researchEvent, type FailureReason } from "./events.ts";
+import { askAgentStep, readAnswersStep } from "./agent-steps.ts";
+import { researchEvent } from "./events.ts";
 import { extract, sourcePages } from "./extract/extract.ts";
 import { readSite } from "./fetch/fetcher.ts";
-import type { ResearchRunParams } from "./params.ts";
-import type { ResearchState, ResearchStep, RunOutcome, StepAnswer } from "./run.ts";
+import type { ResearchStep } from "./run.ts";
 import { detectable, ownSignalsOf } from "../../features/site-signals/own/store.ts";
 import { fitSignalsOf, readSignals, signalQueries, withSignalEvidence } from "./signals.ts";
-import { briefOf, endQuery, isRunning, saveQueries, type BriefRow } from "./store.ts";
+import { charged, end, endRun, guarded, type StepContext, type StepWork } from "./step.ts";
+import { saveQueries } from "./store.ts";
 
-export interface StepContext {
-  readonly research: ResearchContext;
-  readonly params: ResearchRunParams;
-}
-
-/** Ends the run without a brief, recording why, if the brief still names it. */
-export async function endRun(
-  { research, params }: StepContext,
-  reason: FailureReason,
-  status: "failed" | "stopped" = "failed",
-): Promise<RunOutcome> {
-  const { runtime, logger } = research;
-  const workspace = runtime.db.forWorkspace(params.workspaceId);
-  if (isRunning(await briefOf(workspace, params.companyId, params.personaId), params.runId)) {
-    await commitAndDispatch(
-      runtime,
-      workspace.unitOfWork().add(endQuery(workspace, params, status, reason, runtime.now())),
-      [researchEvent(runtime, "research.failed", params, { reason })],
-      logger,
-    );
-    logger.info("research ended", { runId: params.runId, status, reason });
-  }
-  return { status, reason };
-}
-
-const end = (outcome: RunOutcome): StepAnswer => ({ kind: "end", outcome });
-
-type StepWork = (
-  context: StepContext,
-  state: ResearchState,
-  brief: BriefRow,
-) => Promise<StepAnswer>;
-
-/** A step that runs only while the workspace is active and the brief names this run. */
-function guarded(name: string, run: StepWork): ResearchStep<StepContext> {
-  return {
-    name,
-    async run(context, state) {
-      const { runtime } = context.research;
-      const { params } = context;
-      if (!(await isWorkspaceActive(runtime.db, params.workspaceId)))
-        return end(await endRun(context, "workspace_archived", "stopped"));
-      const brief = await briefOf(
-        runtime.db.forWorkspace(params.workspaceId),
-        params.companyId,
-        params.personaId,
-      );
-      if (!isRunning(brief, params.runId)) return end({ status: "stopped", reason: "superseded" });
-      return await run(context, state, brief);
-    },
-  };
-}
-
-/** The research context with its model runner and Browser Run metered for the charge. */
-function metered(research: ResearchContext, charge: Charge): ResearchContext {
-  const { site } = research;
-  const browser = site.browser === null ? null : charge.browser(site.browser);
-  return { ...research, runner: charge.runner(research.runner), site: { ...site, browser } };
-}
-
-/** A guarded step whose work is charged to the workspace's credits (hosted mode). */
-function charged(name: string, run: StepWork): ResearchStep<StepContext> {
-  return guarded(name, async (context, state, brief) => {
-    const { params } = context;
-    const work = {
-      key: `research:${params.runId}:${name}`,
-      credits: BILLING_RESEARCH_STEP_CREDITS,
-      description: `Research: ${name}`,
-    };
-    try {
-      return await workerBilling().charge(params.workspaceId, work, (charge) =>
-        run({ ...context, research: metered(context.research, charge) }, state, brief),
-      );
-    } catch (error) {
-      if (isAppError(error) && error.code === BILLING_ERRORS.insufficientCredits.code)
-        return end(await endRun(context, "no_credits", "stopped"));
-      throw error;
-    }
-  });
-}
+export { endRun, type StepContext } from "./step.ts";
 
 export const readPagesStep = charged("read pages", async (context, state) => {
   const { research, params } = context;
@@ -159,6 +78,7 @@ export const readPagesStep = charged("read pages", async (context, state) => {
         keywords: version.keywords.values,
         pains: version.pains.values,
         disqualifiers: version.disqualifiers.values,
+        mustHaves: version.mustHaves?.values ?? [],
       },
     },
   };
@@ -201,16 +121,22 @@ export const scoreFitStep = charged("score fit", async (context, state) => {
     facts: extraction?.facts ?? null,
     siteSignals: fitSignalsOf(state.signals ?? null),
     read: extraction,
+    agent: state.agent ?? null,
   });
   return { kind: "continue", state };
 });
 
 export const findContactsStep = charged("find contacts", async (context, state) => {
-  await findContactsInRun(context.research, context.params, state.extraction?.pages ?? state.pages);
+  await findContactsInRun(
+    context.research,
+    context.params,
+    state.extraction?.pages ?? state.pages,
+    state.agent?.people ?? [],
+  );
   return { kind: "continue", state };
 });
 
-export const writeAnglesStep = charged("write angles", async (context, state, brief) => {
+const writeAngles: StepWork = async (context, state, brief) => {
   const { extraction } = state;
   await writeAnglesInRun(context.research, context.params, {
     run: brief.run,
@@ -219,7 +145,8 @@ export const writeAnglesStep = charged("write angles", async (context, state, br
     evidence: extraction?.evidence ?? [],
   });
   return { kind: "continue", state };
-});
+};
+export const writeAnglesStep = charged("write angles", writeAngles, "always");
 
 export const saveStep = guarded("save", async (context, state, brief) => {
   const { research, params } = context;
@@ -261,7 +188,18 @@ export const saveStep = guarded("save", async (context, state, brief) => {
 /** The run's steps, in order. */
 export const RESEARCH_STEPS: readonly ResearchStep<StepContext>[] = [
   readPagesStep,
+  askAgentStep,
   extractStep,
+  detectSignalsStep,
+  scoreFitStep,
+  findContactsStep,
+  writeAnglesStep,
+  saveStep,
+];
+
+/** The steps after an agent did the research (CR-185): its answers in place of the pages and the model. */
+export const STEPS_AFTER_AGENT: readonly ResearchStep<StepContext>[] = [
+  readAnswersStep,
   detectSignalsStep,
   scoreFitStep,
   findContactsStep,

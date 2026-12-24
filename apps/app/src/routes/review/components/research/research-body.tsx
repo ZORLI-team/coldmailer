@@ -68,7 +68,9 @@ function Skipped({ batch }: { batch: ResearchBatch }) {
 
 function Progress({ batch }: { batch: ResearchBatch }) {
   const { counts } = batch;
-  const total = counts.queued + counts.running + counts.researched + counts.failed;
+  const total = counts.queued + counts.running + counts.researched + counts.failed + counts.waiting;
+  const withAgents =
+    counts.waiting > 0 ? ` ${rw("research.withAgents", { count: counts.waiting })}` : null;
   if (batch.status === "running")
     return (
       <p className="ui-body" role="status">
@@ -78,6 +80,7 @@ function Progress({ batch }: { batch: ResearchBatch }) {
           running: counts.running,
           queued: counts.queued,
         })}
+        {withAgents}
       </p>
     );
   if (batch.status === "finished")
@@ -85,6 +88,7 @@ function Progress({ batch }: { batch: ResearchBatch }) {
       <p className="ui-body" role="status">
         {rw("research.finished", { researched: counts.researched, failed: counts.failed })}
         {counts.replaced > 0 ? ` ${rw("research.replaced", { count: counts.replaced })}` : null}
+        {withAgents}
       </p>
     );
   const notResearched = batch.items.filter(

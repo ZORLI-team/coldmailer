@@ -102,6 +102,8 @@ export const LATER_POLICY_CONSTANTS = Object.freeze({
   TASK_LATE_AGAIN_HOURS: policy(4, "hours", "fixed"),
   TASK_HOLDING_REPLY_MAX_CHARACTERS: policy(500, "characters", "fixed"),
   TASK_SUMMARY_MAX_WORDS: policy(40, "words", "fixed"),
+  TASK_RESEARCH_SUMMARY_MAX_WORDS: policy(100, "words", "fixed"),
+  FIT_SIGNAL_POINTS: policy(10, "points", "fixed"),
   TASK_RULES_MAX: policy(50, "rules", "fixed"),
   TASK_RULE_STEPS_MAX: policy(4, "tasks", "fixed"),
   TASK_RULE_CHOICES_MAX: policy(50, "choices", "fixed"),

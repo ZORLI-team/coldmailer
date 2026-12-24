@@ -16,8 +16,9 @@ import type { Persona, PersonaInput, SeniorityLevel } from "../queries.ts";
 /** The parts that are lines of text with a why note, in the order the editor shows them. */
 export const LINE_PARTS = [
   "titles",
-  "signals",
+  "mustHaves",
   "disqualifiers",
+  "signals",
   "pains",
   "keywords",
   "negatives",
@@ -41,7 +42,9 @@ export interface Lines {
   readonly why: string;
 }
 
-export interface PersonaDraft extends Readonly<Record<LinePart, Lines>> {
+export interface PersonaDraft extends Readonly<Record<Exclude<LinePart, "mustHaves">, Lines>> {
+  /** What a company must have (CR-185). Left out like `siteSignals`, saving keeps the saved version's. */
+  readonly mustHaves?: Lines;
   readonly name: string;
   /** An `ofr_` id, or "" for none. */
   readonly offerId: string;
@@ -105,7 +108,7 @@ export function withUse(part: SiteSignalsDraft, code: string, use: SignalUse): S
   };
 }
 
-const EMPTY_LINES: Lines = { values: [""], why: "" };
+export const EMPTY_LINES: Lines = { values: [""], why: "" };
 
 export const EMPTY_DRAFT: PersonaDraft = {
   name: "",
@@ -116,6 +119,7 @@ export const EMPTY_DRAFT: PersonaDraft = {
   keywords: EMPTY_LINES,
   negatives: EMPTY_LINES,
   disqualifiers: EMPTY_LINES,
+  mustHaves: EMPTY_LINES,
   seniority: { values: [], why: "" },
   companies: { industries: [""], employeesMin: "", employeesMax: "", locations: [""], why: "" },
   research: {
@@ -147,6 +151,7 @@ export function draftOf(persona: Persona): PersonaDraft {
     keywords: part("keywords"),
     negatives: part("negatives"),
     disqualifiers: part("disqualifiers"),
+    mustHaves: part("mustHaves"),
     seniority: { values: [...persona.seniority.values], why: persona.seniority.why ?? "" },
     companies: {
       industries: lines(companies.industries),
@@ -181,7 +186,8 @@ function wholeNumber(text: string): number | null {
 
 /** The body the API takes. */
 export function bodyOf(draft: PersonaDraft): PersonaInput {
-  const part = (key: LinePart) => ({ values: kept(draft[key].values), why: note(draft[key].why) });
+  const saved = ({ values, why }: Lines) => ({ values: kept(values), why: note(why) });
+  const part = (key: Exclude<LinePart, "mustHaves">) => saved(draft[key]);
   const { companies, research } = draft;
   return {
     name: draft.name.trim(),
@@ -203,6 +209,7 @@ export function bodyOf(draft: PersonaDraft): PersonaInput {
     negatives: part("negatives"),
     pains: part("pains"),
     disqualifiers: part("disqualifiers"),
+    ...(draft.mustHaves === undefined ? {} : { mustHaves: saved(draft.mustHaves) }),
     research: {
       pages: kept(research.pages),
       maxPages: wholeNumber(research.maxPages) ?? RESEARCH_MAX_PAGES,

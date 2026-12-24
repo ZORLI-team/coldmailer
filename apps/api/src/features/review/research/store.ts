@@ -144,6 +144,7 @@ export function waitingFilter(
 ) {
   const done = or(
     eq(researchBriefs.status, "running"),
+    and(eq(researchBriefs.personaId, personaId), eq(researchBriefs.status, "waiting")),
     and(
       eq(researchBriefs.personaId, personaId),
       eq(researchBriefs.personaVersion, personaVersion),

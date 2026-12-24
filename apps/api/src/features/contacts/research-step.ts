@@ -7,6 +7,7 @@
 import type { ResearchPage } from "@ce/db";
 import type { ResearchContext } from "../../workflows/research/deps.ts";
 import type { ResearchRunParams } from "../../workflows/research/params.ts";
+import type { NamedPerson } from "../tasks/research/people.ts";
 import { fitOf } from "../fit/index.ts";
 import { contactsResolver } from "./context.ts";
 import { findContacts, type FindSummary } from "./find/find.ts";
@@ -15,6 +16,8 @@ export async function findContactsInRun(
   research: ResearchContext,
   params: ResearchRunParams,
   pages: readonly ResearchPage[],
+  /** People an agent named, each found on the page given for them (CR-185). */
+  named: readonly NamedPerson[] = [],
 ): Promise<FindSummary | null> {
   const { runtime, logger } = research;
   const fit = await fitOf(
@@ -42,5 +45,6 @@ export async function findContactsInRun(
       actor: params.actor,
     },
     pages,
+    named,
   );
 }

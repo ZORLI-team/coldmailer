@@ -65,6 +65,7 @@
   "research.batch_requested": "A batch of research was asked for",
   "research.completed": "Research on a company finished",
   "research.failed": "Research on a company failed",
+  "research.handed_over": "Research on a company went to an agent",
   "research.started": "Research on a company started",
   "send.blocked": "An email was held back",
   "send.failed": "An email could not be sent",

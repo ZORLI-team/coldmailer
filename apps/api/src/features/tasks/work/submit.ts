@@ -15,7 +15,6 @@ import type {
 } from "@ce/core/tasks";
 import { commitChange, findTask, retrying, type TaskChanges } from "../change.ts";
 import type { AgentRow, TaskRow, TaskViewer } from "../context.ts";
-import { personLooks, replyProblems } from "../replies/check.ts";
 import type { WorkContext } from "../replies/material.ts";
 import { handedIn, held, waitsForPerson } from "../states.ts";
 import { typeVersion } from "../types/store.ts";
@@ -24,6 +23,7 @@ import { answer, type TaskOutcome } from "./answer.ts";
 import { formOf } from "./brief.ts";
 import { checkAnswers, missingFields, type Checked } from "./check.ts";
 import type { PageLooker } from "./pages.ts";
+import { personDecides, productProblems } from "./product.ts";
 import { notYours, standingOf } from "./standing.ts";
 
 export interface ResultInput {
@@ -127,7 +127,7 @@ async function accepted(
     );
     return answer(context, "task.saved", { task: next, agent });
   }
-  const needsApproval = task.needsApproval || personLooks(task, answers);
+  const needsApproval = task.needsApproval || (await personDecides(context, task, answers));
   const next = await commitChange(
     context,
     task,
@@ -180,13 +180,19 @@ async function decided(
     : await accepted(context, agent, task, submission, answers);
 }
 
-/** Adds what the product itself asks of a result about a reply. */
-async function checkedReply(
+/** Adds what the product itself asks of a result it acts on. */
+async function checkedByProduct(
   context: WorkContext,
   task: TaskRow,
   checked: Checked,
+  sent: { readonly finish: boolean; readonly pages: PageLooker },
 ): Promise<Checked> {
-  const problems = await replyProblems(context, task, { ...task.answers, ...checked.accepted });
+  const known = { ...task.answers, ...checked.accepted };
+  const refused = new Set(checked.problems.map(({ name }) => name));
+  const problems = (await productProblems(context, task, known, sent)).filter(
+    // One problem for each field is enough to put it right.
+    ({ name }) => !refused.has(name),
+  );
   if (problems.length === 0) return checked;
   const wrong = new Set(problems.map(({ name }) => name));
   return {
@@ -212,7 +218,12 @@ export async function submitResult(
   if (!standing.yours) return await notYours(context, agent, task, standing.code);
   // A held task keeps its form, so the pages are read once, before anything is decided.
   const form = formOf(task, await typeVersion(context.repository, task.typeId, task.typeVersion));
-  const checked = await checkedReply(context, task, await checkAnswers(form, input.fields, pages));
+  const checked = await checkedByProduct(
+    context,
+    task,
+    await checkAnswers(form, input.fields, pages),
+    { finish, pages },
+  );
   return await retrying(context, taskId, viewer, (current) =>
     decided(context, agent, current, { taskId, attempt, note, finish, form, checked }),
   );

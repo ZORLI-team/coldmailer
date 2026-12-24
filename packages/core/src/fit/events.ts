@@ -11,7 +11,7 @@ import { FIT_SCORE_MAX } from "../constants/index.ts";
 import { defineEvent } from "../events/define.ts";
 import { idSchema } from "../ids/index.ts";
 import { FIT_SOURCES } from "./decide.ts";
-import { FIT_RULES } from "./rules.ts";
+import { FIT_TURN_AWAY_RULES } from "./rules.ts";
 
 const score = z.number().int().min(0).max(FIT_SCORE_MAX);
 
@@ -31,7 +31,7 @@ export const FIT_EVENTS = Object.freeze({
       /** The model's score, or null when a hard rule decided. */
       score: score.nullable(),
       threshold: score,
-      rule: z.enum(FIT_RULES).nullable(),
+      rule: z.enum(FIT_TURN_AWAY_RULES).nullable(),
     }),
     { topic: "research" },
   ),

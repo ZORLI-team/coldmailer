@@ -95,10 +95,12 @@ describe("the review events", () => {
 
   it("CL-EVENT-03 CR-121 the batch handler is registered for the batch request and each run's end", () => {
     expect(handlers.list().filter((entry) => entry.handler === RESEARCH_BATCH_HANDLER)).toEqual(
-      ["research.completed", "research.batch_requested", "research.failed"].map((type) => ({
-        type,
-        handler: RESEARCH_BATCH_HANDLER,
-      })),
+      [
+        "research.handed_over",
+        "research.completed",
+        "research.batch_requested",
+        "research.failed",
+      ].map((type) => ({ type, handler: RESEARCH_BATCH_HANDLER })),
     );
   });
 });

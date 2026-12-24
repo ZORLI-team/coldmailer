@@ -98,11 +98,11 @@ export async function deliver(workspaceId: Id<"ws">, type: string) {
 export const startsIn = (workspaceId: Id<"ws">) =>
   researchStarts.filter((run) => run.workspaceId === workspaceId);
 
-/** Ends a started run as research does, and delivers its event to the batch handler. */
+/** Ends a started run, or hands it to an agent, as research does, and delivers its event to the batch handler. */
 export async function finish(
   workspaceId: Id<"ws">,
   run: ResearchRunParams,
-  ending: { status: "completed" } | { status: "failed" | "stopped"; reason: string },
+  ending: { status: "completed" } | { status: "waiting" } | { status: "failed" | "stopped"; reason: string },
 ) {
   const data = db();
   await data.batch([
@@ -110,8 +110,8 @@ export async function finish(
       researchBriefs,
       {
         status: ending.status,
-        failureReason: ending.status === "completed" ? null : ending.reason,
-        finishedAt: clock.now(),
+        failureReason: "reason" in ending ? ending.reason : null,
+        finishedAt: ending.status === "waiting" ? null : clock.now(),
       },
       eq(researchBriefs.companyId, run.companyId),
     ),
@@ -122,22 +122,26 @@ export async function finish(
     personaVersion: run.personaVersion,
     runId: run.runId,
   };
-  const event: EventEnvelope =
-    ending.status === "completed"
-      ? createEvent(getEvent("research.completed", 1), {
-          workspaceId,
-          subject: `company:${run.companyId}`,
-          actor: run.actor,
-          correlationId: run.correlationId,
-          payload: { ...base, thin: false, thinReason: null, pagesRead: 2, evidence: 2 },
-        })
-      : createEvent(getEvent("research.failed", 1), {
-          workspaceId,
-          subject: `company:${run.companyId}`,
-          actor: run.actor,
-          correlationId: run.correlationId,
-          payload: { ...base, reason: ending.reason },
-        });
+  const about = {
+    workspaceId,
+    subject: `company:${run.companyId}`,
+    actor: run.actor,
+    correlationId: run.correlationId,
+  };
+  const eventOf = (): EventEnvelope => {
+    if (ending.status === "waiting")
+      return createEvent(getEvent("research.handed_over", 1), { ...about, payload: base });
+    if (ending.status === "completed")
+      return createEvent(getEvent("research.completed", 1), {
+        ...about,
+        payload: { ...base, thin: false, thinReason: null, pagesRead: 2, evidence: 2 },
+      });
+    return createEvent(getEvent("research.failed", 1), {
+      ...about,
+      payload: { ...base, reason: ending.reason },
+    });
+  };
+  const event = eventOf();
   await runHandler(runtime(), event, handler, 1, logger);
 }
 

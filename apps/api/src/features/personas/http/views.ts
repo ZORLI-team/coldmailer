@@ -1,7 +1,7 @@
 /** How personas are answered (F-034). */
 import type { z } from "@hono/zod-openapi";
 import type { ScopedResource } from "../../../platform/ownership/index.ts";
-import { NO_SITE_SIGNALS, SENIORITY_LEVELS, type SeniorityLevel } from "../model.ts";
+import { NO_MUST_HAVES, NO_SITE_SIGNALS, SENIORITY_LEVELS, type SeniorityLevel } from "../model.ts";
 import type { PersonaRow } from "../store.ts";
 import type { PersonaDefinition } from "../versions.ts";
 import type { personaSchema, personaSummarySchema } from "./schemas.ts";
@@ -32,6 +32,7 @@ export function personaView(
     disqualifiers: content.disqualifiers,
     research: content.research,
     siteSignals: content.siteSignals ?? NO_SITE_SIGNALS,
+    mustHaves: content.mustHaves ?? NO_MUST_HAVES,
     scope: shared(scope),
     mine: ownerId === userId,
     savedBy: content.savedBy,

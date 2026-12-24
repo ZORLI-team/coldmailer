@@ -86,6 +86,7 @@ import {
   resultApplier,
   workEnder,
 } from "../../features/tasks/replies/handlers.ts";
+import { companyToResearch, researchTaskEnded } from "../../features/tasks/research/handlers.ts";
 import { RULE_EVENTS, ruleRunner } from "../../features/tasks/rules/handlers.ts";
 import { triager } from "../../features/triage/handlers.ts";
 import { coordinatorArchiver } from "../../objects/mailbox-coordinator/archive.ts";
@@ -149,6 +150,11 @@ export const handlers = createHandlerRegistry()
   // Replies as tasks (CR-185): ask an agent to read one, use its result, and drop what is over.
   .on("triage.needs_review", replyToRead())
   .on("task.finished", resultApplier())
+  // Research as tasks (CR-185): ask an agent, then go on from its answers.
+  .on("research.handed_over", companyToResearch())
+  .on("task.finished", researchTaskEnded())
+  .on("task.failed", researchTaskEnded())
+  .on("task.cancelled", researchTaskEnded())
   .on("triage.completed", replyLabelled())
   .on("message.sent", replyAnswered())
   .on("message.stored", replyAnswered())
@@ -203,6 +209,7 @@ export const handlers = createHandlerRegistry()
   .on("angle.rejection_undone", proposalsFromRejections())
   // Research beyond calibration (CR-121): a batch starts a few runs, and the next as each ends.
   .on("research.batch_requested", researchBatchAdvancer())
+  .on("research.handed_over", researchBatchAdvancer())
   .on("research.completed", researchBatchAdvancer())
   .on("research.failed", researchBatchAdvancer())
   // Someone added to a company after its research (CR-175): their first email, for Review.

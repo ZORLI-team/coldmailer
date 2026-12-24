@@ -29,10 +29,11 @@ export const typeSchema = content
     version: z.number().int(),
     on: z.boolean(),
     addable: z.boolean().openapi({
-      description: "Whether people and agents add tasks of this type; others come with a reply.",
+      description:
+        "Whether people and agents add tasks of this type; others are added by the product, for a reply or a company.",
     }),
     needed: z.array(z.string()).openapi({
-      description: "Fields whose answers are used for replies: their kind and choices stay.",
+      description: "Fields whose answers the product acts on: their kind and choices stay.",
     }),
     approval: z.enum(TASK_APPROVALS),
     changedBy: z.string(),

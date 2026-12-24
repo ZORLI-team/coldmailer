@@ -3,13 +3,13 @@ import {
   TASK_ANSWER_REPLY_HOURS as LATE_HOURS,
   TASK_HOLDING_REPLY_MAX_CHARACTERS,
 } from "@ce/core/constants";
-import { Button, Field, Switch, Textarea, toast } from "@ce/ui";
+import { Button, Field, Textarea, toast } from "@ce/ui";
 import { useState } from "react";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { SETTINGS_UPDATE, useHolds } from "../../../../lib/access.ts";
-import { SettingsRow } from "../../components/settings-row.tsx";
-import { useAgentReplies } from "../queries.ts";
+import { useAgentWork } from "../queries.ts";
 import { ttw } from "./messages.ts";
+import { WorkSwitch } from "./work-switch.tsx";
 
 function HoldingReply({
   text,
@@ -51,7 +51,7 @@ function HoldingReply({
 }
 
 export function ReplyWork() {
-  const { on, holdingReply, error, saving, change } = useAgentReplies();
+  const { replies: on, holdingReply, error, saving, change } = useAgentWork();
   const mayChange = useHolds(SETTINGS_UPDATE) === true;
   return (
     <section className="ce-app-settings" aria-label={ttw("replies.heading")}>
@@ -59,23 +59,16 @@ export function ReplyWork() {
       <ApiProblem area="tasks" error={error} />
       {on === undefined ? null : (
         <ul className="ce-app-settings__list">
-          <SettingsRow
-            title={ttw("replies.title")}
-            text={ttw(on ? "replies.onText" : "replies.offText")}
-            action={
-              mayChange ? (
-                <Switch
-                  label={ttw("on")}
-                  aria-label={ttw("onOne", { type: ttw("replies.title") })}
-                  checked={on}
-                  disabled={saving}
-                  onCheckedChange={(next) => {
-                    change({ replies: next }, () => {
-                      toast(ttw(next ? "replies.switchedOn" : "replies.switchedOff"));
-                    });
-                  }}
-                />
-              ) : null
+          <WorkSwitch
+            work="replies"
+            on={on}
+            busy={saving}
+            onChange={
+              mayChange
+                ? (next, done) => {
+                    change({ replies: next }, done);
+                  }
+                : undefined
             }
           />
         </ul>

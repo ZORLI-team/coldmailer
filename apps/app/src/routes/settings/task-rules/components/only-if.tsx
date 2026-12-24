@@ -2,7 +2,7 @@
 import { CheckboxField, Notice } from "@ce/ui";
 import { useCampaigns } from "../../../campaigns/queries.ts";
 import { usePersonas } from "../../../personas/queries.ts";
-import { useAgentReplies } from "../../task-types/queries.ts";
+import { useAgentWork } from "../../task-types/queries.ts";
 import { RULE_LABELS, type RuleDraft } from "./draft.ts";
 import { trw } from "./messages.ts";
 import { Picks } from "./picks.tsx";
@@ -58,7 +58,7 @@ function About({ draft, change }: OnlyIfProps) {
 }
 
 export function OnlyIf({ draft, change }: OnlyIfProps) {
-  const agents = useAgentReplies().on;
+  const agents = useAgentWork().replies;
   const reply = draft.start === "reply_labelled";
   const needsAgents = reply && (draft.wantsToSee || draft.answerWaits) && agents === false;
   return (

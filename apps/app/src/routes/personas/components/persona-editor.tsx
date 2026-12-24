@@ -12,7 +12,7 @@ import { Button, CheckboxField, Field, Input, Notice } from "@ce/ui";
 import { useEffect, useState, type SyntheticEvent } from "react";
 import { pew } from "./messages.ts";
 import { CompaniesField } from "./companies-field.tsx";
-import { problemsOf, type LinePart, type PersonaDraft } from "./draft.ts";
+import { EMPTY_LINES, problemsOf, type LinePart, type PersonaDraft } from "./draft.ts";
 import { LinePartField } from "./line-part-field.tsx";
 import { OfferField } from "./offer-field.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
@@ -57,7 +57,11 @@ export function PersonaEditor(props: PersonaEditorProps) {
     setApplied(proposal);
     if (proposal !== null) {
       const typed = JSON.stringify(draft) !== JSON.stringify(applied ?? initial);
-      const kept = { ...proposal, siteSignals: proposal.siteSignals ?? draft.siteSignals };
+      const kept = {
+        ...proposal,
+        siteSignals: proposal.siteSignals ?? draft.siteSignals,
+        mustHaves: proposal.mustHaves ?? draft.mustHaves,
+      };
       if (typed) setWaiting(kept);
       else setDraft(kept);
     }
@@ -95,7 +99,7 @@ export function PersonaEditor(props: PersonaEditorProps) {
   const lines = (part: LinePart) => (
     <LinePartField
       part={part}
-      value={draft[part]}
+      value={draft[part] ?? EMPTY_LINES}
       onChange={(next) => {
         change({ [part]: next });
       }}
@@ -196,6 +200,7 @@ export function PersonaEditor(props: PersonaEditorProps) {
             change({ companies });
           }}
         />
+        {lines("mustHaves")}
         {lines("disqualifiers")}
       </div>
       <div className="ce-persona__parts" hidden={section === "fits"}>

@@ -20,7 +20,7 @@ import {
   fitStatusOf,
   signalWords,
   type FitCompany,
-  type FitRule,
+  type FitTurnAwayRule,
 } from "@ce/core/fit";
 import type { ModelCall, ModelRunner } from "../models/index.ts";
 import {
@@ -50,7 +50,15 @@ export type FitDecision =
   | {
       readonly status: "rejected";
       readonly source: "rules";
-      readonly rule: FitRule;
+      readonly rule: FitTurnAwayRule;
+      readonly reason: string;
+    }
+  /** From an agent's checked answers (CR-185). */
+  | {
+      readonly status: "accepted" | "rejected";
+      readonly source: "answers";
+      readonly score?: number;
+      readonly rule?: FitTurnAwayRule;
       readonly reason: string;
     }
   | {

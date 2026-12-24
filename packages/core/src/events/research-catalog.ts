@@ -44,6 +44,8 @@ export const RESEARCH_FAILURE_REASONS = Object.freeze([
   "error",
   /** Hosted mode: the workspace had no credits left for the next step (F-050). */
   "no_credits",
+  /** An agent was to do it, and the task was cancelled (CR-185). */
+  "task_cancelled",
 ] as const);
 
 /** Why a research batch stopped before every company it queued was researched. */
@@ -69,6 +71,10 @@ const count = z.number().int().nonnegative();
 export const RESEARCH_EVENTS = Object.freeze({
   /** A research run started for a company. */
   researchStarted: defineEvent("research.started", 1, z.strictObject(run), { topic: "research" }),
+  /** The company's pages are saved, and an agent of the workspace does the rest as a task (CR-185). */
+  researchHandedOver: defineEvent("research.handed_over", 1, z.strictObject(run), {
+    topic: "research",
+  }),
   /**
    * A run saved its brief and evidence. `thin` research (with its reason)
    * is flagged for review; `pagesRead` counts cached and fetched pages,

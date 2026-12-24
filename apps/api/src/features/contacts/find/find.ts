@@ -18,10 +18,12 @@
  * A step run again finds the same people by name and rewrites the same
  * rows, so it adds no one twice.
  */
+import { normalizeAddress } from "@ce/adapters/addresses";
 import type { Id } from "@ce/core/ids";
 import { and, companies, eq, personaVersions, type Database, type ResearchPage } from "@ce/db";
 import { memoizedMx } from "../checks/mx.ts";
 import type { CheckDeps } from "../checks/run.ts";
+import type { NamedPerson } from "../../tasks/research/people.ts";
 import { emailsOfCompany, isStale, peopleOfCompany, type ContactRow } from "../store.ts";
 import {
   learnedFor,
@@ -35,7 +37,7 @@ import { nameParts } from "./names.ts";
 import { addressFor, type LearnedPattern } from "./patterns.ts";
 import { readPage } from "./people.ts";
 import { save, type FindContext, type FindInput, type FindSummary, type Target } from "./save.ts";
-import { sharedAddressAmong } from "./shared.ts";
+import { isSharedAddress, sharedAddressAmong } from "./shared.ts";
 import type { PersonaTargets } from "./titles.ts";
 import { savedWithoutAddress } from "./unaddressed.ts";
 
@@ -60,6 +62,16 @@ async function savedPages(
     if (stored !== null) read.push({ url: stored.url, reading: readPage(stored.html, domain) });
   }
   return read;
+}
+
+/** People an agent named (CR-185), as if read on their pages; only addresses at the company count. */
+function namedOn(named: readonly NamedPerson[], domain: string): ReadPage[] {
+  return named.flatMap(({ name, title, page, address }) => {
+    if (page === null) return [];
+    const own = address === null ? null : normalizeAddress(address);
+    const theirs = own !== null && own.endsWith(`@${domain}`) && !isSharedAddress(own) ? own : null;
+    return [{ url: page, reading: { people: [{ name, title, address: theirs }], addresses: [] } }];
+  });
 }
 
 type Found = Pick<Target, "address" | "source" | "detail">;
@@ -137,6 +149,7 @@ export async function findContacts(
   context: FindContext,
   input: FindInput,
   pages: readonly ResearchPage[],
+  named: readonly NamedPerson[] = [],
 ): Promise<FindSummary> {
   const { runtime } = context;
   const workspace = runtime.db.forWorkspace(input.workspaceId);
@@ -157,7 +170,7 @@ export async function findContacts(
   const rows = new Map(
     (await emailsOfCompany(workspace, input.companyId)).map((row) => [row.address, row]),
   );
-  const read = await savedPages(context.pages, pages, domain);
+  const read = [...(await savedPages(context.pages, pages, domain)), ...namedOn(named, domain)];
   const learned = learnedFor(domain, read, known);
   const targets = [
     ...(await newTargets(runtime.db, domain, read, known, learned, {
