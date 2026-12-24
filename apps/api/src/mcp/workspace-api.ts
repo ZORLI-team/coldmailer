@@ -100,7 +100,7 @@ function actionable(message: string, issues: unknown, wait: unknown): string {
  * The route's refusal as a tool error the agent can act on: its status, code
  * and message, the route's own details (which fields are wrong, for example;
  * already masked by AppError), how long to wait when the route says, and the
- * correlation id as `reference`, which finds the call in the logs (CR-183).
+ * correlation id as `reference`, which finds the call in the logs (CR-184).
  * The route's failure kind says whether trying again can help.
  */
 async function refusal(response: Response): Promise<AgentToolError> {

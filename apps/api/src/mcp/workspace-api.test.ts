@@ -1,4 +1,4 @@
-// CR-183: what a tool answers when a route refuses its call. The route's own
+// CR-184: what a tool answers when a route refuses its call. The route's own
 // details (which fields are wrong, how long to wait) and the correlation id
 // reach the agent, and the route's failure kind says whether to try again.
 import { newId } from "@ce/core/ids";
@@ -33,7 +33,7 @@ async function errorFor(status: number, body: string): Promise<AgentToolError> {
 const refused = (error: Record<string, unknown>) => JSON.stringify({ error });
 
 describe("a refused tool call", () => {
-  it("CR-183 names the fields that are wrong, and the reference that finds the call in the logs", async () => {
+  it("CR-184 names the fields that are wrong, and the reference that finds the call in the logs", async () => {
     const t = await outreachTeam(api);
     const offer = await answered(api, t.memberToken, "create_offer", { offer: OFFER });
     const answer = await callTool(api, t.memberToken, "manage_offer_answers", {
@@ -54,7 +54,7 @@ describe("a refused tool call", () => {
     );
   });
 
-  it("CR-183 says how long to wait when the route does", async () => {
+  it("CR-184 says how long to wait when the route does", async () => {
     const error = await errorFor(
       429,
       refused({
@@ -74,7 +74,7 @@ describe("a refused tool call", () => {
     });
   });
 
-  it("CR-183 does not tell an agent to retry a failure that will not pass", async () => {
+  it("CR-184 does not tell an agent to retry a failure that will not pass", async () => {
     const error = await errorFor(
       503,
       refused({
@@ -87,7 +87,7 @@ describe("a refused tool call", () => {
     expect(error).toMatchObject({ code: "unavailable", retryable: false });
   });
 
-  it("CR-183 keeps the error's own code when a detail has the same name", async () => {
+  it("CR-184 keeps the error's own code when a detail has the same name", async () => {
     const error = await errorFor(
       409,
       refused({
@@ -100,7 +100,7 @@ describe("a refused tool call", () => {
     expect(error.details).toEqual({ code: "resource.conflict", version: 3 });
   });
 
-  it("CR-183 still answers when the route's body is not JSON", async () => {
+  it("CR-184 still answers when the route's body is not JSON", async () => {
     const error = await errorFor(502, "<html>");
     expect(error).toMatchObject({
       code: "server_error",

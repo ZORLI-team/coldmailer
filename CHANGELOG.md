@@ -20,7 +20,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Changed
 
-- When an agent's tool call is refused, the answer now says which fields are wrong, how long to wait before trying again, and a reference that finds the call in the logs (CR-183). Before, it could say only "The request is not valid." Self-hosters: nothing to do.
+- When an agent's tool call is refused, the answer now says which fields are wrong, how long to wait before trying again, and a reference that finds the call in the logs (CR-184). Before, it could say only "The request is not valid." Self-hosters: nothing to do.
 - Fewer fields to type by heart (CR-174).
   - **Time zones** are picked from a list you search by city, country, offset or abbreviation, with the time there now, instead of typing a name such as `Europe/London`. This covers Review, enrolling by hand and a person's details. A company's people show the city, country and local time.
   - **Personas** take job titles, industries, places, keywords and pages as tags, with suggestions; anything else can still be typed. Company size has usual ranges to pick.
