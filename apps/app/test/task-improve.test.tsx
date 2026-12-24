@@ -198,7 +198,7 @@ describe("the versions of a type", () => {
     const guide = () =>
       screen.getByRole<HTMLTextAreaElement>("textbox", { name: /Steps the agent follows/ });
     await userEvent.click(
-      await (await panel()).findByRole("button", { name: "Use version 1 again" }),
+      await (await panel()).findByRole("button", { name: "Use again: version 1" }),
     );
     await screen.findByText("Version 1 is in use again, as a new version.");
     expect(network.sent(CHANGE)[0]?.body).toEqual({ ...content("Old guide"), version: 2 });

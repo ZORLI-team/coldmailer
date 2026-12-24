@@ -135,7 +135,7 @@ describe("tasks", () => {
     await openLookUpType(stack, page);
     const steps = page.getByRole("textbox", { name: "Steps the agent follows" });
     expect(await steps.inputValue()).toContain("name each city");
-    await page.getByRole("button", { name: "Use version 1 again" }).click();
+    await page.getByRole("button", { name: "Use again: version 1" }).click();
     await page.getByText("Version 1 is in use again, as a new version.").waitFor();
     expect(await steps.inputValue()).not.toContain("name each city");
     await page.close();

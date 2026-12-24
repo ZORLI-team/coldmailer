@@ -122,7 +122,7 @@
   "versions.action": "Use",
   "versions.inUse": "In use",
   "versions.back": "Use again",
-  "versions.back.label": "Use version {version} again",
+  "versions.back.label": "Use again: version {version}",
   "versions.back.done": "Version {version} is in use again, as a new version.",
   "readOnly": "Your role can read task types but not change them."
 }
