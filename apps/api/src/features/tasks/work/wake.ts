@@ -1,5 +1,5 @@
 /**
- * What Zorli does with a task by itself when its time comes (CR-185): a hold
+ * What the product does with a task by itself when its time comes (CR-185): a hold
  * that ended opens it again, or sends it to a person after the last failed
  * attempt or when paid work may be half done; a wait for a website is over;
  * a Low task moves up, once. Run every minute for all workspaces, and for

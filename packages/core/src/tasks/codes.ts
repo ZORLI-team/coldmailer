@@ -1,5 +1,5 @@
 /**
- * What Zorli answers an agent that works on tasks (CR-185): one code for
+ * What the product answers an agent that works on tasks (CR-185): one code for
  * each thing that can happen, a plain sentence, and the one action to take
  * next. A code never changes meaning once released. An agent that meets a
  * code it does not know still knows what to do from `next_step`.
@@ -80,7 +80,7 @@ export const TASK_OUTCOMES = Object.freeze({
   "assistant.unknown": outcome(
     false,
     "take_next",
-    "Zorli does not know this agent number. Ask for a task without one to get a new number.",
+    "This agent number is not known here. Ask for a task without one to get a new number.",
   ),
   "assistant.slow_down": outcome(false, "wait_and_retry", "Too many calls in a minute."),
 } as const);

@@ -41,6 +41,7 @@ describe("the grouped navigation", () => {
     ]);
     // Home comes first since T-092 (CR-114); Sequences and Offers join in CR-123 (UI-12). CR-155
     // groups them all, in the owner's chosen order, and adds Sending domains and Do not contact.
+    // Tasks joins the day's work in CR-185.
     const opened = (part: HTMLElement) =>
       within(part)
         .getAllByRole("link")
@@ -60,6 +61,7 @@ describe("the grouped navigation", () => {
       ["Home", "/"],
       ["Inbox", "/inbox"],
       ["Review", "/review"],
+      ["Tasks", "/tasks"],
       ["Campaigns", "/campaigns"],
       ["Results", "/results"],
       ...audience,

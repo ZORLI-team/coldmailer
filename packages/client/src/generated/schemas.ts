@@ -2893,7 +2893,7 @@ export type TaskAnswer = {
   value: TaskValue;
   sourceUrl: string | null;
   quote: string | null;
-  /** Whether the quote was found on its page, or the link opened; false when Zorli could not look, null when there was nothing to check. */
+  /** Whether the quote was found on its page, or the link opened; false when the page could not be read, null when there was nothing to check. */
   checked: boolean | null;
 };
 
@@ -2916,7 +2916,7 @@ export type NextTask = {
   name?: string;
   /** The tools you have beside this one, by short name, such as `figma`. You are not given a task that needs another. */
   tools?: string[];
-  /** Only tasks of these types. Leave it out: Zorli knows what matters most. */
+  /** Only tasks of these types. Leave it out, and the most urgent one comes first. */
   type_ids?: string[];
   /** Whether you can wait by yourself and ask again later. */
   can_wait?: boolean;

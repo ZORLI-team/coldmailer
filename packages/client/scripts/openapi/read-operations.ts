@@ -108,5 +108,6 @@ export function readOperations(document: JsonSchema): Operation[] {
     if (ids.has(operation.id)) throw new Error(`operationId ${operation.id} is used twice`);
     ids.add(operation.id);
   }
-  return operations.sort((a, b) => a.id.localeCompare(b.id));
+  // By code unit, so the order is the same on every machine whatever its language.
+  return operations.sort((a, b) => (a.id < b.id ? -1 : 1));
 }

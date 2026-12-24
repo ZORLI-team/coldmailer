@@ -1584,6 +1584,13 @@ export interface Operations {
     output: Schemas.TaskAgents;
     errorStatus: 401 | 403;
   };
+  /** List the task types: what each asks for, returns and needs: `GET /v1/task-types`, needs `resources.read`. */
+  listTaskTypes: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.TaskTypePage;
+    errorStatus: 401 | 403;
+  };
   /** List tasks: what needs you, is in progress, waits or is done: `GET /v1/tasks`, needs `resources.read`. */
   listTasks: {
     input: {
@@ -1599,13 +1606,6 @@ export interface Operations {
     inputRequired: false;
     output: Schemas.TaskPage;
     errorStatus: 400 | 401 | 403;
-  };
-  /** List the task types: what each asks for, returns and needs: `GET /v1/task-types`, needs `resources.read`. */
-  listTaskTypes: {
-    input: Record<string, never>;
-    inputRequired: false;
-    output: Schemas.TaskTypePage;
-    errorStatus: 401 | 403;
   };
   /** List the threads of the mailboxes you may read, newest first: `GET /v1/threads`, needs `threads.read_shared`. */
   listThreads: {
@@ -4403,22 +4403,22 @@ export const operations = {
     permission: "resources.read",
     recentSignIn: false,
   },
-  listTasks: {
+  listTaskTypes: {
     method: "GET",
-    path: "/v1/tasks",
+    path: "/v1/task-types",
     pathParams: [],
-    queryParams: ["group", "typeId", "companyId", "contactId", "threadId", "page"],
+    queryParams: [],
     headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
     recentSignIn: false,
   },
-  listTaskTypes: {
+  listTasks: {
     method: "GET",
-    path: "/v1/task-types",
+    path: "/v1/tasks",
     pathParams: [],
-    queryParams: [],
+    queryParams: ["group", "typeId", "companyId", "contactId", "threadId", "page"],
     headerParams: [],
     body: false,
     successStatus: 200,

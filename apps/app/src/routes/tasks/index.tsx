@@ -17,7 +17,7 @@ import { Agents } from "./components/agents.tsx";
 import { tkw } from "./components/messages.ts";
 import { TaskList } from "./components/task-list.tsx";
 import { TaskSheet } from "./components/task-sheet.tsx";
-import { parseTasksSearch, type TasksTab } from "./search.ts";
+import { parseTasksSearch, type TasksTab } from "./components/search-params.ts";
 
 export const Route = createFileRoute("/tasks/")({
   validateSearch: parseTasksSearch,

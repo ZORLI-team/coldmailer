@@ -409,11 +409,11 @@ export const useListStuckSends = createQueryHook("listStuckSends");
 /** See the agents at work: what each does now, and what is paused: `GET /v1/task-agents`, needs `resources.read`. */
 export const useListTaskAgents = createQueryHook("listTaskAgents");
 
-/** List tasks: what needs you, is in progress, waits or is done: `GET /v1/tasks`, needs `resources.read`. */
-export const useListTasks = createQueryHook("listTasks");
-
 /** List the task types: what each asks for, returns and needs: `GET /v1/task-types`, needs `resources.read`. */
 export const useListTaskTypes = createQueryHook("listTaskTypes");
+
+/** List tasks: what needs you, is in progress, waits or is done: `GET /v1/tasks`, needs `resources.read`. */
+export const useListTasks = createQueryHook("listTasks");
 
 /** List the threads of the mailboxes you may read, newest first: `GET /v1/threads`, needs `threads.read_shared`. */
 export const useListThreads = createQueryHook("listThreads");

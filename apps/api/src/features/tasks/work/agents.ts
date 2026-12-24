@@ -35,7 +35,7 @@ export interface AgentCall {
   readonly agentId?: string | undefined;
   /** What it calls itself, such as "Research". */
   readonly name?: string | undefined;
-  /** The tools it has beside Zorli's; left out, its earlier list stays. */
+  /** The tools it has beside the product's; left out, its earlier list stays. */
   readonly tools?: readonly string[] | undefined;
 }
 

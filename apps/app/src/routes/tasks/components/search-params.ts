@@ -1,5 +1,13 @@
-/** What the Tasks screen keeps in its address (CR-185): the tab, group, type, page and the open task. */
-import { TASK_GROUPS, type TaskGroup } from "./queries.ts";
+/**
+ * What the Tasks screen keeps in its address (CR-185): the tab, group, type,
+ * page and the open task. The router reads an address before the screen is
+ * loaded, so only types are imported here: anything else would join the
+ * JavaScript every visit starts with.
+ */
+import type { Schemas } from "@ce/client";
+
+export type TaskGroup = Schemas.Task["group"];
+export const TASK_GROUPS: readonly TaskGroup[] = ["needs_you", "in_progress", "waiting", "done"];
 
 export type TasksTab = "list" | "agents";
 

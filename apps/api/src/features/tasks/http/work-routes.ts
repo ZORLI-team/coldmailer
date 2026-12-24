@@ -37,7 +37,7 @@ const answers = {
   403: forbidden(WORK),
 };
 
-/** Runs `act` as the agent with this number, or answers that Zorli does not know it. */
+/** Runs `act` as the agent with this number, or answers that the product does not know it. */
 async function asAgent(
   env: object,
   { context, viewer }: TaskRequest,
@@ -60,7 +60,7 @@ const nextRoute = defineRoute({
     tags: TAGS,
     summary: "Take the next task, with everything needed to do it",
     description:
-      "Zorli picks the most urgent task this agent can do and holds it for that agent alone. The first answer gives the agent its number.",
+      "Picks the most urgent task this agent can do and holds it for that agent alone. The first answer gives the agent its number.",
     request: { body: body(nextSchema) },
     responses: answers,
   }),

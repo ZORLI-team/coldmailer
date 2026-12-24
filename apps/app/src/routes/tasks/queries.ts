@@ -24,6 +24,7 @@ import { TASK_SCREEN_REFRESH_SECONDS } from "@ce/core/constants";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
+import type { TaskGroup } from "./components/search-params.ts";
 
 export type Task = Schemas.Task;
 export type TaskDetail = Schemas.TaskDetail;
@@ -34,10 +35,7 @@ export type TaskHistoryLine = Schemas.TaskHistoryLine;
 export type TaskAction = Schemas.TaskDecision["action"];
 export type TaskAgent = Schemas.TaskAgent;
 export type TaskType = Schemas.TaskType;
-export type TaskGroup = Task["group"];
 export type TaskPriority = Task["priority"];
-
-export const TASK_GROUPS: readonly TaskGroup[] = ["needs_you", "in_progress", "waiting", "done"];
 
 const MS_PER_SECOND = 1000;
 const refetchInterval = TASK_SCREEN_REFRESH_SECONDS * MS_PER_SECOND;

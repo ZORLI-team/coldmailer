@@ -133,7 +133,7 @@ const answerSchema = z
     quote: z.string().nullable(),
     checked: z.boolean().nullable().openapi({
       description:
-        "Whether the quote was found on its page, or the link opened; false when Zorli could not look, null when there was nothing to check.",
+        "Whether the quote was found on its page, or the link opened; false when the page could not be read, null when there was nothing to check.",
     }),
   })
   .openapi("TaskAnswer");
@@ -259,7 +259,7 @@ const agentSchema = z
     typeIds: z.array(z.string()).nullable(),
     state: z.enum(["working", "idle", "paused"]),
     pausedAt: z.number().int().nullable(),
-    /** Who paused it; null when Zorli did, after too many failures. */
+    /** Who paused it; null when the product did, after too many failures. */
     pausedBy: z.string().nullable(),
     lastSeenAt: z.number().int(),
     tasks: z.array(

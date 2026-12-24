@@ -2,7 +2,7 @@
  * Looking at what an agent cites (CR-185): whether a quote is on its page,
  * and whether a link opens. A page is read as research reads one (stored
  * pages first, robots.txt honoured, one site, a size and a time limit), and
- * only public https addresses are asked for (CL-SEC-06). A page Zorli may
+ * only public https addresses are asked for (CL-SEC-06). A page we may
  * not or cannot read is no fault of the agent: the answer is kept, marked
  * as not checked.
  */
@@ -28,7 +28,7 @@ import { visibleText } from "../../offers/page/text.ts";
 const NOT_THERE = new Set([401, 404, 410]);
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 
-/** `yes`, `no`, or `unknown` when Zorli could not look. */
+/** `yes`, `no`, or `unknown` when we could not look. */
 export type Looked = "yes" | "no" | "unknown";
 
 export interface PageLooker {

@@ -6151,7 +6151,7 @@
           "quote": { "type": ["string", "null"] },
           "checked": {
             "type": ["boolean", "null"],
-            "description": "Whether the quote was found on its page, or the link opened; false when Zorli could not look, null when there was nothing to check."
+            "description": "Whether the quote was found on its page, or the link opened; false when the page could not be read, null when there was nothing to check."
           }
         },
         "required": ["value", "sourceUrl", "quote", "checked"]
@@ -6204,7 +6204,7 @@
             "type": "array",
             "items": { "type": "string", "pattern": "^tty_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
             "minItems": 1,
-            "description": "Only tasks of these types. Leave it out: Zorli knows what matters most."
+            "description": "Only tasks of these types. Leave it out, and the most urgent one comes first."
           },
           "can_wait": {
             "type": "boolean",
@@ -17905,7 +17905,7 @@
         "operationId": "takeNextTask",
         "tags": ["tasks"],
         "summary": "Take the next task, with everything needed to do it",
-        "description": "Zorli picks the most urgent task this agent can do and holds it for that agent alone. The first answer gives the agent its number.",
+        "description": "Picks the most urgent task this agent can do and holds it for that agent alone. The first answer gives the agent its number.",
         "x-permission": "offers.update",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "requestBody": {

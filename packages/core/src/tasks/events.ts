@@ -1,7 +1,7 @@
 /**
  * Task events (CR-185), spread into the catalog through
  * `notification-catalog.ts` (`catalog.ts` is at its line limit): what the
- * rest of Zorli reacts to. Everything else that happens to a task is only in
+ * rest of the product reacts to. Everything else that happens to a task is only in
  * its own history. Ids and codes, never what a task says. Subject:
  * `task:<id>`. Topic: `research`.
  */

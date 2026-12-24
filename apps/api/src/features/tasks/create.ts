@@ -1,5 +1,5 @@
 /**
- * Adding a task (CR-185). The same work is listed once: Zorli makes a key of
+ * Adding a task (CR-185). The same work is listed once: the product makes a key of
  * its type, what it is about and why it exists, and asking again answers
  * the unfinished task, or a result younger than TASK_RESULT_REUSE_DAYS.
  */

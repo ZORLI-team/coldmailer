@@ -21,16 +21,8 @@ import {
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { formatMoment } from "../../../lib/format.ts";
-import {
-  TASK_GROUPS,
-  useTaskAgents,
-  useTaskCounts,
-  useTaskPage,
-  useTaskTypes,
-  type Task,
-  type TaskGroup,
-} from "../queries.ts";
-import type { TasksSearch } from "../search.ts";
+import { useTaskAgents, useTaskCounts, useTaskPage, useTaskTypes, type Task } from "../queries.ts";
+import { TASK_GROUPS, type TaskGroup, type TasksSearch } from "./search-params.ts";
 import { chipOf, whyOf, type PersonName } from "./labels.ts";
 import { tkw } from "./messages.ts";
 

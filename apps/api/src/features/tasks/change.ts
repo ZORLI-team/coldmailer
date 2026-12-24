@@ -118,7 +118,7 @@ export async function commitChange(
   return next;
 }
 
-/** The task, if `viewer` may see it; every task with no viewer (Zorli itself). */
+/** The task, if `viewer` may see it; every task with no viewer (the product itself). */
 export async function findTask(
   { repository }: Pick<TaskContext, "repository">,
   id: string,

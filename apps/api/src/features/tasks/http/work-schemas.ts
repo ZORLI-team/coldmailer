@@ -44,7 +44,7 @@ export const nextSchema = z
         "The tools you have beside this one, by short name, such as `figma`. You are not given a task that needs another.",
     }),
     type_ids: z.array(idOf("tty")).min(1).optional().openapi({
-      description: "Only tasks of these types. Leave it out: Zorli knows what matters most.",
+      description: "Only tasks of these types. Leave it out, and the most urgent one comes first.",
     }),
     can_wait: z.boolean().optional().openapi({
       description: "Whether you can wait by yourself and ask again later.",

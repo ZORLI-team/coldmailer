@@ -90,7 +90,7 @@ export interface TaskAnswer {
   readonly value: TaskValue | null;
   readonly sourceUrl: string | null;
   readonly quote: string | null;
-  /** Whether Zorli found the quote on its page, or opened the link; null when there was nothing to check. */
+  /** Whether the quote was found on its page, or the link opened; null when there was nothing to check. */
   readonly checked: boolean | null;
 }
 export type TaskAnswers = Readonly<Record<string, TaskAnswer>>;
