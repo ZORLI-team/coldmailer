@@ -74,21 +74,60 @@ const TOOL_ERROR_CODES: Partial<Record<number, AgentToolErrorCode>> = {
 const SERVER_ERROR = 500;
 
 interface ApiError {
-  error?: { code?: unknown; message?: unknown };
+  error?: {
+    code?: unknown;
+    kind?: unknown;
+    message?: unknown;
+    details?: unknown;
+    correlationId?: unknown;
+  };
 }
 
-/** The route's refusal as a tool error the agent can act on: its status, code and message. */
+/**
+ * The message with what the agent needs to act on it, since some apps show
+ * the model a failed tool's text and not its structured error.
+ */
+function actionable(message: string, issues: unknown, wait: unknown): string {
+  const fields = Array.isArray(issues) ? issues.filter((issue) => typeof issue === "string") : [];
+  return [
+    message,
+    ...(fields.length > 0 ? [`Fix these fields: ${fields.join("; ")}.`] : []),
+    ...(typeof wait === "number" ? [`Try again in ${wait} seconds.`] : []),
+  ].join(" ");
+}
+
+/**
+ * The route's refusal as a tool error the agent can act on: its status, code
+ * and message, the route's own details (which fields are wrong, for example;
+ * already masked by AppError), how long to wait when the route says, and the
+ * correlation id as `reference`, which finds the call in the logs (CR-184).
+ * The route's failure kind says whether trying again can help.
+ */
 async function refusal(response: Response): Promise<AgentToolError> {
   const body = (await response.json().catch(() => ({}))) as ApiError;
   const code = typeof body.error?.code === "string" ? body.error.code : "unknown";
   const message =
     typeof body.error?.message === "string" ? body.error.message : `Refused (${response.status}).`;
+  const kind = body.error?.kind;
+  const { details, correlationId } = body.error ?? {};
+  const given = typeof details === "object" && details !== null ? (details as Json) : {};
+  const wait = given["retryAfterSeconds"];
   const toolCode = TOOL_ERROR_CODES[response.status] ?? "server_error";
-  return new AgentToolError(message, {
+  return new AgentToolError(actionable(message, given["issues"], wait), {
     code: toolCode,
     status: response.status,
-    retryable: response.status >= SERVER_ERROR || toolCode === "rate_limited",
-    details: { code },
+    retryable:
+      typeof kind === "string"
+        ? kind === "retryable"
+        : response.status >= SERVER_ERROR || toolCode === "rate_limited",
+    ...(typeof wait === "number" ? { retryAfter: wait } : {}),
+    details: {
+      ...given,
+      code,
+      ...(typeof correlationId === "string" && correlationId !== ""
+        ? { reference: correlationId }
+        : {}),
+    },
   });
 }
 
