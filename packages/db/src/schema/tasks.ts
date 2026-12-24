@@ -12,6 +12,7 @@
  * - `task_skips`: the tasks an agent gave up, which it is not offered again.
  * - `task_links`: the tasks a task waits for, whose results it then gets.
  * - `task_pauses`: the workspace, a person or a type that is paused.
+ * - `task_alerts`: when the workspace was last told that no agent is working.
  * Rules that add tasks are in `task-rules.ts`.
  */
 import type {
@@ -186,6 +187,9 @@ export const tasks = sqliteTable(
     index("tasks_contact").on(table.workspaceId, table.contactId),
     index("tasks_run").on(table.workspaceId, table.runId),
     index("tasks_thread").on(table.workspaceId, table.threadId),
+    index("tasks_open_age")
+      .on(table.workspaceId, table.createdAt)
+      .where(sql`status = 'open'`),
     index("tasks_wake")
       .on(table.wakeAt)
       .where(sql`wake_at is not null`),
@@ -295,4 +299,15 @@ export const taskPauses = sqliteTable(
     pausedBy: text("paused_by"),
   },
   (table) => [uniqueIndex("task_pauses_workspace_scope").on(table.workspaceId, table.scope)],
+);
+
+export const taskAlerts = sqliteTable(
+  "task_alerts",
+  {
+    ...scopeColumns(),
+    /** What was told; `unattended`: work waits and no agent asks for it. */
+    kind: text("kind").$type<"unattended">().notNull(),
+    toldAt: integer("told_at").notNull(),
+  },
+  (table) => [uniqueIndex("task_alerts_workspace_kind").on(table.workspaceId, table.kind)],
 );

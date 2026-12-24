@@ -121,6 +121,7 @@ describe("the handler registry", () => {
       { type: "contact.suppressed", handler: "webhooks.deliver" },
       { type: "task.late", handler: "notifications.tasks_late" },
       { type: "task.late", handler: "tasks.holding_reply" },
+      { type: "tasks.unattended", handler: "notifications.tasks_unattended" },
       { type: "draft.approved", handler: "approval.reply_held" },
       { type: "draft.approved", handler: "webhooks.deliver" },
       { type: "draft.released", handler: "approval.reply_sent" },

@@ -1,8 +1,8 @@
 /**
  * What a workspace's agents do in place of the built-in AI (CR-185): the
- * `agent_work` settings section. Replies are read and answered, and
- * companies researched, by agents when it says so and the task type is on; switching one type off gives
- * that step back to the built-in AI.
+ * `agent_work` settings section. Agents read and answer replies and research
+ * companies from the start (CR-186); switching the setting or one task type
+ * off gives that step back to the built-in AI until that AI is removed.
  */
 import { TASK_HOLDING_REPLY_MAX_CHARACTERS } from "@ce/core/constants";
 import { RESEARCH_COMPANY, WRITE_FIRST_EMAIL, type ReplyTaskKey } from "@ce/core/tasks";
@@ -16,9 +16,9 @@ export const agentWorkSection = defineSettingsSection({
   description:
     "What the workspace's own agents do as tasks in place of the built-in AI: reading replies, writing the answers, and researching companies.",
   schema: z.strictObject({
-    replies: z.boolean(),
+    replies: z.boolean().default(true),
     /** Researching companies, and writing the first emails to those that fit. */
-    research: z.boolean().default(false),
+    research: z.boolean().default(true),
     /** What goes out for approval first when an answer takes long; null: nothing does. */
     holdingReply: z
       .string()
@@ -29,7 +29,7 @@ export const agentWorkSection = defineSettingsSection({
       .nullable()
       .default(null),
   }),
-  defaults: { replies: false, research: false, holdingReply: null },
+  defaults: { replies: true, research: true, holdingReply: null },
 });
 
 /** The section, read straight from D1. */

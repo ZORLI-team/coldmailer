@@ -17,7 +17,7 @@ import { remindApprovers } from "../features/approval/index.ts";
 import { dueFollowUps } from "../features/contacts/outcomes/index.ts";
 import { exportExpirer } from "../features/data-rights/index.ts";
 import { recheckSendingDomains } from "../features/domains/index.ts";
-import { wakeTasks } from "../features/tasks/index.ts";
+import { unattendedJob, wakeTasks } from "../features/tasks/index.ts";
 import { checkTrackingDomains } from "../features/tracking-domains/index.ts";
 import { purgeExpiredTracking } from "../features/tracking/index.ts";
 import { purgeExpiredDeliveries, retryWebhooksJob } from "../features/webhooks-out/index.ts";
@@ -49,6 +49,8 @@ const JOBS: readonly { name: string; everySeconds: number; job: CronJob }[] = [
   { name: "follow_ups", everySeconds: SECONDS_PER_MINUTE, job: dueFollowUps },
   // Tasks (CR-185): holds that ended, waits that are over and Low tasks that move up, each minute.
   { name: "tasks", everySeconds: SECONDS_PER_MINUTE, job: wakeTasks },
+  // Work that waits with no agent running (CR-186): the workspace's admins are told.
+  { name: "unattended_tasks", everySeconds: SECONDS_PER_MINUTE, job: unattendedJob },
   // Tracking domains (AC-F045-3): pending ones until active, the others daily, the due ones each minute.
   { name: "tracking_domains", everySeconds: SECONDS_PER_MINUTE, job: checkTrackingDomains },
   // Opens and clicks past their retention (AC-F046-3): the due workspaces' expired ones, each minute.

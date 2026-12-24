@@ -23,6 +23,17 @@ describe("a plain request to stop", () => {
     "I want to unsubscribe",
     "Unsubscribe me from this list",
     "Please remove my email address from your database",
+    // CR-186: the same in other languages, each a whole sentence.
+    "Bitte keine weiteren E-Mails.",
+    "Guten Tag,\n\nbitte senden Sie mir keine E-Mails mehr.",
+    "Bitte nehmen Sie mich aus Ihrem Verteiler",
+    "Merci de me désinscrire.",
+    "Ne m’écrivez plus",
+    "No me escriban más, gracias.",
+    "Por favor, darme de baja",
+    "Non mi scriva più.",
+    "Stuur mij geen mails meer",
+    "Não me enviem mais e-mails",
   ])("CR-164 %j asks to stop", (text) => {
     expect(asksToStop(text)).toBe(true);
   });
@@ -39,6 +50,10 @@ describe("a plain request to stop", () => {
     "Please don't send me emails about pricing until we have spoken.",
     "Could you remove me and add Priya instead?",
     "Our unsubscribe page is broken. Can you help?",
+    "Bitte schicken Sie mir keine E-Mails, rufen Sie mich an.",
+    "Können sich Kunden bei Ihnen selbst abmelden?",
+    "No me escriban antes de marzo.",
+    "Ne m'envoyez plus de mails avant lundi.",
   ])("CR-164 %j is left to the classifier", (text) => {
     expect(asksToStop(text)).toBe(false);
   });

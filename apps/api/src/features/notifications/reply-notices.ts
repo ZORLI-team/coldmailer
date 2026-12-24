@@ -8,7 +8,11 @@
  * person set by hand (CR-139) tells only the mailbox's owner, and not when
  * the owner set it: the reply was already announced when it came in.
  */
-import { APPROVAL_ESCALATE_HOURS, TASK_LATE_AGAIN_HOURS } from "@ce/core/constants";
+import {
+  APPROVAL_ESCALATE_HOURS,
+  TASK_LATE_AGAIN_HOURS,
+  TASK_UNATTENDED_HOURS,
+} from "@ce/core/constants";
 import type { EventEnvelope } from "@ce/core/events";
 import { idSchema } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
@@ -220,6 +224,23 @@ export async function workLate(
       title: "A reply waits for your agent",
       message: `No agent has done this in time: ${task.title}. Start your agent, or do it yourself.`,
       link: `/tasks?task=${taskId}`,
+    },
+  };
+}
+
+const unattended = z.object({ count: z.number() });
+
+/** Work waits and no agent is running (CR-186): the admins connect or start one. */
+export function workUnattended(event: EventEnvelope): Notification {
+  const { count } = parseWith(unattended, event.payload, { source: "tasks.unattended payload" });
+  const waits = count === 1 ? "1 task waits" : `${String(count)} tasks wait`;
+  return {
+    kind: "tasks_late",
+    audience: { kind: "admins" },
+    data: {
+      title: "No agent is working",
+      message: `${waits}, and no agent has asked for work in ${String(TASK_UNATTENDED_HOURS)} hours. Start your agent, or connect one.`,
+      link: "/tasks",
     },
   };
 }
