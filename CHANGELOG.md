@@ -6,6 +6,11 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- Define your own site signals (CR-180). On a persona, under **Site signals**, **Add your own signal** takes a name and what to look for on companies' websites: words on the page, or addresses it links to or loads from. **Try it** shows which researched companies match, with the words found, before you save.
+  - Mark one Required, Ruled out or Boost as you do a built-in signal, on any persona in the workspace, and filter **Companies** by it. Research looks for them on the pages it already reads, at no extra cost.
+  - Companies researched before a signal existed count as not checked and are never turned away for it. **Check companies already researched** looks at the page copies still kept.
+  - First emails mention one only if you turn that on for it.
+  - API: `/v1/site-signals`, and own signal ids in persona rules and the company filters. Agent tool: `manage_site_signals`. To make room for it, `add_offer_answer` and `remove_offer_answer` became one tool, `manage_offer_answers`, with the actions `add` and `remove`.
 - Add contacts to a campaign at any time, also while it runs (CR-175). The campaign's **Contacts** tab has **Add contacts**: add one person, or import a CSV, and get their first emails written. People already in the campaign carry on as they are, and nothing is sent until you approve each new person in Review.
   - People added to a company that was researched already now get a first email from that research. Before, they never reached Review. A company still takes at most 3 people; the screen names anyone left out for that.
   - API: `GET /v1/personas/{id}/new-people` and `POST /v1/personas/{id}/new-people/first-emails`, with agent tools for both. In hosted mode each first email holds the credits of one research step.

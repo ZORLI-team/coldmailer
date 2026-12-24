@@ -7,5 +7,5 @@ export { fitStatusOf, FIT_SOURCES, FIT_STATUSES, isFitScore } from "./decide.ts"
 export type { FitSource, FitStatus } from "./decide.ts";
 export { FIT_EVENTS } from "./events.ts";
 export { countriesOf, countriesOfAll } from "./regions.ts";
-export { checkFitRules, FIT_RULES, mentions, staffRangeOf } from "./rules.ts";
+export { checkFitRules, FIT_RULES, mentions, signalWords, staffRangeOf } from "./rules.ts";
 export type { FitCompany, FitPersona, FitRule, FitSiteSignals, RuleVerdict } from "./rules.ts";

@@ -3525,75 +3525,102 @@
               "required": {
                 "type": "array",
                 "items": {
-                  "type": "string",
-                  "enum": [
-                    "google_ads",
-                    "meta_pixel",
-                    "linkedin_insight",
-                    "tiktok_pixel",
-                    "online_booking",
-                    "live_chat",
-                    "hiring_board",
-                    "wordpress",
-                    "shopify",
-                    "wix",
-                    "squarespace",
-                    "webflow",
-                    "hubspot",
-                    "tag_manager"
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "google_ads",
+                        "meta_pixel",
+                        "linkedin_insight",
+                        "tiktok_pixel",
+                        "online_booking",
+                        "live_chat",
+                        "hiring_board",
+                        "wordpress",
+                        "shopify",
+                        "wix",
+                        "squarespace",
+                        "webflow",
+                        "hubspot",
+                        "tag_manager"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^sgn_[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+                      "description": "The id of a site signal the workspace defined, from the list."
+                    }
                   ]
                 },
-                "maxItems": 14,
+                "maxItems": 34,
                 "default": [],
                 "description": "Codes a company's pages must show; one whose pages were read and lacked it is turned away."
               },
               "excluded": {
                 "type": "array",
                 "items": {
-                  "type": "string",
-                  "enum": [
-                    "google_ads",
-                    "meta_pixel",
-                    "linkedin_insight",
-                    "tiktok_pixel",
-                    "online_booking",
-                    "live_chat",
-                    "hiring_board",
-                    "wordpress",
-                    "shopify",
-                    "wix",
-                    "squarespace",
-                    "webflow",
-                    "hubspot",
-                    "tag_manager"
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "google_ads",
+                        "meta_pixel",
+                        "linkedin_insight",
+                        "tiktok_pixel",
+                        "online_booking",
+                        "live_chat",
+                        "hiring_board",
+                        "wordpress",
+                        "shopify",
+                        "wix",
+                        "squarespace",
+                        "webflow",
+                        "hubspot",
+                        "tag_manager"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^sgn_[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+                      "description": "The id of a site signal the workspace defined, from the list."
+                    }
                   ]
                 },
-                "maxItems": 14,
+                "maxItems": 34,
                 "default": [],
                 "description": "Codes a company's pages must not show; one that shows it is turned away."
               },
               "boosted": {
                 "type": "array",
                 "items": {
-                  "type": "string",
-                  "enum": [
-                    "google_ads",
-                    "meta_pixel",
-                    "linkedin_insight",
-                    "tiktok_pixel",
-                    "online_booking",
-                    "live_chat",
-                    "hiring_board",
-                    "wordpress",
-                    "shopify",
-                    "wix",
-                    "squarespace",
-                    "webflow",
-                    "hubspot",
-                    "tag_manager"
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "google_ads",
+                        "meta_pixel",
+                        "linkedin_insight",
+                        "tiktok_pixel",
+                        "online_booking",
+                        "live_chat",
+                        "hiring_board",
+                        "wordpress",
+                        "shopify",
+                        "wix",
+                        "squarespace",
+                        "webflow",
+                        "hubspot",
+                        "tag_manager"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^sgn_[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+                      "description": "The id of a site signal the workspace defined, from the list."
+                    }
                   ]
                 },
-                "maxItems": 14,
+                "maxItems": 34,
                 "default": [],
                 "description": "Codes that add SITE_SIGNAL_BOOST_POINTS each to the fit score when shown."
               },
@@ -3605,7 +3632,7 @@
             },
             "required": ["why"],
             "additionalProperties": false,
-            "description": "How fit scoring uses site signals (CR-141), by code from the catalog. Left out of a new version, the previous version's rules are kept."
+            "description": "How fit scoring uses site signals (CR-141), by code from the catalog or by the id of a signal the workspace defined (CR-180). Left out of a new version, the previous version's rules are kept."
           }
         },
         "required": [
@@ -4059,75 +4086,102 @@
               "required": {
                 "type": "array",
                 "items": {
-                  "type": "string",
-                  "enum": [
-                    "google_ads",
-                    "meta_pixel",
-                    "linkedin_insight",
-                    "tiktok_pixel",
-                    "online_booking",
-                    "live_chat",
-                    "hiring_board",
-                    "wordpress",
-                    "shopify",
-                    "wix",
-                    "squarespace",
-                    "webflow",
-                    "hubspot",
-                    "tag_manager"
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "google_ads",
+                        "meta_pixel",
+                        "linkedin_insight",
+                        "tiktok_pixel",
+                        "online_booking",
+                        "live_chat",
+                        "hiring_board",
+                        "wordpress",
+                        "shopify",
+                        "wix",
+                        "squarespace",
+                        "webflow",
+                        "hubspot",
+                        "tag_manager"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^sgn_[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+                      "description": "The id of a site signal the workspace defined, from the list."
+                    }
                   ]
                 },
-                "maxItems": 14,
+                "maxItems": 34,
                 "default": [],
                 "description": "Codes a company's pages must show; one whose pages were read and lacked it is turned away."
               },
               "excluded": {
                 "type": "array",
                 "items": {
-                  "type": "string",
-                  "enum": [
-                    "google_ads",
-                    "meta_pixel",
-                    "linkedin_insight",
-                    "tiktok_pixel",
-                    "online_booking",
-                    "live_chat",
-                    "hiring_board",
-                    "wordpress",
-                    "shopify",
-                    "wix",
-                    "squarespace",
-                    "webflow",
-                    "hubspot",
-                    "tag_manager"
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "google_ads",
+                        "meta_pixel",
+                        "linkedin_insight",
+                        "tiktok_pixel",
+                        "online_booking",
+                        "live_chat",
+                        "hiring_board",
+                        "wordpress",
+                        "shopify",
+                        "wix",
+                        "squarespace",
+                        "webflow",
+                        "hubspot",
+                        "tag_manager"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^sgn_[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+                      "description": "The id of a site signal the workspace defined, from the list."
+                    }
                   ]
                 },
-                "maxItems": 14,
+                "maxItems": 34,
                 "default": [],
                 "description": "Codes a company's pages must not show; one that shows it is turned away."
               },
               "boosted": {
                 "type": "array",
                 "items": {
-                  "type": "string",
-                  "enum": [
-                    "google_ads",
-                    "meta_pixel",
-                    "linkedin_insight",
-                    "tiktok_pixel",
-                    "online_booking",
-                    "live_chat",
-                    "hiring_board",
-                    "wordpress",
-                    "shopify",
-                    "wix",
-                    "squarespace",
-                    "webflow",
-                    "hubspot",
-                    "tag_manager"
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "google_ads",
+                        "meta_pixel",
+                        "linkedin_insight",
+                        "tiktok_pixel",
+                        "online_booking",
+                        "live_chat",
+                        "hiring_board",
+                        "wordpress",
+                        "shopify",
+                        "wix",
+                        "squarespace",
+                        "webflow",
+                        "hubspot",
+                        "tag_manager"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^sgn_[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+                      "description": "The id of a site signal the workspace defined, from the list."
+                    }
                   ]
                 },
-                "maxItems": 14,
+                "maxItems": 34,
                 "default": [],
                 "description": "Codes that add SITE_SIGNAL_BOOST_POINTS each to the fit score when shown."
               },
@@ -4139,7 +4193,7 @@
             },
             "required": ["why"],
             "additionalProperties": false,
-            "description": "How fit scoring uses site signals (CR-141), by code from the catalog. Left out of a new version, the previous version's rules are kept."
+            "description": "How fit scoring uses site signals (CR-141), by code from the catalog or by the id of a signal the workspace defined (CR-180). Left out of a new version, the previous version's rules are kept."
           }
         },
         "required": [
@@ -4415,6 +4469,15 @@
             "type": "array",
             "items": { "type": "string" },
             "description": "The codes of the site signals its latest research saw (CR-141), such as `google_ads`; empty before any."
+          },
+          "ownSignals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": { "id": { "type": "string" }, "name": { "type": "string" } },
+              "required": ["id", "name"]
+            },
+            "description": "The workspace's own signals found on its pages (CR-180)."
           }
         },
         "required": [
@@ -4430,7 +4493,8 @@
           "addedBy",
           "addedAt",
           "people",
-          "signals"
+          "signals",
+          "ownSignals"
         ]
       },
       "Company": {
@@ -4460,6 +4524,11 @@
             "type": "array",
             "items": { "$ref": "#/components/schemas/SiteSignal" },
             "description": "Every catalog signal its latest research observed (CR-141), present or absent; empty before any."
+          },
+          "ownSignals": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/OwnSiteSignalSeen" },
+            "description": "Every signal the workspace defined (CR-180): found, not found, or not checked here yet."
           },
           "meeting": {
             "type": ["object", "null"],
@@ -4493,6 +4562,7 @@
           "addedAt",
           "people",
           "siteSignals",
+          "ownSignals",
           "meeting"
         ]
       },
@@ -4578,6 +4648,35 @@
           "pageTitle",
           "pagesChecked",
           "rendered",
+          "observedAt"
+        ]
+      },
+      "OwnSiteSignalSeen": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["found", "not_found", "not_checked"],
+            "description": "`not_checked`: its research is from before the signal, or before the last change to what it looks for."
+          },
+          "inFirstEmails": { "type": "boolean" },
+          "quote": { "type": ["string", "null"], "description": "The words or tag that matched." },
+          "sourceUrl": { "type": ["string", "null"] },
+          "pageTitle": { "type": ["string", "null"] },
+          "pagesChecked": { "type": "integer" },
+          "observedAt": { "type": ["integer", "null"] }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "inFirstEmails",
+          "quote",
+          "sourceUrl",
+          "pageTitle",
+          "pagesChecked",
           "observedAt"
         ]
       },
@@ -5625,6 +5724,173 @@
           }
         },
         "required": ["value"],
+        "additionalProperties": false
+      },
+      "OwnSiteSignalPage": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/OwnSiteSignal" } },
+          "next": { "type": "null" }
+        },
+        "required": ["items", "next"]
+      },
+      "OwnSiteSignal": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "words": { "type": "array", "items": { "type": "string" } },
+          "addresses": { "type": "array", "items": { "type": "string" } },
+          "inFirstEmails": { "type": "boolean" },
+          "version": {
+            "type": "integer",
+            "description": "One more for each change to its words or addresses; companies are then not checked for it until their next research or a check of stored pages."
+          },
+          "changedBy": { "type": "string" },
+          "changedAt": { "type": "integer" }
+        },
+        "required": [
+          "id",
+          "name",
+          "words",
+          "addresses",
+          "inFirstEmails",
+          "version",
+          "changedBy",
+          "changedAt"
+        ]
+      },
+      "OwnSiteSignalInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "What the signal says about a company: `Offers implants`."
+          },
+          "words": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 2, "maxLength": 80 },
+            "maxItems": 10,
+            "default": [],
+            "description": "Whole words or phrases of the page's visible text, in any case: `implant` does not match `implantation`."
+          },
+          "addresses": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 2, "maxLength": 80 },
+            "maxItems": 10,
+            "default": [],
+            "description": "Domains the page links to or loads from, subdomains included: `example.com`, without a path."
+          },
+          "inFirstEmails": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whether a first email may cite the words found. Off unless a person turns it on: a word can be there for the wrong reason."
+          }
+        },
+        "required": ["name"],
+        "additionalProperties": false,
+        "description": "At least one word or address, and at most OWN_SIGNAL_TERMS_MAX together. Any one of them found is a match."
+      },
+      "OwnSiteSignalTry": {
+        "type": "object",
+        "properties": {
+          "checked": {
+            "type": "integer",
+            "description": "How many of the newest researched companies were looked at."
+          },
+          "matches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "companyId": { "type": "string" },
+                "name": { "type": "string" },
+                "quote": {
+                  "type": "string",
+                  "description": "The words or tag that matched, as stored."
+                },
+                "sourceUrl": { "type": "string" }
+              },
+              "required": ["companyId", "name", "quote", "sourceUrl"]
+            }
+          }
+        },
+        "required": ["checked", "matches"]
+      },
+      "OwnSiteSignalTerms": {
+        "type": "object",
+        "properties": {
+          "words": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 2, "maxLength": 80 },
+            "maxItems": 10,
+            "default": [],
+            "description": "Whole words or phrases of the page's visible text, in any case: `implant` does not match `implantation`."
+          },
+          "addresses": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 2, "maxLength": 80 },
+            "maxItems": 10,
+            "default": [],
+            "description": "Domains the page links to or loads from, subdomains included: `example.com`, without a path."
+          }
+        },
+        "additionalProperties": false
+      },
+      "OwnSiteSignalChange": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "What the signal says about a company: `Offers implants`."
+          },
+          "words": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 2, "maxLength": 80 },
+            "maxItems": 10,
+            "description": "Whole words or phrases of the page's visible text, in any case: `implant` does not match `implantation`."
+          },
+          "addresses": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 2, "maxLength": 80 },
+            "maxItems": 10,
+            "description": "Domains the page links to or loads from, subdomains included: `example.com`, without a path."
+          },
+          "inFirstEmails": {
+            "type": "boolean",
+            "description": "Whether a first email may cite the words found. Off unless a person turns it on: a word can be there for the wrong reason."
+          }
+        },
+        "additionalProperties": false
+      },
+      "OwnSiteSignalCheck": {
+        "type": "object",
+        "properties": {
+          "checked": { "type": "integer" },
+          "found": { "type": "integer" },
+          "notKept": {
+            "type": "integer",
+            "description": "Companies left not checked, as too few of their stored pages are still kept; their next research checks them."
+          },
+          "next": {
+            "type": ["string", "null"],
+            "description": "The `before` of the next call; null when every company was looked at."
+          }
+        },
+        "required": ["checked", "found", "notKept", "next"]
+      },
+      "OwnSiteSignalCheckInput": {
+        "type": "object",
+        "properties": {
+          "before": {
+            "type": "string",
+            "description": "The `next` of the previous call, to go on from there."
+          }
+        },
         "additionalProperties": false
       },
       "RejectedCompanies": {
@@ -13592,7 +13858,7 @@
             }
           },
           "422": {
-            "description": "The offer named is not in this workspace (`persona.offer_not_found`).",
+            "description": "The offer named (`persona.offer_not_found`), or a site signal in its rules (`site_signal.unknown`), is not in this workspace.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -13764,7 +14030,7 @@
             }
           },
           "422": {
-            "description": "The offer named is not in this workspace (`persona.offer_not_found`).",
+            "description": "The offer named (`persona.offer_not_found`), or a site signal in its rules (`site_signal.unknown`), is not in this workspace.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -14330,53 +14596,71 @@
           },
           {
             "schema": {
-              "type": "string",
-              "enum": [
-                "google_ads",
-                "meta_pixel",
-                "linkedin_insight",
-                "tiktok_pixel",
-                "online_booking",
-                "live_chat",
-                "hiring_board",
-                "wordpress",
-                "shopify",
-                "wix",
-                "squarespace",
-                "webflow",
-                "hubspot",
-                "tag_manager"
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "google_ads",
+                    "meta_pixel",
+                    "linkedin_insight",
+                    "tiktok_pixel",
+                    "online_booking",
+                    "live_chat",
+                    "hiring_board",
+                    "wordpress",
+                    "shopify",
+                    "wix",
+                    "squarespace",
+                    "webflow",
+                    "hubspot",
+                    "tag_manager"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "pattern": "^sgn_[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+                  "description": "The id of a site signal the workspace defined, from the list."
+                }
               ],
-              "description": "Only companies whose latest research saw this site signal (CR-141), such as `google_ads`."
+              "description": "Only companies whose latest research saw this site signal (CR-141), such as `google_ads`, or an own signal's id (CR-180)."
             },
             "required": false,
-            "description": "Only companies whose latest research saw this site signal (CR-141), such as `google_ads`.",
+            "description": "Only companies whose latest research saw this site signal (CR-141), such as `google_ads`, or an own signal's id (CR-180).",
             "name": "signal",
             "in": "query"
           },
           {
             "schema": {
-              "type": "string",
-              "enum": [
-                "google_ads",
-                "meta_pixel",
-                "linkedin_insight",
-                "tiktok_pixel",
-                "online_booking",
-                "live_chat",
-                "hiring_board",
-                "wordpress",
-                "shopify",
-                "wix",
-                "squarespace",
-                "webflow",
-                "hubspot",
-                "tag_manager"
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "google_ads",
+                    "meta_pixel",
+                    "linkedin_insight",
+                    "tiktok_pixel",
+                    "online_booking",
+                    "live_chat",
+                    "hiring_board",
+                    "wordpress",
+                    "shopify",
+                    "wix",
+                    "squarespace",
+                    "webflow",
+                    "hubspot",
+                    "tag_manager"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "pattern": "^sgn_[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+                  "description": "The id of a site signal the workspace defined, from the list."
+                }
               ],
-              "description": "Only companies whose latest research read their pages and did not see this site signal, such as `online_booking`. Companies never researched are left out."
+              "description": "Only companies whose latest research read their pages and did not see this site signal, such as `online_booking`. Companies never researched, or not checked for an own signal yet, are left out."
             },
             "required": false,
-            "description": "Only companies whose latest research read their pages and did not see this site signal, such as `online_booking`. Companies never researched are left out.",
+            "description": "Only companies whose latest research read their pages and did not see this site signal, such as `online_booking`. Companies never researched, or not checked for an own signal yet, are left out.",
             "name": "withoutSignal",
             "in": "query"
           },
@@ -14409,6 +14693,12 @@
           },
           "403": {
             "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The own signal named is not in use in this workspace (`site_signal.unknown`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -16077,6 +16367,337 @@
           },
           "422": {
             "description": "The attribute applies to other records, or the value does not fit its type (`attribute.wrong_target`, `attribute.invalid_value`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/site-signals": {
+      "get": {
+        "operationId": "listSiteSignals",
+        "tags": ["site signals"],
+        "summary": "List the site signals the workspace defined for its own product",
+        "description": "Each has a name and the words or addresses research looks for on a company's own pages. Personas and the companies list use them by id, beside the built-in ones.",
+        "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "responses": {
+          "200": {
+            "description": "The signals in use, oldest first.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/OwnSiteSignalPage" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createSiteSignal",
+        "tags": ["site signals"],
+        "summary": "Define a site signal: its name and the words or addresses to look for",
+        "description": "Research looks for it from its next run. Companies already researched are not checked for it until then, or until their stored pages are checked; no persona turns away a company that was not checked.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string", "maxLength": 255 },
+            "description": "Optional. A key you choose (at most 255 characters) so a retried create is not made twice: the same key and body within 86400 seconds answer the first answer again, with `Idempotent-Replayed: true`."
+          }
+        ],
+        "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/OwnSiteSignalInput" } }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The signal.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/OwnSiteSignal" } }
+            }
+          },
+          "400": {
+            "description": "A field is missing, too short or too long.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "Another signal has this name (`site_signal.name_taken`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "Nothing or too much to look for, an address that is not a domain, or OWN_SIGNALS_MAX reached (`site_signal.invalid_terms`, `site_signal.too_many`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/site-signals/try": {
+      "post": {
+        "operationId": "trySiteSignal",
+        "tags": ["site signals"],
+        "summary": "Try words and addresses on the newest researched companies, with what matched",
+        "description": "Reads the pages research stored for OWN_SIGNAL_COMPANIES_PER_CHECK companies at most. Saves nothing, asks no website and costs no credits.",
+        "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/OwnSiteSignalTerms" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The companies that match.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/OwnSiteSignalTry" } }
+            }
+          },
+          "400": {
+            "description": "A word or address is too short or too long.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "Nothing to look for, too much, or an address that is not a domain alone (`site_signal.invalid_terms`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/site-signals/{signalId}": {
+      "patch": {
+        "operationId": "updateSiteSignal",
+        "tags": ["site signals"],
+        "summary": "Change a site signal's name, what it looks for, or whether first emails may cite it",
+        "description": "A change to its words or addresses makes a new version: companies are not checked for it until their next research or a check of stored pages.",
+        "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^sgn_[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+              "description": "The id of a site signal the workspace defined, from the list."
+            },
+            "required": true,
+            "description": "The id of a site signal the workspace defined, from the list.",
+            "name": "signalId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/OwnSiteSignalChange" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The signal.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/OwnSiteSignal" } }
+            }
+          },
+          "400": {
+            "description": "A field is too short or too long.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such signal in this workspace (`site_signal.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "Another signal has this name (`site_signal.name_taken`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "Nothing to look for, too much, or an address that is not a domain alone (`site_signal.invalid_terms`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/site-signals/{signalId}/archive": {
+      "post": {
+        "operationId": "archiveSiteSignal",
+        "tags": ["site signals"],
+        "summary": "Remove a site signal: research stops looking for it; what it saw is kept",
+        "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^sgn_[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+              "description": "The id of a site signal the workspace defined, from the list."
+            },
+            "required": true,
+            "description": "The id of a site signal the workspace defined, from the list.",
+            "name": "signalId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The signal removed.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/OwnSiteSignal" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such signal in this workspace (`site_signal.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "A persona in use has a rule on it (`site_signal.in_use`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/site-signals/{signalId}/check": {
+      "post": {
+        "operationId": "checkSiteSignal",
+        "tags": ["site signals"],
+        "summary": "Check the stored pages of companies not checked for a site signal yet",
+        "description": "Looks at OWN_SIGNAL_COMPANIES_PER_CHECK companies a call, newest first; call again with `next` as `before` until it is null. Asks no website and costs no credits. Fit scores stay as they are until a company's next research.",
+        "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^sgn_[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+              "description": "The id of a site signal the workspace defined, from the list."
+            },
+            "required": true,
+            "description": "The id of a site signal the workspace defined, from the list.",
+            "name": "signalId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/OwnSiteSignalCheckInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What this call looked at.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/OwnSiteSignalCheck" }
+              }
+            }
+          },
+          "400": {
+            "description": "The body is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such signal in this workspace (`site_signal.not_found`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

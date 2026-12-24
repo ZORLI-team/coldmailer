@@ -32,7 +32,7 @@ const json = <Schema>(description: string, schema: Schema) => ({
 const signedOut = errorResponse("Not signed in.");
 const invalid = errorResponse("A field is missing, too long, or out of range.");
 const noOffer = errorResponse(
-  "The offer named is not in this workspace (`persona.offer_not_found`).",
+  "The offer named (`persona.offer_not_found`), or a site signal in its rules (`site_signal.unknown`), is not in this workspace.",
 );
 
 export const listPersonasRoute = defineRoute({

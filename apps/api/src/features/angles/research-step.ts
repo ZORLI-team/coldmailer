@@ -22,6 +22,7 @@ import { commitAndDispatch } from "../../events/publish.ts";
 import type { KeptEvidence } from "../../workflows/research/extract/evidence.ts";
 import type { ResearchContext } from "../../workflows/research/deps.ts";
 import type { ResearchRunParams } from "../../workflows/research/params.ts";
+import { citableSignals, mayCite } from "../site-signals/own/cite.ts";
 import { signalLabelOf } from "../../workflows/research/signals.ts";
 import { evidenceId } from "../../workflows/research/source.ts";
 import { attributesLayerOf } from "../attributes/index.ts";
@@ -117,14 +118,18 @@ export async function angleWriterFor(
   if (company === undefined || version === undefined) return null;
   const offer = await offerContext(workspace, offerId);
   const { lint } = await sendingPolicy(runtime, logger, params.workspaceId);
+  const ownNames = await citableSignals(workspace);
+  const cited = found.evidence.filter((item) => mayCite(item.supports, ownNames));
+  if (cited.length === 0) return null;
   const evidence = labelled(
     "E",
-    found.evidence.map((item) => ({
+    cited.map((item) => ({
       id: evidenceId(params.companyId, found.run, item.rank),
       text: item.snippet,
       url: item.sourceUrl,
       title: item.pageTitle,
       signal: signalLabelOf(item.supports),
+      ownSignal: ownNames.get(item.supports) ?? null,
     })),
   );
   return async (person) => {

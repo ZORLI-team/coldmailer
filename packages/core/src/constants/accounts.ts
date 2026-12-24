@@ -35,3 +35,4 @@ export const COMMITMENT_SUGGESTION_EVAL_MIN_CASES =
   POLICY_CONSTANTS.COMMITMENT_SUGGESTION_EVAL_MIN_CASES.value;
 // Attributes of companies, contacts and members (CR-127), in their own file.
 export * from "./attributes.ts";
+export * from "./own-signals.ts";

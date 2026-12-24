@@ -8,7 +8,7 @@
  * 1. `read pages`: robots.txt, the R2 cache, fetch and Browser Run (`fetch/`).
  * 2. `extract`: the model's brief and fields, the quotes verified (`extract/`).
  * 3. `detect signals`: the site signals the stored pages show, no request
- *    of its own (CR-141, `signals.ts`); the quotable ones follow the evidence.
+ *    of its own (CR-141, `signals.ts`), and the workspace's own (CR-180); the quotable ones follow the evidence.
  * 4. `score fit`: the persona's hard rules, then the model's score (T-049,
  *    `features/fit`); thin research is not scored by the model.
  * 5. `find contacts`: people on the saved pages who match the persona, their
@@ -40,6 +40,7 @@ import { extract, sourcePages } from "./extract/extract.ts";
 import { readSite } from "./fetch/fetcher.ts";
 import type { ResearchRunParams } from "./params.ts";
 import type { ResearchState, ResearchStep, RunOutcome, StepAnswer } from "./run.ts";
+import { detectable, ownSignalsOf } from "../../features/site-signals/own/store.ts";
 import { fitSignalsOf, readSignals, signalQueries, withSignalEvidence } from "./signals.ts";
 import { briefOf, endQuery, isRunning, saveQueries, type BriefRow } from "./store.ts";
 
@@ -180,9 +181,10 @@ export const extractStep = charged("extract", async (context, state) => {
 });
 
 export const detectSignalsStep = guarded("detect signals", async (context, state) => {
-  const { research } = context;
+  const { research, params } = context;
   const pages = state.extraction?.pages ?? state.pages;
-  const signals = await readSignals(research.site.cache, pages);
+  const own = await ownSignalsOf(research.runtime.db.forWorkspace(params.workspaceId));
+  const signals = await readSignals(research.site.cache, pages, own.map(detectable));
   const extraction =
     state.extraction === null || signals === null
       ? state.extraction

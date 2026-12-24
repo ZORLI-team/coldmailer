@@ -30,7 +30,7 @@ import { ArchiveControl } from "../../../components/archive-control.tsx";
 import { t } from "../../../messages/index.ts";
 import { cow } from "../components/messages.ts";
 import { PersonDialog } from "../components/person-dialog.tsx";
-import { SiteSignals } from "../components/site-signals.tsx";
+import { OwnSignalsSeen, SiteSignals } from "../components/site-signals.tsx";
 import { useCompaniesStyles } from "../../../styles/screens/companies.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { TimeZoneText } from "../../../components/time-zone/time-zone-text.tsx";
@@ -224,6 +224,7 @@ function CompanyScreen() {
         <h2 className="ui-heading">{cow("companies.signals.title")}</h2>
         <p className="ce-companies__secondary ui-small">{cow("companies.signals.text")}</p>
         <SiteSignals signals={company.data.siteSignals} />
+        <OwnSignalsSeen signals={company.data.ownSignals} />
         <h2 className="ui-heading">{cow("companies.account.title")}</h2>
         <AccountPanel companyId={id} />
         <h2 className="ui-heading">{cow("companies.people.title")}</h2>

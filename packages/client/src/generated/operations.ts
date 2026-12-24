@@ -225,6 +225,18 @@ export interface Operations {
     output: Schemas.ArchiveState;
     errorStatus: 401 | 403 | 404 | 409;
   };
+  /** Remove a site signal: research stops looking for it; what it saw is kept: `POST /v1/site-signals/{signalId}/archive`, needs `offers.update`. */
+  archiveSiteSignal: {
+    input: {
+      path: {
+        /** The id of a site signal the workspace defined, from the list. */
+        signalId: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.OwnSiteSignal;
+    errorStatus: 401 | 403 | 404 | 409;
+  };
   /** Set who works a shared mailbox's thread: `PUT /v1/threads/{id}/assignee`, needs `mailboxes.send_shared`. */
   assignThread: {
     input: {
@@ -272,6 +284,19 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.SendingDomainAnswer;
     errorStatus: 401 | 403 | 404;
+  };
+  /** Check the stored pages of companies not checked for a site signal yet: `POST /v1/site-signals/{signalId}/check`, needs `offers.update`. */
+  checkSiteSignal: {
+    input: {
+      path: {
+        /** The id of a site signal the workspace defined, from the list. */
+        signalId: string;
+      };
+      body: Schemas.OwnSiteSignalCheckInput;
+    };
+    inputRequired: true;
+    output: Schemas.OwnSiteSignalCheck;
+    errorStatus: 400 | 401 | 403 | 404;
   };
   /** Check the tracking domain's CNAME and certificate now: `POST /v1/tracking-domains/{id}/check`, needs `settings.update`. */
   checkTrackingDomain: {
@@ -405,6 +430,19 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.Sequence;
     errorStatus: 400 | 401 | 403;
+  };
+  /** Define a site signal: its name and the words or addresses to look for: `POST /v1/site-signals`, needs `offers.update`. */
+  createSiteSignal: {
+    input: {
+      headers?: {
+        /** Optional. A key you choose (at most 255 characters) so a retried create is not made twice: the same key and body within 86400 seconds answer the first answer again, with `Idempotent-Replayed: true`. */
+        "Idempotency-Key"?: string;
+      };
+      body: Schemas.OwnSiteSignalInput;
+    };
+    inputRequired: true;
+    output: Schemas.OwnSiteSignal;
+    errorStatus: 400 | 401 | 403 | 409 | 422;
   };
   /** Delete a person everywhere in the workspace, keeping only their suppression hash: `POST /v1/people/delete`, needs `data.export`, and a recent sign-in. */
   deletePerson: {
@@ -1028,45 +1066,51 @@ export interface Operations {
         before?: string;
         /** `true` lists the archived items instead of the others. */
         archived?: "true" | "false";
-        /** Only companies whose latest research saw this site signal (CR-141), such as `google_ads`. */
+        /** Only companies whose latest research saw this site signal (CR-141), such as `google_ads`, or an own signal's id (CR-180). */
         signal?:
-          | "google_ads"
-          | "meta_pixel"
-          | "linkedin_insight"
-          | "tiktok_pixel"
-          | "online_booking"
-          | "live_chat"
-          | "hiring_board"
-          | "wordpress"
-          | "shopify"
-          | "wix"
-          | "squarespace"
-          | "webflow"
-          | "hubspot"
-          | "tag_manager";
-        /** Only companies whose latest research read their pages and did not see this site signal, such as `online_booking`. Companies never researched are left out. */
+          | (
+              | "google_ads"
+              | "meta_pixel"
+              | "linkedin_insight"
+              | "tiktok_pixel"
+              | "online_booking"
+              | "live_chat"
+              | "hiring_board"
+              | "wordpress"
+              | "shopify"
+              | "wix"
+              | "squarespace"
+              | "webflow"
+              | "hubspot"
+              | "tag_manager"
+            )
+          | string;
+        /** Only companies whose latest research read their pages and did not see this site signal, such as `online_booking`. Companies never researched, or not checked for an own signal yet, are left out. */
         withoutSignal?:
-          | "google_ads"
-          | "meta_pixel"
-          | "linkedin_insight"
-          | "tiktok_pixel"
-          | "online_booking"
-          | "live_chat"
-          | "hiring_board"
-          | "wordpress"
-          | "shopify"
-          | "wix"
-          | "squarespace"
-          | "webflow"
-          | "hubspot"
-          | "tag_manager";
+          | (
+              | "google_ads"
+              | "meta_pixel"
+              | "linkedin_insight"
+              | "tiktok_pixel"
+              | "online_booking"
+              | "live_chat"
+              | "hiring_board"
+              | "wordpress"
+              | "shopify"
+              | "wix"
+              | "squarespace"
+              | "webflow"
+              | "hubspot"
+              | "tag_manager"
+            )
+          | string;
         /** Only companies whose name or domain contains this, in any case. */
         q?: string;
       };
     };
     inputRequired: false;
     output: Schemas.CompanyPage;
-    errorStatus: 401 | 403;
+    errorStatus: 401 | 403 | 422;
   };
   /** A company's people's addresses, with where each came from and its last check: `GET /v1/contacts/emails`, needs `resources.read`. */
   listContactEmails: {
@@ -1383,6 +1427,13 @@ export interface Operations {
     input: Record<string, never>;
     inputRequired: false;
     output: Schemas.SignatureList;
+    errorStatus: 401 | 403;
+  };
+  /** List the site signals the workspace defined for its own product: `GET /v1/site-signals`, needs `resources.read`. */
+  listSiteSignals: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.OwnSiteSignalPage;
     errorStatus: 401 | 403;
   };
   /** Messages stuck in sending (Needs a look) in a thread or under some idempotency keys: `GET /v1/sends/stuck`, needs `threads.read_shared`. */
@@ -2425,6 +2476,15 @@ export interface Operations {
     };
     errorStatus: 400 | 401 | 403 | 404 | 422;
   };
+  /** Try words and addresses on the newest researched companies, with what matched: `POST /v1/site-signals/try`, needs `offers.update`. */
+  trySiteSignal: {
+    input: {
+      body: Schemas.OwnSiteSignalTerms;
+    };
+    inputRequired: true;
+    output: Schemas.OwnSiteSignalTry;
+    errorStatus: 400 | 401 | 403 | 422;
+  };
   /** Undo a draft's approval while its undo window is open: `POST /v1/drafts/{id}/undo`, needs `drafts.approve`. */
   undoDraftApproval: {
     input: {
@@ -2571,6 +2631,19 @@ export interface Operations {
     };
     inputRequired: true;
     output: Schemas.SettingAnswer;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
+  };
+  /** Change a site signal's name, what it looks for, or whether first emails may cite it: `PATCH /v1/site-signals/{signalId}`, needs `offers.update`. */
+  updateSiteSignal: {
+    input: {
+      path: {
+        /** The id of a site signal the workspace defined, from the list. */
+        signalId: string;
+      };
+      body: Schemas.OwnSiteSignalChange;
+    };
+    inputRequired: true;
+    output: Schemas.OwnSiteSignal;
     errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
   };
   /** Change where the tracking domain's root path redirects: `PATCH /v1/tracking-domains/{id}`, needs `settings.update`. */
@@ -2854,6 +2927,17 @@ export const operations = {
     permission: "campaigns.launch",
     recentSignIn: false,
   },
+  archiveSiteSignal: {
+    method: "POST",
+    path: "/v1/site-signals/{signalId}/archive",
+    pathParams: ["signalId"],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
   assignThread: {
     method: "PUT",
     path: "/v1/threads/{id}/assignee",
@@ -2896,6 +2980,17 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "settings.update",
+    recentSignIn: false,
+  },
+  checkSiteSignal: {
+    method: "POST",
+    path: "/v1/site-signals/{signalId}/check",
+    pathParams: ["signalId"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
     recentSignIn: false,
   },
   checkTrackingDomain: {
@@ -3017,6 +3112,17 @@ export const operations = {
     body: true,
     successStatus: 201,
     permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  createSiteSignal: {
+    method: "POST",
+    path: "/v1/site-signals",
+    pathParams: [],
+    queryParams: [],
+    headerParams: ["Idempotency-Key"],
+    body: true,
+    successStatus: 201,
+    permission: "offers.update",
     recentSignIn: false,
   },
   deletePerson: {
@@ -3935,6 +4041,17 @@ export const operations = {
   listSignatures: {
     method: "GET",
     path: "/v1/mailboxes/signatures",
+    pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  listSiteSignals: {
+    method: "GET",
+    path: "/v1/site-signals",
     pathParams: [],
     queryParams: [],
     headerParams: [],
@@ -4900,6 +5017,17 @@ export const operations = {
     permission: "ownership.manage",
     recentSignIn: true,
   },
+  trySiteSignal: {
+    method: "POST",
+    path: "/v1/site-signals/try",
+    pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
   undoDraftApproval: {
     method: "POST",
     path: "/v1/drafts/{id}/undo",
@@ -5030,6 +5158,17 @@ export const operations = {
     body: true,
     successStatus: 200,
     permission: "settings.update",
+    recentSignIn: false,
+  },
+  updateSiteSignal: {
+    method: "PATCH",
+    path: "/v1/site-signals/{signalId}",
+    pathParams: ["signalId"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
     recentSignIn: false,
   },
   updateTrackingDomain: {

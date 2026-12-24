@@ -7,7 +7,7 @@
  * rule decides only on what it can read: an unknown size, an unknown place
  * or pages never read never reject; the model weighs it instead.
  */
-import { siteSignalOf } from "../site-signals/index.ts";
+import { ownSignalAbsent, siteSignalOf } from "../site-signals/index.ts";
 import { countriesOf, countriesOfAll } from "./regions.ts";
 
 export const FIT_RULES = Object.freeze(["size", "region", "disqualifier", "signal"] as const);
@@ -33,13 +33,22 @@ export interface FitSiteSignals {
   readonly absent: readonly string[];
   /** How many pages were read. */
   readonly pagesChecked: number;
+  /** The names of the workspace's own signals among them, by id (CR-180). */
+  readonly names?: Readonly<Record<string, string>>;
 }
 
-const signalWords = (code: string, present: boolean): string => {
+/** What a signal seen, or looked for and not seen, says: the catalog's words or the own signal's name. */
+export function signalWords(
+  code: string,
+  present: boolean,
+  seen: Pick<FitSiteSignals, "names"> | null = null,
+): string {
   const definition = siteSignalOf(code);
-  if (definition === null) return code;
-  return present ? definition.label : definition.absentLabel;
-};
+  if (definition !== null) return present ? definition.label : definition.absentLabel;
+  const name = seen?.names?.[code];
+  if (name === undefined) return code;
+  return present ? name : ownSignalAbsent(name);
+}
 
 /** What the rules read of a company: what an import named, and what research found. */
 export interface FitCompany {
@@ -137,14 +146,14 @@ function signalRule(persona: FitPersona, company: FitCompany): RuleVerdict {
       return {
         passed: false,
         rule: "signal",
-        reason: `${signalWords(code, false)} on the ${pages} read, and the persona requires it.`,
+        reason: `${signalWords(code, false, seen)} on the ${pages} read, and the persona requires it.`,
       };
   for (const code of wanted.excluded)
     if (seen.present.includes(code))
       return {
         passed: false,
         rule: "signal",
-        reason: `${signalWords(code, true)}, which the persona rules out.`,
+        reason: `${signalWords(code, true, seen)}, which the persona rules out.`,
       };
   return PASSED;
 }

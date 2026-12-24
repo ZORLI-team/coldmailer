@@ -19,7 +19,8 @@ describe("route tools over MCP", () => {
     const t = await outreachTeam(api);
     const offer = await answered(api, t.memberToken, "create_offer", { offer: OFFER });
     const offerId = String(offer["id"]);
-    const added = await callTool(api, t.memberToken, "add_offer_answer", {
+    const added = await callTool(api, t.memberToken, "manage_offer_answers", {
+      action: "add",
       id: offerId,
       body: { question: "Does it work with Xero?", answer: "Yes, Xero and QuickBooks Online." },
     });
@@ -29,12 +30,18 @@ describe("route tools over MCP", () => {
     const read = await answered(api, t.memberToken, "get_offer", { offerId });
     expect(JSON.stringify(read)).toContain("Does it work with Xero?");
 
-    const invalid = await callTool(api, t.memberToken, "add_offer_answer", { id: offerId });
+    const invalid = await callTool(api, t.memberToken, "manage_offer_answers", {
+      action: "add",
+      id: offerId,
+    });
     expect(refusal(invalid)).toMatchObject({
       code: "bad_request",
       details: { code: "validation.invalid_input" },
     });
-    const noId = await callTool(api, t.memberToken, "add_offer_answer", { body: {} });
+    const noId = await callTool(api, t.memberToken, "manage_offer_answers", {
+      action: "add",
+      body: {},
+    });
     expect(refusal(noId)).toMatchObject({ code: "bad_request", details: { field: "id" } });
   });
 

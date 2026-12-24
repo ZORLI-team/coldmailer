@@ -2,28 +2,31 @@
  * The site signal filter of the companies list (CR-141): one signal their
  * pages show ("Has a Google Ads tag") and one they were read for and did not
  * show ("No online booking seen"), each "Any" by default. Labels come from
- * `components/site-signals/labels.ts`, the words of the API's catalog.
+ * `components/site-signals/labels.ts`, the words of the API's catalog; the
+ * workspace's own signals (CR-180) follow by the names people gave them.
  */
 import { Field, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ce/ui";
 import { cow } from "./messages.ts";
-import type { SignalChoice, SignalCode } from "../queries.ts";
+import { useOwnSignals } from "../../../components/site-signals/own-queries.ts";
+import type { SignalChoice } from "../queries.ts";
 import { SIGNAL_CODES, SIGNAL_WORDS } from "../../../components/site-signals/labels.ts";
 
 const ANY = "any";
 
 function SignalSelect(props: {
   label: string;
-  value: SignalCode | null;
+  value: string | null;
   absent: boolean;
-  onChange: (value: SignalCode | null) => void;
+  onChange: (value: string | null) => void;
 }) {
+  const own = useOwnSignals().data?.items ?? [];
   return (
     <Field label={props.label}>
       {(wiring) => (
         <Select
           value={props.value ?? ANY}
           onValueChange={(value) => {
-            props.onChange(value === ANY ? null : (value as SignalCode));
+            props.onChange(value === ANY ? null : value);
           }}
         >
           <SelectTrigger className="ce-companies__signal-select" {...wiring}>
@@ -34,6 +37,11 @@ function SignalSelect(props: {
             {SIGNAL_CODES.map((code) => (
               <SelectItem key={code} value={code}>
                 {props.absent ? SIGNAL_WORDS[code].absentLabel : SIGNAL_WORDS[code].label}
+              </SelectItem>
+            ))}
+            {own.map(({ id, name }) => (
+              <SelectItem key={id} value={id}>
+                {name}
               </SelectItem>
             ))}
           </SelectContent>

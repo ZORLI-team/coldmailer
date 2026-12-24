@@ -11,7 +11,6 @@ import {
   RESEARCH_MAX_PAGES,
 } from "@ce/core/constants";
 import type { PersonasWord } from "./messages.ts";
-import { SIGNAL_WORDS, type SignalCode } from "../../../components/site-signals/labels.ts";
 import type { Persona, PersonaInput, SeniorityLevel } from "../queries.ts";
 
 /** The parts that are lines of text with a why note, in the order the editor shows them. */
@@ -70,10 +69,11 @@ export interface PersonaDraft extends Readonly<Record<LinePart, Lines>> {
 /** How a persona uses one site signal (CR-141). */
 export type SignalUse = "off" | "required" | "excluded" | "boosted";
 
+/** The signals of each use: catalog codes, and ids of the workspace's own (CR-180). */
 export interface SiteSignalsDraft {
-  readonly required: readonly SignalCode[];
-  readonly excluded: readonly SignalCode[];
-  readonly boosted: readonly SignalCode[];
+  readonly required: readonly string[];
+  readonly excluded: readonly string[];
+  readonly boosted: readonly string[];
   readonly why: string;
 }
 
@@ -85,7 +85,7 @@ export const NO_SITE_SIGNALS: SiteSignalsDraft = {
 };
 
 /** How the draft uses `code`. */
-export function useOf(part: SiteSignalsDraft, code: SignalCode): SignalUse {
+export function useOf(part: SiteSignalsDraft, code: string): SignalUse {
   if (part.required.includes(code)) return "required";
   if (part.excluded.includes(code)) return "excluded";
   if (part.boosted.includes(code)) return "boosted";
@@ -93,13 +93,9 @@ export function useOf(part: SiteSignalsDraft, code: SignalCode): SignalUse {
 }
 
 /** The part with `code` used as `use` (and in no other list). */
-export function withUse(
-  part: SiteSignalsDraft,
-  code: SignalCode,
-  use: SignalUse,
-): SiteSignalsDraft {
-  const without = (list: readonly SignalCode[]) => list.filter((each) => each !== code);
-  const add = (list: readonly SignalCode[], kind: SignalUse) =>
+export function withUse(part: SiteSignalsDraft, code: string, use: SignalUse): SiteSignalsDraft {
+  const without = (list: readonly string[]) => list.filter((each) => each !== code);
+  const add = (list: readonly string[], kind: SignalUse) =>
     use === kind ? [...without(list), code] : without(list);
   return {
     required: add(part.required, "required"),
@@ -166,17 +162,13 @@ export function draftOf(persona: Persona): PersonaDraft {
       why: research.why ?? "",
     },
     siteSignals: {
-      required: known(persona.siteSignals.required),
-      excluded: known(persona.siteSignals.excluded),
-      boosted: known(persona.siteSignals.boosted),
+      required: persona.siteSignals.required,
+      excluded: persona.siteSignals.excluded,
+      boosted: persona.siteSignals.boosted,
       why: persona.siteSignals.why ?? "",
     },
   };
 }
-
-/** The codes this app has words for; one it does not know is left as the API holds it. */
-const known = (codes: readonly string[]): SignalCode[] =>
-  codes.filter((code): code is SignalCode => code in SIGNAL_WORDS);
 
 const kept = (values: readonly string[]) =>
   values.map((value) => value.trim()).filter((value) => value !== "");

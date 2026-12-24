@@ -55,6 +55,8 @@ export function readyRoutes(): Routes {
     "GET /config.json": () => json(200, { apiBaseUrl: API }),
     [`GET ${API}/config.json`]: () => json(200, { apiBaseUrl: API, buildbase: BUILDBASE }),
     [`GET ${API}/v1/auth/session`]: () => json(200, { session: SESSION }),
+    // Personas and companies ask for the workspace's own site signals (CR-180): none here.
+    [`GET ${API}/v1/site-signals`]: () => json(200, { items: [], next: null }),
   };
 }
 

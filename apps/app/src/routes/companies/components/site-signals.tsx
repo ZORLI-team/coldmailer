@@ -8,15 +8,15 @@
 import { Evidence, StatusChip, TextLink } from "@ce/ui";
 import { formatDate } from "../../../lib/format.ts";
 import { cow } from "./messages.ts";
-import type { SiteSignal } from "../queries.ts";
+import type { OwnSignalSeen, SiteSignal } from "../queries.ts";
 
 /** The labels of the signals a list row shows: present ones only. */
 export function SignalChips({ labels }: { labels: readonly string[] }) {
   if (labels.length === 0) return <>{cow("companies.signals.none")}</>;
   return (
     <span className="ce-companies__chips">
-      {labels.map((label) => (
-        <StatusChip key={label}>{label}</StatusChip>
+      {labels.map((label, at) => (
+        <StatusChip key={`${String(at)}:${label}`}>{label}</StatusChip>
       ))}
     </span>
   );
@@ -56,6 +56,51 @@ export function SiteSignals({ signals }: { signals: readonly SiteSignal[] }) {
             pages,
             labels: absent.map((each) => each.label).join(", "),
           })}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** The workspace's own signals here (CR-180): found with the words that matched, not found, or not checked. */
+export function OwnSignalsSeen({ signals }: { signals: readonly OwnSignalSeen[] }) {
+  if (signals.length === 0) return null;
+  const names = (status: OwnSignalSeen["status"]) =>
+    signals
+      .filter((each) => each.status === status)
+      .map((each) => each.name)
+      .join(", ");
+  const [absent, unchecked] = [names("not_found"), names("not_checked")];
+  return (
+    <div className="ce-companies__site-signals">
+      <h3 className="ui-label">{cow("companies.ownSignals.title")}</h3>
+      {signals
+        .filter((each) => each.status === "found")
+        .map((each, at) => (
+          <div key={each.id} className="ce-companies__site-signal">
+            <span className="ui-label">{each.name}</span>
+            <Evidence
+              number={at + 1}
+              quote={each.quote ?? ""}
+              source={
+                <>
+                  {each.sourceUrl === null ? null : (
+                    <TextLink href={each.sourceUrl}>{each.pageTitle ?? each.sourceUrl}</TextLink>
+                  )}{" "}
+                  {cow("companies.ownSignals.seen", { date: formatDate(each.observedAt ?? 0) })}
+                </>
+              }
+            />
+          </div>
+        ))}
+      {absent === "" ? null : (
+        <p className="ce-companies__secondary ui-small">
+          {cow("companies.ownSignals.notFound", { names: absent })}
+        </p>
+      )}
+      {unchecked === "" ? null : (
+        <p className="ce-companies__secondary ui-small">
+          {cow("companies.ownSignals.notChecked", { names: unchecked })}
         </p>
       )}
     </div>

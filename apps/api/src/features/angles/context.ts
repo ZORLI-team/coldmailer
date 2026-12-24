@@ -25,6 +25,8 @@ export interface AngleEvidence extends LabelledText {
   readonly title: string | null;
   /** The site signal it backs (`Takes bookings online`), when it is one (CR-141); its text is page code. */
   readonly signal?: string | null;
+  /** The workspace's own signal it backs, by the name a person gave it (CR-180). */
+  readonly ownSignal?: string | null;
 }
 
 export interface AngleContext {

@@ -1,6 +1,6 @@
-# Proposal: site signals that users define
+# Site signals that users define
 
-24 December 2026 · CR-180 · **proposal, nothing built.** It waits for the owner's answer. Read from the code at `main` (`a83ede4`).
+24 December 2026 · CR-180 · **approved by the owner on 24 December 2026 and built as proposed.** The rules as built are in docs/REFERENCE.md. This is the proposal, read from the code at `main` (`a83ede4`).
 
 ## The problem
 
@@ -36,10 +36,10 @@ Adding each product's signals to the catalog would put one user's market into ev
 
 ## What would change
 
-- **Database:** a workspace-scoped table of signal definitions and versions, and a version on `site_signals`. One appended migration.
+- **Database:** a workspace-scoped table of signals, each with its current version, and a version on `site_signals`. One appended migration.
 - **Core:** detection takes the catalog plus the workspace's own signals. Built-in codes and results stay the same. Own signals use a generated id that cannot clash with a built-in code.
 - **API:** list, create, edit, archive and try a signal. Persona rules and the company filters accept built-in codes and the workspace's own ids. An id from another workspace is refused.
-- **Agents:** one tool to manage own signals. It would take the last free place under MCP_TOOLS_MAX (119 of 120 are used).
+- **Agents:** one tool to manage own signals. All 120 places under MCP_TOOLS_MAX are taken (this first said 119, a miscount), so the two offer-answer tools became one, `manage_offer_answers`.
 - **Screens:** the persona's Site signals part, the Companies filters and a company's signals.
 - **Prompts:** a signal's name and matched text reach the first-email prompt as quoted, untrusted data.
 - **New constants (proposed values):** 20 own signals per workspace, 10 things to look for in each, 2 to 80 characters each.
@@ -62,11 +62,11 @@ Adding each product's signals to the catalog would put one user's market into ev
 
 Each part can be merged alone.
 
-## Decisions for the owner
+## The owner's decisions
 
-1. **Build it?** Recommended: yes.
-2. **Shared by the workspace, or kept inside one persona?** Recommended: shared.
-3. **May first emails mention an own signal?** Recommended: only when the user turns it on for that signal.
+1. **Build it?** Yes.
+2. **Shared by the workspace, or kept inside one persona?** Shared.
+3. **May first emails mention an own signal?** Only when the user turns it on for that signal.
 
 ## Not included
 

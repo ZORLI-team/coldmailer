@@ -47,8 +47,8 @@ const WRITES = [
   "manage_saved_view",
   "remove_domain",
   "write_domain_records",
-  "add_offer_answer",
-  "remove_offer_answer",
+  // CR-180: adding and removing an answer became one tool by action.
+  "manage_offer_answers",
   "reset_persona_builder",
   "stop_sequence_contact",
   "move_back_company",
@@ -86,6 +86,8 @@ const WRITES = [
   "manage_account_memory",
   // CR-127: attributes of companies, contacts and members, one tool by action.
   "manage_attributes",
+  // CR-180: the site signals a workspace defines, one tool by action.
+  "manage_site_signals",
 ];
 
 /** What a credential's field is called. */

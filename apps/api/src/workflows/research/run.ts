@@ -6,11 +6,11 @@
  * retries ends the run as failed (`error`) in one more step. The loop
  * knows nothing of Workflows: tests drive it with a fake runner.
  */
-import type { SignalReading } from "@ce/core/site-signals";
 import type { ResearchPage } from "@ce/db";
 import type { Extraction } from "./extract/extract.ts";
 import type { SiteThinReason } from "./fetch/fetcher.ts";
 import type { ExtractFocus } from "./prompts/extract-v1.ts";
+import type { ResearchSignals } from "./signals.ts";
 
 /** What the steps hand on: small, plain data (a Workflow keeps each step's answer). */
 export interface ResearchState {
@@ -21,7 +21,7 @@ export interface ResearchState {
   readonly focus: ExtractFocus | null;
   readonly extraction: Extraction | null;
   /** The site signals the stored pages show (CR-141); null or missing before `detect signals`, or when no page was read. */
-  readonly signals?: SignalReading | null;
+  readonly signals?: ResearchSignals | null;
 }
 
 export const EMPTY_STATE: ResearchState = Object.freeze({
