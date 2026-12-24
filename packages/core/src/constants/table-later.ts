@@ -53,6 +53,13 @@ export const LATER_POLICY_CONSTANTS = Object.freeze({
   ATTRIBUTE_CHOICES_MAX: policy(20, "choices", "fixed"),
   ATTRIBUTE_VALUE_MAX_CHARACTERS: policy(500, "characters", "fixed"),
   DRAFT_ATTRIBUTES_MAX: policy(30, "attributes", "fixed"),
+  // Own site signals
+  OWN_SIGNALS_MAX: policy(20, "signals", "fixed"),
+  OWN_SIGNAL_NAME_MAX_CHARACTERS: policy(80, "characters", "fixed"),
+  OWN_SIGNAL_TERMS_MAX: policy(10, "terms", "fixed"),
+  OWN_SIGNAL_TERM_MIN_CHARACTERS: policy(2, "characters", "fixed"),
+  OWN_SIGNAL_TERM_MAX_CHARACTERS: policy(80, "characters", "fixed"),
+  OWN_SIGNAL_COMPANIES_PER_CHECK: policy(10, "companies", "fixed"),
   // Budgets
   API_BUNDLE_MAX_KB: policy(3072, "KB compressed", "fixed"),
   APP_INITIAL_JS_MAX_KB: policy(250, "KB gzip", "fixed"),

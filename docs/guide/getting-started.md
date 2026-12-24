@@ -109,6 +109,7 @@ A tag with a `?` may be empty; its line is then left out. Add your own tags in e
 1. On Home, choose **Build a persona**, then **Start from a template**, or tell the persona agent what you sell and who buys it.
 2. Pick the offer it is for, and check each part: who you write to, the companies that fit, buying signals, reasons to skip, pains and keywords. Each part has a short *why*.
    Under **Site signals**, mark what a company's own website should or should not show, such as Google Ads tags or online booking: **Required** and **Ruled out** skip a company before it is scored, and **Boost** adds to its fit score. These rules only apply to companies whose pages research could read.
+   The built-in signals do not suit every product, so you can choose **Add your own signal**: a name, and the words or addresses to look for on companies' pages. **Try it** shows which researched companies match, with the words found. Every persona in the workspace can then use it. A first email mentions it only if you tick **First emails may mention it**.
 3. **Save persona**.
 
 ![Build a persona from a template](../screenshots/personas/template-picker-1280-light.png)

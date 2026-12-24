@@ -1,6 +1,9 @@
 /**
- * The fit scoring prompt, version 1 (CL-AI-02: prompts live in versioned
- * files beside the feature; the version is recorded on every call). The
+ * The fit scoring prompt, version 2 (CL-AI-02: prompts live in versioned
+ * files beside the feature; the version is recorded on every call). Version
+ * 2 (CR-178) reads research's answer to each rule that rules a company out,
+ * so the model does not guess at them, and says when the staff number is
+ * not known. The
  * persona is the workspace's own words; what research wrote about the
  * company came from the company's pages, so it is quoted as untrusted data
  * (CL-AI-04): the model has no tools, and its answer is checked by code.
@@ -8,11 +11,13 @@
 import { FIT_SCORE_MAX } from "@ce/core/constants";
 import { quoteUntrusted, UNTRUSTED_TEXT_RULE } from "@ce/core/models";
 
-export const FIT_SCORE_PROMPT_VERSION = "fit.score.v1";
+export const FIT_SCORE_PROMPT_VERSION = "fit.score.v2";
 
 export const FIT_SCORE_SYSTEM = [
   "You judge how well a company fits a sales persona, for a salesperson deciding whom to write to.",
   "Weigh what the persona wants (industries, size, places, buying signals, keywords, problems) against what research found about the company. Count anything the persona rules out heavily against it.",
+  "For each rule that rules a company out, the research may say whether the company's pages show it. Count a rule against the company only when the pages show it or the company's details plainly meet it. A rule the pages do not show is not a reason to lower the score.",
+  "When the staff number is not known, do not guess it: leave size out of the score and say in the reason that it is not known.",
   "Judge only on what the research says; when it says little, score in the middle and say what is missing.",
   UNTRUSTED_TEXT_RULE,
   "Answer with one JSON object and nothing else, with these fields:",
@@ -45,6 +50,8 @@ export interface ScoreCompany {
   readonly name: string;
   readonly domain: string;
   readonly employees: number | null;
+  /** What its pages say of its size, or null. */
+  readonly teamSize: string | null;
   readonly industry: string | null;
   readonly location: string | null;
   /** Research's brief and fields, as plain lines. */
@@ -62,11 +69,17 @@ function sizeOf(persona: ScorePersona): string | null {
   return `Size: ${String(min)} to ${String(max)} people`;
 }
 
+/** The imported staff number; "not known" when neither the import nor the pages say (CR-178). */
+function staffLine({ employees, teamSize }: ScoreCompany): string | null {
+  if (employees !== null) return `Staff: ${String(employees)}`;
+  return teamSize === null ? "Staff: not known" : null;
+}
+
 export function scoreUserMessage(persona: ScorePersona, company: ScoreCompany): string {
   const imported = [
     `Name: ${company.name}`,
     `Website: ${company.domain}`,
-    company.employees === null ? null : `Staff: ${String(company.employees)}`,
+    staffLine(company),
     company.industry === null ? null : `Industry: ${company.industry}`,
     company.location === null ? null : `Location: ${company.location}`,
   ].filter((line) => line !== null);

@@ -6,8 +6,8 @@
  * hosted mode), and every first email waits in the review queue for a
  * person.
  */
-import { SITE_SIGNAL_CODES } from "@ce/core/site-signals";
 import { z } from "zod";
+import { anySignalSchema } from "../../features/site-signals/index.ts";
 import { importInputSchema } from "../../features/import/http/schemas.ts";
 import { defineOutreachTool, workspaceField } from "./define.ts";
 import { APP_PATHS, linked } from "./links.ts";
@@ -20,7 +20,7 @@ export const listCompaniesTool = defineOutreachTool({
   name: "list_companies",
   title: "List companies",
   description:
-    "Lists the workspace's companies, newest first, with how many people are known at each and the site signals their latest research saw (CR-141: concrete facts on their own pages, such as `google_ads` or `online_booking`), a page at a time. Find one by part of its name or domain with `search`. Filter with `signal` (seen) and `withoutSignal` (pages read, not seen), for example dentists running Google Ads with no online booking.",
+    "Lists the workspace's companies, newest first, with how many people are known at each and the site signals their latest research saw (CR-141: concrete facts on their own pages, such as `google_ads` or `online_booking`), a page at a time. Find one by part of its name or domain with `search`. Filter with `signal` (seen) and `withoutSignal` (pages read, not seen), for example dentists running Google Ads with no online booking. Both also take the id of a signal the workspace defined (manage_site_signals, CR-180); a company's are its `ownSignals`.",
   access: "read",
   input: z.object({
     workspaceId: workspaceField,
@@ -29,12 +29,10 @@ export const listCompaniesTool = defineOutreachTool({
       .string()
       .optional()
       .describe("Only companies whose name or domain contains this, in any case."),
-    signal: z
-      .enum(SITE_SIGNAL_CODES as [string, ...string[]])
+    signal: anySignalSchema
       .optional()
       .describe("Only companies whose latest research saw this site signal."),
-    withoutSignal: z
-      .enum(SITE_SIGNAL_CODES as [string, ...string[]])
+    withoutSignal: anySignalSchema
       .optional()
       .describe(
         "Only companies whose latest research read their pages and did not see this signal.",

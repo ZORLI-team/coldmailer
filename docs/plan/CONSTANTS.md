@@ -380,6 +380,17 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `ATTRIBUTE_VALUE_MAX_CHARACTERS`       | `500` | characters | fixed | Longest attribute value; also the longest choice (CR-127).                                                                                           |
 | `DRAFT_ATTRIBUTES_MAX`                 | `30`  | attributes | fixed | Most attribute values in a reply draft's context: the company's, then the contact's, then the sending member's; the layer is never trimmed (CR-127). |
 
+## Own site signals
+
+| Name                             | Value | Unit       | Scope | Meaning                                                                                                            |
+| -------------------------------- | ----- | ---------- | ----- | ------------------------------------------------------------------------------------------------------------------ |
+| `OWN_SIGNALS_MAX`                | `20`  | signals    | fixed | Most site signals of its own one workspace may have in use (CR-180).                                               |
+| `OWN_SIGNAL_NAME_MAX_CHARACTERS` | `80`  | characters | fixed | Longest name of a workspace's own site signal (CR-180).                                                            |
+| `OWN_SIGNAL_TERMS_MAX`           | `10`  | terms      | fixed | Most words and addresses, together, one own site signal looks for (CR-180).                                        |
+| `OWN_SIGNAL_TERM_MIN_CHARACTERS` | `2`   | characters | fixed | Shortest word or address an own site signal looks for (CR-180).                                                    |
+| `OWN_SIGNAL_TERM_MAX_CHARACTERS` | `80`  | characters | fixed | Longest word, phrase or address an own site signal looks for (CR-180).                                             |
+| `OWN_SIGNAL_COMPANIES_PER_CHECK` | `10`  | companies  | fixed | Companies whose stored pages one try or check of an own site signal reads; a check goes on from the last (CR-180). |
+
 ## Budgets
 
 | Name                    | Value  | Unit          | Scope | Meaning                        |

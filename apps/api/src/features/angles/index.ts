@@ -32,7 +32,7 @@ export {
   type AngleFlagReason,
 } from "./events.ts";
 export { offerContext, type OfferForAngle } from "./offer.ts";
-export { ANGLE_PROMPT_VERSION } from "./prompts/angle-v5.ts";
+export { ANGLE_PROMPT_VERSION } from "./prompts/angle-v6.ts";
 export {
   angleWriterFor,
   writeAnglesInRun,

@@ -82,28 +82,47 @@ export function olderThanCursor(
  * Whether the company in `company` (a `co_` id column of a row whose
  * workspace is in `workspace`) has the site signal `code` present (or, with
  * `present` false, absent) in the latest research run that observed it
- * (CR-141, `site_signals`). A company never observed matches neither.
+ * (CR-141, `site_signals`). A company never observed matches neither. An own
+ * signal is asked for at its current version (CR-180); the catalog's are 0.
  */
 export function siteSignalIs(
   company: SQLiteColumn,
   workspace: SQLiteColumn,
   code: string,
   present: boolean,
+  version = 0,
 ): SQL {
-  return sql`${company} in (select s.company_id from site_signals s where s.workspace_id = ${workspace} and s.code = ${code} and s.present = ${present ? 1 : 0} and s.run = (select max(t.run) from site_signals t where t.workspace_id = s.workspace_id and t.company_id = s.company_id and t.code = s.code))`;
+  return sql`${company} in (select s.company_id from site_signals s where s.workspace_id = ${workspace} and s.code = ${code} and s.version = ${version} and s.present = ${present ? 1 : 0} and s.run = (select max(t.run) from site_signals t where t.workspace_id = s.workspace_id and t.company_id = s.company_id and t.code = s.code and t.version = s.version))`;
 }
 
 /**
  * Whether a `site_signals` row is its company's latest observation of its
- * signal: no later run of the company observed the same code (CR-141).
+ * signal: no later run of the company observed the same code (CR-141) at the
+ * same version (CR-180).
  */
 export function isLatestSiteSignal(
   run: SQLiteColumn,
   workspace: SQLiteColumn,
   company: SQLiteColumn,
   code: SQLiteColumn,
+  version: SQLiteColumn,
 ): SQL {
-  return sql`${run} = (select max(t.run) from site_signals t where t.workspace_id = ${workspace} and t.company_id = ${company} and t.code = ${code})`;
+  return sql`${run} = (select max(t.run) from site_signals t where t.workspace_id = ${workspace} and t.company_id = ${company} and t.code = ${code} and t.version = ${version})`;
+}
+
+/** Whether research has observed any site signal of the company in `company`: it has read its pages. */
+export function hasSiteSignals(company: SQLiteColumn, workspace: SQLiteColumn): SQL {
+  return sql`exists (select 1 from site_signals s where s.workspace_id = ${workspace} and s.company_id = ${company})`;
+}
+
+/** Whether the company in `company` was ever checked for signal `code` at `version` (CR-180). */
+export function siteSignalChecked(
+  company: SQLiteColumn,
+  workspace: SQLiteColumn,
+  code: string,
+  version: number,
+): SQL {
+  return sql`exists (select 1 from site_signals s where s.workspace_id = ${workspace} and s.company_id = ${company} and s.code = ${code} and s.version = ${version})`;
 }
 
 /** How many different values a column has over a group: for `aggregate`. */

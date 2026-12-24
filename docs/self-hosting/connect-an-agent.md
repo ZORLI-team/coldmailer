@@ -109,8 +109,8 @@ Every API operation has one agent decision (`apps/api/src/mcp/tools/decisions*.t
 | `list_result_threads`, `list_tracking_controls`, `get_message_tracking_activity` | The threads behind a result, tracking controls, a sent message's opens and clicks |
 | `set_thread_intent`, `manage_saved_view` | Write: pick a reply's intent; `save` or `remove` an inbox view (one tool by `action` since CR-127, formerly `save_saved_view` and `remove_saved_view`) |
 | `remove_domain`, `write_domain_records` | Write: remove a sending domain; write its missing SPF and DMARC records through the saved Cloudflare token |
-| `add_offer_answer`, `remove_offer_answer`, `reset_persona_builder` | Write: approved answers on an offer, start the persona builder over |
 | `start_calibration`, `mark_calibration_company`, `answer_persona_proposal`, `stop_persona_research` | Write: calibrate a persona (research costs credits in hosted mode) and stop its research |
+| `manage_offer_answers`, `manage_site_signals`, `reset_persona_builder` | Write: approved answers on an offer; the site signals you define (list, try, create, update, archive, check, CR-180); start the persona builder over |
 | `stop_sequence_contact`, `move_back_company`, `import_do_not_contact` | Write: stop one enrolment (nothing more is sent), move a rejected company back, add do-not-contact domains |
 | `set_campaign_tracking`, `set_step_tracking` | Write: open and click tracking of a campaign or a sequence step |
 | `update_workspace_setting` | Write: change a workspace settings section (`sending_pause`, `send_window`, `sending`, `compliance_footer`, `company_details`, `tracking`, `models`, `contact_finding`, `sending_domains`, `private_mailboxes`); none holds a secret. Turning Pause all sending on works; turning it off answers `needsPerson` and the screen, and changes nothing |

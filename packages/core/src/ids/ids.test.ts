@@ -59,6 +59,7 @@ describe("newId", () => {
       "cms",
       "bkc",
       "mtg",
+      "sgn",
     ]);
   });
 

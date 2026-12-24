@@ -4,9 +4,10 @@
  *
  * - `research.batch_requested`: the batch (the event's own id) starts its
  *   first runs;
- * - `research.completed` and `research.failed`: a run of a running batch
- *   (found by the run's correlation id) ended, so the next company starts;
- *   a run that found no credits (`no_credits`, hosted mode) stops the batch,
+ * - `research.completed` and `research.failed`: a run of a batch (found by
+ *   the run's correlation id) ended. How it ended is saved on its company
+ *   first, also when the batch was stopped meanwhile (CR-179); then, while
+ *   the batch is running, the next company starts; a run that found no credits (`no_credits`, hosted mode) stops the batch,
  *   and its queued companies are skipped as `no_credits`.
  *
  * Each step is safe to repeat: a claimed company is never started twice and
@@ -21,7 +22,8 @@ import type { EventRuntime } from "../../../events/runtime.ts";
 import { researchRuntimeOn, workerResearchRuns } from "../../../workflows/research/deps.ts";
 import type { ResearchRuns } from "../../../workflows/research/index.ts";
 import { advanceBatch, endBatch, type BatchContext } from "./advance.ts";
-import { runningBatchOf } from "./store.ts";
+import { batchOfRuns } from "./store.ts";
+import { recordEnding } from "./ending.ts";
 
 export const RESEARCH_BATCH_HANDLER = "review.research_batch";
 
@@ -47,8 +49,10 @@ export function researchBatchAdvancer(deps: BatchHandlerDeps = workerDeps): Even
       const workspaceId: Id<"ws"> = event.workspaceId;
       let batchId: string = event.id;
       if (event.type !== "research.batch_requested") {
-        const batch = await runningBatchOf(handlerContext.repository, event.correlationId);
+        const batch = await batchOfRuns(handlerContext.repository, event.correlationId);
         if (batch === null) return;
+        await recordEnding(handlerContext.repository, batch.id, event);
+        if (batch.status !== "running") return;
         batchId = batch.id;
       }
       const runtime = await deps.runtime();

@@ -3,7 +3,7 @@
  * was saved, with its why note (AC-F034-1).
  */
 import type { ReactNode } from "react";
-import { signalLabel } from "../../../components/site-signals/labels.ts";
+import { useSignalLabel } from "../../../components/site-signals/own-queries.ts";
 import { pew, type PersonasWord } from "./messages.ts";
 import type { Persona } from "../queries.ts";
 import { LINE_PARTS, SENIORITY, type LinePart } from "./draft.ts";
@@ -48,6 +48,7 @@ function staffOf({ employeesMin: min, employeesMax: max }: Persona["companies"])
 }
 
 function SignalRules({ rules }: { rules: Persona["siteSignals"] }) {
+  const signalLabel = useSignalLabel();
   const lines = (["required", "excluded", "boosted"] as const)
     .filter((kind) => rules[kind].length > 0)
     .map((kind) =>

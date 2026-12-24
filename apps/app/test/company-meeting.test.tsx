@@ -38,7 +38,7 @@ function open(meeting: Record<string, unknown> | null) {
   ];
   installNetwork({
     ...companyRoutes(accountRoutes({ [TIMELINE]: () => json(200, { items, next: null }) })),
-    [ONE]: () => json(200, { ...company(), people: [], siteSignals: [], meeting }),
+    [ONE]: () => json(200, { ...company(), people: [], siteSignals: [], ownSignals: [], meeting }),
   });
   renderAppAt(`/companies/${ACCOUNT_COMPANY}`);
 }

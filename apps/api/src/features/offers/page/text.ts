@@ -60,16 +60,21 @@ function metaDescription(html: string): string | null {
   return null;
 }
 
-export function pageText(html: string): PageText {
-  const title = /<title\b[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? "";
+/** All of a page's visible text, a line per block, uncut: what own site signals search (CR-180). */
+export function visibleText(html: string): string {
   const body = html
     .replace(/<!--[\s\S]*?-->/g, " ")
     .replace(/<(script|style|noscript|template|svg|head)\b[\s\S]*?<\/\1\s*>/gi, " ")
     .replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/tr|\/section|\/article)\b[^>]*>/gi, "\n")
     .replace(/<[^>]*>/g, " ");
+  return folded(body);
+}
+
+export function pageText(html: string): PageText {
+  const title = /<title\b[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? "";
   return {
     title: folded(title) === "" ? null : folded(title),
     description: metaDescription(html),
-    text: folded(body).slice(0, OFFER_PAGE_TEXT_MAX_CHARACTERS),
+    text: visibleText(html).slice(0, OFFER_PAGE_TEXT_MAX_CHARACTERS),
   };
 }

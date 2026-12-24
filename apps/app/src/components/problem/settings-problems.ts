@@ -1,11 +1,23 @@
 /**
  * The settings groups' problem words (CR-139): data and privacy, members who
- * left, booked meetings (CR-158) and sending rules, kept apart so problems.ts stays under
+ * left, booked meetings (CR-158) and sending rules, and the site signals a
+ * workspace defines (CR-180), kept apart so problems.ts stays under
  * FILE_MAX_LINES. PROBLEMS spreads them in.
  */
 import type { ProblemWords } from "./problems.ts";
 
 export const SETTINGS_PROBLEMS = {
+  siteSignals: {
+    title: "siteSignals.problemTitle",
+    codes: {
+      "auth.forbidden": "personas.forbidden",
+      "site_signal.not_found": "siteSignals.notFound",
+      "site_signal.name_taken": "siteSignals.nameTaken",
+      "site_signal.too_many": "siteSignals.tooMany",
+      "site_signal.invalid_terms": "siteSignals.invalidTerms",
+      "site_signal.in_use": "siteSignals.inUse",
+    },
+  },
   dataRights: {
     title: "dataRights.problemTitle",
     codes: {

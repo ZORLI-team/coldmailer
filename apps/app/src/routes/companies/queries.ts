@@ -26,12 +26,15 @@ export type ImportMapping = Schemas.ImportMapping;
 export type ImportField = keyof ImportMapping;
 
 export type SiteSignal = Schemas.SiteSignal;
-export type SignalCode = SiteSignal["code"];
+export type OwnSignalSeen = Schemas.OwnSiteSignalSeen;
 
-/** Which site signals a list keeps (CR-141): one seen, one not seen, or neither. */
+/**
+ * Which site signals a list keeps (CR-141): one seen, one not seen, or
+ * neither; a catalog code or the id of the workspace's own (CR-180).
+ */
 export interface SignalChoice {
-  readonly signal: SignalCode | null;
-  readonly withoutSignal: SignalCode | null;
+  readonly signal: string | null;
+  readonly withoutSignal: string | null;
 }
 
 export const ANY_SIGNAL: SignalChoice = Object.freeze({ signal: null, withoutSignal: null });

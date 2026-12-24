@@ -69,10 +69,17 @@ export const REVIEW_ERRORS = Object.freeze({
     status: 409,
     description: "This first email was edited since it was shown. Read it again, then approve it.",
   }),
+  alreadyEmailing: defineErrorCode("review.already_emailing", {
+    kind: "permanent",
+    status: 409,
+    description:
+      "This contact is being emailed already, from an earlier first email, so this one was not approved and will not be sent. Stop their sequence first to send it.",
+  }),
   noCompanies: defineErrorCode("calibration.no_companies", {
     kind: "permanent",
     status: 422,
-    description: "There are no companies to research yet; import some first.",
+    description:
+      "There are no companies to research: none are imported, or a sequence is emailing someone at each. Import some first.",
   }),
   notInSample: defineErrorCode("calibration.not_in_sample", {
     kind: "permanent",

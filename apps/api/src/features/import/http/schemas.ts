@@ -5,7 +5,7 @@ import {
   IMPORT_FIELD_MAX_CHARACTERS,
 } from "@ce/core/constants";
 import { z } from "@hono/zod-openapi";
-import { siteSignalSchema } from "../../site-signals/index.ts";
+import { ownSignalSeenSchema, siteSignalSchema } from "../../site-signals/index.ts";
 import { IMPORT_FIELDS } from "../fields.ts";
 import { SKIP_REASONS } from "../rows.ts";
 import { contactSchema } from "./contact-schema.ts";
@@ -131,6 +131,9 @@ export const companySummarySchema = z
       description:
         "The codes of the site signals its latest research saw (CR-141), such as `google_ads`; empty before any.",
     }),
+    ownSignals: z.array(z.object({ id: z.string(), name: z.string() })).openapi({
+      description: "The workspace's own signals found on its pages (CR-180).",
+    }),
   })
   .openapi("CompanySummary");
 export const companyPageSchema = z
@@ -143,6 +146,10 @@ export const companySchema = z
     siteSignals: z.array(siteSignalSchema).openapi({
       description:
         "Every catalog signal its latest research observed (CR-141), present or absent; empty before any.",
+    }),
+    ownSignals: z.array(ownSignalSeenSchema).openapi({
+      description:
+        "Every signal the workspace defined (CR-180): found, not found, or not checked here yet.",
     }),
     meeting: z
       .object({

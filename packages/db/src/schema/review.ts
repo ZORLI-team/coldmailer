@@ -144,6 +144,12 @@ export interface ResearchBatchItem {
   runId: string | null;
   /** Why it was skipped (`not_found`, `do_not_contact`, `running`, `researched`, ...), or null. */
   reason: string | null;
+  /**
+   * How its run ended, with why it failed or its research is thin (CR-179):
+   * saved here because the company's brief moves on to later runs. Missing
+   * while the run goes, and in batches from before it.
+   */
+  ended?: { outcome: "researched" | "failed"; reason: string | null };
 }
 
 export const researchBatches = sqliteTable(

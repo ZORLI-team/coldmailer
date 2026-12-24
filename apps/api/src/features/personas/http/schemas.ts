@@ -1,11 +1,13 @@
 /** Request and answer schemas of `/v1/personas` (F-034). */
 import { z } from "@hono/zod-openapi";
 import { SITE_SIGNAL_CODES } from "@ce/core/site-signals";
+import { anySignalSchema } from "../../site-signals/index.ts";
 import {
   FIT_SCORE_MAX,
   FIT_THRESHOLD_DEFAULT,
   OFFER_LIST_ITEMS_MAX,
   OFFER_TEXT_MAX_CHARACTERS,
+  OWN_SIGNALS_MAX,
   PERSONA_LIST_ITEMS_MAX,
   PERSONA_TEXT_MAX_CHARACTERS,
   PERSONA_WHY_MAX_CHARACTERS,
@@ -88,9 +90,7 @@ const seniorityPart = z
   })
   .openapi({ description: "Seniority levels to write to." });
 
-const signalCodes = z
-  .array(z.enum(SITE_SIGNAL_CODES as [string, ...string[]]))
-  .max(SITE_SIGNAL_CODES.length);
+const signalCodes = z.array(anySignalSchema).max(SITE_SIGNAL_CODES.length + OWN_SIGNALS_MAX);
 
 const siteSignalsPart = z
   .strictObject({
@@ -115,7 +115,7 @@ const siteSignalsPart = z
   )
   .openapi({
     description:
-      "How fit scoring uses site signals (CR-141), by code from the catalog. Left out of a new version, the previous version's rules are kept.",
+      "How fit scoring uses site signals (CR-141), by code from the catalog or by the id of a signal the workspace defined (CR-180). Left out of a new version, the previous version's rules are kept.",
   });
 
 export const personaInputSchema = z

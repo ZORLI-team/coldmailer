@@ -13,7 +13,7 @@ import { reportText } from "./eval/real/report.ts";
 import { REAL_PARTS, runRealEvaluation, type RealSets, type SetFile } from "./eval/real/run.ts";
 import { restBinding } from "./eval/real/workers-ai.ts";
 import { standInScore } from "./fixtures/stand-in.ts";
-import { FIT_SCORE_SYSTEM } from "./prompts/score-v1.ts";
+import { FIT_SCORE_SYSTEM } from "./prompts/score-v2.ts";
 
 const FILES = import.meta.glob<string>("../../../../../data/eval/synthetic/*/*", {
   query: "?raw",

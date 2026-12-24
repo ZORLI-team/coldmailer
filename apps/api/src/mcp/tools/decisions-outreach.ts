@@ -21,6 +21,12 @@ const PROPOSAL = {
   name: "answer_persona_proposal",
   title: "Apply or dismiss a change calibration proposes to a persona",
 };
+// CR-180: one tool for both, which makes room for manage_site_signals within MCP_TOOLS_MAX.
+const ANSWERS = {
+  name: "manage_offer_answers",
+  title: "Add an approved answer to an offer, or remove one",
+};
+
 // CR-163: one tool for the four kinds, so the outreach tools fit within MCP_TOOLS_MAX.
 const ARCHIVE = {
   name: "archive_or_restore_item",
@@ -35,8 +41,8 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   draftOffer: tool("write", "draft_offer_from_url"),
   getOffer: tool("read", "get_offer"),
   saveOfferVersion: tool("write", "update_offer"),
-  addApprovedAnswer: write("/offers/{id}", { name: "add_offer_answer" }),
-  removeApprovedAnswer: write("/offers/{id}", { name: "remove_offer_answer" }),
+  addApprovedAnswer: write("/offers/{id}", { group: action(ANSWERS, "add") }),
+  removeApprovedAnswer: write("/offers/{id}", { group: action(ANSWERS, "remove") }),
   // Archiving (CR-123, FLOW-9): hidden from lists, kept whole, refused while in use.
   archiveOffer: archiving("/offers/{id}", "archive_offer"),
   restoreOffer: archiving("/offers/{id}", "restore_offer"),

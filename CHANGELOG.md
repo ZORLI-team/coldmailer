@@ -8,6 +8,11 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 - Your AI agent researches companies by your current settings (CR-181). Zorli's MCP server gives agents a skill, `research-companies`, made from your offers, personas, buying signals and calibration marks each time it is loaded, so it is never out of date. Apps that cannot load skills get the same text from the new tool `get_research_guide`.
   - Agent tools: `apply_persona_proposal` and `dismiss_persona_proposal` are now one tool, `answer_persona_proposal`, with the action `apply` or `dismiss`. Self-hosters: nothing to do; no new resource, permission, migration or console step.
+- Define your own site signals (CR-180). On a persona, under **Site signals**, **Add your own signal** takes a name and what to look for on companies' websites: words on the page, or addresses it links to or loads from. **Try it** shows which researched companies match, with the words found, before you save.
+  - Mark one Required, Ruled out or Boost as you do a built-in signal, on any persona in the workspace, and filter **Companies** by it. Research looks for them on the pages it already reads, at no extra cost.
+  - Companies researched before a signal existed count as not checked and are never turned away for it. **Check companies already researched** looks at the page copies still kept.
+  - First emails mention one only if you turn that on for it.
+  - API: `/v1/site-signals`, and own signal ids in persona rules and the company filters. Agent tool: `manage_site_signals`. To make room for it, `add_offer_answer` and `remove_offer_answer` became one tool, `manage_offer_answers`, with the actions `add` and `remove`.
 - Add contacts to a campaign at any time, also while it runs (CR-175). The campaign's **Contacts** tab has **Add contacts**: add one person, or import a CSV, and get their first emails written. People already in the campaign carry on as they are, and nothing is sent until you approve each new person in Review.
   - People added to a company that was researched already now get a first email from that research. Before, they never reached Review. A company still takes at most 3 people; the screen names anyone left out for that.
   - API: `GET /v1/personas/{id}/new-people` and `POST /v1/personas/{id}/new-people/first-emails`, with agent tools for both. In hosted mode each first email holds the credits of one research step.
@@ -42,6 +47,19 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
   - Self-hosters: nothing to do for the name. Stored keys and links already sent are unchanged.
 - **Breaking for webhook receivers** (CR-152): deliveries carry `Zorli-Event-Id`, `Zorli-Event-Type`, `Zorli-Delivery-Id`, `Zorli-Timestamp` and `Zorli-Signature` instead of the `Coldmailer-*` headers. The values and the signature are made the same way. Change the names your endpoint reads when you upgrade.
 - New instances are named `zorli-*` in Cloudflare by default, instead of `coldmailer-*` (CR-152). An existing instance keeps its names: the setup script now reads the prefix from `apps/api/wrangler.self-host.jsonc`. If that file is not in your copy, pass `--prefix coldmailer`, or the script makes a second, empty instance. `scripts/restore-drill.mjs` uses the database `zorli` by default; pass `--database coldmailer` for an older one.
+
+### Fixed
+
+- A finished research request keeps showing how each company went, also after the company is researched again (CR-179). Before, those turned into "Could not read".
+  - Requests from before this update say "Researched again later" for such a company, as how it went was not saved.
+  - API: `GET /v1/personas/{id}/research` can answer the outcome `replaced`, with its own count.
+- A company's fit score stays the same when nothing about it changed (CR-178). Researching it again used to give a slightly different score, which could move it in or out of Review.
+  - A company is scored again when its pages, its imported details or the persona change.
+  - What a persona rules out is now looked for on the company's pages, and counts only with a quote found there. When nobody knows how many people work there, the reason says so instead of guessing.
+  - Self-hosters: migration `0064_fit_inputs` adds one empty column. No new resource, permission or console step.
+- People you are already emailing no longer come back into **Review** (CR-177). Calibration leaves out companies in a running sequence, even if its sample is then smaller, and Review leaves out the people in one.
+  - Approving a newer first email for someone already being emailed now says so and changes nothing. Before, it looked approved but was never sent. Stop their sequence first to send the new one.
+  - API: `POST /v1/review/{contactId}/approve` answers `review.already_emailing` (409) in that case.
 
 ### Removed
 

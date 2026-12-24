@@ -53,6 +53,7 @@ import {
 } from "../../features/import/index.ts";
 import { contactFindingSection, contactRoutes } from "../../features/contacts/index.ts";
 import { fitRoutes } from "../../features/fit/index.ts";
+import { ownSignalRoutes } from "../../features/site-signals/index.ts";
 import { attributeRoutes } from "../../features/attributes/index.ts";
 import { outreachDirectory } from "../../features/inbound/directory.ts";
 import { offerRoutes, offerSource } from "../../features/offers/index.ts";
@@ -252,6 +253,7 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/companies", companyRoutes);
   register(api, "/v1/imports", importRoutes);
   register(api, "/v1/attributes", attributeRoutes); // Attributes of companies, contacts, members (CR-127).
+  register(api, "/v1/site-signals", ownSignalRoutes); // Signals a workspace defines (CR-180).
   // Fit scoring (T-049): the rejected list, a company's fit, and moving a rejected company back.
   register(api, "/v1/fit", fitRoutes);
   // Contact finding (T-050): a company's checked addresses.

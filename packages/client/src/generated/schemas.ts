@@ -1640,58 +1640,67 @@ export type PersonaInput = {
     /** Why this part is what it is, in a sentence or two. */
     why: string | null;
   };
-  /** How fit scoring uses site signals (CR-141), by code from the catalog. Left out of a new version, the previous version's rules are kept. */
+  /** How fit scoring uses site signals (CR-141), by code from the catalog or by the id of a signal the workspace defined (CR-180). Left out of a new version, the previous version's rules are kept. */
   siteSignals?: {
     /** Codes a company's pages must show; one whose pages were read and lacked it is turned away. */
     required?: (
-      | "google_ads"
-      | "meta_pixel"
-      | "linkedin_insight"
-      | "tiktok_pixel"
-      | "online_booking"
-      | "live_chat"
-      | "hiring_board"
-      | "wordpress"
-      | "shopify"
-      | "wix"
-      | "squarespace"
-      | "webflow"
-      | "hubspot"
-      | "tag_manager"
+      | (
+          | "google_ads"
+          | "meta_pixel"
+          | "linkedin_insight"
+          | "tiktok_pixel"
+          | "online_booking"
+          | "live_chat"
+          | "hiring_board"
+          | "wordpress"
+          | "shopify"
+          | "wix"
+          | "squarespace"
+          | "webflow"
+          | "hubspot"
+          | "tag_manager"
+        )
+      | string
     )[];
     /** Codes a company's pages must not show; one that shows it is turned away. */
     excluded?: (
-      | "google_ads"
-      | "meta_pixel"
-      | "linkedin_insight"
-      | "tiktok_pixel"
-      | "online_booking"
-      | "live_chat"
-      | "hiring_board"
-      | "wordpress"
-      | "shopify"
-      | "wix"
-      | "squarespace"
-      | "webflow"
-      | "hubspot"
-      | "tag_manager"
+      | (
+          | "google_ads"
+          | "meta_pixel"
+          | "linkedin_insight"
+          | "tiktok_pixel"
+          | "online_booking"
+          | "live_chat"
+          | "hiring_board"
+          | "wordpress"
+          | "shopify"
+          | "wix"
+          | "squarespace"
+          | "webflow"
+          | "hubspot"
+          | "tag_manager"
+        )
+      | string
     )[];
     /** Codes that add SITE_SIGNAL_BOOST_POINTS each to the fit score when shown. */
     boosted?: (
-      | "google_ads"
-      | "meta_pixel"
-      | "linkedin_insight"
-      | "tiktok_pixel"
-      | "online_booking"
-      | "live_chat"
-      | "hiring_board"
-      | "wordpress"
-      | "shopify"
-      | "wix"
-      | "squarespace"
-      | "webflow"
-      | "hubspot"
-      | "tag_manager"
+      | (
+          | "google_ads"
+          | "meta_pixel"
+          | "linkedin_insight"
+          | "tiktok_pixel"
+          | "online_booking"
+          | "live_chat"
+          | "hiring_board"
+          | "wordpress"
+          | "shopify"
+          | "wix"
+          | "squarespace"
+          | "webflow"
+          | "hubspot"
+          | "tag_manager"
+        )
+      | string
     )[];
     /** Why this part is what it is, in a sentence or two. */
     why: string | null;
@@ -1871,58 +1880,67 @@ export type PersonaAgentDraftInput = {
     /** Why this part is what it is, in a sentence or two. */
     why: string | null;
   };
-  /** How fit scoring uses site signals (CR-141), by code from the catalog. Left out of a new version, the previous version's rules are kept. */
+  /** How fit scoring uses site signals (CR-141), by code from the catalog or by the id of a signal the workspace defined (CR-180). Left out of a new version, the previous version's rules are kept. */
   siteSignals?: {
     /** Codes a company's pages must show; one whose pages were read and lacked it is turned away. */
     required?: (
-      | "google_ads"
-      | "meta_pixel"
-      | "linkedin_insight"
-      | "tiktok_pixel"
-      | "online_booking"
-      | "live_chat"
-      | "hiring_board"
-      | "wordpress"
-      | "shopify"
-      | "wix"
-      | "squarespace"
-      | "webflow"
-      | "hubspot"
-      | "tag_manager"
+      | (
+          | "google_ads"
+          | "meta_pixel"
+          | "linkedin_insight"
+          | "tiktok_pixel"
+          | "online_booking"
+          | "live_chat"
+          | "hiring_board"
+          | "wordpress"
+          | "shopify"
+          | "wix"
+          | "squarespace"
+          | "webflow"
+          | "hubspot"
+          | "tag_manager"
+        )
+      | string
     )[];
     /** Codes a company's pages must not show; one that shows it is turned away. */
     excluded?: (
-      | "google_ads"
-      | "meta_pixel"
-      | "linkedin_insight"
-      | "tiktok_pixel"
-      | "online_booking"
-      | "live_chat"
-      | "hiring_board"
-      | "wordpress"
-      | "shopify"
-      | "wix"
-      | "squarespace"
-      | "webflow"
-      | "hubspot"
-      | "tag_manager"
+      | (
+          | "google_ads"
+          | "meta_pixel"
+          | "linkedin_insight"
+          | "tiktok_pixel"
+          | "online_booking"
+          | "live_chat"
+          | "hiring_board"
+          | "wordpress"
+          | "shopify"
+          | "wix"
+          | "squarespace"
+          | "webflow"
+          | "hubspot"
+          | "tag_manager"
+        )
+      | string
     )[];
     /** Codes that add SITE_SIGNAL_BOOST_POINTS each to the fit score when shown. */
     boosted?: (
-      | "google_ads"
-      | "meta_pixel"
-      | "linkedin_insight"
-      | "tiktok_pixel"
-      | "online_booking"
-      | "live_chat"
-      | "hiring_board"
-      | "wordpress"
-      | "shopify"
-      | "wix"
-      | "squarespace"
-      | "webflow"
-      | "hubspot"
-      | "tag_manager"
+      | (
+          | "google_ads"
+          | "meta_pixel"
+          | "linkedin_insight"
+          | "tiktok_pixel"
+          | "online_booking"
+          | "live_chat"
+          | "hiring_board"
+          | "wordpress"
+          | "shopify"
+          | "wix"
+          | "squarespace"
+          | "webflow"
+          | "hubspot"
+          | "tag_manager"
+        )
+      | string
     )[];
     /** Why this part is what it is, in a sentence or two. */
     why: string | null;
@@ -2050,6 +2068,11 @@ export type CompanySummary = {
   people: number;
   /** The codes of the site signals its latest research saw (CR-141), such as `google_ads`; empty before any. */
   signals: string[];
+  /** The workspace's own signals found on its pages (CR-180). */
+  ownSignals: {
+    id: string;
+    name: string;
+  }[];
 };
 
 export type Company = {
@@ -2070,6 +2093,8 @@ export type Company = {
   people: Contact[];
   /** Every catalog signal its latest research observed (CR-141), present or absent; empty before any. */
   siteSignals: SiteSignal[];
+  /** Every signal the workspace defined (CR-180): found, not found, or not checked here yet. */
+  ownSignals: OwnSiteSignalSeen[];
   /** The latest meeting someone there booked (CR-158); null without one. */
   meeting: {
     /** When it starts (Unix ms). */
@@ -2124,6 +2149,20 @@ export type SiteSignal = {
   /** Whether any page checked was read through a real browser. */
   rendered: boolean;
   observedAt: number;
+};
+
+export type OwnSiteSignalSeen = {
+  id: string;
+  name: string;
+  /** `not_checked`: its research is from before the signal, or before the last change to what it looks for. */
+  status: "found" | "not_found" | "not_checked";
+  inFirstEmails: boolean;
+  /** The words or tag that matched. */
+  quote: string | null;
+  sourceUrl: string | null;
+  pageTitle: string | null;
+  pagesChecked: number;
+  observedAt: number | null;
 };
 
 export type AccountMemoryReread = {
@@ -2652,6 +2691,79 @@ export type AttributeValueInput = {
   value: string | number | boolean;
 };
 
+export type OwnSiteSignalPage = {
+  items: OwnSiteSignal[];
+  next: null;
+};
+
+export type OwnSiteSignal = {
+  id: string;
+  name: string;
+  words: string[];
+  addresses: string[];
+  inFirstEmails: boolean;
+  /** One more for each change to its words or addresses; companies are then not checked for it until their next research or a check of stored pages. */
+  version: number;
+  changedBy: string;
+  changedAt: number;
+};
+
+/** At least one word or address, and at most OWN_SIGNAL_TERMS_MAX together. Any one of them found is a match. */
+export type OwnSiteSignalInput = {
+  /** What the signal says about a company: `Offers implants`. */
+  name: string;
+  /** Whole words or phrases of the page's visible text, in any case: `implant` does not match `implantation`. */
+  words?: string[];
+  /** Domains the page links to or loads from, subdomains included: `example.com`, without a path. */
+  addresses?: string[];
+  /** Whether a first email may cite the words found. Off unless a person turns it on: a word can be there for the wrong reason. */
+  inFirstEmails?: boolean;
+};
+
+export type OwnSiteSignalTry = {
+  /** How many of the newest researched companies were looked at. */
+  checked: number;
+  matches: {
+    companyId: string;
+    name: string;
+    /** The words or tag that matched, as stored. */
+    quote: string;
+    sourceUrl: string;
+  }[];
+};
+
+export type OwnSiteSignalTerms = {
+  /** Whole words or phrases of the page's visible text, in any case: `implant` does not match `implantation`. */
+  words?: string[];
+  /** Domains the page links to or loads from, subdomains included: `example.com`, without a path. */
+  addresses?: string[];
+};
+
+export type OwnSiteSignalChange = {
+  /** What the signal says about a company: `Offers implants`. */
+  name?: string;
+  /** Whole words or phrases of the page's visible text, in any case: `implant` does not match `implantation`. */
+  words?: string[];
+  /** Domains the page links to or loads from, subdomains included: `example.com`, without a path. */
+  addresses?: string[];
+  /** Whether a first email may cite the words found. Off unless a person turns it on: a word can be there for the wrong reason. */
+  inFirstEmails?: boolean;
+};
+
+export type OwnSiteSignalCheck = {
+  checked: number;
+  found: number;
+  /** Companies left not checked, as too few of their stored pages are still kept; their next research checks them. */
+  notKept: number;
+  /** The `before` of the next call; null when every company was looked at. */
+  next: string | null;
+};
+
+export type OwnSiteSignalCheckInput = {
+  /** The `next` of the previous call, to go on from there. */
+  before?: string;
+};
+
 export type RejectedCompanies = {
   items: RejectedCompany[];
   next: string | null;
@@ -2974,12 +3086,14 @@ export type ResearchBatch = {
     researched: number;
     failed: number;
     skipped: number;
+    replaced: number;
   };
   items: {
     companyId: string;
     name: string | null;
     domain: string | null;
-    outcome: "queued" | "running" | "researched" | "failed" | "skipped";
+    /** Where it stands. `replaced`: researched again since, by a later request, and how this run ended was not saved (requests made before CR-179 only). */
+    outcome: "queued" | "running" | "researched" | "failed" | "skipped" | "replaced";
     /** Why it was skipped (`not_found`, `do_not_contact`, `running`, `researched`, or the batch's stop reason), why its run failed, or why its research is thin. */
     reason: string | null;
   }[];

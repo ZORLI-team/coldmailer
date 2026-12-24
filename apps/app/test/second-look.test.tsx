@@ -24,6 +24,7 @@ const company = {
   source: "csv",
   people: 3,
   signals: [],
+  ownSignals: [],
   addedAt: "2026-12-18T10:00:00.000Z",
 };
 const LIST = `GET ${API}/v1/companies`;

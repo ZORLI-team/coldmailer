@@ -120,6 +120,8 @@ describe("the tools an agent gets", () => {
       "withdraw_reply_draft",
       // CR-164: one person's address is never emailed again, for good.
       "never_email_person",
+      // CR-180: a site signal removed cannot be brought back.
+      "manage_site_signals",
     ];
     for (const tool of tools.filter((tool) => outreach.includes(tool.name)))
       expect(tool.annotations?.["destructiveHint"], tool.name).toBe(
