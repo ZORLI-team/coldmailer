@@ -60,6 +60,9 @@ describe("newId", () => {
       "bkc",
       "mtg",
       "sgn",
+      "tsk",
+      "tty",
+      "wrk",
     ]);
   });
 

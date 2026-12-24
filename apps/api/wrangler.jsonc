@@ -53,7 +53,7 @@
     {
       "name": "MCP_RATE_LIMITER",
       "namespace_id": "1001",
-      "simple": { "limit": 120, "period": 60 }
+      "simple": { "limit": 600, "period": 60 }
     },
     // CR-144: the REST API per caller (API_RATE_LIMIT_*), and the public
     // routes that check a code or a session per IP address (PUBLIC_RATE_LIMIT_*).
@@ -65,6 +65,12 @@
     {
       "name": "PUBLIC_RATE_LIMITER",
       "namespace_id": "1003",
+      "simple": { "limit": 60, "period": 60 }
+    },
+    // CR-185: calls about tasks per agent (TASK_AGENT_RATE_LIMIT_*).
+    {
+      "name": "TASK_AGENT_RATE_LIMITER",
+      "namespace_id": "1004",
       "simple": { "limit": 60, "period": 60 }
     }
   ],
@@ -183,7 +189,7 @@
         {
           "name": "MCP_RATE_LIMITER",
           "namespace_id": "1001",
-          "simple": { "limit": 120, "period": 60 }
+          "simple": { "limit": 600, "period": 60 }
         },
         {
           "name": "API_RATE_LIMITER",
@@ -193,6 +199,12 @@
         {
           "name": "PUBLIC_RATE_LIMITER",
           "namespace_id": "1003",
+          "simple": { "limit": 60, "period": 60 }
+        },
+        // CR-185: calls about tasks per agent (TASK_AGENT_RATE_LIMIT_*).
+        {
+          "name": "TASK_AGENT_RATE_LIMITER",
+          "namespace_id": "1004",
           "simple": { "limit": 60, "period": 60 }
         }
       ],
@@ -291,7 +303,7 @@
         {
           "name": "MCP_RATE_LIMITER",
           "namespace_id": "1001",
-          "simple": { "limit": 120, "period": 60 }
+          "simple": { "limit": 600, "period": 60 }
         },
         {
           "name": "API_RATE_LIMITER",
@@ -301,6 +313,12 @@
         {
           "name": "PUBLIC_RATE_LIMITER",
           "namespace_id": "1003",
+          "simple": { "limit": 60, "period": 60 }
+        },
+        // CR-185: calls about tasks per agent (TASK_AGENT_RATE_LIMIT_*).
+        {
+          "name": "TASK_AGENT_RATE_LIMITER",
+          "namespace_id": "1004",
           "simple": { "limit": 60, "period": 60 }
         }
       ],

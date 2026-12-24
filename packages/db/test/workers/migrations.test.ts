@@ -85,6 +85,13 @@ const TABLES = [
   "signatures",
   "site_signals",
   "suppressions",
+  "task_agents",
+  "task_history",
+  "task_pauses",
+  "task_skips",
+  "task_type_versions",
+  "task_types",
+  "tasks",
   "templates",
   "thread_counters",
   "thread_participants",
@@ -203,6 +210,7 @@ describe("migrations on local D1", () => {
       "0064_fit_inputs.sql",
       "0065_own_site_signals.sql",
       "0066_mailbox_bounce_limits.sql",
+      "0067_tasks.sql",
     ]);
   });
 

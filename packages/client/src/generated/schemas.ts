@@ -2785,6 +2785,505 @@ export type OwnSiteSignalCheckInput = {
   before?: string;
 };
 
+export type TaskOutcome = {
+  ok: boolean;
+  code:
+    | "task.taken"
+    | "task.held"
+    | "task.saved"
+    | "task.accepted"
+    | "task.waiting_for_approval"
+    | "task.already_accepted"
+    | "task.given_back"
+    | "task.none_ready"
+    | "task.result_needs_fixing"
+    | "task.attempts_used"
+    | "task.held_by_another"
+    | "task.cancelled"
+    | "task.not_found"
+    | "task.too_many_held"
+    | "task.workspace_full"
+    | "assistant.paused"
+    | "assistant.unknown"
+    | "assistant.slow_down";
+  message: string;
+  next_step:
+    | "continue"
+    | "fix_and_resend"
+    | "wait_and_retry"
+    | "read_again"
+    | "take_next"
+    | "ask_person"
+    | "stop";
+  fields?: {
+    name: string;
+    code:
+      | "missing"
+      | "wrong_form"
+      | "too_long"
+      | "not_in_list"
+      | "source_missing"
+      | "quote_not_on_page"
+      | "link_does_not_open"
+      | "own_check_failed"
+      | "unknown_field";
+    sent: string | null;
+    expected: string;
+  }[];
+  retry_after_seconds?: number;
+  task?: {
+    id: string;
+    status: "open" | "taken" | "blocked" | "review" | "done" | "failed" | "cancelled";
+    attempt: number;
+    tries_left: number;
+    held_until: string | null;
+  };
+  agent?: {
+    id: string;
+    name: string;
+  };
+  work?: {
+    title: string;
+    type: string;
+    guide: string;
+    details: string;
+    priority: "top" | "urgent" | "high" | "normal" | "low";
+    due: string | null;
+    about: {
+      company: {
+        id: string;
+        name: string | null;
+        website: string;
+      } | null;
+      person: {
+        id: string;
+        name: string | null;
+        title: string | null;
+      } | null;
+      conversation: string | null;
+    };
+    fields: {
+      name: string;
+      label: string;
+      kind: "text" | "number" | "link" | "choice" | "yes_no" | "list" | "table";
+      required: boolean;
+      source: boolean;
+      help?: string;
+      options?: string[];
+      maxWords?: number;
+      mustInclude?: string[];
+      mustNotInclude?: string[];
+    }[];
+    accepted: {
+      [key: string]: TaskAnswer;
+    };
+    person_asks: string | null;
+    earlier_note: string | null;
+    needs_approval: boolean;
+  };
+  held?: {
+    id: string;
+    title: string;
+  }[];
+  next_useful_time?: string | null;
+  reference: string;
+};
+
+export type TaskAnswer = {
+  value: TaskValue;
+  sourceUrl: string | null;
+  quote: string | null;
+  /** Whether the quote was found on its page, or the link opened; false when Zorli could not look, null when there was nothing to check. */
+  checked: boolean | null;
+};
+
+export type TaskValue =
+  | string
+  | number
+  | boolean
+  | string[]
+  | {
+      [key: string]: string | number | null;
+    }[]
+  | null;
+
+export type NextTask = {
+  /** A new number or word of your own for each ask. If the answer gets lost, ask again with the same one and you get the same task. */
+  request_id: string;
+  /** Your number from an earlier answer; leave it out the first time. */
+  agent?: string;
+  /** What to call you, such as `Research`. */
+  name?: string;
+  /** The tools you have beside this one, by short name, such as `figma`. You are not given a task that needs another. */
+  tools?: string[];
+  /** Only tasks of these types. Leave it out: Zorli knows what matters most. */
+  type_ids?: string[];
+  /** Whether you can wait by yourself and ask again later. */
+  can_wait?: boolean;
+};
+
+export type TaskResult = {
+  /** Your number, from the answer that gave you your first task (`agent.id`). */
+  agent: string;
+  /** The attempt number that came with the task (`task.attempt`). */
+  attempt: number;
+  /** Only new or corrected fields. */
+  fields: TaskAnswerInput[];
+  /** True when this is all; false to save a part and keep the task. Save a link you made at once. */
+  finish: boolean;
+  /** What you tried and what is left, for whoever goes on if you stop. */
+  note?: string;
+};
+
+export type TaskAnswerInput = {
+  /** The field's name. */
+  name: string;
+  value?: TaskValue;
+  /** The https:// address of the page the answer is from. */
+  source_url?: string;
+  /** Words copied exactly from that page. */
+  quote?: string;
+  /** It was looked for and is not to be found. */
+  not_found?: boolean;
+};
+
+export type TaskHold = {
+  /** Your number, from the answer that gave you your first task (`agent.id`). */
+  agent: string;
+  /** The attempt number that came with the task (`task.attempt`). */
+  attempt: number;
+};
+
+export type GiveBackTask = {
+  /** Your number, from the answer that gave you your first task (`agent.id`). */
+  agent: string;
+  /** The attempt number that came with the task (`task.attempt`). */
+  attempt: number;
+  /** `tool_missing`: a tool is not connected. `service_down`: a site or service does not answer; it is tried again later. `info_missing`: a person must answer the question in `note`. `cannot_do`: anything else. */
+  reason: "tool_missing" | "service_down" | "info_missing" | "cannot_do";
+  /** The missing tool's short name. */
+  tool?: string;
+  /** What you tried, what failed and what is left; or the question to ask. */
+  note: string;
+};
+
+export type TaskPage = {
+  items: Task[];
+  next: number | null;
+};
+
+export type Task = {
+  id: string;
+  type: {
+    id: string;
+    name: string;
+    version: number;
+  };
+  title: string;
+  status: "open" | "taken" | "blocked" | "review" | "done" | "failed" | "cancelled";
+  group: "needs_you" | "in_progress" | "waiting" | "done";
+  blockedReason:
+    "service_down" | "info_missing" | "attempts_used" | "paid_unfinished" | "person" | null;
+  priority: "top" | "urgent" | "high" | "normal" | "low";
+  dueAt: number | null;
+  companyId: string | null;
+  contactId: string | null;
+  threadId: string | null;
+  tools: string[];
+  needsApproval: boolean;
+  forProspect: boolean;
+  agent: {
+    id: string;
+    name: string;
+  } | null;
+  userId: string | null;
+  heldUntil: number | null;
+  /** When a task that waits for a website or service is tried again. */
+  retryAt: number | null;
+  attempt: number;
+  failures: number;
+  agentNote: string | null;
+  version: number;
+  createdBy: string;
+  createdByAgent: boolean;
+  createdAt: number;
+  updatedAt: number;
+  finishedAt: number | null;
+};
+
+export type TaskSummary = {
+  needsYou: number;
+  inProgress: number;
+  waiting: number;
+  done: number;
+};
+
+export type CreatedTask = {
+  task: Task;
+  /** True when the same work was there already, unfinished or done lately; nothing was added. */
+  existing: boolean;
+};
+
+export type CreateTask = {
+  /** A task type's id, or the key of a starter type, such as `look_something_up`. */
+  type: string;
+  title: string;
+  /** What to do and what to know. The agent that takes the task reads it. */
+  details?: string;
+  /** The fields to return, in place of the type's own. */
+  fields?: {
+    name: string;
+    label: string;
+    kind: "text" | "number" | "link" | "choice" | "yes_no" | "list" | "table";
+    required: boolean;
+    source: boolean;
+    help?: string;
+    options?: string[];
+    maxWords?: number;
+    mustInclude?: string[];
+    mustNotInclude?: string[];
+  }[];
+  /** Tools it needs beside its type's; only an agent that has them is given it. */
+  tools?: string[];
+  companyId?: string;
+  contactId?: string;
+  threadId?: string;
+  /** What the task exists for, such as the message that asked for it. The same type, subject and cause are listed once. */
+  cause?: string;
+  priority?: "top" | "urgent" | "high" | "normal" | "low";
+  dueAt?: number;
+  /** Whether a prospect will see the result; then a person always approves it. */
+  forProspect?: boolean;
+  /** Do the work again although a recent result exists. */
+  again?: boolean;
+};
+
+export type TaskDetail = Task & {
+  details: string;
+  guide: string;
+  fields: {
+    name: string;
+    label: string;
+    kind: "text" | "number" | "link" | "choice" | "yes_no" | "list" | "table";
+    required: boolean;
+    source: boolean;
+    help?: string;
+    options?: string[];
+    maxWords?: number;
+    mustInclude?: string[];
+    mustNotInclude?: string[];
+  }[];
+  answers: {
+    [key: string]: TaskAnswer;
+  };
+  personNote: string | null;
+  history: TaskHistoryLine[];
+};
+
+export type TaskHistoryLine = {
+  version: number;
+  kind:
+    | "created"
+    | "taken"
+    | "resumed"
+    | "saved"
+    | "needs_fixing"
+    | "submitted"
+    | "given_back"
+    | "hold_ended"
+    | "blocked"
+    | "reopened"
+    | "raised"
+    | "changed"
+    | "taken_over"
+    | "taken_back"
+    | "approved"
+    | "changes_asked"
+    | "rejected"
+    | "finished"
+    | "cancelled";
+  attempt: number;
+  agent: {
+    id: string;
+    name: string;
+  } | null;
+  userId: string | null;
+  note: string | null;
+  failed: boolean;
+  answers: {
+    [key: string]: TaskAnswer;
+  } | null;
+  data: {
+    [key: string]: string | number | string[];
+  } | null;
+  at: number;
+};
+
+export type EditTask = {
+  /** The version you loaded; a change that came between is refused (`task.changed`). */
+  version: number;
+  title?: string;
+  details?: string;
+  priority?: "top" | "urgent" | "high" | "normal" | "low";
+  dueAt?: number | null;
+};
+
+export type TaskDecision = {
+  action:
+    | "approve"
+    | "ask_changes"
+    | "reject"
+    | "try_again"
+    | "do_it_myself"
+    | "take_back"
+    | "cancel"
+    | "reopen";
+  /** The version you loaded; a change that came between is refused (`task.changed`). */
+  version: number;
+  /** Needed to ask for changes and to reject; the next agent reads it. */
+  note?: string;
+};
+
+export type FinishTask = {
+  /** The version you loaded; a change that came between is refused (`task.changed`). */
+  version: number;
+  fields: TaskAnswerInput[];
+  note?: string;
+};
+
+export type TaskTypePage = {
+  items: TaskType[];
+  next: null;
+};
+
+export type TaskType = {
+  name: string;
+  description: string;
+  guide: string;
+  fields: {
+    name: string;
+    label: string;
+    kind: "text" | "number" | "link" | "choice" | "yes_no" | "list" | "table";
+    required: boolean;
+    source: boolean;
+    help?: string;
+    options?: string[];
+    maxWords?: number;
+    mustInclude?: string[];
+    mustNotInclude?: string[];
+  }[];
+  tools: string[];
+  approval: "always" | "if_shared" | "never";
+  priority: "urgent" | "high" | "normal" | "low";
+  holdMinutes: number;
+  paid: boolean;
+  small: boolean;
+  id: string;
+  key: string;
+  version: number;
+  on: boolean;
+  changedBy: string;
+  changedAt: number;
+};
+
+export type CreateTaskType = {
+  name: string;
+  description: string;
+  guide: string;
+  fields: {
+    name: string;
+    label: string;
+    kind: "text" | "number" | "link" | "choice" | "yes_no" | "list" | "table";
+    required: boolean;
+    source: boolean;
+    help?: string;
+    options?: string[];
+    maxWords?: number;
+    mustInclude?: string[];
+    mustNotInclude?: string[];
+  }[];
+  tools: string[];
+  approval: "always" | "if_shared" | "never";
+  priority: "urgent" | "high" | "normal" | "low";
+  holdMinutes: number;
+  paid: boolean;
+  small: boolean;
+};
+
+export type ChangeTaskType = {
+  name?: string;
+  description?: string;
+  guide?: string;
+  fields?: {
+    name: string;
+    label: string;
+    kind: "text" | "number" | "link" | "choice" | "yes_no" | "list" | "table";
+    required: boolean;
+    source: boolean;
+    help?: string;
+    options?: string[];
+    maxWords?: number;
+    mustInclude?: string[];
+    mustNotInclude?: string[];
+  }[];
+  tools?: string[];
+  approval?: "always" | "if_shared" | "never";
+  priority?: "urgent" | "high" | "normal" | "low";
+  holdMinutes?: number;
+  paid?: boolean;
+  small?: boolean;
+  /** The version you loaded; a change that came between is refused. */
+  version: number;
+  /** Whether tasks of this type can be added. Those there already go on. */
+  on?: boolean;
+};
+
+export type TaskAgents = {
+  items: TaskAgent[];
+  pauses: {
+    workspace: boolean;
+    types: string[];
+    people: string[];
+  };
+};
+
+export type TaskAgent = {
+  id: string;
+  name: string;
+  userId: string;
+  tools: string[];
+  typeIds: string[] | null;
+  state: "working" | "idle" | "paused";
+  pausedAt: number | null;
+  pausedBy: string | null;
+  lastSeenAt: number;
+  tasks: {
+    id: string;
+    title: string;
+    takenAt: number | null;
+  }[];
+  doneToday: number;
+  sentBackToday: number;
+};
+
+export type TaskPauses = {
+  workspace: boolean;
+  types: string[];
+  people: string[];
+};
+
+export type TaskPause = {
+  scope: "workspace" | "person" | "type" | "agent";
+  /** The user, type or agent to pause. Leave it out for the workspace, and for your own agents. */
+  id?: string;
+  paused: boolean;
+};
+
+export type TaskAgentLimit = {
+  /** The only types of task it is given; null for all. */
+  typeIds: string[] | null;
+};
+
 export type RejectedCompanies = {
   items: RejectedCompany[];
   next: string | null;

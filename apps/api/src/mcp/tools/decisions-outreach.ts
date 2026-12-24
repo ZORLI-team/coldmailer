@@ -27,6 +27,16 @@ const ANSWERS = {
   title: "Add an approved answer to an offer, or remove one",
 };
 
+// CR-185: two tools each became one by action, which makes room for the task tools.
+const CALIBRATION = {
+  name: "calibrate_persona",
+  title: "Start a persona's calibration, or mark one of its sample companies",
+};
+const TRACKING = {
+  name: "set_tracking",
+  title: "Set the link and open tracking of a campaign or a sequence step",
+};
+
 // CR-163: one tool for the four kinds, so the outreach tools fit within MCP_TOOLS_MAX.
 const ARCHIVE = {
   name: "archive_or_restore_item",
@@ -98,8 +108,8 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   undoRejection: write(REVIEW, { group: action(REJECTION, "undo") }),
   // Calibration and research (T-052, CR-121).
   getCalibration: read(),
-  startCalibration: write(PERSONA, { credits: true }),
-  markCalibrationCompany: write(PERSONA),
+  startCalibration: write(PERSONA, { group: action(CALIBRATION, "start"), credits: true }),
+  markCalibrationCompany: write(PERSONA, { group: action(CALIBRATION, "mark_company") }),
   applyPersonaProposal: write(PERSONA, { group: action(PROPOSAL, "apply") }),
   dismissPersonaProposal: write(PERSONA, { group: action(PROPOSAL, "dismiss") }),
   getPersonaResearch: tool("read", "get_persona_research"),
@@ -132,7 +142,7 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   listResultThreads: read(),
   // Link and open tracking (T-058).
   listTrackingControls: read(),
-  setCampaignTracking: write("/campaigns/{campaignId}"),
-  setStepTracking: write("/sequences/{sequenceId}"),
+  setCampaignTracking: write("/campaigns/{campaignId}", { group: action(TRACKING, "campaign") }),
+  setStepTracking: write("/sequences/{sequenceId}", { group: action(TRACKING, "step") }),
   getMessageTrackingActivity: read(),
 });

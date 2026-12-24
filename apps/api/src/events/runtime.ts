@@ -12,9 +12,11 @@ import {
   createDatabase,
   createHealthReader,
   createOutboxReader,
+  createTaskReader,
   type Database,
   type HealthReader,
   type OutboxReader,
+  type TaskReader,
 } from "@ce/db";
 import type { WorkerBindings } from "../config/env.ts";
 import { analyticsMetrics, type HandlerMetrics } from "../observability/metrics.ts";
@@ -26,6 +28,8 @@ export interface EventRuntime {
   readonly db: Database;
   readonly outbox: OutboxReader;
   readonly health: HealthReader;
+  /** Tasks of every workspace that are due (CR-185). */
+  readonly tasks: TaskReader;
   readonly producers: TopicProducers;
   readonly handlers: HandlerRegistry;
   /** Where each handler run's metric point goes (AC-F006-3). */
@@ -36,7 +40,7 @@ export interface EventRuntime {
   readonly logSink?: LogSink | undefined;
 }
 
-export type EventRuntimeOverrides = Partial<Omit<EventRuntime, "db" | "outbox">>;
+export type EventRuntimeOverrides = Partial<Omit<EventRuntime, "db" | "outbox" | "tasks">>;
 
 export function createEventRuntime(
   env: WorkerBindings,
@@ -46,6 +50,7 @@ export function createEventRuntime(
   return Object.freeze({
     db: createDatabase(env.DB, { now, validateEvent }),
     outbox: createOutboxReader(env.DB),
+    tasks: createTaskReader(env.DB),
     health: overrides.health ?? createHealthReader(env.DB),
     producers: overrides.producers ?? topicProducers(env),
     handlers: overrides.handlers ?? registeredHandlers,

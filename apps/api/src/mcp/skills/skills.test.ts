@@ -35,7 +35,8 @@ describe("the Skills extension", () => {
     expect(body.result?.contents).toBeUndefined();
     const [entry, ...others] = body.result?.skills ?? [];
     if (entry === undefined) throw new Error("no skill");
-    expect(others).toEqual([]);
+    // CR-185: how to work on tasks comes beside it.
+    expect(others.map(({ frontmatter }) => frontmatter.name)).toEqual(["do-tasks"]);
     expect(entry.uri).toBe(`skill://${t.buildBaseId}/research-companies/SKILL.md`);
     expect(entry.frontmatter.name).toBe("research-companies");
     expect(entry.frontmatter.description).toContain("InvoiceBot");
@@ -205,7 +206,9 @@ describe("whose workspaces", () => {
     });
     await api.send("workspace.created", { workspace: other.workspace });
     const token = await agentToken(api, t.member);
-    const all = await listed(api, token);
+    const every = await listed(api, token);
+    const all = every.filter(({ uri }) => uri.includes("/research-companies"));
+    expect(every).toHaveLength(all.length * 2);
     expect(all.map(({ uri }) => uri.split("/")[2]).sort()).toEqual(
       [t.buildBaseId, other.workspace._id].sort(),
     );
@@ -215,6 +218,7 @@ describe("whose workspaces", () => {
     const query = `?workspace=${t.buildBaseId}`;
     expect((await listed(api, token, query)).map(({ uri }) => uri)).toEqual([
       `skill://${t.buildBaseId}/research-companies/SKILL.md`,
+      `skill://${t.buildBaseId}/do-tasks/SKILL.md`,
     ]);
     const uri = `skill://${other.workspace._id}/research-companies/SKILL.md`;
     const pinned = await modern(api, token, "skills/get", { uri }, { query });

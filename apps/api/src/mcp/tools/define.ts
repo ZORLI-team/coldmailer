@@ -65,6 +65,8 @@ export interface OutreachToolDefinition<S extends z.ZodType<{ workspaceId?: stri
   card?: string;
   /** Said of the answer in place of the untrusted-data note, for one that holds steps to follow (CR-181). */
   note?: string;
+  /** Whether an answer says the call did not do what was asked, so a host shows it as an error (CR-185). */
+  refused?: (answer: Record<string, unknown>) => boolean;
   input: S;
   run(input: z.output<S>, api: WorkspaceApi): Promise<Record<string, unknown>>;
 }
@@ -109,12 +111,13 @@ async function runAs(
   workspaceId: string | undefined,
   access: ToolAccess,
   run: (api: WorkspaceApi) => Promise<Record<string, unknown>>,
-  note?: string,
+  { note, refused }: Pick<OutreachToolDefinition<z.ZodType<object>>, "note" | "refused"> = {},
 ): Promise<AgentToolResult> {
   const workspace = await chosenWorkspace(ctx, workspaceId);
   const api = workspaceApi(ctx, workspace);
   if (access === "write") await requireWritesInPlan(workspace);
-  return untrusted(await run(api), note);
+  const answer = await run(api);
+  return { ...untrusted(answer, note), ...(refused?.(answer) === true ? { isError: true } : {}) };
 }
 
 export function defineOutreachTool<S extends z.ZodType<{ workspaceId?: string | undefined }>>(
@@ -133,7 +136,7 @@ export function defineOutreachTool<S extends z.ZodType<{ workspaceId?: string | 
         input.workspaceId,
         definition.access,
         (api) => definition.run(input, api),
-        definition.note,
+        definition,
       ),
   });
 }

@@ -7,6 +7,8 @@ import {
   MCP_RATE_LIMIT_REQUESTS,
   PUBLIC_RATE_LIMIT_PERIOD_SECONDS,
   PUBLIC_RATE_LIMIT_REQUESTS,
+  TASK_AGENT_RATE_LIMIT_PERIOD_SECONDS,
+  TASK_AGENT_RATE_LIMIT_REQUESTS,
 } from "@ce/core/constants";
 import { describe, expect, it } from "vitest";
 import { RATE_LIMITERS, rateLimiterOf } from "./index.ts";
@@ -37,6 +39,10 @@ const EXPECTED = {
   [RATE_LIMITERS.public]: {
     limit: PUBLIC_RATE_LIMIT_REQUESTS,
     period: PUBLIC_RATE_LIMIT_PERIOD_SECONDS,
+  },
+  [RATE_LIMITERS.taskAgent]: {
+    limit: TASK_AGENT_RATE_LIMIT_REQUESTS,
+    period: TASK_AGENT_RATE_LIMIT_PERIOD_SECONDS,
   },
 };
 

@@ -52,15 +52,14 @@ const WRITES = [
   "reset_persona_builder",
   "stop_sequence_contact",
   "move_back_company",
-  "start_calibration",
-  "mark_calibration_company",
+  // CR-185: starting and marking became one tool by action, as did both kinds of tracking.
+  "calibrate_persona",
   // CR-181: applying and dismissing became one tool by action.
   "answer_persona_proposal",
   "stop_persona_research",
   "write_first_emails",
   "import_do_not_contact",
-  "set_campaign_tracking",
-  "set_step_tracking",
+  "set_tracking",
   // CR-163: archiving and restoring (CR-123 FLOW-9), one tool by action.
   "archive_or_restore_item",
   // CR-163: what the agent could not do before; the test email goes only to the person.
@@ -88,6 +87,9 @@ const WRITES = [
   "manage_attributes",
   // CR-180: the site signals a workspace defines, one tool by action.
   "manage_site_signals",
+  // CR-185: an agent's own work on tasks, and the list of them, one tool each by action.
+  "do_tasks",
+  "manage_tasks",
 ];
 
 /** What a credential's field is called. */
@@ -215,7 +217,7 @@ describe("what an agent may do", () => {
       "draft_persona_from_offer",
       "message_persona_builder",
       "research_companies",
-      "start_calibration",
+      "calibrate_persona",
     ])
       expect(tools.find((tool) => tool.name === name)?.description, name).toMatch(/credits/);
   });

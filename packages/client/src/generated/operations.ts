@@ -274,6 +274,18 @@ export interface Operations {
     };
     errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
   };
+  /** Change a task type, or switch it on or off: `PATCH /v1/task-types/{typeId}`, needs `offers.update`. */
+  changeTaskType: {
+    input: {
+      path: {
+        typeId: string;
+      };
+      body: Schemas.ChangeTaskType;
+    };
+    inputRequired: true;
+    output: Schemas.TaskType;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
   /** Check a sending domain's MX, SPF, DKIM and DMARC records now: `POST /v1/domains/{id}/check`, needs `settings.update`. */
   checkSendingDomain: {
     input: {
@@ -346,6 +358,13 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.ConnectedMailbox;
     errorStatus: 400 | 401 | 403 | 409 | 422 | 503;
+  };
+  /** Count the tasks in each group: `GET /v1/tasks/summary`, needs `resources.read`. */
+  countTasks: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.TaskSummary;
+    errorStatus: 401 | 403;
   };
   /** Count the threads of each inbox filter: `GET /v1/threads/counts`, needs `threads.read_shared`. */
   countThreads: {
@@ -443,6 +462,44 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.OwnSiteSignal;
     errorStatus: 400 | 401 | 403 | 409 | 422;
+  };
+  /** Add a task for the agents: `POST /v1/tasks`, needs `offers.update`. */
+  createTask: {
+    input: {
+      headers?: {
+        /** Optional. A key you choose (at most 255 characters) so a retried create is not made twice: the same key and body within 86400 seconds answer the first answer again, with `Idempotent-Replayed: true`. */
+        "Idempotency-Key"?: string;
+      };
+      body: Schemas.CreateTask;
+    };
+    inputRequired: true;
+    output: Schemas.CreatedTask;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
+  };
+  /** Add a task type: its guide, its fields and its rules: `POST /v1/task-types`, needs `offers.update`. */
+  createTaskType: {
+    input: {
+      headers?: {
+        /** Optional. A key you choose (at most 255 characters) so a retried create is not made twice: the same key and body within 86400 seconds answer the first answer again, with `Idempotent-Replayed: true`. */
+        "Idempotency-Key"?: string;
+      };
+      body: Schemas.CreateTaskType;
+    };
+    inputRequired: true;
+    output: Schemas.TaskType;
+    errorStatus: 400 | 401 | 403 | 409 | 422;
+  };
+  /** Decide on a task: approve, ask for changes, reject, try again, take over or cancel: `POST /v1/tasks/{taskId}/decision`, needs `drafts.approve`. */
+  decideTask: {
+    input: {
+      path: {
+        taskId: string;
+      };
+      body: Schemas.TaskDecision;
+    };
+    inputRequired: true;
+    output: Schemas.Task;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
   };
   /** Delete a person everywhere in the workspace, keeping only their suppression hash: `POST /v1/people/delete`, needs `data.export`, and a recent sign-in. */
   deletePerson: {
@@ -542,6 +599,18 @@ export interface Operations {
     output: Schemas.ReviewItem;
     errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
   };
+  /** Change what an unfinished task says, its priority or its due time: `PATCH /v1/tasks/{taskId}`, needs `offers.update`. */
+  editTask: {
+    input: {
+      path: {
+        taskId: string;
+      };
+      body: Schemas.EditTask;
+    };
+    inputRequired: true;
+    output: Schemas.Task;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
   /** Enrol a contact by email address; its first step waits for the send window: `POST /v1/sequences/{id}/enrollments`, needs `campaigns.launch`. */
   enrolContact: {
     input: {
@@ -557,6 +626,18 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.Enrolment;
     errorStatus: 400 | 401 | 403 | 404 | 409 | 422 | 503;
+  };
+  /** Finish a task yourself with your own result: `POST /v1/tasks/{taskId}/finish`, needs `drafts.approve`. */
+  finishTask: {
+    input: {
+      path: {
+        taskId: string;
+      };
+      body: Schemas.FinishTask;
+    };
+    inputRequired: true;
+    output: Schemas.Task;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
   };
   /** Forget the Cloudflare API token: `DELETE /v1/domains/cloudflare-token`, needs `settings.update`, and a recent sign-in. */
   forgetCloudflareToken: {
@@ -935,6 +1016,17 @@ export interface Operations {
     output: Schemas.PublicSetupStatus;
     errorStatus: never;
   };
+  /** Read a task: its details, its result so far and its history: `GET /v1/tasks/{taskId}`, needs `resources.read`. */
+  getTask: {
+    input: {
+      path: {
+        taskId: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.TaskDetail;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
   /** Read a thread: its messages and its triage label: `GET /v1/threads/{id}`, needs `threads.read_shared`. */
   getThread: {
     input: {
@@ -965,6 +1057,30 @@ export interface Operations {
     output: Schemas.TrackingDomainsSetup;
     errorStatus: 401 | 403;
   };
+  /** Give a task back, saying why: `POST /v1/tasks/{taskId}/give-back`, needs `offers.update`. */
+  giveBackTask: {
+    input: {
+      path: {
+        taskId: string;
+      };
+      body: Schemas.GiveBackTask;
+    };
+    inputRequired: true;
+    output: Schemas.TaskOutcome;
+    errorStatus: 400 | 401 | 403;
+  };
+  /** Keep a task you are still working on: `POST /v1/tasks/{taskId}/hold`, needs `offers.update`. */
+  holdTask: {
+    input: {
+      path: {
+        taskId: string;
+      };
+      body: Schemas.TaskHold;
+    };
+    inputRequired: true;
+    output: Schemas.TaskOutcome;
+    errorStatus: 400 | 401 | 403;
+  };
   /** Add do-not-contact domains from a CSV (such as a CRM's export): `POST /v1/campaigns/do-not-contact/import`, needs `campaigns.launch`. */
   importDoNotContact: {
     input: {
@@ -991,6 +1107,18 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.Campaign;
     errorStatus: 401 | 403 | 404 | 409 | 422;
+  };
+  /** Limit an agent to some types of task: `PUT /v1/task-agents/{agentId}/types`, needs `drafts.approve`. */
+  limitTaskAgent: {
+    input: {
+      path: {
+        agentId: string;
+      };
+      body: Schemas.TaskAgentLimit;
+    };
+    inputRequired: true;
+    output: Schemas.TaskAgents;
+    errorStatus: 400 | 401 | 403 | 404;
   };
   /** List the commitments suggested from messages we sent that wait for a person: `GET /v1/companies/{id}/account/suggestions`, needs `resources.read`. */
   listAccountSuggestions: {
@@ -1449,6 +1577,36 @@ export interface Operations {
     output: Schemas.StuckSends;
     errorStatus: 400 | 401 | 403;
   };
+  /** See the agents at work: what each does now, and what is paused: `GET /v1/task-agents`, needs `resources.read`. */
+  listTaskAgents: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.TaskAgents;
+    errorStatus: 401 | 403;
+  };
+  /** List tasks: what needs you, is in progress, waits or is done: `GET /v1/tasks`, needs `resources.read`. */
+  listTasks: {
+    input: {
+      query?: {
+        group?: "needs_you" | "in_progress" | "waiting" | "done";
+        typeId?: string;
+        companyId?: string;
+        contactId?: string;
+        threadId?: string;
+        page?: number;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.TaskPage;
+    errorStatus: 400 | 401 | 403;
+  };
+  /** List the task types: what each asks for, returns and needs: `GET /v1/task-types`, needs `resources.read`. */
+  listTaskTypes: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.TaskTypePage;
+    errorStatus: 401 | 403;
+  };
   /** List the threads of the mailboxes you may read, newest first: `GET /v1/threads`, needs `threads.read_shared`. */
   listThreads: {
     input: {
@@ -1581,6 +1739,15 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.PausedMailbox;
     errorStatus: 401 | 403 | 404;
+  };
+  /** Pause or resume one agent, a person's agents, a type of task, or everything: `POST /v1/task-agents/pause`, needs `drafts.approve`. */
+  pauseTaskAgents: {
+    input: {
+      body: Schemas.TaskPause;
+    };
+    inputRequired: true;
+    output: Schemas.TaskPauses;
+    errorStatus: 400 | 401 | 403 | 404;
   };
   /** Pick the intent of a thread's newest reply: `PUT /v1/threads/{id}/intent`, needs `threads.label`. */
   pickThreadIntent: {
@@ -2284,6 +2451,18 @@ export interface Operations {
     output: Schemas.PersonaAgentConversation;
     errorStatus: 400 | 401 | 402 | 403 | 404 | 409 | 422 | 503;
   };
+  /** Send a task's result, or save a part of it: `POST /v1/tasks/{taskId}/result`, needs `offers.update`. */
+  sendTaskResult: {
+    input: {
+      path: {
+        taskId: string;
+      };
+      body: Schemas.TaskResult;
+    };
+    inputRequired: true;
+    output: Schemas.TaskOutcome;
+    errorStatus: 400 | 401 | 403;
+  };
   /** Email yourself a test from a mailbox: `POST /v1/mailboxes/{id}/test-email`, needs `mailboxes.connect`. */
   sendTestEmail: {
     input: {
@@ -2458,6 +2637,15 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.SyncedMailbox;
     errorStatus: 401 | 403 | 404 | 409;
+  };
+  /** Take the next task, with everything needed to do it: `POST /v1/tasks/next`, needs `offers.update`. */
+  takeNextTask: {
+    input: {
+      body: Schemas.NextTask;
+    };
+    inputRequired: true;
+    output: Schemas.TaskOutcome;
+    errorStatus: 400 | 401 | 403;
   };
   /** Send a signed `webhook.test` delivery to the endpoint now: `POST /v1/webhook-endpoints/{id}/test`, needs `settings.update`. */
   testWebhookEndpoint: {
@@ -2983,6 +3171,17 @@ export const operations = {
     permission: "resources.share",
     recentSignIn: false,
   },
+  changeTaskType: {
+    method: "PATCH",
+    path: "/v1/task-types/{typeId}",
+    pathParams: ["typeId"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
   checkSendingDomain: {
     method: "POST",
     path: "/v1/domains/{id}/check",
@@ -3048,6 +3247,17 @@ export const operations = {
     successStatus: 201,
     permission: "mailboxes.connect",
     recentSignIn: true,
+  },
+  countTasks: {
+    method: "GET",
+    path: "/v1/tasks/summary",
+    pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
   },
   countThreads: {
     method: "GET",
@@ -3135,6 +3345,39 @@ export const operations = {
     body: true,
     successStatus: 201,
     permission: "offers.update",
+    recentSignIn: false,
+  },
+  createTask: {
+    method: "POST",
+    path: "/v1/tasks",
+    pathParams: [],
+    queryParams: [],
+    headerParams: ["Idempotency-Key"],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
+  createTaskType: {
+    method: "POST",
+    path: "/v1/task-types",
+    pathParams: [],
+    queryParams: [],
+    headerParams: ["Idempotency-Key"],
+    body: true,
+    successStatus: 201,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
+  decideTask: {
+    method: "POST",
+    path: "/v1/tasks/{taskId}/decision",
+    pathParams: ["taskId"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "drafts.approve",
     recentSignIn: false,
   },
   deletePerson: {
@@ -3236,6 +3479,17 @@ export const operations = {
     permission: "drafts.approve",
     recentSignIn: false,
   },
+  editTask: {
+    method: "PATCH",
+    path: "/v1/tasks/{taskId}",
+    pathParams: ["taskId"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
   enrolContact: {
     method: "POST",
     path: "/v1/sequences/{id}/enrollments",
@@ -3245,6 +3499,17 @@ export const operations = {
     body: true,
     successStatus: 201,
     permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  finishTask: {
+    method: "POST",
+    path: "/v1/tasks/{taskId}/finish",
+    pathParams: ["taskId"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "drafts.approve",
     recentSignIn: false,
   },
   forgetCloudflareToken: {
@@ -3632,6 +3897,17 @@ export const operations = {
     permission: "public",
     recentSignIn: false,
   },
+  getTask: {
+    method: "GET",
+    path: "/v1/tasks/{taskId}",
+    pathParams: ["taskId"],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
   getThread: {
     method: "GET",
     path: "/v1/threads/{id}",
@@ -3665,6 +3941,28 @@ export const operations = {
     permission: "instance_settings.read",
     recentSignIn: false,
   },
+  giveBackTask: {
+    method: "POST",
+    path: "/v1/tasks/{taskId}/give-back",
+    pathParams: ["taskId"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
+  holdTask: {
+    method: "POST",
+    path: "/v1/tasks/{taskId}/hold",
+    pathParams: ["taskId"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
   importDoNotContact: {
     method: "POST",
     path: "/v1/campaigns/do-not-contact/import",
@@ -3696,6 +3994,17 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  limitTaskAgent: {
+    method: "PUT",
+    path: "/v1/task-agents/{agentId}/types",
+    pathParams: ["agentId"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "drafts.approve",
     recentSignIn: false,
   },
   listAccountSuggestions: {
@@ -4083,6 +4392,39 @@ export const operations = {
     permission: "threads.read_shared",
     recentSignIn: false,
   },
+  listTaskAgents: {
+    method: "GET",
+    path: "/v1/task-agents",
+    pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  listTasks: {
+    method: "GET",
+    path: "/v1/tasks",
+    pathParams: [],
+    queryParams: ["group", "typeId", "companyId", "contactId", "threadId", "page"],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  listTaskTypes: {
+    method: "GET",
+    path: "/v1/task-types",
+    pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
   listThreads: {
     method: "GET",
     path: "/v1/threads",
@@ -4191,6 +4533,17 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "mailboxes.connect",
+    recentSignIn: false,
+  },
+  pauseTaskAgents: {
+    method: "POST",
+    path: "/v1/task-agents/pause",
+    pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "drafts.approve",
     recentSignIn: false,
   },
   pickThreadIntent: {
@@ -4853,6 +5206,17 @@ export const operations = {
     permission: "offers.update",
     recentSignIn: false,
   },
+  sendTaskResult: {
+    method: "POST",
+    path: "/v1/tasks/{taskId}/result",
+    pathParams: ["taskId"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
   sendTestEmail: {
     method: "POST",
     path: "/v1/mailboxes/{id}/test-email",
@@ -5016,6 +5380,17 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "mailboxes.connect",
+    recentSignIn: false,
+  },
+  takeNextTask: {
+    method: "POST",
+    path: "/v1/tasks/next",
+    pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
     recentSignIn: false,
   },
   testWebhookEndpoint: {

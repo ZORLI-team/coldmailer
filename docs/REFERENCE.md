@@ -233,6 +233,28 @@ Only A person triggers automations. Opens are never used for decisions.
 
 Each outgoing webhook delivery (first attempt, replay or test) stays in its endpoint's delivery log for WEBHOOK_DELIVERY_RETENTION_DAYS after it was made; failed deliveries are retried for WEBHOOK_OUT_MAX_HOURS. The `webhook_retention` job of the every-minute Cron Trigger then deletes it with any retry left for it, up to WEBHOOK_PURGE_WORKSPACES_PER_SWEEP workspaces a run. A deleted delivery is no longer listed, and replaying it answers 404 `webhook.not_found`; a replay is a new delivery and is kept for its own time. Removing an endpoint deletes its whole log at once.
 
+## Tasks for agents (CR-185)
+
+A task is one piece of work for an agent: a result to return, by a form, with everything needed to do it. Zorli runs no model for it. The agent thinks; Zorli decides who gets which task, checks what comes back, and keeps what a prospect would see behind a person. `/v1/tasks`, `/v1/task-types`, `/v1/task-agents`; for agents, the tools `do_tasks` and `manage_tasks` and the skill `do-tasks`.
+
+| Rule | How it works |
+| --- | --- |
+| Types are data | A type (`task_types`, `task_type_versions`) holds its guide, form fields, tools, approval, priority and hold. A workspace changes them and adds its own; two starter types come with it (`make_something`, `look_something_up`). A change makes a version. Open tasks nobody worked on follow it; a task in progress is finished by the version it was taken with |
+| One owner at a time | A task is given out in one database statement, so two agents never get the same one, however many ask at once. Each time it is taken `attempt` goes up; a result with an older attempt, after someone else took it, is refused |
+| The hold | An agent holds a task for its type's time (TASK_HOLD_MINUTES, TASK_PAID_HOLD_MINUTES when it spends money, at most TASK_HOLD_MAX_MINUTES). Saving a part or `hold` starts it again. When it ends the task goes back to the list with what was saved; paid work that was not saved goes to a person instead, so nothing is paid for twice |
+| Handing over | An agent gives a task back with a reason and a note. `tool_missing` keeps it for an agent that has the tool; `service_down` tries again after TASK_FIRST_RETRY_MINUTES, TASK_SECOND_RETRY_MINUTES and TASK_LAST_RETRY_MINUTES, then goes to a person; `info_missing` goes to a person at once; `cannot_do` counts as a failed attempt. The next agent gets the fields accepted so far and the note, marked as information. An agent is not offered a task it gave up |
+| Order | Zorli picks: `top`, `urgent`, `high`, `normal`, `low`, then the due time, then age. Only a person or their agent on their word sets `top`. A Low task moves up after TASK_LOW_RAISE_DAYS |
+| Checking | All problems of a result come back at once, by field, with a code, what was sent and what is expected. A field that asks for a source needs the page's address and words copied from it; Zorli reads the page and looks for them. A page it cannot read is kept and marked as not checked. TASK_RESULT_TRIES_MAX results per attempt, TASK_FAILURES_MAX attempts, then a person |
+| Approval | `always`, `if_shared` (only when a prospect will see it) or `never`. What a prospect will see always waits for a person, whatever the type says. An agent never approves, finishes a task for a person, or loosens a type's approval |
+| No double work | The same type, subject and cause are one unfinished task. A result of the last TASK_RESULT_REUSE_DAYS days is answered instead of doing it again, unless asked with `again` or the type's form changed |
+| Limits | One task per agent, or TASK_SMALL_HELD_PER_AGENT_MAX small ones; TASK_HELD_PER_WORKSPACE_MAX held in a workspace; TASK_AGENT_RATE_LIMIT_REQUESTS calls a minute per agent |
+| Pausing | A person pauses the workspace, a person's agents, a type or one agent: nothing new is given out, and what is held may still be handed in. Zorli pauses an agent after TASK_AGENT_FAILURES_MAX failures in a row, and a type when TASK_TYPE_FAILING_AGENTS agents failed at it within TASK_TYPE_FAILING_MINUTES and none succeeded. An agent may pause; only a person resumes |
+| Privacy | A task about a conversation is seen, and given, only to people who may read its mailbox. Deleting a person deletes the tasks and history that name them; an export leaves out the text of tasks of others' private mailboxes |
+
+Every answer to an agent at work has one form: `ok`, `code`, `message`, `next_step`, and with it the fields to fix, the seconds to wait, the task, the agent's number and a `reference` for the logs. What happened answers 200, success or not, as `next_step` says what to do: `continue`, `fix_and_resend`, `wait_and_retry`, `read_again`, `take_next`, `ask_person` or `stop`. The codes are in `packages/core/src/tasks/codes.ts`, where the skill gets them too, and never change their meaning.
+
+Every change to a task writes one line in `task_history` in the same batch: what happened, who did it, and why. `task.created`, `task.finished`, `task.failed`, `task.cancelled` and `task.blocked` are also events, with ids and codes only.
+
 ## Approvals and autonomy for AI agents (MCP)
 
 Agents act as the granting user with the same visibility and permissions. Send tools respect the workspace autonomy level; nothing an agent does bypasses approval.

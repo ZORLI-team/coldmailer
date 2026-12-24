@@ -5952,6 +5952,1072 @@
         },
         "additionalProperties": false
       },
+      "TaskOutcome": {
+        "type": "object",
+        "properties": {
+          "ok": { "type": "boolean" },
+          "code": {
+            "type": "string",
+            "enum": [
+              "task.taken",
+              "task.held",
+              "task.saved",
+              "task.accepted",
+              "task.waiting_for_approval",
+              "task.already_accepted",
+              "task.given_back",
+              "task.none_ready",
+              "task.result_needs_fixing",
+              "task.attempts_used",
+              "task.held_by_another",
+              "task.cancelled",
+              "task.not_found",
+              "task.too_many_held",
+              "task.workspace_full",
+              "assistant.paused",
+              "assistant.unknown",
+              "assistant.slow_down"
+            ]
+          },
+          "message": { "type": "string" },
+          "next_step": {
+            "type": "string",
+            "enum": [
+              "continue",
+              "fix_and_resend",
+              "wait_and_retry",
+              "read_again",
+              "take_next",
+              "ask_person",
+              "stop"
+            ]
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string" },
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "missing",
+                    "wrong_form",
+                    "too_long",
+                    "not_in_list",
+                    "source_missing",
+                    "quote_not_on_page",
+                    "link_does_not_open",
+                    "own_check_failed",
+                    "unknown_field"
+                  ]
+                },
+                "sent": { "type": ["string", "null"] },
+                "expected": { "type": "string" }
+              },
+              "required": ["name", "code", "sent", "expected"]
+            }
+          },
+          "retry_after_seconds": { "type": "integer" },
+          "task": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "status": {
+                "type": "string",
+                "enum": ["open", "taken", "blocked", "review", "done", "failed", "cancelled"]
+              },
+              "attempt": { "type": "integer" },
+              "tries_left": { "type": "integer" },
+              "held_until": { "type": ["string", "null"] }
+            },
+            "required": ["id", "status", "attempt", "tries_left", "held_until"]
+          },
+          "agent": {
+            "type": "object",
+            "properties": { "id": { "type": "string" }, "name": { "type": "string" } },
+            "required": ["id", "name"]
+          },
+          "work": {
+            "type": "object",
+            "properties": {
+              "title": { "type": "string" },
+              "type": { "type": "string" },
+              "guide": { "type": "string" },
+              "details": { "type": "string" },
+              "priority": { "type": "string", "enum": ["top", "urgent", "high", "normal", "low"] },
+              "due": { "type": ["string", "null"] },
+              "about": {
+                "type": "object",
+                "properties": {
+                  "company": {
+                    "type": ["object", "null"],
+                    "properties": {
+                      "id": { "type": "string" },
+                      "name": { "type": ["string", "null"] },
+                      "website": { "type": "string" }
+                    },
+                    "required": ["id", "name", "website"]
+                  },
+                  "person": {
+                    "type": ["object", "null"],
+                    "properties": {
+                      "id": { "type": "string" },
+                      "name": { "type": ["string", "null"] },
+                      "title": { "type": ["string", "null"] }
+                    },
+                    "required": ["id", "name", "title"]
+                  },
+                  "conversation": { "type": ["string", "null"] }
+                },
+                "required": ["company", "person", "conversation"]
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": { "type": "string", "maxLength": 120, "pattern": "^[a-z][a-z0-9_]*$" },
+                    "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+                    "kind": {
+                      "type": "string",
+                      "enum": ["text", "number", "link", "choice", "yes_no", "list", "table"]
+                    },
+                    "required": { "type": "boolean" },
+                    "source": { "type": "boolean" },
+                    "help": { "type": "string", "maxLength": 2000 },
+                    "options": {
+                      "type": "array",
+                      "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+                      "maxItems": 30
+                    },
+                    "maxWords": { "type": "integer", "exclusiveMinimum": 0, "maximum": 10000 },
+                    "mustInclude": {
+                      "type": "array",
+                      "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+                      "maxItems": 30
+                    },
+                    "mustNotInclude": {
+                      "type": "array",
+                      "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+                      "maxItems": 30
+                    }
+                  },
+                  "required": ["name", "label", "kind", "required", "source"],
+                  "additionalProperties": false
+                }
+              },
+              "accepted": {
+                "type": "object",
+                "additionalProperties": { "$ref": "#/components/schemas/TaskAnswer" }
+              },
+              "person_asks": { "type": ["string", "null"] },
+              "earlier_note": { "type": ["string", "null"] },
+              "needs_approval": { "type": "boolean" }
+            },
+            "required": [
+              "title",
+              "type",
+              "guide",
+              "details",
+              "priority",
+              "due",
+              "about",
+              "fields",
+              "accepted",
+              "person_asks",
+              "earlier_note",
+              "needs_approval"
+            ]
+          },
+          "held": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": { "id": { "type": "string" }, "title": { "type": "string" } },
+              "required": ["id", "title"]
+            }
+          },
+          "next_useful_time": { "type": ["string", "null"] },
+          "reference": { "type": "string" }
+        },
+        "required": ["ok", "code", "message", "next_step", "reference"]
+      },
+      "TaskAnswer": {
+        "type": "object",
+        "properties": {
+          "value": { "$ref": "#/components/schemas/TaskValue" },
+          "sourceUrl": { "type": ["string", "null"] },
+          "quote": { "type": ["string", "null"] },
+          "checked": {
+            "type": ["boolean", "null"],
+            "description": "Whether the quote was found on its page, or the link opened; false when Zorli could not look, null when there was nothing to check."
+          }
+        },
+        "required": ["value", "sourceUrl", "quote", "checked"]
+      },
+      "TaskValue": {
+        "anyOf": [
+          { "type": "string" },
+          { "type": "number" },
+          { "type": "boolean" },
+          { "type": "array", "items": { "type": "string" } },
+          {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "anyOf": [{ "type": "string" }, { "type": "number" }, { "type": "null" }]
+              }
+            }
+          },
+          { "type": "null" }
+        ]
+      },
+      "NextTask": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "A new number or word of your own for each ask. If the answer gets lost, ask again with the same one and you get the same task."
+          },
+          "agent": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Your number from an earlier answer; leave it out the first time."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "What to call you, such as `Research`."
+          },
+          "tools": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+            "maxItems": 20,
+            "description": "The tools you have beside this one, by short name, such as `figma`. You are not given a task that needs another."
+          },
+          "type_ids": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^tty_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+            "minItems": 1,
+            "description": "Only tasks of these types. Leave it out: Zorli knows what matters most."
+          },
+          "can_wait": {
+            "type": "boolean",
+            "description": "Whether you can wait by yourself and ask again later."
+          }
+        },
+        "required": ["request_id"],
+        "additionalProperties": false
+      },
+      "TaskResult": {
+        "type": "object",
+        "properties": {
+          "agent": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Your number, from the answer that gave you your first task (`agent.id`)."
+          },
+          "attempt": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "The attempt number that came with the task (`task.attempt`)."
+          },
+          "fields": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/TaskAnswerInput" },
+            "maxItems": 30,
+            "description": "Only new or corrected fields."
+          },
+          "finish": {
+            "type": "boolean",
+            "description": "True when this is all; false to save a part and keep the task. Save a link you made at once."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "What you tried and what is left, for whoever goes on if you stop."
+          }
+        },
+        "required": ["agent", "attempt", "fields", "finish"],
+        "additionalProperties": false
+      },
+      "TaskAnswerInput": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "maxLength": 120, "description": "The field's name." },
+          "value": { "$ref": "#/components/schemas/TaskValue" },
+          "source_url": {
+            "type": "string",
+            "description": "The https:// address of the page the answer is from."
+          },
+          "quote": { "type": "string", "description": "Words copied exactly from that page." },
+          "not_found": {
+            "type": "boolean",
+            "description": "It was looked for and is not to be found."
+          }
+        },
+        "required": ["name"],
+        "additionalProperties": false
+      },
+      "TaskHold": {
+        "type": "object",
+        "properties": {
+          "agent": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Your number, from the answer that gave you your first task (`agent.id`)."
+          },
+          "attempt": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "The attempt number that came with the task (`task.attempt`)."
+          }
+        },
+        "required": ["agent", "attempt"],
+        "additionalProperties": false
+      },
+      "GiveBackTask": {
+        "type": "object",
+        "properties": {
+          "agent": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Your number, from the answer that gave you your first task (`agent.id`)."
+          },
+          "attempt": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "The attempt number that came with the task (`task.attempt`)."
+          },
+          "reason": {
+            "type": "string",
+            "enum": ["tool_missing", "service_down", "info_missing", "cannot_do"],
+            "description": "`tool_missing`: a tool is not connected. `service_down`: a site or service does not answer; it is tried again later. `info_missing`: a person must answer the question in `note`. `cannot_do`: anything else."
+          },
+          "tool": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "The missing tool's short name."
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "description": "What you tried, what failed and what is left; or the question to ask."
+          }
+        },
+        "required": ["agent", "attempt", "reason", "note"],
+        "additionalProperties": false
+      },
+      "TaskPage": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/Task" } },
+          "next": { "type": ["integer", "null"] }
+        },
+        "required": ["items", "next"]
+      },
+      "Task": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "type": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "version": { "type": "integer" }
+            },
+            "required": ["id", "name", "version"]
+          },
+          "title": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["open", "taken", "blocked", "review", "done", "failed", "cancelled"]
+          },
+          "group": { "type": "string", "enum": ["needs_you", "in_progress", "waiting", "done"] },
+          "blockedReason": {
+            "type": ["string", "null"],
+            "enum": [
+              "service_down",
+              "info_missing",
+              "attempts_used",
+              "paid_unfinished",
+              "person",
+              null
+            ]
+          },
+          "priority": { "type": "string", "enum": ["top", "urgent", "high", "normal", "low"] },
+          "dueAt": { "type": ["integer", "null"] },
+          "companyId": { "type": ["string", "null"] },
+          "contactId": { "type": ["string", "null"] },
+          "threadId": { "type": ["string", "null"] },
+          "tools": { "type": "array", "items": { "type": "string" } },
+          "needsApproval": { "type": "boolean" },
+          "forProspect": { "type": "boolean" },
+          "agent": {
+            "type": ["object", "null"],
+            "properties": { "id": { "type": "string" }, "name": { "type": "string" } },
+            "required": ["id", "name"]
+          },
+          "userId": { "type": ["string", "null"] },
+          "heldUntil": { "type": ["integer", "null"] },
+          "retryAt": {
+            "type": ["integer", "null"],
+            "description": "When a task that waits for a website or service is tried again."
+          },
+          "attempt": { "type": "integer" },
+          "failures": { "type": "integer" },
+          "agentNote": { "type": ["string", "null"] },
+          "version": { "type": "integer" },
+          "createdBy": { "type": "string" },
+          "createdByAgent": { "type": "boolean" },
+          "createdAt": { "type": "integer" },
+          "updatedAt": { "type": "integer" },
+          "finishedAt": { "type": ["integer", "null"] }
+        },
+        "required": [
+          "id",
+          "type",
+          "title",
+          "status",
+          "group",
+          "blockedReason",
+          "priority",
+          "dueAt",
+          "companyId",
+          "contactId",
+          "threadId",
+          "tools",
+          "needsApproval",
+          "forProspect",
+          "agent",
+          "userId",
+          "heldUntil",
+          "retryAt",
+          "attempt",
+          "failures",
+          "agentNote",
+          "version",
+          "createdBy",
+          "createdByAgent",
+          "createdAt",
+          "updatedAt",
+          "finishedAt"
+        ]
+      },
+      "TaskSummary": {
+        "type": "object",
+        "properties": {
+          "needsYou": { "type": "integer" },
+          "inProgress": { "type": "integer" },
+          "waiting": { "type": "integer" },
+          "done": { "type": "integer" }
+        },
+        "required": ["needsYou", "inProgress", "waiting", "done"]
+      },
+      "CreatedTask": {
+        "type": "object",
+        "properties": {
+          "task": { "$ref": "#/components/schemas/Task" },
+          "existing": {
+            "type": "boolean",
+            "description": "True when the same work was there already, unfinished or done lately; nothing was added."
+          }
+        },
+        "required": ["task", "existing"]
+      },
+      "CreateTask": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A task type's id, or the key of a starter type, such as `look_something_up`."
+          },
+          "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "details": {
+            "type": "string",
+            "maxLength": 8000,
+            "default": "",
+            "description": "What to do and what to know. The agent that takes the task reads it."
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string", "maxLength": 120, "pattern": "^[a-z][a-z0-9_]*$" },
+                "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+                "kind": {
+                  "type": "string",
+                  "enum": ["text", "number", "link", "choice", "yes_no", "list", "table"]
+                },
+                "required": { "type": "boolean" },
+                "source": { "type": "boolean" },
+                "help": { "type": "string", "maxLength": 2000 },
+                "options": {
+                  "type": "array",
+                  "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+                  "maxItems": 30
+                },
+                "maxWords": { "type": "integer", "exclusiveMinimum": 0, "maximum": 10000 },
+                "mustInclude": {
+                  "type": "array",
+                  "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+                  "maxItems": 30
+                },
+                "mustNotInclude": {
+                  "type": "array",
+                  "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+                  "maxItems": 30
+                }
+              },
+              "required": ["name", "label", "kind", "required", "source"],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 30,
+            "description": "The fields to return, in place of the type's own."
+          },
+          "tools": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+            "maxItems": 20,
+            "description": "Tools it needs beside its type's; only an agent that has them is given it."
+          },
+          "companyId": { "type": "string", "pattern": "^co_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+          "contactId": { "type": "string", "pattern": "^ct_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+          "threadId": { "type": "string", "pattern": "^thr_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+          "cause": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "What the task exists for, such as the message that asked for it. The same type, subject and cause are listed once."
+          },
+          "priority": { "type": "string", "enum": ["top", "urgent", "high", "normal", "low"] },
+          "dueAt": { "type": "integer", "exclusiveMinimum": 0 },
+          "forProspect": {
+            "type": "boolean",
+            "description": "Whether a prospect will see the result; then a person always approves it."
+          },
+          "again": {
+            "type": "boolean",
+            "description": "Do the work again although a recent result exists."
+          }
+        },
+        "required": ["type", "title"],
+        "additionalProperties": false
+      },
+      "TaskDetail": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Task" },
+          {
+            "type": "object",
+            "properties": {
+              "details": { "type": "string" },
+              "guide": { "type": "string" },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": { "type": "string", "maxLength": 120, "pattern": "^[a-z][a-z0-9_]*$" },
+                    "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+                    "kind": {
+                      "type": "string",
+                      "enum": ["text", "number", "link", "choice", "yes_no", "list", "table"]
+                    },
+                    "required": { "type": "boolean" },
+                    "source": { "type": "boolean" },
+                    "help": { "type": "string", "maxLength": 2000 },
+                    "options": {
+                      "type": "array",
+                      "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+                      "maxItems": 30
+                    },
+                    "maxWords": { "type": "integer", "exclusiveMinimum": 0, "maximum": 10000 },
+                    "mustInclude": {
+                      "type": "array",
+                      "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+                      "maxItems": 30
+                    },
+                    "mustNotInclude": {
+                      "type": "array",
+                      "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+                      "maxItems": 30
+                    }
+                  },
+                  "required": ["name", "label", "kind", "required", "source"],
+                  "additionalProperties": false
+                }
+              },
+              "answers": {
+                "type": "object",
+                "additionalProperties": { "$ref": "#/components/schemas/TaskAnswer" }
+              },
+              "personNote": { "type": ["string", "null"] },
+              "history": {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/TaskHistoryLine" }
+              }
+            },
+            "required": ["details", "guide", "fields", "answers", "personNote", "history"]
+          }
+        ]
+      },
+      "TaskHistoryLine": {
+        "type": "object",
+        "properties": {
+          "version": { "type": "integer" },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "created",
+              "taken",
+              "resumed",
+              "saved",
+              "needs_fixing",
+              "submitted",
+              "given_back",
+              "hold_ended",
+              "blocked",
+              "reopened",
+              "raised",
+              "changed",
+              "taken_over",
+              "taken_back",
+              "approved",
+              "changes_asked",
+              "rejected",
+              "finished",
+              "cancelled"
+            ]
+          },
+          "attempt": { "type": "integer" },
+          "agent": {
+            "type": ["object", "null"],
+            "properties": { "id": { "type": "string" }, "name": { "type": "string" } },
+            "required": ["id", "name"]
+          },
+          "userId": { "type": ["string", "null"] },
+          "note": { "type": ["string", "null"] },
+          "failed": { "type": "boolean" },
+          "answers": {
+            "type": ["object", "null"],
+            "additionalProperties": { "$ref": "#/components/schemas/TaskAnswer" }
+          },
+          "data": {
+            "type": ["object", "null"],
+            "additionalProperties": {
+              "anyOf": [
+                { "type": "string" },
+                { "type": "number" },
+                { "type": "array", "items": { "type": "string" } }
+              ]
+            }
+          },
+          "at": { "type": "integer" }
+        },
+        "required": [
+          "version",
+          "kind",
+          "attempt",
+          "agent",
+          "userId",
+          "note",
+          "failed",
+          "answers",
+          "data",
+          "at"
+        ]
+      },
+      "EditTask": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "The version you loaded; a change that came between is refused (`task.changed`)."
+          },
+          "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "details": { "type": "string", "maxLength": 8000 },
+          "priority": { "type": "string", "enum": ["top", "urgent", "high", "normal", "low"] },
+          "dueAt": { "type": ["integer", "null"], "exclusiveMinimum": 0 }
+        },
+        "required": ["version"],
+        "additionalProperties": false
+      },
+      "TaskDecision": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "ask_changes",
+              "reject",
+              "try_again",
+              "do_it_myself",
+              "take_back",
+              "cancel",
+              "reopen"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "The version you loaded; a change that came between is refused (`task.changed`)."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Needed to ask for changes and to reject; the next agent reads it."
+          }
+        },
+        "required": ["action", "version"],
+        "additionalProperties": false
+      },
+      "FinishTask": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "The version you loaded; a change that came between is refused (`task.changed`)."
+          },
+          "fields": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/TaskAnswerInput" },
+            "maxItems": 30
+          },
+          "note": { "type": "string", "maxLength": 2000 }
+        },
+        "required": ["version", "fields"],
+        "additionalProperties": false
+      },
+      "TaskTypePage": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/TaskType" } },
+          "next": { "type": "null" }
+        },
+        "required": ["items", "next"]
+      },
+      "TaskType": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "description": { "type": "string", "maxLength": 2000 },
+          "guide": { "type": "string", "minLength": 1, "maxLength": 8000 },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string", "maxLength": 120, "pattern": "^[a-z][a-z0-9_]*$" },
+                "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+                "kind": {
+                  "type": "string",
+                  "enum": ["text", "number", "link", "choice", "yes_no", "list", "table"]
+                },
+                "required": { "type": "boolean" },
+                "source": { "type": "boolean" },
+                "help": { "type": "string", "maxLength": 2000 },
+                "options": {
+                  "type": "array",
+                  "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+                  "maxItems": 30
+                },
+                "maxWords": { "type": "integer", "exclusiveMinimum": 0, "maximum": 10000 },
+                "mustInclude": {
+                  "type": "array",
+                  "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+                  "maxItems": 30
+                },
+                "mustNotInclude": {
+                  "type": "array",
+                  "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+                  "maxItems": 30
+                }
+              },
+              "required": ["name", "label", "kind", "required", "source"],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 30
+          },
+          "tools": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+            "maxItems": 20
+          },
+          "approval": { "type": "string", "enum": ["always", "if_shared", "never"] },
+          "priority": { "type": "string", "enum": ["urgent", "high", "normal", "low"] },
+          "holdMinutes": { "type": "integer", "exclusiveMinimum": 0, "maximum": 480 },
+          "paid": { "type": "boolean" },
+          "small": { "type": "boolean" },
+          "id": { "type": "string" },
+          "key": { "type": "string" },
+          "version": { "type": "integer" },
+          "on": { "type": "boolean" },
+          "changedBy": { "type": "string" },
+          "changedAt": { "type": "integer" }
+        },
+        "required": [
+          "name",
+          "description",
+          "guide",
+          "fields",
+          "tools",
+          "approval",
+          "priority",
+          "holdMinutes",
+          "paid",
+          "small",
+          "id",
+          "key",
+          "version",
+          "on",
+          "changedBy",
+          "changedAt"
+        ],
+        "additionalProperties": false
+      },
+      "CreateTaskType": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "description": { "type": "string", "maxLength": 2000 },
+          "guide": { "type": "string", "minLength": 1, "maxLength": 8000 },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string", "maxLength": 120, "pattern": "^[a-z][a-z0-9_]*$" },
+                "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+                "kind": {
+                  "type": "string",
+                  "enum": ["text", "number", "link", "choice", "yes_no", "list", "table"]
+                },
+                "required": { "type": "boolean" },
+                "source": { "type": "boolean" },
+                "help": { "type": "string", "maxLength": 2000 },
+                "options": {
+                  "type": "array",
+                  "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+                  "maxItems": 30
+                },
+                "maxWords": { "type": "integer", "exclusiveMinimum": 0, "maximum": 10000 },
+                "mustInclude": {
+                  "type": "array",
+                  "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+                  "maxItems": 30
+                },
+                "mustNotInclude": {
+                  "type": "array",
+                  "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+                  "maxItems": 30
+                }
+              },
+              "required": ["name", "label", "kind", "required", "source"],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 30
+          },
+          "tools": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+            "maxItems": 20
+          },
+          "approval": { "type": "string", "enum": ["always", "if_shared", "never"] },
+          "priority": { "type": "string", "enum": ["urgent", "high", "normal", "low"] },
+          "holdMinutes": { "type": "integer", "exclusiveMinimum": 0, "maximum": 480 },
+          "paid": { "type": "boolean" },
+          "small": { "type": "boolean" }
+        },
+        "required": [
+          "name",
+          "description",
+          "guide",
+          "fields",
+          "tools",
+          "approval",
+          "priority",
+          "holdMinutes",
+          "paid",
+          "small"
+        ],
+        "additionalProperties": false
+      },
+      "ChangeTaskType": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "description": { "type": "string", "maxLength": 2000 },
+          "guide": { "type": "string", "minLength": 1, "maxLength": 8000 },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string", "maxLength": 120, "pattern": "^[a-z][a-z0-9_]*$" },
+                "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+                "kind": {
+                  "type": "string",
+                  "enum": ["text", "number", "link", "choice", "yes_no", "list", "table"]
+                },
+                "required": { "type": "boolean" },
+                "source": { "type": "boolean" },
+                "help": { "type": "string", "maxLength": 2000 },
+                "options": {
+                  "type": "array",
+                  "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+                  "maxItems": 30
+                },
+                "maxWords": { "type": "integer", "exclusiveMinimum": 0, "maximum": 10000 },
+                "mustInclude": {
+                  "type": "array",
+                  "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+                  "maxItems": 30
+                },
+                "mustNotInclude": {
+                  "type": "array",
+                  "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+                  "maxItems": 30
+                }
+              },
+              "required": ["name", "label", "kind", "required", "source"],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 30
+          },
+          "tools": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+            "maxItems": 20
+          },
+          "approval": { "type": "string", "enum": ["always", "if_shared", "never"] },
+          "priority": { "type": "string", "enum": ["urgent", "high", "normal", "low"] },
+          "holdMinutes": { "type": "integer", "exclusiveMinimum": 0, "maximum": 480 },
+          "paid": { "type": "boolean" },
+          "small": { "type": "boolean" },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "The version you loaded; a change that came between is refused."
+          },
+          "on": {
+            "type": "boolean",
+            "description": "Whether tasks of this type can be added. Those there already go on."
+          }
+        },
+        "required": ["version"],
+        "additionalProperties": false
+      },
+      "TaskAgents": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/TaskAgent" } },
+          "pauses": {
+            "type": "object",
+            "properties": {
+              "workspace": { "type": "boolean" },
+              "types": { "type": "array", "items": { "type": "string" } },
+              "people": { "type": "array", "items": { "type": "string" } }
+            },
+            "required": ["workspace", "types", "people"]
+          }
+        },
+        "required": ["items", "pauses"]
+      },
+      "TaskAgent": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "userId": { "type": "string" },
+          "tools": { "type": "array", "items": { "type": "string" } },
+          "typeIds": { "type": ["array", "null"], "items": { "type": "string" } },
+          "state": { "type": "string", "enum": ["working", "idle", "paused"] },
+          "pausedAt": { "type": ["integer", "null"] },
+          "pausedBy": { "type": ["string", "null"] },
+          "lastSeenAt": { "type": "integer" },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "title": { "type": "string" },
+                "takenAt": { "type": ["integer", "null"] }
+              },
+              "required": ["id", "title", "takenAt"]
+            }
+          },
+          "doneToday": { "type": "integer" },
+          "sentBackToday": { "type": "integer" }
+        },
+        "required": [
+          "id",
+          "name",
+          "userId",
+          "tools",
+          "typeIds",
+          "state",
+          "pausedAt",
+          "pausedBy",
+          "lastSeenAt",
+          "tasks",
+          "doneToday",
+          "sentBackToday"
+        ]
+      },
+      "TaskPauses": {
+        "type": "object",
+        "properties": {
+          "workspace": { "type": "boolean" },
+          "types": { "type": "array", "items": { "type": "string" } },
+          "people": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": ["workspace", "types", "people"]
+      },
+      "TaskPause": {
+        "type": "object",
+        "properties": {
+          "scope": { "type": "string", "enum": ["workspace", "person", "type", "agent"] },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The user, type or agent to pause. Leave it out for the workspace, and for your own agents."
+          },
+          "paused": { "type": "boolean" }
+        },
+        "required": ["scope", "paused"],
+        "additionalProperties": false
+      },
+      "TaskAgentLimit": {
+        "type": "object",
+        "properties": {
+          "typeIds": {
+            "type": ["array", "null"],
+            "items": { "type": "string", "pattern": "^tty_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+            "minItems": 1,
+            "description": "The only types of task it is given; null for all."
+          }
+        },
+        "required": ["typeIds"],
+        "additionalProperties": false
+      },
       "RejectedCompanies": {
         "type": "object",
         "properties": {
@@ -16827,6 +17893,901 @@
           },
           "404": {
             "description": "No such signal in this workspace (`site_signal.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tasks/next": {
+      "post": {
+        "operationId": "takeNextTask",
+        "tags": ["tasks"],
+        "summary": "Take the next task, with everything needed to do it",
+        "description": "Zorli picks the most urgent task this agent can do and holds it for that agent alone. The first answer gives the agent its number.",
+        "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/NextTask" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What happened, in `code` and `message`, and what to do now, in `next_step`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/TaskOutcome" } }
+            }
+          },
+          "400": {
+            "description": "The body is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tasks/{taskId}/result": {
+      "post": {
+        "operationId": "sendTaskResult",
+        "tags": ["tasks"],
+        "summary": "Send a task's result, or save a part of it",
+        "description": "Every field is checked, and all problems come back at once. Fields that pass are kept. Sending the same result twice changes nothing.",
+        "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^tsk_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+            "required": true,
+            "name": "taskId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/TaskResult" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What happened, in `code` and `message`, and what to do now, in `next_step`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/TaskOutcome" } }
+            }
+          },
+          "400": {
+            "description": "The body is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tasks/{taskId}/hold": {
+      "post": {
+        "operationId": "holdTask",
+        "tags": ["tasks"],
+        "summary": "Keep a task you are still working on",
+        "description": "Starts the hold again from now. Use it on work that takes long.",
+        "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^tsk_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+            "required": true,
+            "name": "taskId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/TaskHold" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What happened, in `code` and `message`, and what to do now, in `next_step`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/TaskOutcome" } }
+            }
+          },
+          "400": {
+            "description": "The body is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tasks/{taskId}/give-back": {
+      "post": {
+        "operationId": "giveBackTask",
+        "tags": ["tasks"],
+        "summary": "Give a task back, saying why",
+        "description": "Another agent, a later try or a person goes on from what was saved. The note tells them what was tried.",
+        "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^tsk_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+            "required": true,
+            "name": "taskId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/GiveBackTask" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What happened, in `code` and `message`, and what to do now, in `next_step`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/TaskOutcome" } }
+            }
+          },
+          "400": {
+            "description": "The body is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tasks": {
+      "get": {
+        "operationId": "listTasks",
+        "tags": ["tasks"],
+        "summary": "List tasks: what needs you, is in progress, waits or is done",
+        "description": "Waiting tasks come in the order they are given out, the others newest first. A task that uses a mailbox's mail is listed only for people who may read that mailbox.",
+        "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["needs_you", "in_progress", "waiting", "done"],
+              "default": "needs_you"
+            },
+            "required": false,
+            "name": "group",
+            "in": "query"
+          },
+          {
+            "schema": { "type": "string", "pattern": "^tty_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+            "required": false,
+            "name": "typeId",
+            "in": "query"
+          },
+          {
+            "schema": { "type": "string", "pattern": "^co_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+            "required": false,
+            "name": "companyId",
+            "in": "query"
+          },
+          {
+            "schema": { "type": "string", "pattern": "^ct_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+            "required": false,
+            "name": "contactId",
+            "in": "query"
+          },
+          {
+            "schema": { "type": "string", "pattern": "^thr_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+            "required": false,
+            "name": "threadId",
+            "in": "query"
+          },
+          {
+            "schema": { "type": "integer", "exclusiveMinimum": 0, "default": 1 },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/TaskPage" } }
+            }
+          },
+          "400": {
+            "description": "A field is missing or not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createTask",
+        "tags": ["tasks"],
+        "summary": "Add a task for the agents",
+        "description": "The same type, subject and cause are listed once: asking again answers the unfinished task, or a result of the last TASK_RESULT_REUSE_DAYS days.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string", "maxLength": 255 },
+            "description": "Optional. A key you choose (at most 255 characters) so a retried create is not made twice: the same key and body within 86400 seconds answer the first answer again, with `Idempotent-Replayed: true`."
+          }
+        ],
+        "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/CreateTask" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same work was there already.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/CreatedTask" } }
+            }
+          },
+          "201": {
+            "description": "The task.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/CreatedTask" } }
+            }
+          },
+          "400": {
+            "description": "A field is missing or not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such task type (`task_type.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The type is switched off (`task_type.switched_off`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The company, person or conversation is not one you can see (`task.subject_unknown`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tasks/summary": {
+      "get": {
+        "operationId": "countTasks",
+        "tags": ["tasks"],
+        "summary": "Count the tasks in each group",
+        "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "responses": {
+          "200": {
+            "description": "The counts.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/TaskSummary" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tasks/{taskId}": {
+      "get": {
+        "operationId": "getTask",
+        "tags": ["tasks"],
+        "summary": "Read a task: its details, its result so far and its history",
+        "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^tsk_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+            "required": true,
+            "name": "taskId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The task.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/TaskDetail" } }
+            }
+          },
+          "400": {
+            "description": "A field is missing or not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such task, or not yours to see (`task.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "editTask",
+        "tags": ["tasks"],
+        "summary": "Change what an unfinished task says, its priority or its due time",
+        "description": "`top` puts it before every other task. A priority you set stays as you set it.",
+        "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^tsk_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+            "required": true,
+            "name": "taskId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/EditTask" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The task.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Task" } } }
+          },
+          "400": {
+            "description": "A field is missing or not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such task, or not yours to see (`task.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "It changed since you loaded it, or its state does not allow this (`task.changed`, `task.wrong_state`, `task.same_work`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tasks/{taskId}/decision": {
+      "post": {
+        "operationId": "decideTask",
+        "tags": ["tasks"],
+        "summary": "Decide on a task: approve, ask for changes, reject, try again, take over or cancel",
+        "description": "`approve`, `ask_changes` and `reject` are for a result that waits for you; `try_again` for a task that stopped, with your answer in `note`; `do_it_myself`, `take_back` and `cancel` for one that is not finished; `reopen` for one that is.",
+        "x-permission": "drafts.approve",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^tsk_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+            "required": true,
+            "name": "taskId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/TaskDecision" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The task.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Task" } } }
+          },
+          "400": {
+            "description": "A field is missing or not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `drafts.approve`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such task, or not yours to see (`task.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "It changed since you loaded it, or its state does not allow this (`task.changed`, `task.wrong_state`, `task.same_work`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "Say what to change, or why (`task.note_required`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tasks/{taskId}/finish": {
+      "post": {
+        "operationId": "finishTask",
+        "tags": ["tasks"],
+        "summary": "Finish a task yourself with your own result",
+        "description": "Fields an agent already filled in need not be sent. Your own answers need no source.",
+        "x-permission": "drafts.approve",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^tsk_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+            "required": true,
+            "name": "taskId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/FinishTask" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The task.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Task" } } }
+          },
+          "400": {
+            "description": "A field is missing or not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `drafts.approve`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such task, or not yours to see (`task.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "It changed since you loaded it, or its state does not allow this (`task.changed`, `task.wrong_state`, `task.same_work`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "Some fields need fixing (`task.result_needs_fixing`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/task-types": {
+      "get": {
+        "operationId": "listTaskTypes",
+        "tags": ["tasks"],
+        "summary": "List the task types: what each asks for, returns and needs",
+        "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "responses": {
+          "200": {
+            "description": "The types, switched off ones too, oldest first.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/TaskTypePage" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createTaskType",
+        "tags": ["tasks"],
+        "summary": "Add a task type: its guide, its fields and its rules",
+        "description": "The guide tells an agent how to do the work. A person always approves what a prospect will see, whatever `approval` says.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string", "maxLength": 255 },
+            "description": "Optional. A key you choose (at most 255 characters) so a retried create is not made twice: the same key and body within 86400 seconds answer the first answer again, with `Idempotent-Replayed: true`."
+          }
+        ],
+        "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/CreateTaskType" } }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The type.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/TaskType" } }
+            }
+          },
+          "400": {
+            "description": "A field is missing or not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "Another type has this name (`task_type.name_taken`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "TASK_TYPES_MAX reached (`task_type.too_many`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/task-types/{typeId}": {
+      "patch": {
+        "operationId": "changeTaskType",
+        "tags": ["tasks"],
+        "summary": "Change a task type, or switch it on or off",
+        "description": "A change makes the next version. Open tasks nobody has worked on follow it; a task in progress is finished by the version it was taken with.",
+        "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^tty_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+            "required": true,
+            "name": "typeId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ChangeTaskType" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The type.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/TaskType" } }
+            }
+          },
+          "400": {
+            "description": "A field is missing or not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such type (`task_type.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "It changed since you loaded it, or its new name is taken (`task_type.changed`, `task_type.name_taken`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/task-agents": {
+      "get": {
+        "operationId": "listTaskAgents",
+        "tags": ["tasks"],
+        "summary": "See the agents at work: what each does now, and what is paused",
+        "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "responses": {
+          "200": {
+            "description": "The agents that called lately, newest call first.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/TaskAgents" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/task-agents/pause": {
+      "post": {
+        "operationId": "pauseTaskAgents",
+        "tags": ["tasks"],
+        "summary": "Pause or resume one agent, a person's agents, a type of task, or everything",
+        "description": "No new task is given out while paused. An agent may still hand in what it holds; take the task back to stop that.",
+        "x-permission": "drafts.approve",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/TaskPause" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What is paused now.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/TaskPauses" } }
+            }
+          },
+          "400": {
+            "description": "A field is missing or not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `drafts.approve`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such agent or type (`task_agent.not_found`, `task_type.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/task-agents/{agentId}/types": {
+      "put": {
+        "operationId": "limitTaskAgent",
+        "tags": ["tasks"],
+        "summary": "Limit an agent to some types of task",
+        "x-permission": "drafts.approve",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^wrk_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+            "required": true,
+            "name": "agentId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/TaskAgentLimit" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The agents.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/TaskAgents" } }
+            }
+          },
+          "400": {
+            "description": "A field is missing or not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `drafts.approve`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such agent (`task_agent.not_found`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

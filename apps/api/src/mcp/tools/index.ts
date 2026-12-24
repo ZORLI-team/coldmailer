@@ -72,6 +72,7 @@ import { getPersonaResearchTool, researchCompaniesTool } from "./research.ts";
 import { getResearchGuideTool } from "./skills.ts";
 import { routeTools } from "./route-tools.ts";
 import { showNeedsYouTool } from "./needs-you.ts";
+import { doTasksTool } from "./tasks.ts";
 import { getOutreachStatusTool } from "./status.ts";
 import { getThreadTool, listThreadsTool, searchThreadsTool } from "./threads.ts";
 import { getInboxCountsTool, listMailboxesTool, listReviewQueueTool } from "./workspace.ts";
@@ -81,6 +82,8 @@ export const OUTREACH_TOOLS: readonly AgentTool[] = Object.freeze([
   getOutreachStatusTool,
   // CR-159: what waits for a person, as a card in Claude and ChatGPT.
   showNeedsYouTool,
+  // CR-185: work on the workspace's tasks; every answer says what to do next.
+  doTasksTool,
   listThreadsTool,
   searchThreadsTool,
   getThreadTool,

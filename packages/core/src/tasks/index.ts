@@ -1,0 +1,11 @@
+/**
+ * `@ce/core/tasks` (CR-185): work a workspace's own agents do. Task types
+ * are data a workspace changes; this holds the words, the forms, the checks
+ * and the answers that stay the same for all of them.
+ */
+export * from "./check.ts";
+export * from "./codes.ts";
+export * from "./form.ts";
+export * from "./kinds.ts";
+export * from "./starters.ts";
+export * from "./events.ts";

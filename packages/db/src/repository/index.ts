@@ -6,6 +6,10 @@ export {
 } from "./database.ts";
 export { DB_ERRORS } from "./errors.ts";
 export {
+  allAmong,
+  valueOf,
+  lessThan,
+  nextAfter,
   countDistinct,
   containsAny,
   countAll,
@@ -37,15 +41,17 @@ export {
   type OutboxRow,
   type UnsentOutboxQuery,
 } from "./outbox-reader.ts";
+export { createTaskReader, type DueTask, type TaskReader } from "./task-reader.ts";
 export type { ResultOf, ScopedQuery } from "./query.ts";
-export {
-  ScopedRepository,
-  type InsertOptions,
-  type NewRow,
-  type Row,
-  type RowChanges,
-  type ScopedTable,
-  type SelectOptions,
-} from "./scoped-repository.ts";
+export { ScopedRepository } from "./scoped-repository.ts";
+export type {
+  InsertOptions,
+  InsertRow,
+  NewRow,
+  Row,
+  RowChanges,
+  ScopedTable,
+  SelectOptions,
+} from "./rows.ts";
 export { UnitOfWork } from "./unit-of-work.ts";
 export { workspaceTables, type NamedTable } from "./workspace-tables.ts";

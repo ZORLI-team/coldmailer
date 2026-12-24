@@ -71,6 +71,9 @@ export const useBackfillProvisioning = createMutationHook("backfillProvisioning"
 /** Share or un-share a resource you own: `PUT /v1/resources/{type}/{id}/scope`, needs `resources.share`. */
 export const useChangeResourceScope = createMutationHook("changeResourceScope");
 
+/** Change a task type, or switch it on or off: `PATCH /v1/task-types/{typeId}`, needs `offers.update`. */
+export const useChangeTaskType = createMutationHook("changeTaskType");
+
 /** Check a sending domain's MX, SPF, DKIM and DMARC records now: `POST /v1/domains/{id}/check`, needs `settings.update`. */
 export const useCheckSendingDomain = createMutationHook("checkSendingDomain");
 
@@ -88,6 +91,9 @@ export const useConfirmAccountSuggestion = createMutationHook("confirmAccountSug
 
 /** Connect a mailbox with SMTP and IMAP: `POST /v1/mailboxes/smtp`, needs `mailboxes.connect`, and a recent sign-in. */
 export const useConnectSmtpMailbox = createMutationHook("connectSmtpMailbox");
+
+/** Count the tasks in each group: `GET /v1/tasks/summary`, needs `resources.read`. */
+export const useCountTasks = createQueryHook("countTasks");
 
 /** Count the threads of each inbox filter: `GET /v1/threads/counts`, needs `threads.read_shared`. */
 export const useCountThreads = createQueryHook("countThreads");
@@ -112,6 +118,15 @@ export const useCreateSequence = createMutationHook("createSequence");
 
 /** Define a site signal: its name and the words or addresses to look for: `POST /v1/site-signals`, needs `offers.update`. */
 export const useCreateSiteSignal = createMutationHook("createSiteSignal");
+
+/** Add a task for the agents: `POST /v1/tasks`, needs `offers.update`. */
+export const useCreateTask = createMutationHook("createTask");
+
+/** Add a task type: its guide, its fields and its rules: `POST /v1/task-types`, needs `offers.update`. */
+export const useCreateTaskType = createMutationHook("createTaskType");
+
+/** Decide on a task: approve, ask for changes, reject, try again, take over or cancel: `POST /v1/tasks/{taskId}/decision`, needs `drafts.approve`. */
+export const useDecideTask = createMutationHook("decideTask");
 
 /** Delete a person everywhere in the workspace, keeping only their suppression hash: `POST /v1/people/delete`, needs `data.export`, and a recent sign-in. */
 export const useDeletePerson = createMutationHook("deletePerson");
@@ -140,8 +155,14 @@ export const useEditDraft = createMutationHook("editDraft");
 /** Improve a first email that waits for approval: `PUT /v1/review/{contactId}/email`, needs `drafts.approve`. */
 export const useEditFirstEmail = createMutationHook("editFirstEmail");
 
+/** Change what an unfinished task says, its priority or its due time: `PATCH /v1/tasks/{taskId}`, needs `offers.update`. */
+export const useEditTask = createMutationHook("editTask");
+
 /** Enrol a contact by email address; its first step waits for the send window: `POST /v1/sequences/{id}/enrollments`, needs `campaigns.launch`. */
 export const useEnrolContact = createMutationHook("enrolContact");
+
+/** Finish a task yourself with your own result: `POST /v1/tasks/{taskId}/finish`, needs `drafts.approve`. */
+export const useFinishTask = createMutationHook("finishTask");
 
 /** Forget the Cloudflare API token: `DELETE /v1/domains/cloudflare-token`, needs `settings.update`, and a recent sign-in. */
 export const useForgetCloudflareToken = createMutationHook("forgetCloudflareToken");
@@ -250,6 +271,9 @@ export const useGetSetting = createQueryHook("getSetting");
 /** Where first-run setup stands, without the setup code: `GET /v1/setup/status`, public. */
 export const useGetSetupStatus = createQueryHook("getSetupStatus");
 
+/** Read a task: its details, its result so far and its history: `GET /v1/tasks/{taskId}`, needs `resources.read`. */
+export const useGetTask = createQueryHook("getTask");
+
 /** Read a thread: its messages and its triage label: `GET /v1/threads/{id}`, needs `threads.read_shared`. */
 export const useGetThread = createQueryHook("getThread");
 
@@ -259,6 +283,12 @@ export const useGetThreadDraft = createQueryHook("getThreadDraft");
 /** Read the instance's Cloudflare for SaaS setup for tracking domains: `GET /v1/tracking-domains/setup`, needs `instance_settings.read`. */
 export const useGetTrackingDomainsSetup = createQueryHook("getTrackingDomainsSetup");
 
+/** Give a task back, saying why: `POST /v1/tasks/{taskId}/give-back`, needs `offers.update`. */
+export const useGiveBackTask = createMutationHook("giveBackTask");
+
+/** Keep a task you are still working on: `POST /v1/tasks/{taskId}/hold`, needs `offers.update`. */
+export const useHoldTask = createMutationHook("holdTask");
+
 /** Add do-not-contact domains from a CSV (such as a CRM's export): `POST /v1/campaigns/do-not-contact/import`, needs `campaigns.launch`. */
 export const useImportDoNotContact = createMutationHook("importDoNotContact");
 
@@ -267,6 +297,9 @@ export const useIssueLiveTicket = createMutationHook("issueLiveTicket");
 
 /** Launch a draft campaign once its mailboxes, domains and footer pass the checks: `POST /v1/campaigns/{id}/launch`, needs `campaigns.launch`. */
 export const useLaunchCampaign = createMutationHook("launchCampaign");
+
+/** Limit an agent to some types of task: `PUT /v1/task-agents/{agentId}/types`, needs `drafts.approve`. */
+export const useLimitTaskAgent = createMutationHook("limitTaskAgent");
 
 /** List the commitments suggested from messages we sent that wait for a person: `GET /v1/companies/{id}/account/suggestions`, needs `resources.read`. */
 export const useListAccountSuggestions = createQueryHook("listAccountSuggestions");
@@ -373,6 +406,15 @@ export const useListSiteSignals = createQueryHook("listSiteSignals");
 /** Messages stuck in sending (Needs a look) in a thread or under some idempotency keys: `GET /v1/sends/stuck`, needs `threads.read_shared`. */
 export const useListStuckSends = createQueryHook("listStuckSends");
 
+/** See the agents at work: what each does now, and what is paused: `GET /v1/task-agents`, needs `resources.read`. */
+export const useListTaskAgents = createQueryHook("listTaskAgents");
+
+/** List tasks: what needs you, is in progress, waits or is done: `GET /v1/tasks`, needs `resources.read`. */
+export const useListTasks = createQueryHook("listTasks");
+
+/** List the task types: what each asks for, returns and needs: `GET /v1/task-types`, needs `resources.read`. */
+export const useListTaskTypes = createQueryHook("listTaskTypes");
+
 /** List the threads of the mailboxes you may read, newest first: `GET /v1/threads`, needs `threads.read_shared`. */
 export const useListThreads = createQueryHook("listThreads");
 
@@ -402,6 +444,9 @@ export const usePauseCampaign = createMutationHook("pauseCampaign");
 
 /** Pause a mailbox's sends: `POST /v1/mailboxes/{id}/pause`, needs `mailboxes.connect`. */
 export const usePauseMailboxSends = createMutationHook("pauseMailboxSends");
+
+/** Pause or resume one agent, a person's agents, a type of task, or everything: `POST /v1/task-agents/pause`, needs `drafts.approve`. */
+export const usePauseTaskAgents = createMutationHook("pauseTaskAgents");
 
 /** Pick the intent of a thread's newest reply: `PUT /v1/threads/{id}/intent`, needs `threads.label`. */
 export const usePickThreadIntent = createMutationHook("pickThreadIntent");
@@ -583,6 +628,9 @@ export const useSearchThreads = createQueryHook("searchThreads");
 /** Tell the persona agent something; it may read pages and changes the draft: `POST /v1/personas/{id}/agent/messages`, needs `offers.update`. */
 export const useSendPersonaAgentMessage = createMutationHook("sendPersonaAgentMessage");
 
+/** Send a task's result, or save a part of it: `POST /v1/tasks/{taskId}/result`, needs `offers.update`. */
+export const useSendTaskResult = createMutationHook("sendTaskResult");
+
 /** Email yourself a test from a mailbox: `POST /v1/mailboxes/{id}/test-email`, needs `mailboxes.connect`. */
 export const useSendTestEmail = createMutationHook("sendTestEmail");
 
@@ -627,6 +675,9 @@ export const useSuppressPerson = createMutationHook("suppressPerson");
 
 /** Read a mailbox for new mail now: `POST /v1/mailboxes/{id}/sync`, needs `mailboxes.connect`. */
 export const useSyncMailbox = createMutationHook("syncMailbox");
+
+/** Take the next task, with everything needed to do it: `POST /v1/tasks/next`, needs `offers.update`. */
+export const useTakeNextTask = createMutationHook("takeNextTask");
 
 /** Send a signed `webhook.test` delivery to the endpoint now: `POST /v1/webhook-endpoints/{id}/test`, needs `settings.update`. */
 export const useTestWebhookEndpoint = createMutationHook("testWebhookEndpoint");

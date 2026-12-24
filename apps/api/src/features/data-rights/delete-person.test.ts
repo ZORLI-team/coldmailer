@@ -12,7 +12,11 @@ import {
   resultCounts,
   resultEnrollments,
   suppressions,
+  taskHistory,
+  tasks,
+  taskSkips,
   threadCounters,
+  type ScopedTable,
 } from "@ce/db";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
@@ -109,6 +113,12 @@ describe("deleting a person", () => {
         });
       expect(row).toMatchObject({ reason: "deleted", sourceWorkspaceId: workspaceId });
     }
+    // CR-185: Lee's two tasks stay, with their history; nothing is left of the other two.
+    const rowsLeft = async (table: ScopedTable) =>
+      (await db().forWorkspace(workspaceId).select(table)).length;
+    expect([await rowsLeft(tasks), await rowsLeft(taskHistory), await rowsLeft(taskSkips)]).toEqual(
+      [2, 2, 1],
+    );
     // The company claim their enrolment made stays, without the link.
     const [claim] = await db().forWorkspace(workspaceId).select(companyClaims);
     expect(claim?.enrollmentId).toBeNull();
