@@ -136,6 +136,10 @@ async function toAnswer(context: WorkContext, task: TaskRow): Promise<string | n
 }
 
 async function read(context: WorkContext, task: TaskRow): Promise<string | null> {
+  if (task.runId !== null && task.contactId !== null) {
+    const { toWrite } = await import("../first-emails/plan.ts");
+    return await toWrite(context, task);
+  }
   if (task.runId !== null) {
     const { toResearch } = await import("../research/material.ts");
     return await toResearch(context, task);

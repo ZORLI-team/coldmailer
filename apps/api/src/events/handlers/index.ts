@@ -86,6 +86,11 @@ import {
   resultApplier,
   workEnder,
 } from "../../features/tasks/replies/handlers.ts";
+import {
+  firstEmailsToWrite,
+  firstEmailWritten,
+  outdatedWorkEnder,
+} from "../../features/tasks/first-emails/handlers.ts";
 import { companyToResearch, researchTaskEnded } from "../../features/tasks/research/handlers.ts";
 import { RULE_EVENTS, ruleRunner } from "../../features/tasks/rules/handlers.ts";
 import { triager } from "../../features/triage/handlers.ts";
@@ -155,6 +160,10 @@ export const handlers = createHandlerRegistry()
   .on("task.finished", researchTaskEnded())
   .on("task.failed", researchTaskEnded())
   .on("task.cancelled", researchTaskEnded())
+  // First emails as tasks (CR-185): one for each person of a company that fits, then into Review.
+  .on("research.completed", firstEmailsToWrite())
+  .on("task.finished", firstEmailWritten())
+  .on("research.started", outdatedWorkEnder())
   .on("triage.completed", replyLabelled())
   .on("message.sent", replyAnswered())
   .on("message.stored", replyAnswered())

@@ -7782,6 +7782,10 @@
           },
           "useCase": { "type": ["string", "null"] },
           "pain": { "type": ["string", "null"] },
+          "writtenAt": {
+            "type": "integer",
+            "description": "When the email was written, or written again. Approving names it."
+          },
           "aiSlots": {
             "type": "array",
             "items": { "type": "string" },
@@ -7849,6 +7853,7 @@
           "contact",
           "useCase",
           "pain",
+          "writtenAt",
           "aiSlots",
           "slots",
           "edit",
@@ -7930,6 +7935,10 @@
           "editedAt": {
             "type": ["integer", "null"],
             "description": "The `edit.at` of the email as you read it; left out when it had no edit. An email edited since is refused (`review.email_changed`)."
+          },
+          "writtenAt": {
+            "type": "integer",
+            "description": "The `writtenAt` of the email as you read it. One an agent wrote again since is refused (`review.email_changed`)."
           }
         },
         "required": ["runId"],

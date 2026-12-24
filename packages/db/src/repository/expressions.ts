@@ -6,9 +6,16 @@
 import { sql, type SQL } from "drizzle-orm";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 
+const MS_PER_DAY = 86_400_000;
+
 /** `column + delta`, for counters changed inside a batch's transaction. */
 export function increment(column: SQLiteColumn, delta: number): SQL<number> {
   return sql<number>`${column} + ${delta}`;
+}
+
+/** `column + days`, in milliseconds, for a time some days after another. */
+export function daysAfter(column: SQLiteColumn, days: SQLiteColumn): SQL<number> {
+  return sql<number>`${column} + ${days} * ${MS_PER_DAY}`;
 }
 
 /**

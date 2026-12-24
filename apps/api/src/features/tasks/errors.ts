@@ -11,7 +11,7 @@ export const TASK_ERRORS = Object.freeze({
     kind: "permanent",
     status: 422,
     description:
-      "Tasks of this type are added when a prospect replies. Choose another type for work of your own.",
+      "The product adds the tasks of this type itself. Choose another type for work of your own.",
   }),
   changed: defineErrorCode("task.changed", {
     kind: "permanent",

@@ -121,10 +121,12 @@ describe("who does the research", () => {
       }),
     );
     renderAppAt("/settings/task-types");
-    const part = within(await screen.findByRole("region", { name: "Research" }));
+    const part = within(await screen.findByRole("region", { name: "Research and first emails" }));
     await part.findByText(/The built-in AI researches companies/);
-    await userEvent.click(part.getByRole("switch", { name: "On: Agents research companies" }));
-    await screen.findByText("New research is tasks for your agents.");
+    await userEvent.click(
+      part.getByRole("switch", { name: "On: Agents research companies and write first emails" }),
+    );
+    await screen.findByText("New research and first emails are tasks for your agents.");
     await part.findByText(/Every quote is checked/);
     expect(network.sent(SAVE)[0]?.body).toEqual({
       value: { replies: true, research: true },

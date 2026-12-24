@@ -429,6 +429,9 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `TASK_IDLE_WAIT_SECONDS`        | `120`   | seconds    | fixed | How long an agent that can wait is told to wait when no task is ready (CR-185).                   |
 | `TASK_IDLE_SPREAD_SECONDS`      | `60`    | seconds    | fixed | Over how long the agents told to wait are spread, so they do not return together (CR-185).        |
 | `TASK_WAKE_ON_TAKE`             | `20`    | tasks      | fixed | Most due tasks one ask for work puts back in the list itself, when none is ready (CR-185).        |
+| `TASK_EMAILS_AHEAD_DAYS` | `3` | days | fixed | Research and first emails pause for agents once enough emails are ready or being written for the free first-email places of this many days (CR-185). |
+| `TASK_EMAILS_AHEAD_MIN` | `20` | emails | fixed | As many first emails may be ready even where the mailboxes have fewer free places, or none is connected yet (CR-185). |
+| `TASK_EMAILS_COUNTED_DAYS` | `30` | days | fixed | How far back written first emails that wait for a decision are counted for it (CR-185). |
 | `TASK_WAITS_FOR_MAX` | `10` | tasks | fixed | Most tasks one task may wait for (CR-185). |
 | `TASK_CHAIN_MAX` | `5` | tasks | fixed | Most tasks in a row that wait for each other (CR-185). |
 | `TASK_WAIT_MAX_DAYS` | `30` | days | fixed | Longest time after which a task may go on without the one it waits for (CR-185). |

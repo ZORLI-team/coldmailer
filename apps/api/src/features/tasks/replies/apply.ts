@@ -34,13 +34,14 @@ export interface HandlerBatch {
   readonly sink: BatchSink;
 }
 
-interface Author {
+export interface Author {
   readonly person: boolean;
   /** The person who finished or approved it, else the one whose agent did it. */
   readonly userId: string;
 }
 
-async function authorOf(context: WorkContext, task: TaskRow): Promise<Author> {
+/** Who a finished task's result counts as written by. */
+export async function authorOf(context: WorkContext, task: TaskRow): Promise<Author> {
   const [line] = await context.repository.select(taskHistory, {
     where: and(
       eq(taskHistory.taskId, task.id),

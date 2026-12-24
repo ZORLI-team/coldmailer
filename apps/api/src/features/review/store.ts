@@ -40,7 +40,7 @@ export type BriefRow = Row<typeof researchBriefs>;
  * An angle (the outer query's row) that no one has decided on, for someone
  * no sequence is emailing (CR-177).
  */
-function unreviewed(workspace: ScopedRepository) {
+export function unreviewed(workspace: ScopedRepository) {
   return and(
     not(
       workspace.exists(

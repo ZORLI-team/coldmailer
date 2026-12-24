@@ -173,6 +173,7 @@ describe("task types", () => {
         "make_something",
         "read_reply",
         "research_company",
+        "write_first_email",
       ]);
   });
 

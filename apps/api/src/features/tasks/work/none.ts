@@ -1,4 +1,5 @@
 /** Why no task is ready for an agent (CR-185), and when to come back, in a sentence it can pass on. */
+import { TASK_EMAILS_AHEAD_DAYS } from "@ce/core/constants";
 import { and, asc, countAll, eq, inJsonList, isNotNull, taskPauses, tasks } from "@ce/db";
 import { visibleTo } from "../change.ts";
 import type { AgentRow, Condition, TaskContext, TaskViewer } from "../context.ts";
@@ -17,11 +18,18 @@ export async function whyNone(
   context: TaskContext,
   agent: AgentRow,
   viewer: TaskViewer,
-  typeIds?: readonly string[],
+  {
+    typeIds,
+    notNow = [],
+  }: {
+    readonly typeIds?: readonly string[] | undefined;
+    /** Types held back while enough of their work is ready. */
+    readonly notNow?: readonly string[];
+  } = {},
 ): Promise<Nothing> {
   const { repository } = context;
   const open = await repository.select(tasks, {
-    where: suitable(context, agent, viewer, typeIds),
+    where: suitable(context, agent, viewer, typeIds, notNow),
     orderBy: [asc(tasks.priority)],
     limit: LOOKED_AT,
   });
@@ -42,6 +50,11 @@ export async function whyNone(
     );
     return row?.count ?? 0;
   };
+  if (notNow.length > 0 && (await count(openOf(notNow))) > 0)
+    return {
+      why: `Enough first emails are ready for the next ${String(TASK_EMAILS_AHEAD_DAYS)} days of sending. Research and writing go on once a person has approved some in Review and they have gone out.`,
+      readyAt: null,
+    };
   const paused = await count(and(eq(tasks.status, "open"), inPaused(context)));
   if (paused > 0)
     return {
@@ -71,6 +84,9 @@ export async function whyNone(
     return { why: "Other agents are doing the tasks that are left.", readyAt: null };
   return { why: "The list is empty. All tasks are done.", readyAt: null };
 }
+
+const openOf = (typeIds: readonly string[]): Condition | undefined =>
+  and(eq(tasks.status, "open"), inJsonList(tasks.typeId, typeIds));
 
 const inPaused = ({ repository }: TaskContext): Condition =>
   repository.exists(taskPauses, eq(taskPauses.scope, tasks.typeId));

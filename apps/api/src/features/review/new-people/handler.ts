@@ -6,7 +6,8 @@
  * the site is not read again, the company is not scored again and nobody
  * else there gets a second email to review. It is charged as one research
  * step in hosted mode; without credits nothing is written and the person
- * stays listed as new.
+ * stays listed as new. Where the workspace's agents write first emails
+ * (CR-185), it becomes a task for them, at no charge.
  *
  * Safe to repeat: a person who has the run's angle is left alone, and so is
  * one whose company was researched again, turned away, or who is being
@@ -16,6 +17,7 @@ import { BILLING_RESEARCH_STEP_CREDITS } from "@ce/core/constants";
 import { isAppError } from "@ce/core/errors";
 import type { EventEnvelope } from "@ce/core/events";
 import { idSchema } from "@ce/core/ids";
+import { WRITE_FIRST_EMAIL } from "@ce/core/tasks";
 import { parseWith } from "@ce/core/validation";
 import { and, contacts, enrollments, eq, inArray, or } from "@ce/db";
 import { z } from "zod";
@@ -29,6 +31,7 @@ import { briefOf, evidenceOf } from "../../../workflows/research/store.ts";
 import { angleFor, angleWriterFor } from "../../angles/index.ts";
 import { findContactsInRun } from "../../contacts/index.ts";
 import { fitOf } from "../../fit/index.ts";
+import { agentsDo } from "../../tasks/replies/setting.ts";
 
 export const NEW_PEOPLE_HANDLER = "review.new_person_first_email";
 
@@ -80,6 +83,18 @@ async function writeFirstEmail(
     return;
   }
   const workspace = research.runtime.db.forWorkspace(params.workspaceId);
+  if (await agentsDo(workspace, WRITE_FIRST_EMAIL)) {
+    await findContactsInRun(research, params, []);
+    const { runtime, logger } = research;
+    const { askForFirstEmails } = await import("../../tasks/first-emails/add.ts");
+    const { workspaceId, correlationId } = params;
+    await askForFirstEmails(
+      { runtime, repository: workspace, workspaceId, correlationId, logger },
+      params,
+      [contactId],
+    );
+    return;
+  }
   const work = {
     key: `angle:${params.runId}:${contactId}`,
     credits: BILLING_RESEARCH_STEP_CREDITS,

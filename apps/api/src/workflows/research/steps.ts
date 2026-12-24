@@ -27,10 +27,12 @@
  * time it used (CR-051, CR-072); with too few credits the run stops as
  * `no_credits` before the step's work.
  */
+import { WRITE_FIRST_EMAIL } from "@ce/core/tasks";
 import { companies, eq, personaVersions, and } from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
 import { writeAnglesInRun } from "../../features/angles/index.ts";
 import { findContactsInRun } from "../../features/contacts/index.ts";
+import { agentsDo } from "../../features/tasks/replies/setting.ts";
 import { scoreFit } from "../../features/fit/index.ts";
 import { askAgentStep, readAnswersStep } from "./agent-steps.ts";
 import { researchEvent } from "./events.ts";
@@ -146,7 +148,17 @@ const writeAngles: StepWork = async (context, state, brief) => {
   });
   return { kind: "continue", state };
 };
-export const writeAnglesStep = charged("write angles", writeAngles, "always");
+const writeAnglesHere = charged("write angles", writeAngles, "always");
+export const writeAnglesStep: ResearchStep<StepContext> = {
+  name: writeAnglesHere.name,
+  async run(context, state) {
+    const { research, params } = context;
+    const workspace = research.runtime.db.forWorkspace(params.workspaceId);
+    // Agents write them once the research is saved (CR-185).
+    if (await agentsDo(workspace, WRITE_FIRST_EMAIL)) return { kind: "continue", state };
+    return await writeAnglesHere.run(context, state);
+  },
+};
 
 export const saveStep = guarded("save", async (context, state, brief) => {
   const { research, params } = context;

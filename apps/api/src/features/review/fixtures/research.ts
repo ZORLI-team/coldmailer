@@ -102,7 +102,10 @@ export const startsIn = (workspaceId: Id<"ws">) =>
 export async function finish(
   workspaceId: Id<"ws">,
   run: ResearchRunParams,
-  ending: { status: "completed" } | { status: "waiting" } | { status: "failed" | "stopped"; reason: string },
+  ending:
+    | { status: "completed" }
+    | { status: "waiting" }
+    | { status: "failed" | "stopped"; reason: string },
 ) {
   const data = db();
   await data.batch([

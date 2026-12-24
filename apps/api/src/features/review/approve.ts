@@ -51,6 +51,8 @@ export interface ApproveInput {
   readonly slots?: Readonly<Record<string, string>> | undefined;
   /** The `edit.at` of the email the person read, or null (or left out) when it showed no edit. */
   readonly editedAt?: number | null | undefined;
+  /** The `writtenAt` of the email the person read; left out, only edits are looked at. */
+  readonly writtenAt?: number | undefined;
 }
 
 export interface ApproveContext {
@@ -155,7 +157,11 @@ export async function approveAngle(
   const workspaceId = member.workspaceId;
   const angle = await decidableAngle(enrolling, member, input.contactId, input.runId);
   // No one approves text they were not shown: an edit made since, by an agent say, is read first.
-  if (angle.editedAt !== (input.editedAt ?? null)) throw new AppError(REVIEW_ERRORS.emailChanged);
+  if (
+    angle.editedAt !== (input.editedAt ?? null) ||
+    angle.writtenAt !== (input.writtenAt ?? angle.writtenAt)
+  )
+    throw new AppError(REVIEW_ERRORS.emailChanged);
   const { slots, edited } = approvedSlots(angle, input.slots);
   const workspace = runtime.db.forWorkspace(workspaceId);
   const [[contact], [company]] = await Promise.all([

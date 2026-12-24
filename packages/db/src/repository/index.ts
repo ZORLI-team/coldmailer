@@ -13,6 +13,7 @@ export {
   countDistinct,
   containsAny,
   countAll,
+  daysAfter,
   increment,
   inJsonList,
   matchesFullText,

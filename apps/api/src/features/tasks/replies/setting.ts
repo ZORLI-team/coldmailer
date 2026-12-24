@@ -5,7 +5,7 @@
  * that step back to the built-in AI.
  */
 import { TASK_HOLDING_REPLY_MAX_CHARACTERS } from "@ce/core/constants";
-import { RESEARCH_COMPANY, type ReplyTaskKey } from "@ce/core/tasks";
+import { RESEARCH_COMPANY, WRITE_FIRST_EMAIL, type ReplyTaskKey } from "@ce/core/tasks";
 import { and, eq, isNotNull, settings, taskTypes, type ScopedRepository } from "@ce/db";
 import { z } from "zod";
 import { defineSettingsSection } from "../../../platform/settings/index.ts";
@@ -17,7 +17,7 @@ export const agentWorkSection = defineSettingsSection({
     "What the workspace's own agents do as tasks in place of the built-in AI: reading replies, writing the answers, and researching companies.",
   schema: z.strictObject({
     replies: z.boolean(),
-    /** Researching companies. */
+    /** Researching companies, and writing the first emails to those that fit. */
     research: z.boolean().default(false),
     /** What goes out for approval first when an answer takes long; null: nothing does. */
     holdingReply: z
@@ -42,13 +42,17 @@ export async function agentWorkOf(repository: ScopedRepository) {
   return parsed.success ? parsed.data : agentWorkSection.defaults;
 }
 
+const ABOUT_COMPANIES = [RESEARCH_COMPANY, WRITE_FIRST_EMAIL] as const;
+const isAboutCompanies = (key: string): boolean =>
+  (ABOUT_COMPANIES as readonly string[]).includes(key);
+
 /** Whether agents do this kind of work. */
 export async function agentsDo(
   repository: ScopedRepository,
-  key: ReplyTaskKey | typeof RESEARCH_COMPANY,
+  key: ReplyTaskKey | (typeof ABOUT_COMPANIES)[number],
 ): Promise<boolean> {
   const { replies, research } = await agentWorkOf(repository);
-  if (!(key === RESEARCH_COMPANY ? research : replies)) return false;
+  if (!(isAboutCompanies(key) ? research : replies)) return false;
   const [off] = await repository.select(taskTypes, {
     where: and(eq(taskTypes.key, key), isNotNull(taskTypes.archivedAt)),
     limit: 1,

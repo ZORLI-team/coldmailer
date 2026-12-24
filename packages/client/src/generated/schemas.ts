@@ -3634,6 +3634,8 @@ export type ReviewItem = {
   };
   useCase: string | null;
   pain: string | null;
+  /** When the email was written, or written again. Approving names it. */
+  writtenAt: number;
   /** The first email's AI slots, in order. */
   aiSlots: string[];
   slots: {
@@ -3699,6 +3701,8 @@ export type ApproveAngleInput = {
   };
   /** The `edit.at` of the email as you read it; left out when it had no edit. An email edited since is refused (`review.email_changed`). */
   editedAt?: number | null;
+  /** The `writtenAt` of the email as you read it. One an agent wrote again since is refused (`review.email_changed`). */
+  writtenAt?: number;
 };
 
 export type RejectAngleInput = {

@@ -87,6 +87,7 @@ export function ApproveDialog({ open, onOpenChange, item, slots, approve }: Appr
         body: {
           runId: item.runId,
           // Approves the email as it was shown: refused if someone rewrote it since (CR-163).
+          writtenAt: item.writtenAt,
           ...(item.edit === null ? {} : { editedAt: item.edit.at }),
           campaignId: campaign,
           ...(timeZone === "" ? {} : { timeZone }),

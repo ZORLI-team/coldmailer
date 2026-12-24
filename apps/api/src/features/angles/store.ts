@@ -6,10 +6,12 @@
 import { MAX_CONTACTS_PER_COMPANY } from "@ce/core/constants";
 import {
   and,
+  angleReviews,
   angles,
   asc,
   desc,
   eq,
+  not,
   type AngleTemplate,
   type Row,
   type ScopedQuery,
@@ -89,7 +91,12 @@ export function outcomeOf(writing: AngleWriting): AngleOutcome {
 }
 
 /** The row an angle writing ends in: its last try, ready or flagged. */
-export function angleFieldsOf(base: AngleBase, writing: AngleWriting, now: number): AngleFields {
+export function angleFieldsOf(
+  base: AngleBase,
+  writing: AngleWriting,
+  now: number,
+  promptVersion: string = ANGLE_PROMPT_VERSION,
+): AngleFields {
   const last = writing.attempts.at(-1);
   const failures = last?.reading.failures ?? [];
   const { status, reason } = outcomeOf(writing);
@@ -111,13 +118,34 @@ export function angleFieldsOf(base: AngleBase, writing: AngleWriting, now: numbe
     attempts: writing.attempts.length,
     model: last?.model ?? null,
     provider: last?.provider ?? null,
-    promptVersion: last === undefined ? null : ANGLE_PROMPT_VERSION,
+    promptVersion: last === undefined ? null : promptVersion,
     writtenAt: now,
     editedSlots: null,
     editedBy: null,
     editedByAgent: null,
     editedAt: null,
   };
+}
+
+/** Writes new words over the run's earlier angle for the contact, unless someone has decided on it (CR-185). */
+export function replaceAngleQuery(
+  workspace: ScopedRepository,
+  fields: AngleFields,
+): ScopedQuery<unknown> {
+  return workspace.update(
+    angles,
+    fields,
+    and(
+      eq(angles.contactId, fields.contactId),
+      eq(angles.runId, fields.runId),
+      not(
+        workspace.exists(
+          angleReviews,
+          and(eq(angleReviews.contactId, angles.contactId), eq(angleReviews.runId, angles.runId)),
+        ),
+      ),
+    ),
+  );
 }
 
 export function insertAngleQuery(

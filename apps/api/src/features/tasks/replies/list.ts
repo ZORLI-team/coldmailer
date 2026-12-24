@@ -16,7 +16,6 @@ import {
   READ_REPLY,
   REPLY_LABELS,
   UNFINISHED_TASK_STATUSES,
-  type ReplyTaskKey,
   type TaskCancelReason,
 } from "@ce/core/tasks";
 import {
@@ -73,8 +72,8 @@ export async function cancelTasks(
   return rows.length;
 }
 
-/** The tasks of one kind about replies. */
-export async function ofKind(context: TaskContext, key: ReplyTaskKey): Promise<Condition> {
+/** The tasks of the starter type with this key. */
+export async function ofKind(context: TaskContext, key: string): Promise<Condition> {
   const { runtime, repository } = context;
   const type = (await typesOf({ db: runtime.db, repository })).find((each) => each.key === key);
   return eq(tasks.typeId, type?.id ?? "");

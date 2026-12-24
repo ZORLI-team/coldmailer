@@ -6,7 +6,7 @@
  */
 import type { Id } from "@ce/core/ids";
 import { newId } from "@ce/core/ids";
-import { asc, eq, outboxEvents, settings, tasks, type Row } from "@ce/db";
+import { asc, deadLetters, eq, outboxEvents, settings, tasks, type Row } from "@ce/db";
 import { introspectWorkflowInstance } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { expect } from "vitest";
@@ -65,13 +65,19 @@ export const ASKING = {
 };
 
 /** A company with a site, a persona that asks about it, and agents that research. */
-export async function study(persona: Record<string, unknown> = ASKING): Promise<Study> {
+export async function study(
+  persona: Record<string, unknown> = ASKING,
+  sells?: (person: As) => Promise<string>,
+): Promise<Study> {
   const domain = northwindDomain();
   northwindSite(domain);
   const { workspaceId } = await provisionedWorkspace();
   await letAgentsResearch(workspaceId);
   const person = member(workspaceId);
-  const { id, version } = await created(person, persona);
+  const { id, version } = await created(person, {
+    ...persona,
+    ...(sells === undefined ? {} : { offerId: await sells(person) }),
+  });
   const companyId = await companyIn(workspaceId, domain);
   return {
     workspaceId,
@@ -84,36 +90,50 @@ export async function study(persona: Record<string, unknown> = ASKING): Promise<
 }
 
 const RELEVANT = new Set([
+  "research.started",
   "research.handed_over",
+  "research.completed",
   "task.finished",
   "task.failed",
   "task.cancelled",
 ]);
 const seen = new Set<string>();
 
-/** Runs the events of tasks and of research handed over, and the Workflows they start, to their end. */
+/** Runs the events of tasks and of research, those that follow, and the Workflows they start, to their end. */
 export async function settle({ workspaceId, companyId }: Study, redeliver = false): Promise<void> {
   const runtime = createEventRuntime(env, {
     now: () => clock.now(),
     producers: queues.producers,
     handlers,
   });
-  const rows = await db()
-    .forWorkspace(workspaceId)
-    .select(outboxEvents, { orderBy: [asc(outboxEvents.occurredAt), asc(outboxEvents.id)] });
-  for (const row of rows) {
-    if (!RELEVANT.has(row.type) || (seen.has(row.id) && !redeliver)) continue;
-    seen.add(row.id);
-    expect(await deliver(runtime, eventOf(row)), row.type).toMatchObject({ acked: true });
-    if (row.type !== "task.finished" && row.type !== "task.failed") continue;
-    const [task] = await taskRows(workspaceId);
-    const { brief } = await researchOf(workspaceId, companyId);
-    if (task === undefined || brief === null || brief.runId !== task.runId) continue;
-    const goesOn = `${brief.runId}-${String(task.version)}`;
-    await (
-      await introspectWorkflowInstance(env.RESEARCH_WORKFLOW, goesOn)
-    ).waitForStatus("complete");
+  let again = redeliver;
+  for (let round = 0; round < 10; round += 1) {
+    const rows = await db()
+      .forWorkspace(workspaceId)
+      .select(outboxEvents, { orderBy: [asc(outboxEvents.occurredAt), asc(outboxEvents.id)] });
+    const due = rows.filter(({ id, type }) => RELEVANT.has(type) && (again || !seen.has(id)));
+    if (due.length === 0) return;
+    again = false;
+    for (const row of due) {
+      seen.add(row.id);
+      expect(await deliver(runtime, eventOf(row)), row.type).toMatchObject({ acked: true });
+      if (row.type !== "task.finished" && row.type !== "task.failed") continue;
+      // A first email's end changes nothing in the run.
+      const task = (await taskRows(workspaceId)).findLast(({ contactId }) => contactId === null);
+      if (task === undefined || row.subject !== `task:${task.id}`) continue;
+      const { brief } = await researchOf(workspaceId, companyId);
+      if (brief === null || brief.runId !== task.runId) continue;
+      const goesOn = `${brief.runId}-${String(task.version)}`;
+      await (
+        await introspectWorkflowInstance(env.RESEARCH_WORKFLOW, goesOn)
+      ).waitForStatus("complete");
+    }
+    const failed = await db().forWorkspace(workspaceId).select(deadLetters);
+    // The product's notices need its sign-in service, which no test has.
+    const ours = failed.filter(({ handler }) => !handler.startsWith("notifications."));
+    expect(ours.map(({ handler, errorCode }) => `${handler}: ${errorCode}`)).toEqual([]);
   }
+  throw new Error("the events never came to an end");
 }
 
 /** Researches the company, up to the task for an agent. */

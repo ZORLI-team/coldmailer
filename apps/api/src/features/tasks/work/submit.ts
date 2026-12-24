@@ -51,7 +51,7 @@ const PLAIN: Readonly<Record<TaskFieldProblem["code"], string>> = {
   source_missing: "has no source",
   quote_not_on_page: "has a quote that is not on its page",
   link_does_not_open: "is a link that does not open",
-  breaks_rule: "breaks a rule for replies",
+  breaks_rule: "breaks a rule",
   own_check_failed: "does not pass a check the workspace added",
   unknown_field: "is not a field of this task",
 };

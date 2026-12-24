@@ -171,6 +171,7 @@ describe("the review queue", () => {
     await screen.findByText("Enrolled Daniel Okafor");
     expect(network.sent(APPROVE)[0]?.body).toEqual({
       runId: RUN,
+      writtenAt: 1_760_000_000_000,
       campaignId: CAMPAIGN_ID,
       timeZone: "America/New_York",
     });
@@ -279,6 +280,10 @@ describe("the review queue", () => {
     await dialog.findByRole("radio", { name: "Agency finance leads" });
     await userEvent.click(dialog.getByRole("button", { name: "Approve and enrol" }));
     await dialog.findByText("The email changed since you opened it. Read it again, then approve.");
-    expect(network.sent(APPROVE)[0]?.body).toMatchObject({ runId: RUN, editedAt: at });
+    expect(network.sent(APPROVE)[0]?.body).toMatchObject({
+      runId: RUN,
+      editedAt: at,
+      writtenAt: 1_760_000_000_000,
+    });
   });
 });

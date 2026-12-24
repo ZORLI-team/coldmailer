@@ -7,6 +7,7 @@
 import { TASK_HOLD_MINUTES, TASK_PAID_HOLD_MINUTES } from "../constants/index.ts";
 import type { TaskField } from "./form.ts";
 import type { TaskTypeContent } from "./kinds.ts";
+import { FIRST_EMAIL_TASK_TYPES } from "./first-email.ts";
 import { REPLY_TASK_TYPES } from "./replies.ts";
 import { RESEARCH_TASK_TYPES } from "./research.ts";
 
@@ -102,6 +103,7 @@ export const STARTER_TASK_TYPES: readonly StarterTaskType[] = Object.freeze([
   },
   ...REPLY_TASK_TYPES,
   ...RESEARCH_TASK_TYPES,
+  ...FIRST_EMAIL_TASK_TYPES,
 ]);
 
 /** The fields of the type with this key that the product reads; none for a type it does not act on. */

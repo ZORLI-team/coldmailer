@@ -230,6 +230,7 @@
   "history.wrote_again": "The prospect wrote again. A new task has the new message.",
   "history.labelled": "Someone labelled the reply first.",
   "history.answered": "The reply was answered or a draft was written first.",
+  "history.researched_again": "The company was researched again.",
   "history.no_more_mail": "This person gets no more emails.",
   "history.without": "Without: {tasks}",
   "action.go_on": "Go on without it",

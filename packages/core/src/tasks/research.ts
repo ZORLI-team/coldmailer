@@ -79,7 +79,7 @@ export const RESEARCH_TASK_TYPES: readonly StarterTaskType[] = Object.freeze([
       ],
       tools: [],
       approval: "never",
-      priority: "normal",
+      priority: "low",
       holdMinutes: TASK_HOLD_MINUTES,
       paid: false,
       small: false,
