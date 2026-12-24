@@ -3086,12 +3086,14 @@ export type ResearchBatch = {
     researched: number;
     failed: number;
     skipped: number;
+    replaced: number;
   };
   items: {
     companyId: string;
     name: string | null;
     domain: string | null;
-    outcome: "queued" | "running" | "researched" | "failed" | "skipped";
+    /** Where it stands. `replaced`: researched again since, by a later request, and how this run ended was not saved (requests made before CR-179 only). */
+    outcome: "queued" | "running" | "researched" | "failed" | "skipped" | "replaced";
     /** Why it was skipped (`not_found`, `do_not_contact`, `running`, `researched`, or the batch's stop reason), why its run failed, or why its research is thin. */
     reason: string | null;
   }[];

@@ -54,6 +54,31 @@ function relevant(snippet: string, supports: string, terms: readonly string[]): 
   return terms.some((term) => term.trim() !== "" && lower.includes(term.trim().toLowerCase()));
 }
 
+/**
+ * Whether the pages show each rule that rules a company out (CR-178): shown
+ * only with a quote that appears in the page it names, checked as evidence
+ * is; null for one the pages do not show. A rule the model did not answer
+ * is left out, so the scorer is not told its pages were checked for it.
+ */
+export function ruledOutBy(
+  answer: Pick<ExtractionAnswer, "ruled_out">,
+  pages: readonly SourcePage[],
+  rules: readonly string[],
+): { rule: string; quote: string | null }[] {
+  return rules.flatMap((rule, at): { rule: string; quote: string | null }[] => {
+    const answers = answer.ruled_out.filter((each) => each.rule === at + 1);
+    if (answers.length === 0) return [];
+    for (const { shown, page, quote } of answers) {
+      const source = pages.find((each) => each.number === page);
+      const snippet = snippetOf(quote ?? "");
+      if (!shown || source === undefined || snippet.length > RESEARCH_SNIPPET_MAX_CHARACTERS)
+        continue;
+      if (appearsIn(snippet, source.text)) return [{ rule, quote: snippet }];
+    }
+    return [{ rule, quote: null }];
+  });
+}
+
 /** The quotes that appear in their stored pages, ranked best first. */
 export function verifiedEvidence(
   answer: Pick<ExtractionAnswer, "evidence">,

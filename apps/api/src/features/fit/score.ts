@@ -5,6 +5,9 @@
  * CL-AI-01), against the persona's threshold (AC-F038-1, AC-F038-2). A
  * model that cannot answer (invalid twice, not configured, spend cap)
  * leaves the company unscored for a person; anything retryable is thrown.
+ * The model is asked at temperature 0, and not at all when a score from the
+ * same inputs is kept (`unchanged.ts`), so the same company and persona get
+ * the same score (CR-178).
  */
 import {
   FIT_REASON_MAX_CHARACTERS,
@@ -26,8 +29,9 @@ import {
   scoreUserMessage,
   type ScoreCompany,
   type ScorePersona,
-} from "./prompts/score-v1.ts";
+} from "./prompts/score-v2.ts";
 import { fitAnswerSchema } from "./schema.ts";
+import type { KeptScore } from "./unchanged.ts";
 
 export type ScoreCall = Omit<ModelCall, "task" | "promptVersion">;
 
@@ -38,6 +42,8 @@ export interface ScoreInput {
   readonly company: ScoreCompany;
   /** What the hard rules read of it. */
   readonly facts: FitCompany;
+  /** An earlier run's score from the same inputs, kept once the rules pass. */
+  readonly kept?: KeptScore | null;
 }
 
 export type FitDecision =
@@ -73,6 +79,24 @@ export function signalBoost(
   return { points, note: points === 0 ? "" : `+${String(points)} for ${labels}.` };
 }
 
+const MENTIONS_SIZE = /\b(staff|employees?|headcount|size)\b/i;
+
+/** Says the size is not known when the persona asks for one and the model's reason does not (CR-178). */
+function sizeNote({ persona, facts }: ScoreInput, reason: string): string {
+  const asked = persona.employeesMin !== null || persona.employeesMax !== null;
+  const known = facts.employees !== null || facts.teamSize !== null;
+  return asked && !known && !MENTIONS_SIZE.test(reason) ? "Staff number not known." : "";
+}
+
+/** The model's reason with the notes after it; the reason is cut to make room for them. */
+function reasonWith(reason: string, notes: readonly string[]): string {
+  const added = notes
+    .filter((note) => note !== "")
+    .map((note) => ` ${note}`)
+    .join("");
+  return `${reason.slice(0, Math.max(0, FIT_REASON_MAX_CHARACTERS - added.length))}${added}`;
+}
+
 /** The start of the reason an unscored company keeps; the model error code follows. */
 const UNSCORED = "The model could not score this company";
 
@@ -101,6 +125,12 @@ export async function scoreCompany(
       rule: verdict.rule,
       reason: verdict.reason.slice(0, FIT_REASON_MAX_CHARACTERS),
     };
+  if (input.kept !== undefined && input.kept !== null)
+    return {
+      ...input.kept,
+      status: fitStatusOf(input.kept.score, input.threshold),
+      source: "model",
+    };
   let answer;
   try {
     answer = await runner.structured(
@@ -112,6 +142,7 @@ export async function scoreCompany(
         ],
         schemaName: "fit_score",
         schema: fitAnswerSchema,
+        temperature: 0,
       },
     );
   } catch (error) {
@@ -125,7 +156,7 @@ export async function scoreCompany(
     status: fitStatusOf(score, input.threshold),
     source: "model",
     score,
-    reason: boost.points === 0 ? answer.value.reason : `${answer.value.reason} ${boost.note}`,
+    reason: reasonWith(answer.value.reason, [sizeNote(input, answer.value.reason), boost.note]),
     model: answer.model,
     provider: answer.provider,
     promptVersion: FIT_SCORE_PROMPT_VERSION,

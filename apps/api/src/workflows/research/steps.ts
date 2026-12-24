@@ -158,6 +158,7 @@ export const readPagesStep = charged("read pages", async (context, state) => {
         signals: version.signals.values,
         keywords: version.keywords.values,
         pains: version.pains.values,
+        disqualifiers: version.disqualifiers.values,
       },
     },
   };
@@ -199,6 +200,7 @@ export const scoreFitStep = charged("score fit", async (context, state) => {
     brief: extraction?.brief ?? null,
     facts: extraction?.facts ?? null,
     siteSignals: fitSignalsOf(state.signals ?? null),
+    read: extraction,
   });
   return { kind: "continue", state };
 });

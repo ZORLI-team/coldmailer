@@ -16,7 +16,7 @@ import {
   useResearch,
   web,
 } from "./fixtures/fit.ts";
-import { FIT_SCORE_PROMPT_VERSION } from "./prompts/score-v1.ts";
+import { FIT_SCORE_PROMPT_VERSION } from "./prompts/score-v2.ts";
 import { scoreFit } from "./research-step.ts";
 
 useResearch();

@@ -6,7 +6,8 @@
  * quotes verified and ranked, and the research marked thin when the pages
  * hold too little text or no quote could be verified (AC-F037-4). A model
  * that cannot answer (invalid twice, not configured, spend cap) ends the
- * run as `model_failed`; anything retryable is thrown for the Workflow.
+ * run as `model_failed`; anything retryable is thrown for the Workflow. The
+ * model is asked at temperature 0, so the same pages read the same (CR-178).
  */
 import {
   RESEARCH_PAGE_TEXT_MAX_CHARACTERS,
@@ -16,15 +17,15 @@ import { isAppError } from "@ce/core/errors";
 import type { ResearchFacts, ResearchPage } from "@ce/db";
 import type { ModelRunner } from "../../../features/models/index.ts";
 import { pageText } from "../../../features/offers/page/text.ts";
-import type { PageCache } from "../fetch/cache.ts";
+import { sha256Hex, type PageCache } from "../fetch/cache.ts";
 import {
   extractUserMessage,
   RESEARCH_EXTRACT_PROMPT_VERSION,
   RESEARCH_EXTRACT_SYSTEM,
   type ExtractFocus,
-} from "../prompts/extract-v1.ts";
+} from "../prompts/extract-v2.ts";
 import type { ResearchRunParams } from "../params.ts";
-import { verifiedEvidence, type KeptEvidence, type SourcePage } from "./evidence.ts";
+import { ruledOutBy, verifiedEvidence, type KeptEvidence, type SourcePage } from "./evidence.ts";
 import { extractionSchema, factsOf } from "./schema.ts";
 
 export interface Extraction {
@@ -36,6 +37,8 @@ export interface Extraction {
   readonly model: string;
   readonly provider: string;
   readonly promptVersion: string;
+  /** SHA-256 of the message the model read (CR-178); missing in a run started before it. */
+  readonly readHash?: string;
   readonly thinReason: "little_text" | "no_evidence" | null;
 }
 
@@ -77,6 +80,13 @@ export async function extract(
   sources: readonly SourcePage[],
   pages: readonly ResearchPage[],
 ): Promise<ExtractOutcome> {
+  const message = extractUserMessage(
+    focus,
+    sources.map((source) => ({
+      ...source,
+      text: source.text.slice(0, RESEARCH_PAGE_TEXT_MAX_CHARACTERS),
+    })),
+  );
   let answer;
   try {
     answer = await runner.structured(
@@ -93,17 +103,12 @@ export async function extract(
           { role: "system", content: RESEARCH_EXTRACT_SYSTEM },
           {
             role: "user",
-            content: extractUserMessage(
-              focus,
-              sources.map((source) => ({
-                ...source,
-                text: source.text.slice(0, RESEARCH_PAGE_TEXT_MAX_CHARACTERS),
-              })),
-            ),
+            content: message,
           },
         ],
         schemaName: "research_extraction",
         schema: extractionSchema,
+        temperature: 0,
       },
     );
   } catch (error) {
@@ -121,7 +126,11 @@ export async function extract(
     kind: "extracted",
     extraction: {
       brief: answer.value.summary,
-      facts: factsOf(answer.value),
+      facts: {
+        ...factsOf(answer.value),
+        disqualifiers: ruledOutBy(answer.value, sources, focus.disqualifiers ?? []),
+      },
+      readHash: await sha256Hex(message),
       evidence,
       pages: [...pages],
       model: answer.model,

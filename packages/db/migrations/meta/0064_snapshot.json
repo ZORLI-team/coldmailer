@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "f8f5ec3d-5689-40aa-b3f8-9bb690608d05",
+  "id": "8d3032b3-fd34-4af6-bd2d-303787626aff",
   "prevId": "e880721d-5c4d-4d25-80f7-a36c4b6d959a",
   "tables": {
     "angles": {
@@ -2335,6 +2335,13 @@
         },
         "prompt_version": {
           "name": "prompt_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "inputs_hash": {
+          "name": "inputs_hash",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -6349,99 +6356,6 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "own_site_signals": {
-      "name": "own_site_signals",
-      "columns": {
-        "workspace_id": {
-          "name": "workspace_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "words": {
-          "name": "words",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "addresses": {
-          "name": "addresses",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "in_first_emails": {
-          "name": "in_first_emails",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "archived_at": {
-          "name": "archived_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "changed_by": {
-          "name": "changed_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "own_site_signals_workspace": {
-          "name": "own_site_signals_workspace",
-          "columns": ["workspace_id", "archived_at"],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
     "site_signals": {
       "name": "site_signals",
       "columns": {
@@ -6493,14 +6407,6 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 0
         },
         "present": {
           "name": "present",
@@ -6567,9 +6473,9 @@
         }
       },
       "indexes": {
-        "site_signals_workspace_company_run_code_version": {
-          "name": "site_signals_workspace_company_run_code_version",
-          "columns": ["workspace_id", "company_id", "run", "code", "version"],
+        "site_signals_workspace_company_run_code": {
+          "name": "site_signals_workspace_company_run_code",
+          "columns": ["workspace_id", "company_id", "run", "code"],
           "isUnique": true
         },
         "site_signals_workspace_code_present": {

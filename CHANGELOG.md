@@ -46,6 +46,19 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 - **Breaking for webhook receivers** (CR-152): deliveries carry `Zorli-Event-Id`, `Zorli-Event-Type`, `Zorli-Delivery-Id`, `Zorli-Timestamp` and `Zorli-Signature` instead of the `Coldmailer-*` headers. The values and the signature are made the same way. Change the names your endpoint reads when you upgrade.
 - New instances are named `zorli-*` in Cloudflare by default, instead of `coldmailer-*` (CR-152). An existing instance keeps its names: the setup script now reads the prefix from `apps/api/wrangler.self-host.jsonc`. If that file is not in your copy, pass `--prefix coldmailer`, or the script makes a second, empty instance. `scripts/restore-drill.mjs` uses the database `zorli` by default; pass `--database coldmailer` for an older one.
 
+### Fixed
+
+- A finished research request keeps showing how each company went, also after the company is researched again (CR-179). Before, those turned into "Could not read".
+  - Requests from before this update say "Researched again later" for such a company, as how it went was not saved.
+  - API: `GET /v1/personas/{id}/research` can answer the outcome `replaced`, with its own count.
+- A company's fit score stays the same when nothing about it changed (CR-178). Researching it again used to give a slightly different score, which could move it in or out of Review.
+  - A company is scored again when its pages, its imported details or the persona change.
+  - What a persona rules out is now looked for on the company's pages, and counts only with a quote found there. When nobody knows how many people work there, the reason says so instead of guessing.
+  - Self-hosters: migration `0064_fit_inputs` adds one empty column. No new resource, permission or console step.
+- People you are already emailing no longer come back into **Review** (CR-177). Calibration leaves out companies in a running sequence, even if its sample is then smaller, and Review leaves out the people in one.
+  - Approving a newer first email for someone already being emailed now says so and changes nothing. Before, it looked approved but was never sent. Stop their sequence first to send the new one.
+  - API: `POST /v1/review/{contactId}/approve` answers `review.already_emailing` (409) in that case.
+
 ### Removed
 
 - The optional add-ons (CR-147): HubSpot sync, Slack alerts, company discovery with Exa, address finding with Hunter and address checking with ZeroBounce.
