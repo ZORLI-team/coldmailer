@@ -10,9 +10,9 @@ import { createRoute } from "@hono/zod-openapi";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { AGENT_WRITER, WRITTEN_BY_HEADER } from "../../approval/written.ts";
-import { approveAngle } from "../approve.ts";
 import { reviewDetail } from "../detail.ts";
 import { editFirstEmail } from "../edit.ts";
+import { approveOne } from "../groups/approve-one.ts";
 import { reviewQueue } from "../queue.ts";
 import { rejectAngle, undoRejection } from "../reject.ts";
 import { approveContextOf, reviewContextOf } from "./context.ts";
@@ -154,7 +154,7 @@ export const approveRoute = defineRoute({
   handler: async (c) => {
     const context = await approveContextOf(c);
     const { contactId } = c.req.valid("param");
-    const decision = await approveAngle(
+    const decision = await approveOne(
       context,
       { workspaceId: context.enrolling.workspaceId, userId: context.enrolling.userId },
       { contactId, ...c.req.valid("json") },

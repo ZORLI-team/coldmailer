@@ -32,6 +32,7 @@ import {
   drafts,
   draftVersions,
   eq,
+  emailGroupItems,
   enrollments,
   evidence,
   siteSignals,
@@ -205,23 +206,18 @@ export function eraseStatements(
       meetings,
       or(inJsonList(meetings.contactId, contactIds), inJsonList(meetings.address, addresses)),
     ),
-    repository.delete(angles, inJsonList(angles.contactId, contactIds)),
-    repository.delete(angleReviews, inJsonList(angleReviews.contactId, contactIds)),
-    repository.delete(
-      accountCommitments,
-      or(
-        inJsonList(accountCommitments.contactId, contactIds),
-        inJsonList(accountCommitments.toAddress, addresses),
-        inJsonList(accountCommitments.threadId, threadIds),
-      ),
+    ...[angles, angleReviews, emailGroupItems].map((table) =>
+      repository.delete(table, inJsonList(table.contactId, contactIds)),
     ),
-    // Suggested commitments (CR-131): what was suggested from mail to them, kept or not.
-    repository.delete(
-      accountCommitmentSuggestions,
-      or(
-        inJsonList(accountCommitmentSuggestions.contactId, contactIds),
-        inJsonList(accountCommitmentSuggestions.toAddress, addresses),
-        inJsonList(accountCommitmentSuggestions.threadId, threadIds),
+    // Commitments, and the ones suggested from mail to them, kept or not (CR-131).
+    ...[accountCommitments, accountCommitmentSuggestions].map((table) =>
+      repository.delete(
+        table,
+        or(
+          inJsonList(table.contactId, contactIds),
+          inJsonList(table.toAddress, addresses),
+          inJsonList(table.threadId, threadIds),
+        ),
       ),
     ),
     repository.delete(

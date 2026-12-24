@@ -74,7 +74,15 @@ export function requestAnswer(
   items: ReturnType<typeof item>[],
   extra: { stopReason?: string; waiting?: number } = {},
 ) {
-  const counts = { queued: 0, running: 0, researched: 0, failed: 0, skipped: 0 };
+  const counts = {
+    queued: 0,
+    running: 0,
+    researched: 0,
+    failed: 0,
+    skipped: 0,
+    waiting: 0,
+    replaced: 0,
+  };
   for (const each of items) counts[each.outcome] += 1;
   return {
     personaId: "",

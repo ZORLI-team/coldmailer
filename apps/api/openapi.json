@@ -7970,6 +7970,236 @@
         "required": ["runId"],
         "additionalProperties": false
       },
+      "EmailGroups": {
+        "type": "object",
+        "properties": {
+          "possible": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "campaignId": { "type": "string" },
+                "campaignName": { "type": "string" },
+                "writtenWith": {
+                  "type": "string",
+                  "description": "What the emails were written with: `write_first_email.v3` for version 3 of the agents' task type, or a prompt of the built-in AI."
+                },
+                "emails": { "type": "integer" }
+              },
+              "required": ["campaignId", "campaignName", "writtenWith", "emails"]
+            },
+            "description": "The emails that wait and passed every check, by campaign."
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "reading",
+                    "approving",
+                    "approved",
+                    "stopped",
+                    "sent_back",
+                    "undoing",
+                    "undone"
+                  ],
+                  "description": "`reading` the sample; `approving` the rest, then `approved`; `stopped`, and perhaps `sent_back` to be written again; `undoing`, then `undone`."
+                },
+                "campaignId": { "type": "string" },
+                "campaignName": { "type": "string" },
+                "writtenWith": {
+                  "type": "string",
+                  "description": "What the emails were written with: `write_first_email.v3` for version 3 of the agents' task type, or a prompt of the built-in AI."
+                },
+                "emails": { "type": "integer" },
+                "startedAt": { "type": "integer" }
+              },
+              "required": [
+                "id",
+                "status",
+                "campaignId",
+                "campaignName",
+                "writtenWith",
+                "emails",
+                "startedAt"
+              ]
+            },
+            "description": "The newest groups, newest first."
+          }
+        },
+        "required": ["possible", "groups"]
+      },
+      "EmailGroup": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": [
+              "reading",
+              "approving",
+              "approved",
+              "stopped",
+              "sent_back",
+              "undoing",
+              "undone"
+            ],
+            "description": "`reading` the sample; `approving` the rest, then `approved`; `stopped`, and perhaps `sent_back` to be written again; `undoing`, then `undone`."
+          },
+          "campaignId": { "type": "string" },
+          "campaignName": { "type": "string" },
+          "writtenWith": {
+            "type": "string",
+            "description": "What the emails were written with: `write_first_email.v3` for version 3 of the agents' task type, or a prompt of the built-in AI."
+          },
+          "emails": { "type": "integer" },
+          "startedAt": { "type": "integer" },
+          "stopReason": { "type": ["string", "null"], "enum": ["rejected", "by_person", null] },
+          "note": { "type": ["string", "null"] },
+          "startedBy": { "type": "string" },
+          "decidedBy": { "type": ["string", "null"] },
+          "decidedAt": { "type": ["integer", "null"] },
+          "counts": {
+            "type": "object",
+            "properties": {
+              "toRead": {
+                "type": "integer",
+                "description": "Emails of the sample still to approve."
+              },
+              "read": { "type": "integer", "description": "Emails read and approved one by one." },
+              "edited": {
+                "type": "integer",
+                "description": "Of the sample, changed before approval."
+              },
+              "rest": {
+                "type": "integer",
+                "description": "Emails that wait and are not in the sample."
+              },
+              "approvedTogether": { "type": "integer" },
+              "left": { "type": "integer" },
+              "unsent": {
+                "type": "integer",
+                "description": "Approved emails that are not sent yet."
+              }
+            },
+            "required": ["toRead", "read", "edited", "rest", "approvedTogether", "left", "unsent"]
+          },
+          "mayApproveRest": { "type": "boolean" },
+          "maySendBack": { "type": "boolean" },
+          "mayUndo": { "type": "boolean" },
+          "sample": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "contactId": { "type": "string" },
+                "runId": { "type": "string" },
+                "contactName": { "type": ["string", "null"] },
+                "companyName": { "type": "string" },
+                "state": {
+                  "type": "string",
+                  "enum": ["waiting", "approved", "approved_together", "rejected", "left"]
+                },
+                "why": {
+                  "type": ["string", "null"],
+                  "description": "Why it left the group: an error code, or `changed`. It waits for its own approval."
+                }
+              },
+              "required": ["contactId", "runId", "contactName", "companyName", "state", "why"]
+            },
+            "description": "The emails to read, picked at random."
+          },
+          "left": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "contactId": { "type": "string" },
+                "runId": { "type": "string" },
+                "contactName": { "type": ["string", "null"] },
+                "companyName": { "type": "string" },
+                "state": {
+                  "type": "string",
+                  "enum": ["waiting", "approved", "approved_together", "rejected", "left"]
+                },
+                "why": {
+                  "type": ["string", "null"],
+                  "description": "Why it left the group: an error code, or `changed`. It waits for its own approval."
+                }
+              },
+              "required": ["contactId", "runId", "contactName", "companyName", "state", "why"]
+            },
+            "description": "The emails that left the group, with why."
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "campaignId",
+          "campaignName",
+          "writtenWith",
+          "emails",
+          "startedAt",
+          "stopReason",
+          "note",
+          "startedBy",
+          "decidedBy",
+          "decidedAt",
+          "counts",
+          "mayApproveRest",
+          "maySendBack",
+          "mayUndo",
+          "sample",
+          "left"
+        ]
+      },
+      "StartEmailGroupInput": {
+        "type": "object",
+        "properties": {
+          "campaignId": { "type": "string" },
+          "writtenWith": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "sampleSize": {
+            "type": "integer",
+            "minimum": 20,
+            "maximum": 100,
+            "description": "How many emails to read; left out, 20. A smaller group is read whole."
+          }
+        },
+        "required": ["campaignId", "writtenWith"],
+        "additionalProperties": false
+      },
+      "ApproveRestInput": {
+        "type": "object",
+        "properties": {
+          "editsOnlyThere": {
+            "type": "boolean",
+            "description": "Says that what was changed in the sample is only for those emails. Needed when one was changed; else stop the group."
+          }
+        },
+        "additionalProperties": false
+      },
+      "StopEmailGroupInput": {
+        "type": "object",
+        "properties": { "note": { "type": "string", "maxLength": 2000 } },
+        "additionalProperties": false
+      },
+      "SendBackEmailGroupInput": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "description": "What to change; the agents read it in the task."
+          }
+        },
+        "required": ["note"],
+        "additionalProperties": false
+      },
       "Calibration": {
         "type": "object",
         "properties": {
@@ -20008,6 +20238,367 @@
           },
           "409": {
             "description": "Too late, or someone else rejected it: only the reviewer may undo, within REVIEW_UNDO_SECONDS (`review.undo_expired`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/email-groups": {
+      "get": {
+        "operationId": "listEmailGroups",
+        "tags": ["review"],
+        "summary": "First emails that can be approved together, and the newest groups",
+        "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "responses": {
+          "200": {
+            "description": "The groups.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/EmailGroups" } }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "startEmailGroup",
+        "tags": ["review"],
+        "summary": "Group a campaign's waiting first emails, to approve them by reading a sample",
+        "description": "Only emails that passed every check and nobody changed. The sample is picked at random. Answers the group being read when there is one of the same campaign and version. Nothing is approved.",
+        "x-permission": "drafts.approve",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/StartEmailGroupInput" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The group with its sample.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/EmailGroup" } }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `drafts.approve`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such campaign you may see (`campaign.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The campaign is archived (`campaign.archived`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "Fewer than two emails can be approved together (`email_group.too_few`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/email-groups/{id}": {
+      "get": {
+        "operationId": "getEmailGroup",
+        "tags": ["review"],
+        "summary": "A group of first emails: its sample, and what is left to do",
+        "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          { "schema": { "type": "string" }, "required": true, "name": "id", "in": "path" }
+        ],
+        "responses": {
+          "200": {
+            "description": "The group.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/EmailGroup" } }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such group, or its persona is not one you may see (`email_group.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/email-groups/{id}/approve": {
+      "post": {
+        "operationId": "approveEmailGroup",
+        "tags": ["review"],
+        "summary": "Approve the rest of a group, once every email of its sample is approved",
+        "description": "Each email goes through the same checks as when it is approved alone. One that is refused leaves the group and waits in Review. This goes on after the answer; read the group to follow it.",
+        "x-permission": "drafts.approve",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          { "schema": { "type": "string" }, "required": true, "name": "id", "in": "path" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ApproveRestInput" } }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The rest is being approved.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/EmailGroup" } }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `drafts.approve`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such group, or its persona is not one you may see (`email_group.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The sample is not read (`email_group.sample_unread`), an email of it was changed (`email_group.edits_unanswered`), or the group is stopped or finished (`email_group.wrong_state`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/email-groups/{id}/stop": {
+      "post": {
+        "operationId": "stopEmailGroup",
+        "tags": ["review"],
+        "summary": "Stop a group being read; what was approved stays approved",
+        "x-permission": "drafts.approve",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          { "schema": { "type": "string" }, "required": true, "name": "id", "in": "path" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/StopEmailGroupInput" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Stopped. The rest waits in Review.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/EmailGroup" } }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `drafts.approve`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such group, or its persona is not one you may see (`email_group.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The group is not being read (`email_group.wrong_state`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/email-groups/{id}/send-back": {
+      "post": {
+        "operationId": "sendBackEmailGroup",
+        "tags": ["review"],
+        "summary": "Give the waiting emails of a stopped group back to the agents, to be written again",
+        "x-permission": "drafts.approve",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          { "schema": { "type": "string" }, "required": true, "name": "id", "in": "path" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SendBackEmailGroupInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Each email is a task again, with your reason in it.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/EmailGroup" } }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `drafts.approve`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such group, or its persona is not one you may see (`email_group.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The group is not stopped (`email_group.wrong_state`), or agents do not write first emails here (`email_group.no_agents`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/email-groups/{id}/undo": {
+      "post": {
+        "operationId": "undoEmailGroup",
+        "tags": ["review"],
+        "summary": "Take back the approvals of a group whose emails are not sent yet",
+        "description": "The emails wait in Review again. This goes on after the answer; read the group to follow it.",
+        "x-permission": "drafts.approve",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          { "schema": { "type": "string" }, "required": true, "name": "id", "in": "path" }
+        ],
+        "responses": {
+          "202": {
+            "description": "The approvals are being taken back.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/EmailGroup" } }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `drafts.approve`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such group, or its persona is not one you may see (`email_group.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The group is not approved or stopped (`email_group.wrong_state`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

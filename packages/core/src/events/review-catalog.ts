@@ -11,6 +11,16 @@
  * - `angle.rejection_undone`: the person who rejected a contact undid it
  *   within REVIEW_UNDO_SECONDS, so the contact is back in the queue (CR-123).
  *   Subject `contact:<id>`.
+ * - `angle.approval_undone` (CR-185): a person took back a group's approvals;
+ *   this contact's first email had not been sent, its enrolment stopped, and
+ *   it is back in the queue. Subject `contact:<id>`.
+ * - `email_group.changed` (CR-185): a group of first emails read by sample
+ *   was started, approved, stopped, sent back or undone. Subject
+ *   `email_group:<id>`.
+ * - `email_group.batch_queued` (CR-185): the next EMAIL_GROUP_BATCH_SIZE
+ *   emails of a group are to be approved, or taken back. `baseUrl` is the
+ *   API's own address, for the emails' unsubscribe links. Subject
+ *   `email_group:<id>`.
  * - `calibration.marked`: a person marked a sample company of a persona's
  *   calibration as a fit or not (AC-F041-2). Subject `company:<id>`.
  */
@@ -29,6 +39,17 @@ export type RejectReason = (typeof REJECT_REASONS)[number];
 /** A person's call on a calibration sample company. */
 export const CALIBRATION_MARKS = Object.freeze(["fit", "not_fit"] as const);
 export type CalibrationMark = (typeof CALIBRATION_MARKS)[number];
+
+/** The states of a group of first emails that is approved by sample (CR-185). */
+export const EMAIL_GROUP_STATUSES = Object.freeze([
+  "reading",
+  "approving",
+  "approved",
+  "stopped",
+  "sent_back",
+  "undoing",
+  "undone",
+] as const);
 
 const angle = {
   contactId: idSchema("ct"),
@@ -63,6 +84,35 @@ export const REVIEW_EVENTS = Object.freeze({
     "angle.rejection_undone",
     1,
     z.strictObject({ ...angle, reason: z.enum(REJECT_REASONS) }),
+    { topic: "research" },
+  ),
+  /** An approval was taken back before the email was sent. */
+  angleApprovalUndone: defineEvent(
+    "angle.approval_undone",
+    1,
+    z.strictObject({ ...angle, enrollmentId: idSchema("enr") }),
+    { topic: "research" },
+  ),
+  /** A group of first emails came to its next state. */
+  emailGroupChanged: defineEvent(
+    "email_group.changed",
+    1,
+    z.strictObject({
+      groupId: idSchema("egr"),
+      campaignId: idSchema("cmp"),
+      status: z.enum(EMAIL_GROUP_STATUSES),
+    }),
+    { topic: "research" },
+  ),
+  /** The next emails of a group are to be approved, or their approval taken back. */
+  emailGroupBatchQueued: defineEvent(
+    "email_group.batch_queued",
+    1,
+    z.strictObject({
+      groupId: idSchema("egr"),
+      action: z.enum(["approve", "undo"]),
+      baseUrl: z.url(),
+    }),
     { topic: "research" },
   ),
   /** A calibration sample company was marked a fit or not. */

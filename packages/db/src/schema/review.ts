@@ -47,6 +47,8 @@ export const angleReviews = sqliteTable(
     sequenceId: text("sequence_id"),
     mailboxId: text("mailbox_id"),
     enrollmentId: text("enrollment_id"),
+    /** The group it was approved with, without being read itself (CR-185), or null. */
+    groupId: text("group_id"),
     reviewedBy: text("reviewed_by").notNull(),
     reviewedAt: integer("reviewed_at").notNull(),
   },

@@ -24,6 +24,7 @@ export * from "./ownership.ts";
 export * from "./processed-events.ts";
 export * from "./provider-apps.ts";
 export * from "./research.ts";
+export * from "./email-groups.ts";
 export * from "./review.ts";
 export * from "./sequences.ts";
 export * from "./settings.ts";

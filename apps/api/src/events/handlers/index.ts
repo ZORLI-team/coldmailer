@@ -24,6 +24,7 @@ import {
 import { reminderStarter, replyHolder, replySender } from "../../features/approval/handlers.ts";
 import { draftingSources, schedulingSource, voiceSource } from "../../features/drafting/index.ts";
 import {
+  emailGroupWorker,
   proposalsFromMarks,
   proposalsFromRejections,
   newPersonWriter,
@@ -223,6 +224,8 @@ export const handlers = createHandlerRegistry()
   .on("research.failed", researchBatchAdvancer())
   // Someone added to a company after its research (CR-175): their first email, for Review.
   .on("angle.requested", newPersonWriter())
+  // First emails approved in groups (CR-185): a few at a time, each through its own approval.
+  .on("email_group.batch_queued", emailGroupWorker())
   // Campaigns (T-053, T-080): launching or resuming wakes the enrolments; archiving stops them.
   .on("campaign.launched", enrollmentWaker())
   .on("campaign.resumed", enrollmentWaker())

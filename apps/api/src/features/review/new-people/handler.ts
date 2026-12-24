@@ -91,7 +91,7 @@ async function writeFirstEmail(
     await askForFirstEmails(
       { runtime, repository: workspace, workspaceId, correlationId, logger },
       params,
-      [contactId],
+      { only: [contactId] },
     );
     return;
   }

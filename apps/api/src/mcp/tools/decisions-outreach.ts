@@ -7,6 +7,7 @@
  * domain off do-not-contact are an agent's too (CR-125).
  */
 import { action, link, read, tool, write, WHY, type AgentDecision } from "./decision-kinds.ts";
+import { TASKS } from "./decisions-tasks.ts";
 
 const PERSONA = "/personas/{id}";
 const REVIEW = "/review";
@@ -106,6 +107,14 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   approveAngle: tool("link", "get_handoff_link"),
   rejectAngle: write(REVIEW, { group: action(REJECTION, "reject") }),
   undoRejection: write(REVIEW, { group: action(REJECTION, "undo") }),
+  // First emails approved in groups (CR-185): each approval of a group is a person's click.
+  listEmailGroups: read({ group: action(TASKS, "email_groups") }),
+  getEmailGroup: read({ group: action(TASKS, "email_group") }),
+  startEmailGroup: link(REVIEW, WHY.sends),
+  approveEmailGroup: link(REVIEW, WHY.sends),
+  stopEmailGroup: link(REVIEW, WHY.sends),
+  sendBackEmailGroup: link(REVIEW, WHY.sends),
+  undoEmailGroup: link(REVIEW, WHY.sends),
   // Calibration and research (T-052, CR-121).
   getCalibration: read(),
   startCalibration: write(PERSONA, { group: action(CALIBRATION, "start"), credits: true }),

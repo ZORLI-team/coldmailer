@@ -23,7 +23,7 @@ export function setSequenceRunsFactory(next: RunsFactory): RunsFactory {
   return previous;
 }
 
-function apiBaseOf(c: Context<AppEnv>): string {
+export function apiBaseOf(c: Context<AppEnv>): string {
   const config = c.get("runtimeConfig");
   return config.ok ? config.config.apiBaseUrl : new URL(c.req.url).origin;
 }

@@ -429,6 +429,10 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `TASK_IDLE_WAIT_SECONDS`        | `120`   | seconds    | fixed | How long an agent that can wait is told to wait when no task is ready (CR-185).                   |
 | `TASK_IDLE_SPREAD_SECONDS`      | `60`    | seconds    | fixed | Over how long the agents told to wait are spread, so they do not return together (CR-185).        |
 | `TASK_WAKE_ON_TAKE`             | `20`    | tasks      | fixed | Most due tasks one ask for work puts back in the list itself, when none is ready (CR-185).        |
+| `EMAIL_GROUP_MAX` | `100` | emails | fixed | Most first emails a person approves as one group (CR-185). |
+| `EMAIL_GROUP_SAMPLE` | `20` | emails | fixed | How many of a group's emails, picked at random, are read before the rest can be approved; a person may read more, and a smaller group is read whole (CR-185). |
+| `EMAIL_GROUP_BATCH_SIZE` | `10` | emails | fixed | Most emails of a group one queue message approves or takes back; the rest go on in follow-up messages (CR-185). |
+| `EMAIL_GROUPS_SHOWN` | `10` | groups | fixed | How many of the newest groups Review lists (CR-185). |
 | `TASK_EMAILS_AHEAD_DAYS` | `3` | days | fixed | Research and first emails pause for agents once enough emails are ready or being written for the free first-email places of this many days (CR-185). |
 | `TASK_EMAILS_AHEAD_MIN` | `20` | emails | fixed | As many first emails may be ready even where the mailboxes have fewer free places, or none is connected yet (CR-185). |
 | `TASK_EMAILS_COUNTED_DAYS` | `30` | days | fixed | How far back written first emails that wait for a decision are counted for it (CR-185). |

@@ -3720,6 +3720,104 @@ export type UndoRejectionInput = {
   runId: string;
 };
 
+export type EmailGroups = {
+  /** The emails that wait and passed every check, by campaign. */
+  possible: {
+    campaignId: string;
+    campaignName: string;
+    /** What the emails were written with: `write_first_email.v3` for version 3 of the agents' task type, or a prompt of the built-in AI. */
+    writtenWith: string;
+    emails: number;
+  }[];
+  /** The newest groups, newest first. */
+  groups: {
+    id: string;
+    /** `reading` the sample; `approving` the rest, then `approved`; `stopped`, and perhaps `sent_back` to be written again; `undoing`, then `undone`. */
+    status: "reading" | "approving" | "approved" | "stopped" | "sent_back" | "undoing" | "undone";
+    campaignId: string;
+    campaignName: string;
+    /** What the emails were written with: `write_first_email.v3` for version 3 of the agents' task type, or a prompt of the built-in AI. */
+    writtenWith: string;
+    emails: number;
+    startedAt: number;
+  }[];
+};
+
+export type EmailGroup = {
+  id: string;
+  /** `reading` the sample; `approving` the rest, then `approved`; `stopped`, and perhaps `sent_back` to be written again; `undoing`, then `undone`. */
+  status: "reading" | "approving" | "approved" | "stopped" | "sent_back" | "undoing" | "undone";
+  campaignId: string;
+  campaignName: string;
+  /** What the emails were written with: `write_first_email.v3` for version 3 of the agents' task type, or a prompt of the built-in AI. */
+  writtenWith: string;
+  emails: number;
+  startedAt: number;
+  stopReason: "rejected" | "by_person" | null;
+  note: string | null;
+  startedBy: string;
+  decidedBy: string | null;
+  decidedAt: number | null;
+  counts: {
+    /** Emails of the sample still to approve. */
+    toRead: number;
+    /** Emails read and approved one by one. */
+    read: number;
+    /** Of the sample, changed before approval. */
+    edited: number;
+    /** Emails that wait and are not in the sample. */
+    rest: number;
+    approvedTogether: number;
+    left: number;
+    /** Approved emails that are not sent yet. */
+    unsent: number;
+  };
+  mayApproveRest: boolean;
+  maySendBack: boolean;
+  mayUndo: boolean;
+  /** The emails to read, picked at random. */
+  sample: {
+    contactId: string;
+    runId: string;
+    contactName: string | null;
+    companyName: string;
+    state: "waiting" | "approved" | "approved_together" | "rejected" | "left";
+    /** Why it left the group: an error code, or `changed`. It waits for its own approval. */
+    why: string | null;
+  }[];
+  /** The emails that left the group, with why. */
+  left: {
+    contactId: string;
+    runId: string;
+    contactName: string | null;
+    companyName: string;
+    state: "waiting" | "approved" | "approved_together" | "rejected" | "left";
+    /** Why it left the group: an error code, or `changed`. It waits for its own approval. */
+    why: string | null;
+  }[];
+};
+
+export type StartEmailGroupInput = {
+  campaignId: string;
+  writtenWith: string;
+  /** How many emails to read; left out, 20. A smaller group is read whole. */
+  sampleSize?: number;
+};
+
+export type ApproveRestInput = {
+  /** Says that what was changed in the sample is only for those emails. Needed when one was changed; else stop the group. */
+  editsOnlyThere?: boolean;
+};
+
+export type StopEmailGroupInput = {
+  note?: string;
+};
+
+export type SendBackEmailGroupInput = {
+  /** What to change; the agents read it in the task. */
+  note: string;
+};
+
 export type Calibration = {
   personaId: string;
   /** The persona's current version. */

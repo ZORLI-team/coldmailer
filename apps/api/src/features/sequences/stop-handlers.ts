@@ -27,12 +27,12 @@ import { campaignOfEnrollment, poolMailbox } from "./campaign.ts";
 import { changeContext, SEQUENCE_HANDLERS, wakeAll, workspaceOf } from "./handlers.ts";
 import { findEnrollment, type EnrollmentRow } from "./store.ts";
 import {
-  changeEach,
   moveEnrollment,
   pauseEnrollment,
   stopEnrollment,
   type ChangeContext,
 } from "./transitions.ts";
+import { changeEach } from "./change-each.ts";
 
 const SUPPRESSION_STOPS: Readonly<Record<string, StopReason>> = Object.freeze({
   unsubscribed: "unsubscribed",

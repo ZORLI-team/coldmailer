@@ -10,6 +10,8 @@ import { Button, EmptyState, Loading } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AnglePane } from "./components/angle-pane.tsx";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
+import { GroupOffers } from "./components/groups/group-offers.tsx";
+import { GroupReading } from "./components/groups/group-reading.tsx";
 import { rw } from "./components/messages.ts";
 import { QueueList } from "./components/queue-list.tsx";
 import { useReviewStyles } from "../../styles/screens/review.ts";
@@ -17,19 +19,31 @@ import { useQueuePage } from "./queries.ts";
 import { usePageTitle } from "../../lib/page-title.ts";
 
 interface ReviewSearch {
+  /** The group of first emails being read (CR-185). */
+  group?: string;
   contact?: string;
 }
 
 export const Route = createFileRoute("/review/")({
-  validateSearch: (search: Record<string, unknown>): ReviewSearch =>
-    typeof search["contact"] === "string" ? { contact: search["contact"] } : {},
+  validateSearch: (search: Record<string, unknown>): ReviewSearch => ({
+    ...(typeof search["group"] === "string" ? { group: search["group"] } : {}),
+    ...(typeof search["contact"] === "string" ? { contact: search["contact"] } : {}),
+  }),
   component: ReviewScreen,
 });
 
 function ReviewScreen() {
   useReviewStyles();
   usePageTitle(rw("review.title"));
-  const { contact } = Route.useSearch();
+  const { contact, group } = Route.useSearch();
+  return group === undefined ? (
+    <Queue contact={contact} />
+  ) : (
+    <GroupReading key={group} id={group} contact={contact} />
+  );
+}
+
+function Queue({ contact }: { contact: string | undefined }) {
   const first = useQueuePage(null);
   const shown = contact ?? first.data?.items[0]?.contactId;
   let list;
@@ -60,6 +74,7 @@ function ReviewScreen() {
           <h1 className="ui-display">{rw("review.title")}</h1>
           <p className="ce-review__muted">{rw("review.text")}</p>
         </div>
+        <GroupOffers />
         {list}
         <p className="ce-review__note ui-small">{rw("review.note")}</p>
       </section>

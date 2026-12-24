@@ -41,6 +41,9 @@ export const useApproveAngle = createMutationHook("approveAngle");
 /** Approve a draft; it is sent in its thread when the undo window closes: `POST /v1/drafts/{id}/approve`, needs `drafts.approve`. */
 export const useApproveDraft = createMutationHook("approveDraft");
 
+/** Approve the rest of a group, once every email of its sample is approved: `POST /v1/email-groups/{id}/approve`, needs `drafts.approve`. */
+export const useApproveEmailGroup = createMutationHook("approveEmailGroup");
+
 /** Archive an attribute: its values are kept, and drafts and first emails stop reading them: `POST /v1/attributes/{attributeId}/archive`, needs `settings.update`. */
 export const useArchiveAttribute = createMutationHook("archiveAttribute");
 
@@ -217,6 +220,9 @@ export const useGetDeployment = createQueryHook("getDeployment");
 /** Read a reply draft: `GET /v1/drafts/{id}`, needs `threads.read_shared`. */
 export const useGetDraft = createQueryHook("getDraft");
 
+/** A group of first emails: its sample, and what is left to do: `GET /v1/email-groups/{id}`, needs `resources.read`. */
+export const useGetEmailGroup = createQueryHook("getEmailGroup");
+
 /** One event, its handlers and its follow-ups: `GET /v1/events/{id}`, needs `events.read`. */
 export const useGetEvent = createQueryHook("getEvent");
 
@@ -339,6 +345,9 @@ export const useListDoNotContact = createQueryHook("listDoNotContact");
 
 /** List a draft's versions, newest first: `GET /v1/drafts/{id}/versions`, needs `threads.read_shared`. */
 export const useListDraftVersions = createQueryHook("listDraftVersions");
+
+/** First emails that can be approved together, and the newest groups: `GET /v1/email-groups`, needs `resources.read`. */
+export const useListEmailGroups = createQueryHook("listEmailGroups");
 
 /** A sequence's enrolments, newest first: `GET /v1/sequences/{id}/enrollments`, needs `resources.read`. */
 export const useListEnrollments = createQueryHook("listEnrollments");
@@ -634,6 +643,9 @@ export const useSaveTrackingDomainsSetup = createMutationHook("saveTrackingDomai
 /** Search the threads of the mailboxes you may read: `GET /v1/search`, needs `threads.read_shared`. */
 export const useSearchThreads = createQueryHook("searchThreads");
 
+/** Give the waiting emails of a stopped group back to the agents, to be written again: `POST /v1/email-groups/{id}/send-back`, needs `drafts.approve`. */
+export const useSendBackEmailGroup = createMutationHook("sendBackEmailGroup");
+
 /** Tell the persona agent something; it may read pages and changes the draft: `POST /v1/personas/{id}/agent/messages`, needs `offers.update`. */
 export const useSendPersonaAgentMessage = createMutationHook("sendPersonaAgentMessage");
 
@@ -661,6 +673,9 @@ export const useSignOut = createMutationHook("signOut");
 /** Research a sample of the workspace's companies for the persona's current version: `POST /v1/personas/{id}/calibration`, needs `offers.update`. */
 export const useStartCalibration = createMutationHook("startCalibration");
 
+/** Group a campaign's waiting first emails, to approve them by reading a sample: `POST /v1/email-groups`, needs `drafts.approve`. */
+export const useStartEmailGroup = createMutationHook("startEmailGroup");
+
 /** Copy a persona template into the workspace as your own personal persona: `POST /v1/template-library/personas/{id}/start`, needs `offers.update`. */
 export const useStartLibraryPersona = createMutationHook("startLibraryPersona");
 
@@ -672,6 +687,9 @@ export const useStartMailboxOAuth = createMutationHook("startMailboxOAuth");
 
 /** Start a reply draft in a thread that has none; it waits for approval: `POST /v1/threads/{id}/draft`, needs `drafts.approve`. */
 export const useStartThreadDraft = createMutationHook("startThreadDraft");
+
+/** Stop a group being read; what was approved stays approved: `POST /v1/email-groups/{id}/stop`, needs `drafts.approve`. */
+export const useStopEmailGroup = createMutationHook("stopEmailGroup");
 
 /** Stop an enrolment: no further step is sent: `POST /v1/enrollments/{id}/stop`, needs `campaigns.launch`. */
 export const useStopEnrollment = createMutationHook("stopEnrollment");
@@ -699,6 +717,9 @@ export const useTrySiteSignal = createMutationHook("trySiteSignal");
 
 /** Undo a draft's approval while its undo window is open: `POST /v1/drafts/{id}/undo`, needs `drafts.approve`. */
 export const useUndoDraftApproval = createMutationHook("undoDraftApproval");
+
+/** Take back the approvals of a group whose emails are not sent yet: `POST /v1/email-groups/{id}/undo`, needs `drafts.approve`. */
+export const useUndoEmailGroup = createMutationHook("undoEmailGroup");
 
 /** Undo your own rejection of a contact's angle, within REVIEW_UNDO_SECONDS: `POST /v1/review/{contactId}/reject/undo`, needs `drafts.approve`. */
 export const useUndoRejection = createMutationHook("undoRejection");

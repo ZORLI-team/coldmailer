@@ -22,6 +22,7 @@ import {
 } from "./review-routes.ts";
 
 export { setReviewResearchRuns } from "./context.ts";
+export { emailGroupRoutes } from "./group-routes.ts";
 
 export const reviewRoutes: readonly ApiRoute[] = [
   listQueueRoute,

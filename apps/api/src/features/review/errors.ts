@@ -69,6 +69,12 @@ export const REVIEW_ERRORS = Object.freeze({
     status: 409,
     description: "This first email was edited since it was shown. Read it again, then approve it.",
   }),
+  beingRewritten: defineErrorCode("review.being_rewritten", {
+    kind: "permanent",
+    status: 409,
+    description:
+      "This first email was sent back and an agent is writing it again. It comes back to Review when it is done.",
+  }),
   alreadyEmailing: defineErrorCode("review.already_emailing", {
     kind: "permanent",
     status: 409,

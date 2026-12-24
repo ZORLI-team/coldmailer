@@ -64,6 +64,7 @@ describe("newId", () => {
       "tty",
       "wrk",
       "trl",
+      "egr",
     ]);
   });
 

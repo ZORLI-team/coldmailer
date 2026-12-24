@@ -38,6 +38,8 @@ const TABLES = [
   "draft_reminders",
   "draft_versions",
   "drafts",
+  "email_group_items",
+  "email_groups",
   "enrollments",
   "evidence",
   "fit_scores",
@@ -218,6 +220,7 @@ describe("migrations on local D1", () => {
       "0069_reply_tasks.sql",
       "0070_task_rules.sql",
       "0071_research_tasks.sql",
+      "0072_email_groups.sql",
     ]);
   });
 

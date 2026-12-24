@@ -7,6 +7,7 @@
  * offered again, whatever a later run wrote for them (CR-177).
  */
 import { REVIEW_PAGE_SIZE } from "@ce/core/constants";
+import { UNFINISHED_TASK_STATUSES } from "@ce/core/tasks";
 import {
   and,
   angleReviews,
@@ -18,8 +19,10 @@ import {
   desc,
   eq,
   fitScores,
+  inArray,
   not,
   researchBriefs,
+  tasks,
   type Row,
   type ScopedQuery,
   type ScopedRepository,
@@ -38,7 +41,7 @@ export type BriefRow = Row<typeof researchBriefs>;
 
 /**
  * An angle (the outer query's row) that no one has decided on, for someone
- * no sequence is emailing (CR-177).
+ * no sequence is emailing (CR-177), and that no agent is writing again.
  */
 export function unreviewed(workspace: ScopedRepository) {
   return and(
@@ -54,7 +57,33 @@ export function unreviewed(workspace: ScopedRepository) {
         and(eq(contacts.id, angles.contactId), contactBeingEmailed(workspace)),
       ),
     ),
+    not(
+      workspace.exists(
+        tasks,
+        and(
+          eq(tasks.contactId, angles.contactId),
+          eq(tasks.runId, angles.runId),
+          inArray(tasks.status, [...UNFINISHED_TASK_STATUSES]),
+        ),
+      ),
+    ),
   );
+}
+
+/** Whether an agent is writing this email again: a person sent it back (CR-185). */
+export async function beingRewritten(
+  workspace: ScopedRepository,
+  { contactId, runId }: Pick<AngleRow, "contactId" | "runId">,
+): Promise<boolean> {
+  const [task] = await workspace.select(tasks, {
+    where: and(
+      eq(tasks.contactId, contactId),
+      eq(tasks.runId, runId),
+      inArray(tasks.status, [...UNFINISHED_TASK_STATUSES]),
+    ),
+    limit: 1,
+  });
+  return task !== undefined;
 }
 
 export interface QueuePage {

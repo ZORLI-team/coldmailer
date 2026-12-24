@@ -68,7 +68,7 @@ describe("the persona screens", () => {
       .getByLabel("Why", { exact: true })
       .or(form.getByRole("button", { name: "Add why" })) // CR-176: an empty note is folded.
       .filter({ visible: true });
-    expect(await whys.count()).toBe(4);
+    expect(await whys.count()).toBe(5);
     await openPersonaTab(page, "Signals");
     expect(await whys.count()).toBe(6);
     await page.close();

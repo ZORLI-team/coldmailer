@@ -151,6 +151,7 @@ describe("the handler registry", () => {
       { type: "research.batch_requested", handler: "review.research_batch" },
       { type: "research.failed", handler: "review.research_batch" },
       { type: "angle.requested", handler: "review.new_person_first_email" },
+      { type: "email_group.batch_queued", handler: "review.email_group_batch" },
       { type: "campaign.launched", handler: "campaigns.enrollments_woken" },
       { type: "campaign.launched", handler: "webhooks.deliver" },
       { type: "campaign.resumed", handler: "campaigns.enrollments_woken" },

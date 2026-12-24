@@ -42,6 +42,24 @@
 .ce-review__more {
   margin: var(--space-4) var(--space-4);
 }
+.ce-review__group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4);
+  border-bottom: var(--border-width) solid var(--line);
+}
+.ce-review__group form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  width: 100%;
+}
+.ce-review__group form .ce-field {
+  width: 100%;
+}
 .ce-review__empty-actions {
   display: flex;
   flex-wrap: wrap;

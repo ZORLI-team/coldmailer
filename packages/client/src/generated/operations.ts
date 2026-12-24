@@ -158,6 +158,18 @@ export interface Operations {
     output: Schemas.DraftAnswer;
     errorStatus: 400 | 401 | 403 | 404 | 409;
   };
+  /** Approve the rest of a group, once every email of its sample is approved: `POST /v1/email-groups/{id}/approve`, needs `drafts.approve`. */
+  approveEmailGroup: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.ApproveRestInput;
+    };
+    inputRequired: true;
+    output: Schemas.EmailGroup;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
   /** Archive an attribute: its values are kept, and drafts and first emails stop reading them: `POST /v1/attributes/{attributeId}/archive`, needs `settings.update`. */
   archiveAttribute: {
     input: {
@@ -820,6 +832,17 @@ export interface Operations {
     output: Schemas.DraftAnswer;
     errorStatus: 400 | 401 | 403 | 404;
   };
+  /** A group of first emails: its sample, and what is left to do: `GET /v1/email-groups/{id}`, needs `resources.read`. */
+  getEmailGroup: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.EmailGroup;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
   /** One event, its handlers and its follow-ups: `GET /v1/events/{id}`, needs `events.read`. */
   getEvent: {
     input: {
@@ -1319,6 +1342,13 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.DraftVersionPage;
     errorStatus: 400 | 401 | 403 | 404;
+  };
+  /** First emails that can be approved together, and the newest groups: `GET /v1/email-groups`, needs `resources.read`. */
+  listEmailGroups: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.EmailGroups;
+    errorStatus: 400 | 401 | 403;
   };
   /** A sequence's enrolments, newest first: `GET /v1/sequences/{id}/enrollments`, needs `resources.read`. */
   listEnrollments: {
@@ -2470,6 +2500,18 @@ export interface Operations {
     output: Schemas.InboxThreadPage;
     errorStatus: 400 | 401 | 403;
   };
+  /** Give the waiting emails of a stopped group back to the agents, to be written again: `POST /v1/email-groups/{id}/send-back`, needs `drafts.approve`. */
+  sendBackEmailGroup: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.SendBackEmailGroupInput;
+    };
+    inputRequired: true;
+    output: Schemas.EmailGroup;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
   /** Tell the persona agent something; it may read pages and changes the draft: `POST /v1/personas/{id}/agent/messages`, needs `offers.update`. */
   sendPersonaAgentMessage: {
     input: {
@@ -2579,6 +2621,15 @@ export interface Operations {
     output: Schemas.Calibration;
     errorStatus: 401 | 403 | 404 | 409 | 422 | 503;
   };
+  /** Group a campaign's waiting first emails, to approve them by reading a sample: `POST /v1/email-groups`, needs `drafts.approve`. */
+  startEmailGroup: {
+    input: {
+      body: Schemas.StartEmailGroupInput;
+    };
+    inputRequired: true;
+    output: Schemas.EmailGroup;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
+  };
   /** Copy a persona template into the workspace as your own personal persona: `POST /v1/template-library/personas/{id}/start`, needs `offers.update`. */
   startLibraryPersona: {
     input: {
@@ -2625,6 +2676,18 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.DraftAnswer;
     errorStatus: 400 | 401 | 402 | 403 | 404 | 409;
+  };
+  /** Stop a group being read; what was approved stays approved: `POST /v1/email-groups/{id}/stop`, needs `drafts.approve`. */
+  stopEmailGroup: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.StopEmailGroupInput;
+    };
+    inputRequired: true;
+    output: Schemas.EmailGroup;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
   };
   /** Stop an enrolment: no further step is sent: `POST /v1/enrollments/{id}/stop`, needs `campaigns.launch`. */
   stopEnrollment: {
@@ -2726,6 +2789,17 @@ export interface Operations {
     };
     inputRequired: true;
     output: Schemas.DraftAnswer;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** Take back the approvals of a group whose emails are not sent yet: `POST /v1/email-groups/{id}/undo`, needs `drafts.approve`. */
+  undoEmailGroup: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.EmailGroup;
     errorStatus: 400 | 401 | 403 | 404 | 409;
   };
   /** Undo your own rejection of a contact's angle, within REVIEW_UNDO_SECONDS: `POST /v1/review/{contactId}/reject/undo`, needs `drafts.approve`. */
@@ -3090,6 +3164,17 @@ export const operations = {
     headerParams: [],
     body: true,
     successStatus: 200,
+    permission: "drafts.approve",
+    recentSignIn: false,
+  },
+  approveEmailGroup: {
+    method: "POST",
+    path: "/v1/email-groups/{id}/approve",
+    pathParams: ["id"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 202,
     permission: "drafts.approve",
     recentSignIn: false,
   },
@@ -3731,6 +3816,17 @@ export const operations = {
     permission: "threads.read_shared",
     recentSignIn: false,
   },
+  getEmailGroup: {
+    method: "GET",
+    path: "/v1/email-groups/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
   getEvent: {
     method: "GET",
     path: "/v1/events/{id}",
@@ -4180,6 +4276,17 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "threads.read_shared",
+    recentSignIn: false,
+  },
+  listEmailGroups: {
+    method: "GET",
+    path: "/v1/email-groups",
+    pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
     recentSignIn: false,
   },
   listEnrollments: {
@@ -5260,6 +5367,17 @@ export const operations = {
     permission: "threads.read_shared",
     recentSignIn: false,
   },
+  sendBackEmailGroup: {
+    method: "POST",
+    path: "/v1/email-groups/{id}/send-back",
+    pathParams: ["id"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "drafts.approve",
+    recentSignIn: false,
+  },
   sendPersonaAgentMessage: {
     method: "POST",
     path: "/v1/personas/{id}/agent/messages",
@@ -5359,6 +5477,17 @@ export const operations = {
     permission: "offers.update",
     recentSignIn: false,
   },
+  startEmailGroup: {
+    method: "POST",
+    path: "/v1/email-groups",
+    pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "drafts.approve",
+    recentSignIn: false,
+  },
   startLibraryPersona: {
     method: "POST",
     path: "/v1/template-library/personas/{id}/start",
@@ -5400,6 +5529,17 @@ export const operations = {
     headerParams: [],
     body: true,
     successStatus: 201,
+    permission: "drafts.approve",
+    recentSignIn: false,
+  },
+  stopEmailGroup: {
+    method: "POST",
+    path: "/v1/email-groups/{id}/stop",
+    pathParams: ["id"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
     permission: "drafts.approve",
     recentSignIn: false,
   },
@@ -5499,6 +5639,17 @@ export const operations = {
     headerParams: [],
     body: false,
     successStatus: 200,
+    permission: "drafts.approve",
+    recentSignIn: false,
+  },
+  undoEmailGroup: {
+    method: "POST",
+    path: "/v1/email-groups/{id}/undo",
+    pathParams: ["id"],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 202,
     permission: "drafts.approve",
     recentSignIn: false,
   },

@@ -13,11 +13,18 @@ import { createTask } from "../create.ts";
 import { PRODUCT, type ResearchRun } from "../research/add.ts";
 import { planOf } from "./plan.ts";
 
+export interface Asking {
+  /** The people to write to; left out, the company's first ones. */
+  readonly only?: readonly string[];
+  /** Why a person sent their emails back; they are written again. */
+  readonly sentBack?: string;
+}
+
 /** Asks for the emails of these people, or of the company's first ones; answers how many tasks were added. */
 export async function askForFirstEmails(
   context: TaskContext,
   { companyId, runId }: ResearchRun,
-  only?: readonly string[],
+  { only, sentBack }: Asking = {},
 ): Promise<number> {
   const { repository } = context;
   if ((await planOf(context, { companyId, runId })) === null) return 0;
@@ -37,7 +44,7 @@ export async function askForFirstEmails(
   const name = company.name ?? company.domain;
   let added = 0;
   for (const person of people) {
-    if ((await angleFor(repository, person.id, runId)) !== null) continue;
+    if (sentBack === undefined && (await angleFor(repository, person.id, runId)) !== null) continue;
     const who = person.name ?? person.title ?? "someone";
     const { existing } = await createTask(
       context,
@@ -45,11 +52,19 @@ export async function askForFirstEmails(
       {
         type: WRITE_FIRST_EMAIL,
         title: `Write to ${who} at ${name}`,
-        details: `Write the first email to ${who} at ${name} (${company.domain}). The material has the rules, the offer and what research found.`,
+        details: [
+          `Write the first email to ${who} at ${name} (${company.domain}). The material has the rules, the offer and what research found.`,
+          ...(sentBack === undefined
+            ? []
+            : [
+                `A person sent back the first one, with others like it. What to change: ${sentBack}`,
+              ]),
+        ].join("\n\n"),
         companyId,
         contactId: person.id,
         runId,
         cause: `${runId}:${person.id}`,
+        again: sentBack !== undefined,
       },
       { by: "product" },
     );

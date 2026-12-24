@@ -10,7 +10,8 @@ import { and, enrollments, eq, type Database } from "@ce/db";
 import { usableMailbox } from "../mailboxes/index.ts";
 import { poolMailbox } from "../sequences/campaign.ts";
 import type { SequenceRuns } from "../sequences/runs.ts";
-import { changeEach, moveEnrollment, type ChangeContext } from "../sequences/transitions.ts";
+import { changeEach } from "../sequences/change-each.ts";
+import { moveEnrollment, type ChangeContext } from "../sequences/transitions.ts";
 import type { CampaignRow } from "./store.ts";
 
 /** Whether the mailbox can send now; a refusal of `usableMailbox` is a no. */

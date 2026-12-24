@@ -4,18 +4,16 @@
  * the enrolment after its last step). A change applies only to an enrolment
  * still running or waiting, so a stopped or completed one never changes again.
  */
-import { SEQUENCES_PAGE_SIZE } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
 import type { EventInput } from "@ce/core/events";
 import {
   and,
-  asc,
   enrollments,
   eq,
-  gt,
   inArray,
   type RowChanges,
+  type ScopedQuery,
   type SelectOptions,
 } from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
@@ -40,6 +38,12 @@ export interface ChangeContext {
   readonly cause: Cause;
 }
 
+/** Rows and events that commit in the change's own batch, or not at all. */
+interface Alongside {
+  readonly queries?: readonly ScopedQuery<unknown>[];
+  readonly events?: readonly EventInput[];
+}
+
 const isLive = (row: EnrollmentRow) => (LIVE_STATUSES as readonly string[]).includes(row.status);
 
 function live(row: EnrollmentRow): SQL | undefined {
@@ -57,6 +61,7 @@ async function commit(
   row: EnrollmentRow,
   changes: RowChanges<typeof enrollments>,
   event: (next: EnrollmentRow) => EventInput,
+  alongside: Alongside = {},
 ): Promise<EnrollmentRow | null> {
   const { runtime, logger } = context;
   const workspace = runtime.db.forWorkspace(workspaceOf(row));
@@ -67,7 +72,8 @@ async function commit(
   if (fresh === undefined || !isLive(fresh)) return null;
   const next = { ...fresh, ...changes } as EnrollmentRow;
   const uow = workspace.unitOfWork().add(workspace.update(enrollments, changes, live(row)));
-  await commitAndDispatch(runtime, uow, [event(next)], logger);
+  for (const query of alongside.queries ?? []) uow.add(query);
+  await commitAndDispatch(runtime, uow, [event(next), ...(alongside.events ?? [])], logger);
   return next;
 }
 
@@ -77,6 +83,7 @@ export async function stopEnrollment(
   row: EnrollmentRow,
   reason: StopReason,
   messageId: Id<"msg"> | null = null,
+  alongside: Alongside = {},
 ): Promise<EnrollmentRow | null> {
   if (!isLive(row)) return null;
   const changes = {
@@ -86,8 +93,12 @@ export async function stopEnrollment(
     resumeAt: null,
     endedAt: context.runtime.now(),
   };
-  const stopped = await commit(context, row, changes, (next) =>
-    enrollmentStopped(context.runtime, next, context.cause, reason, messageId),
+  const stopped = await commit(
+    context,
+    row,
+    changes,
+    (next) => enrollmentStopped(context.runtime, next, context.cause, reason, messageId),
+    alongside,
   );
   if (stopped !== null) context.logger.info("enrollment stopped", { enrollmentId: row.id, reason });
   return stopped;
@@ -234,36 +245,6 @@ export async function countAttempt(context: ChangeContext, row: EnrollmentRow): 
     db.forWorkspace(workspaceOf(row)).update(enrollments, { sendAttempts: attempts }, live(row)),
   ]);
   return attempts;
-}
-
-/**
- * Runs `change` on every running or waiting enrolment of the workspace that
- * matches `where`, a page of SEQUENCES_PAGE_SIZE at a time; answers the ids
- * it changed. Each change commits on its own, so a retry redoes only the rest.
- */
-export async function changeEach(
-  runtime: EventRuntime,
-  workspaceId: Id<"ws">,
-  where: SQL | undefined,
-  change: (row: EnrollmentRow) => Promise<EnrollmentRow | null>,
-): Promise<Id<"enr">[]> {
-  const changed: Id<"enr">[] = [];
-  let after: string | null = null;
-  for (;;) {
-    const page: EnrollmentRow[] = await runtime.db.forWorkspace(workspaceId).select(enrollments, {
-      where: and(
-        where,
-        inArray(enrollments.status, LIVE_STATUSES),
-        after === null ? undefined : gt(enrollments.id, after),
-      ),
-      orderBy: [asc(enrollments.id)],
-      limit: SEQUENCES_PAGE_SIZE,
-    });
-    for (const row of page) if ((await change(row)) !== null) changed.push(row.id as Id<"enr">);
-    const last = page.at(-1);
-    if (last === undefined || page.length < SEQUENCES_PAGE_SIZE) return changed;
-    after = last.id;
-  }
 }
 
 /**

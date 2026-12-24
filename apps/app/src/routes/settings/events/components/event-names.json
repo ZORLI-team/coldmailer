@@ -1,5 +1,6 @@
 {
   "alert.raised": "A health alert was raised",
+  "angle.approval_undone": "The approval of a first email was taken back",
   "angle.approved": "A first email was approved",
   "angle.drafted": "A first email was written",
   "angle.rejected": "A prospect was rejected in Review",
@@ -34,6 +35,8 @@
   "draft.discarded": "A reply draft was discarded",
   "draft.outdated": "A reply draft went out of date",
   "draft.released": "An approved reply was released to send",
+  "email_group.batch_queued": "A group of first emails goes on",
+  "email_group.changed": "A group of first emails changed",
   "enrollment.completed": "A contact finished a sequence",
   "enrollment.moved": "A contact moved on in a sequence",
   "enrollment.paused": "A contact's sequence was paused",

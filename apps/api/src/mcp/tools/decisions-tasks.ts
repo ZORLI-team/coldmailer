@@ -19,10 +19,10 @@ import {
 
 const SCREEN = "/tasks";
 const ONE = "/tasks?task={taskId}";
-const TASKS = {
+export const TASKS = {
   name: "manage_tasks",
   title:
-    "See, add and change tasks for agents, the types of task, the rules that add tasks, and the agents at work. To do tasks yourself, use do_tasks",
+    "See, add and change tasks for agents, the types of task, the rules that add tasks, the agents at work, and the first emails people approve in groups. To do tasks yourself, use do_tasks",
 };
 const reads = (name: string) => read({ group: action(TASKS, name) });
 
