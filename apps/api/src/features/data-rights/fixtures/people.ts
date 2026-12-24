@@ -9,7 +9,16 @@
  * reserved `.example` domain; nothing reaches a mail host.
  */
 import { newId, type Id } from "@ce/core/ids";
-import { companies, companyClaims, contactEmails, contacts, eq, evidence, threads } from "@ce/db";
+import {
+  companies,
+  companyClaims,
+  contactEmails,
+  contacts,
+  eq,
+  evidence,
+  siteSignals,
+  threads,
+} from "@ce/db";
 import {
   consume,
   labelled,
@@ -212,6 +221,23 @@ async function footprint(
     ...mailRows(context),
     ...(await outreachRows(context)),
     ...accountRows(context),
+    // A signal of the workspace's own can match a line that names them (CR-180).
+    context.repository.insert(siteSignals, {
+      companyId: company.companyId,
+      run: 1,
+      runId,
+      code: newId("sgn"),
+      version: 1,
+      present: true,
+      sourceUrl: `https://${company.domain}/team`,
+      pageTitle: "Team",
+      snippet: `${name} leads finance at Acme.`,
+      capturedAt: T0,
+      pageHash: "1".repeat(64),
+      pagesChecked: 1,
+      rendered: false,
+      observedAt: T0,
+    }),
   ]);
   return {
     contactId,

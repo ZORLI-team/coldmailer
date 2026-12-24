@@ -65,7 +65,12 @@ function Rows({ items }: { items: readonly CompanySummary[] }) {
           <TableCell>{cow(SOURCES[company.source])}</TableCell>
           <TableCell>{formatDate(company.addedAt)}</TableCell>
           <TableCell>
-            <SignalChips labels={company.signals.map(signalLabel)} />
+            <SignalChips
+              labels={[
+                ...company.signals.map(signalLabel),
+                ...company.ownSignals.map((each) => each.name),
+              ]}
+            />
           </TableCell>
         </TableRow>
       ))}

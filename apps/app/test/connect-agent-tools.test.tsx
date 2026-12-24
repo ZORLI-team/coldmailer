@@ -38,7 +38,7 @@ describe("Connect an agent and the MCP tools", () => {
       // CR-122: route tools, and get_app_link for the screens that stay a person's.
       // CR-127: attributes, one tool by action.
       "can.more": [
-        "add_offer_answer",
+        "manage_offer_answers",
         "list_campaign_contacts",
         "manage_attributes",
         "get_app_link",

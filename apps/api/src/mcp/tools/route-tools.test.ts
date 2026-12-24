@@ -13,6 +13,7 @@ import { settingsSections } from "../../platform/settings/index.ts";
 import { ADMIN_DECISIONS } from "./decisions-admin.ts";
 import { ACCOUNT_DECISIONS } from "./decisions-accounts.ts";
 import { ATTRIBUTE_DECISIONS } from "./decisions-attributes.ts";
+import { SITE_SIGNAL_DECISIONS } from "./decisions-site-signals.ts";
 import { OUTREACH_DECISIONS } from "./decisions-outreach.ts";
 import {
   resumesSending,
@@ -59,6 +60,7 @@ describe("every route's agent decision", () => {
       OUTREACH_DECISIONS,
       ACCOUNT_DECISIONS,
       ATTRIBUTE_DECISIONS,
+      SITE_SIGNAL_DECISIONS,
       ADMIN_DECISIONS,
     ];
     const sizes = groups.map((group) => Object.keys(group).length);
@@ -139,8 +141,10 @@ describe("the route tools", () => {
       "choose_model",
       "manage_account_memory",
       "manage_attributes",
+      "manage_offer_answers",
       "manage_saved_view",
       "manage_signature",
+      "manage_site_signals",
       "manage_tracking_domain",
       "reject_angle",
       "withdraw_reply_draft",

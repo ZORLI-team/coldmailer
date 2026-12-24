@@ -59,6 +59,9 @@ export const useArchivePersona = createMutationHook("archivePersona");
 /** Archive the sequence: hidden from lists (`?archived=true` shows it), kept whole; refused while in use: `POST /v1/sequences/{id}/archive`, needs `campaigns.launch`. */
 export const useArchiveSequence = createMutationHook("archiveSequence");
 
+/** Remove a site signal: research stops looking for it; what it saw is kept: `POST /v1/site-signals/{signalId}/archive`, needs `offers.update`. */
+export const useArchiveSiteSignal = createMutationHook("archiveSiteSignal");
+
 /** Set who works a shared mailbox's thread: `PUT /v1/threads/{id}/assignee`, needs `mailboxes.send_shared`. */
 export const useAssignThread = createMutationHook("assignThread");
 
@@ -70,6 +73,9 @@ export const useChangeResourceScope = createMutationHook("changeResourceScope");
 
 /** Check a sending domain's MX, SPF, DKIM and DMARC records now: `POST /v1/domains/{id}/check`, needs `settings.update`. */
 export const useCheckSendingDomain = createMutationHook("checkSendingDomain");
+
+/** Check the stored pages of companies not checked for a site signal yet: `POST /v1/site-signals/{signalId}/check`, needs `offers.update`. */
+export const useCheckSiteSignal = createMutationHook("checkSiteSignal");
 
 /** Check the tracking domain's CNAME and certificate now: `POST /v1/tracking-domains/{id}/check`, needs `settings.update`. */
 export const useCheckTrackingDomain = createMutationHook("checkTrackingDomain");
@@ -103,6 +109,9 @@ export const useCreatePersona = createMutationHook("createPersona");
 
 /** Create a sequence (its version 1): `POST /v1/sequences`, needs `campaigns.launch`. */
 export const useCreateSequence = createMutationHook("createSequence");
+
+/** Define a site signal: its name and the words or addresses to look for: `POST /v1/site-signals`, needs `offers.update`. */
+export const useCreateSiteSignal = createMutationHook("createSiteSignal");
 
 /** Delete a person everywhere in the workspace, keeping only their suppression hash: `POST /v1/people/delete`, needs `data.export`, and a recent sign-in. */
 export const useDeletePerson = createMutationHook("deletePerson");
@@ -357,6 +366,9 @@ export const useListSequences = createQueryHook("listSequences");
 
 /** Your email signature, and each mailbox's: `GET /v1/mailboxes/signatures`, needs `resources.read`. */
 export const useListSignatures = createQueryHook("listSignatures");
+
+/** List the site signals the workspace defined for its own product: `GET /v1/site-signals`, needs `resources.read`. */
+export const useListSiteSignals = createQueryHook("listSiteSignals");
 
 /** Messages stuck in sending (Needs a look) in a thread or under some idempotency keys: `GET /v1/sends/stuck`, needs `threads.read_shared`. */
 export const useListStuckSends = createQueryHook("listStuckSends");
@@ -619,6 +631,9 @@ export const useTestWebhookEndpoint = createMutationHook("testWebhookEndpoint");
 /** Give a departed member's items to another member: `POST /v1/ownership/transfers`, needs `ownership.manage`, and a recent sign-in. */
 export const useTransferItems = createMutationHook("transferItems");
 
+/** Try words and addresses on the newest researched companies, with what matched: `POST /v1/site-signals/try`, needs `offers.update`. */
+export const useTrySiteSignal = createMutationHook("trySiteSignal");
+
 /** Undo a draft's approval while its undo window is open: `POST /v1/drafts/{id}/undo`, needs `drafts.approve`. */
 export const useUndoDraftApproval = createMutationHook("undoDraftApproval");
 
@@ -654,6 +669,9 @@ export const useUpdateSendingDomain = createMutationHook("updateSendingDomain");
 
 /** Change a settings section for this workspace: `PUT /v1/settings/{section}`, needs `settings.update`. */
 export const useUpdateSetting = createMutationHook("updateSetting");
+
+/** Change a site signal's name, what it looks for, or whether first emails may cite it: `PATCH /v1/site-signals/{signalId}`, needs `offers.update`. */
+export const useUpdateSiteSignal = createMutationHook("updateSiteSignal");
 
 /** Change where the tracking domain's root path redirects: `PATCH /v1/tracking-domains/{id}`, needs `settings.update`. */
 export const useUpdateTrackingDomain = createMutationHook("updateTrackingDomain");

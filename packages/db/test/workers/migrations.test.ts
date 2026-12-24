@@ -63,6 +63,7 @@ const TABLES = [
   "persona_proposals",
   "persona_versions",
   "personas",
+  "own_site_signals",
   "processed_events",
   "provider_app_refresh_failures",
   "provider_apps",
@@ -199,6 +200,7 @@ describe("migrations on local D1", () => {
       "0062_contact_places.sql",
       "0063_angle_attempts.sql",
       "0064_fit_inputs.sql",
+      "0065_own_site_signals.sql",
     ]);
   });
 

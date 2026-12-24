@@ -121,10 +121,27 @@ Each research run checks the HTML of the pages it stored (no request of its own)
 | --- | --- | --- |
 | Filter companies (`signal`, `withoutSignal` on `GET /v1/companies` and `list_companies`) | Yes | Yes, only for companies whose pages were read |
 | Evidence a first email may cite | Quotable ones only (not ad tags, site builders or tag managers), at most SITE_SIGNAL_EVIDENCE_MAX, ranked after the model's snippets (CR-170), `supports` `signal:<code>` | Never: a widget can load late or sit on a page research did not read |
-| Angle prompt (`angles.first_email.v5`) | Marked "site signal" with its label; used only when it supports the pain, in plain words, quoting the code it rests on; the email opens on what the company sells or whom it serves | Not given |
+| Angle prompt (`angles.first_email.v6`) | Marked "site signal" with its label; used only when it supports the pain, in plain words, quoting the code it rests on; the email opens on what the company sells or whom it serves | Not given |
 | Persona rules (fit's `signal` hard rule) | An `excluded` code turns the company away; each `boosted` code adds SITE_SIGNAL_BOOST_POINTS to the model's score (at most FIT_SCORE_MAX), named in the reason | A `required` code turns the company away |
 
 Persona rules run after size, region and disqualifier, before any model call, and never on a company whose pages were not read. A persona version saved without `siteSignals` keeps the previous version's; versions saved before CR-141 have none. The model is not shown the rules.
+
+### Signals a workspace defines (CR-180)
+
+The catalog suits some products and says nothing about the buyers of others, so a workspace adds its own as data (`/v1/site-signals`, `own_site_signals`), shared by its personas. The code names no product.
+
+| Part | Rule |
+| --- | --- |
+| Looks for | **Words**: whole words or phrases of the page's visible text, in any case. **Addresses**: domains the page links to or loads from, subdomains included. Any one found is a match. Typed text is never read as a pattern |
+| Limits | OWN_SIGNALS_MAX in use, OWN_SIGNAL_TERMS_MAX words and addresses each |
+| Where | The pages research stored, in the same step as the catalog's: no request, model call or credit of its own |
+| Used by | Persona rules and the companies filters, by its `sgn_` id beside the catalog's codes. An id not in use in the workspace is refused (`site_signal.unknown`) |
+| Not checked | A company researched before the signal, or before the last change to what it looks for (a new version), is neither found nor not found: no rule turns it away and `withoutSignal` leaves it out. `POST /v1/site-signals/{id}/check` looks at the copies younger than PAGE_CACHE_DAYS; without all of them, only a match counts. Fit scores wait for the next research |
+| First email | Only when a person turned that on for the signal, and it still is, unchanged, when the email is written. Its evidence `supports` `signal:<id>:<version>` and goes before the catalog's, within SITE_SIGNAL_EVIDENCE_MAX. The prompt gives its name as a label, not a fact. An absence is never given |
+| Trying | `POST /v1/site-signals/try` answers which of the newest OWN_SIGNAL_COMPANIES_PER_CHECK researched companies match, with the words found, and saves nothing |
+| Removing | Archived, not brought back; refused while a persona in use has a rule on it (`site_signal.in_use`). What it saw is kept |
+
+Reading needs `resources.read`, the rest `offers.update`, as personas do.
 
 States: drafting, needs_input, needs_approval, approved, sending, sent, discarded. A new prospect message moves any waiting draft back to drafting.
 

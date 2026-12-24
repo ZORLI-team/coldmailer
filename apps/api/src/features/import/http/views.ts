@@ -1,13 +1,22 @@
 /** How companies, people and imports are answered (F-036). */
 import type { z } from "@hono/zod-openapi";
 import type { MeetingRow } from "../../bookings/record.ts";
-import { siteSignalView, type SiteSignalRow } from "../../site-signals/index.ts";
+import {
+  ownSignalSeen,
+  siteSignalView,
+  type OwnSignalRow,
+  type SiteSignalRow,
+} from "../../site-signals/index.ts";
+import { isSiteSignalCode } from "@ce/core/site-signals";
 import type { CompanyRow, ContactRow } from "../companies.ts";
 import type { ImportRow } from "../store.ts";
 import type { companySchema, companySummarySchema, importSchema } from "./schemas.ts";
 import type { contactSchema } from "./contact-schema.ts";
 
-type CompanyFields = Omit<z.infer<typeof companySchema>, "people" | "siteSignals" | "meeting">;
+type CompanyFields = Omit<
+  z.infer<typeof companySchema>,
+  "people" | "siteSignals" | "ownSignals" | "meeting"
+>;
 
 function companyFields(row: CompanyRow): CompanyFields {
   return {
@@ -26,13 +35,22 @@ function companyFields(row: CompanyRow): CompanyFields {
   };
 }
 
+const catalogOf = (rows: readonly SiteSignalRow[]) =>
+  rows.filter((row) => isSiteSignalCode(row.code));
+
 export function companySummary(
   row: CompanyRow & { people: number; signals?: readonly SiteSignalRow[] },
+  own: readonly OwnSignalRow[],
 ): z.infer<typeof companySummarySchema> {
   return {
     ...companyFields(row),
     people: row.people,
-    signals: (row.signals ?? []).filter((each) => each.present).map((each) => each.code),
+    signals: catalogOf(row.signals ?? [])
+      .filter((each) => each.present)
+      .map((each) => each.code),
+    ownSignals: own
+      .filter((each) => ownSignalSeen(each, row.signals ?? []).status === "found")
+      .map(({ id, name }) => ({ id, name })),
   };
 }
 
@@ -55,11 +73,13 @@ export function companyView(
   people: readonly ContactRow[],
   signals: readonly SiteSignalRow[],
   meeting: MeetingRow | null,
+  own: readonly OwnSignalRow[],
 ): z.infer<typeof companySchema> {
   return {
     ...companyFields(company),
     people: people.map(contactView),
-    siteSignals: signals.map(siteSignalView),
+    siteSignals: catalogOf(signals).map(siteSignalView),
+    ownSignals: own.map((each) => ownSignalSeen(each, signals)),
     meeting:
       meeting === null
         ? null

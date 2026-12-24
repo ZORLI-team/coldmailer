@@ -29,7 +29,7 @@ import {
 } from "../angles/fixtures/angles.ts";
 import { angleContext } from "../angles/fixtures/context.ts";
 import { checkAngle, failedChecks } from "../angles/check/checker.ts";
-import { ANGLE_SYSTEM, angleUserMessage } from "../angles/prompts/angle-v5.ts";
+import { ANGLE_SYSTEM, angleUserMessage } from "../angles/prompts/angle-v6.ts";
 import { member, send } from "../models/fixtures/models.ts";
 import { CAREERS, SERVICES, web } from "../../workflows/research/fixtures/research.ts";
 import { r2PageCache } from "../../workflows/research/fetch/cache.ts";

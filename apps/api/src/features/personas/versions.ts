@@ -11,6 +11,7 @@ import { AppError, CORE_ERRORS, isAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import { and, eq, personaVersions, personas, type Database, type ResourceScope } from "@ce/db";
 import { claimResource } from "../../platform/ownership/index.ts";
+import { assertOwnSignals } from "../site-signals/index.ts";
 import { PERSONA_ERRORS } from "./errors.ts";
 import { PERSONA_RESOURCE, type ListPart, type PersonaContent } from "./model.ts";
 import {
@@ -71,6 +72,17 @@ function versionRow(personaId: string, version: number, content: PersonaContent,
   };
 }
 
+/** Refuses a rule on an own signal that is not in use here (CR-180, 422 `site_signal.unknown`). */
+async function assertSignals(db: Database, workspaceId: Id<"ws">, content: PersonaContent) {
+  const rules = content.siteSignals;
+  if (rules === undefined) return;
+  await assertOwnSignals(db.forWorkspace(workspaceId), [
+    ...rules.required,
+    ...rules.excluded,
+    ...rules.boosted,
+  ]);
+}
+
 /** Refuses an offer that is not in the workspace (422 `persona.offer_not_found`). */
 async function assertOffer(db: Database, workspaceId: Id<"ws">, offerId: string | null) {
   if (offerId === null) return;
@@ -87,6 +99,7 @@ export async function createPersona(
   const { db } = writer;
   const { workspaceId, userId } = member;
   await assertOffer(db, workspaceId, input.content.offerId);
+  await assertSignals(db, workspaceId, input.content);
   const id = writer.newId("prs");
   const workspace = db.forWorkspace(workspaceId);
   await db.batch([
@@ -124,6 +137,7 @@ export async function savePersonaVersion(
   if (current.version !== input.basedOn)
     throw new AppError(PERSONA_ERRORS.versionChanged, { details: { version: current.version } });
   await assertOffer(db, workspaceId, input.content.offerId);
+  await assertSignals(db, workspaceId, input.content);
   const version = current.version + 1;
   // A save that leaves out the site signal rules keeps the previous version's (CR-141).
   const previous =

@@ -25,6 +25,7 @@ export function company(overrides: Record<string, unknown> = {}) {
     addedAt: NOW,
     people: 3,
     signals: [],
+    ownSignals: [],
     ...overrides,
   };
 }
@@ -85,6 +86,7 @@ export function companyRoutes(extra: Routes = {}): Routes {
           },
         ],
         siteSignals: [],
+        ownSignals: [],
         meeting: null,
       }),
     [PREVIEW]: () => json(200, preview()),

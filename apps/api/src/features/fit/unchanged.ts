@@ -33,6 +33,9 @@ export async function inputsHashOf(
   siteSignals: FitSiteSignals | null,
 ): Promise<string | null> {
   if (read?.readHash === undefined) return null;
+  // The reason may name an own signal (CR-180), so a new name asks again. Left out when none
+  // was seen, so scores saved before still match.
+  const ownNames = (siteSignals?.present ?? []).flatMap((code) => siteSignals?.names?.[code] ?? []);
   return await sha256Hex(
     JSON.stringify([
       read.readHash,
@@ -47,6 +50,7 @@ export async function inputsHashOf(
       company.industry,
       company.location,
       siteSignals?.present ?? null,
+      ...(ownNames.length === 0 ? [] : [ownNames]),
     ]),
   );
 }

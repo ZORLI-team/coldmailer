@@ -19,7 +19,12 @@ import {
 } from "./schemas.ts";
 import { companySummary, companyView } from "./views.ts";
 import { archivedQuery, wantsArchived } from "../../archiving/query.ts";
-import { signalFilterFrom, signalQuery } from "../../site-signals/index.ts";
+import {
+  ownSignalsOf,
+  signalFilterFrom,
+  signalQuery,
+  withOwnVersions,
+} from "../../site-signals/index.ts";
 
 const TAGS = ["companies"];
 const json = <Schema>(description: string, schema: Schema) => ({
@@ -50,19 +55,26 @@ export const listCompaniesRoute = defineRoute({
       200: json("A page of companies, with the number of people known at each.", companyPageSchema),
       401: errorResponse("Not signed in."),
       403: errorResponse(`Missing \`${RESOURCES_READ}\`.`),
+      422: errorResponse(
+        "The own signal named is not in use in this workspace (`site_signal.unknown`).",
+      ),
     },
   }),
   handler: async (c) => {
     const { member, db } = await importsOf(c);
     const query = c.req.valid("query");
+    const repository = db.forWorkspace(member.workspaceId);
+    const filter = await withOwnVersions(repository, signalFilterFrom(query));
     const page = await companyPage(
-      db.forWorkspace(member.workspaceId),
+      repository,
       query.before ?? null,
       wantsArchived(query),
-      signalFilterFrom(query),
+      filter,
       query.q,
     );
-    return c.json({ items: page.items.map(companySummary), next: page.next }, 200);
+    const own = await ownSignalsOf(repository);
+    const items = page.items.map((row) => companySummary(row, own));
+    return c.json({ items, next: page.next }, 200);
   },
 });
 
@@ -86,10 +98,11 @@ export const getCompanyRoute = defineRoute({
     const { member, db } = await importsOf(c);
     const repository = db.forWorkspace(member.workspaceId);
     const { id } = c.req.valid("param");
-    const [{ company, people, signals }, meeting] = await Promise.all([
+    const [{ company, people, signals }, meeting, own] = await Promise.all([
       companyWithPeople(repository, id),
       currentMeeting(repository, id),
+      ownSignalsOf(repository),
     ]);
-    return c.json(companyView(company, people, signals, meeting), 200);
+    return c.json(companyView(company, people, signals, meeting, own), 200);
   },
 });

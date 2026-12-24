@@ -14,9 +14,14 @@ import {
   FIT_SCORE_MAX,
   SITE_SIGNAL_BOOST_POINTS,
 } from "@ce/core/constants";
-import { siteSignalOf } from "@ce/core/site-signals";
 import { isAppError } from "@ce/core/errors";
-import { checkFitRules, fitStatusOf, type FitCompany, type FitRule } from "@ce/core/fit";
+import {
+  checkFitRules,
+  fitStatusOf,
+  signalWords,
+  type FitCompany,
+  type FitRule,
+} from "@ce/core/fit";
 import type { ModelCall, ModelRunner } from "../models/index.ts";
 import {
   FIT_SCORE_PROMPT_VERSION,
@@ -70,7 +75,7 @@ export function signalBoost(
 ): { points: number; note: string } {
   const shown = boosted.filter((code) => seen?.present.includes(code) === true);
   const points = shown.length * SITE_SIGNAL_BOOST_POINTS;
-  const labels = shown.map((code) => siteSignalOf(code)?.label ?? code).join(", ");
+  const labels = shown.map((code) => signalWords(code, true, seen)).join(", ");
   return { points, note: points === 0 ? "" : `+${String(points)} for ${labels}.` };
 }
 
