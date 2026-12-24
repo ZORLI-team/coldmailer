@@ -1,7 +1,7 @@
 {
   "sending.heading": "Sending",
   "sending.title": "Sending rules",
-  "sending.summary": "Up to {cap} emails a day per mailbox, starting at {start} and adding {step} a day. {min} to {max} seconds between sends. A mailbox pauses at {rate}% bounces.",
+  "sending.summary": "Up to {cap} emails a day per mailbox, starting at {start} and adding {step} a day. {min} to {max} seconds between sends. A mailbox pauses above {rate}% bounces, from {bounces} {bounces|bounce|bounces} on.",
   "sending.unavailable": "The sending rules could not be read.",
   "sending.edit": "Edit",
   "sending.dialogTitle": "Sending rules",
@@ -13,6 +13,8 @@
   "sending.spacingMin": "Shortest gap between sends (seconds)",
   "sending.spacingMax": "Longest gap between sends (seconds)",
   "sending.bounceRate": "Bounce rate that pauses a mailbox (%)",
+  "sending.bounceMin": "Fewest bounces before a mailbox pauses",
+  "sending.bounceMinHint": "Over {days} days. Keeps one bad address from pausing a mailbox that sends little. A mailbox can have its own limits, under Mailboxes.",
   "sending.maxWords": "Most words in a first email",
   "sending.maxLinks": "Most links in a first email",
   "sending.save": "Save sending rules",

@@ -193,11 +193,12 @@ describe("pre-send checks", () => {
     const pausedBox = await smtpMailbox(workspaceId);
     const bounced = await enrolled(pausedBox, sequenceId);
     await check(bounced);
-    // Its one email bounced: above BOUNCE_PAUSE_RATE, the coordinator pauses the mailbox.
+    // Its one email bounced and one is enough here: the coordinator pauses the mailbox.
     await coordinatorFor(env.MAILBOX_COORDINATOR, pausedBox.mailboxId).recordBounce({
       mailboxId: pausedBox.mailboxId,
       workspaceId,
       key: `${bounced.id}:1`,
+      policy: { bouncePauseMin: 1 },
       correlationId: newId("cor"),
     });
     clock.advance(SEND_SPACING_MAX_SECONDS * MS_PER_SECOND);

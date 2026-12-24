@@ -523,6 +523,9 @@ export const useRunDeploymentCheck = createMutationHook("runDeploymentCheck");
 /** Import companies and people from a CSV or a domain list: `POST /v1/imports`, needs `campaigns.launch`. */
 export const useRunImport = createMutationHook("runImport");
 
+/** Set a mailbox's own bounce limits: `PUT /v1/mailboxes/{id}/bounce-limits`, needs `settings.update`. */
+export const useSaveBounceLimits = createMutationHook("saveBounceLimits");
+
 /** Save BuildBase's webhook signing secret: `PUT /v1/webhooks/buildbase/secret`, needs `instance_settings.update`, and a recent sign-in. */
 export const useSaveBuildBaseWebhookSecret = createMutationHook("saveBuildBaseWebhookSecret");
 

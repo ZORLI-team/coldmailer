@@ -15,6 +15,7 @@ import {
   useListSignatures,
   usePauseMailboxSends,
   useResumeMailboxSends,
+  useSaveBounceLimits,
   useSaveSignature,
   useSendTestEmail,
   useSyncMailbox,
@@ -46,6 +47,14 @@ export function usePause() {
 export function useResume() {
   const queryClient = useQueryClient();
   return useResumeMailboxSends({
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["getMailboxHealth"] }),
+  });
+}
+
+/** One mailbox's own bounce limits (CR-183). */
+export function useLimitsSave() {
+  const queryClient = useQueryClient();
+  return useSaveBounceLimits({
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["getMailboxHealth"] }),
   });
 }

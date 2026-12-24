@@ -6,6 +6,9 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- Choose what pauses a mailbox for bounces (CR-183). **Settings**, **Sending rules** has **Fewest bounces before a mailbox pauses**, beside the bounce rate, and a mailbox's menu on **Mailboxes** has **Edit bounce limits** for limits of its own, for Owners and Admins.
+  - A mailbox now needs at least 3 bounces in 7 days, and a rate above 3%, before it pauses. Before, one bounce could pause a mailbox that had sent 33 emails or fewer. An address that bounces is still never emailed again. Mailboxes paused already stay paused until someone resumes them.
+  - API: `bouncePauseMin` in the `sending` setting, `PUT /v1/mailboxes/{id}/bounce-limits`, and `pauseMin` and `ownLimits` in mailbox health. Self-hosters: migration `0066_mailbox_bounce_limits` adds one empty table. No new resource, permission or console step.
 - Your AI agent researches companies by your current settings (CR-181). Zorli's MCP server gives agents a skill, `research-companies`, made from your offers, personas, buying signals and calibration marks each time it is loaded, so it is never out of date. Apps that cannot load skills get the same text from the new tool `get_research_guide`.
   - It includes the site signals you define yourself, with the words and addresses each looks for (CR-182).
   - Agent tools: `apply_persona_proposal` and `dismiss_persona_proposal` are now one tool, `answer_persona_proposal`, with the action `apply` or `dismiss`. Self-hosters: nothing to do; no new resource, permission, migration or console step.

@@ -15,6 +15,8 @@ export function sending(overrides: Record<string, unknown> = {}) {
     refused: 0,
     complaints: 0,
     pauseRate: 0.03,
+    pauseMin: 3,
+    ownLimits: { pauseRate: null, pauseMin: null },
     domain: "passing",
     ...overrides,
   };

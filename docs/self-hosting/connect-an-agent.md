@@ -140,6 +140,7 @@ Every update is an agent's to make (CR-125) unless it is one of these:
 | Stays a person's | Why | The agent gets |
 | --- | --- | --- |
 | Launching or resuming a campaign, enrolling a contact, approving researched contacts, approving a reply, resuming a paused mailbox's sends, replaying a dead letter, turning Pause all sending off | It starts or restarts email | A link to the screen (`get_handoff_link`, `get_app_link`, or `needsPerson` from `update_workspace_setting`) |
+| Setting one mailbox's own bounce limits (CR-183) | It can loosen what stops a mailbox that bounces | A link to Mailboxes (`get_app_link`) |
 | An SMTP and IMAP mailbox's password, provider app secrets, model provider keys, the Cloudflare token, API keys and outgoing webhooks | It takes or reveals a password, secret, key or token, or manages them | A link to the screen (`get_smtp_connect_link`, `get_app_link`) |
 | Removing a mailbox, moving a departed member's items, exporting the workspace's data | The API asks for a fresh sign-in, which only a person gives | A link to the screen, or no tool where the app has none |
 | Deployment, setup, instance settings and providers, the MCP agent client, billing, members and roles | Instance admin and deployment setup | No tool (BuildBase's screens for billing, members and roles) |

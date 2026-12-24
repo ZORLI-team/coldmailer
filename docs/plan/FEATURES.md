@@ -368,7 +368,7 @@ Acceptance criteria:
 
 - [ ] `AC-F021-1` Access tokens refresh TOKEN_REFRESH_SKEW_SECONDS before expiry; invalid_grant sets Reconnect needed and pauses sends.
 - [ ] `AC-F021-2` Send slots respect the daily cap, the ramp (RAMP_START_PER_DAY plus RAMP_STEP_PER_DAY) and random spacing between SEND_SPACING_MIN_SECONDS and SEND_SPACING_MAX_SECONDS.
-- [ ] `AC-F021-3` Bounce rate above BOUNCE_PAUSE_RATE over BOUNCE_PAUSE_WINDOW_DAYS pauses the mailbox and notifies the owner.
+- [ ] `AC-F021-3` Bounce rate above BOUNCE_PAUSE_RATE, from BOUNCE_PAUSE_MIN bounces on, over BOUNCE_PAUSE_WINDOW_DAYS pauses the mailbox and notifies the owner.
 - [ ] `AC-F021-4` A catch-up sync runs every CATCHUP_SYNC_MINUTES regardless of push.
 
 - Cloudflare: Durable Objects

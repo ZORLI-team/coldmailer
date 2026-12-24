@@ -2040,6 +2040,18 @@ export interface Operations {
     output: Schemas.Import;
     errorStatus: 400 | 401 | 403 | 409 | 422;
   };
+  /** Set a mailbox's own bounce limits: `PUT /v1/mailboxes/{id}/bounce-limits`, needs `settings.update`. */
+  saveBounceLimits: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.SaveBounceLimits;
+    };
+    inputRequired: true;
+    output: Schemas.MailboxWithBounceLimits;
+    errorStatus: 400 | 401 | 403 | 404 | 422;
+  };
   /** Save BuildBase's webhook signing secret: `PUT /v1/webhooks/buildbase/secret`, needs `instance_settings.update`, and a recent sign-in. */
   saveBuildBaseWebhookSecret: {
     input: {
@@ -4619,6 +4631,17 @@ export const operations = {
     body: true,
     successStatus: 201,
     permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  saveBounceLimits: {
+    method: "PUT",
+    path: "/v1/mailboxes/{id}/bounce-limits",
+    pathParams: ["id"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "settings.update",
     recentSignIn: false,
   },
   saveBuildBaseWebhookSecret: {

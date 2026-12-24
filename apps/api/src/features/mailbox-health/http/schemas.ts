@@ -1,7 +1,21 @@
 /** Answer schemas of the Mailboxes screen's routes (T-040). */
 import { z } from "@hono/zod-openapi";
+import { BOUNCE_PAUSE_MIN_HIGHEST } from "@ce/core/constants";
 import { PAUSE_REASONS } from "../../../objects/mailbox-coordinator/pacing/index.ts";
 import { HEALTH_STATUSES } from "../health.ts";
+
+const ownLimits = {
+  pauseRate: z.number().min(0).max(1).nullable().openapi({
+    description: "Its own bounce rate, a share of sends; null follows the workspace's.",
+    example: 0.03,
+  }),
+  pauseMin: z.number().int().min(1).max(BOUNCE_PAUSE_MIN_HIGHEST).nullable().openapi({
+    description: "Its own fewest bounces; null follows the workspace's.",
+    example: 3,
+  }),
+};
+
+export const saveBounceLimitsSchema = z.strictObject(ownLimits).openapi("SaveBounceLimits");
 
 export const mailboxHealthSchema = z
   .object({
@@ -47,7 +61,16 @@ export const mailboxHealthSchema = z
       complaints: z.number().int().nonnegative().openapi({
         description: "Of the same sends, how many a provider reported as marked spam.",
       }),
-      pauseRate: z.number().min(0).max(1),
+      pauseRate: z.number().min(0).max(1).openapi({
+        description:
+          "A bounce rate above this, from `pauseMin` bounces on, pauses it: its own, or the workspace's.",
+      }),
+      pauseMin: z.number().int().positive().openapi({
+        description: "Fewer bounces than this never pause it: its own, or the workspace's.",
+      }),
+      ownLimits: z.object(ownLimits).openapi({
+        description: "The bounce limits set for this mailbox alone (CR-183).",
+      }),
       domain: z.enum(["pending", "passing", "failing", "not_added"]).openapi({
         description:
           "Its sending domain: `passing` lets it send; `pending`, `failing` or `not_added` pauses its sends until the domain's checks pass.",
@@ -70,5 +93,9 @@ export const mailboxHealthListSchema = z
   .openapi("MailboxHealthList");
 
 export const pausedSchema = z.object({ mailbox: mailboxHealthSchema }).openapi("PausedMailbox");
+
+export const limitedSchema = z
+  .object({ mailbox: mailboxHealthSchema })
+  .openapi("MailboxWithBounceLimits");
 
 export const resumedSchema = z.object({ mailbox: mailboxHealthSchema }).openapi("ResumedMailbox");

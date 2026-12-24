@@ -155,6 +155,7 @@ describe("the connect a mailbox wizard", () => {
       spacingMinSeconds: 240,
       spacingMaxSeconds: 540,
       bouncePauseRate: 0.03,
+      bouncePauseMin: 3,
       firstEmailMaxWords: 120,
       firstEmailMaxLinks: 0,
     };

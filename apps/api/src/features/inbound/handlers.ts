@@ -186,7 +186,7 @@ export function bounceRecorder(): EventHandler {
       // Loaded on first use: these features import the event runtime, which
       // imports this registry, so static imports would be circular.
       const { addressHashSchema, suppress } = await import("../suppression/index.ts");
-      const { sendingPolicy } = await import("../send/index.ts");
+      const { mailboxPacing } = await import("../send/index.ts");
       const env = await workerEnv();
       const runtime = suppressionRuntime(env);
       const cause = causeOf(event);
@@ -209,12 +209,13 @@ export function bounceRecorder(): EventHandler {
         limit: 1,
       });
       if (bounced?.idempotencyKey == null) return;
-      const policy = await sendingPolicy(runtime, context.logger, workspaceId);
-      await coordinatorFor(env.MAILBOX_COORDINATOR, payload.mailboxId).recordBounce({
-        mailboxId: payload.mailboxId,
+      const { mailboxId } = payload;
+      const policy = await mailboxPacing(runtime, context.logger, workspaceId, mailboxId);
+      await coordinatorFor(env.MAILBOX_COORDINATOR, mailboxId).recordBounce({
+        mailboxId,
         workspaceId,
         key: bounced.idempotencyKey,
-        policy: policy.pacing,
+        policy,
         ...cause,
       });
     },

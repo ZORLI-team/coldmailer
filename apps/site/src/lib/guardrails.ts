@@ -26,7 +26,7 @@ export function guardrails(policy: Map<string, string>): Guardrail[] {
     },
     {
       what: "Bounces",
-      rule: `A mailbox pauses itself above ${percent}% over ${value("BOUNCE_PAUSE_WINDOW_DAYS")} days`,
+      rule: `A mailbox pauses itself above ${percent}% over ${value("BOUNCE_PAUSE_WINDOW_DAYS")} days, from ${value("BOUNCE_PAUSE_MIN")} bounces on`,
     },
     {
       what: "Approval",

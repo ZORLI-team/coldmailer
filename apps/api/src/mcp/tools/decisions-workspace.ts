@@ -77,6 +77,8 @@ export const WORKSPACE_DECISIONS: Readonly<Record<string, AgentDecision>> = Obje
   // CR-168: stopping sends is an agent's too; starting them again stays a person's.
   pauseMailboxSends: write(MAILBOXES, { name: "pause_mailbox" }),
   resumeMailboxSends: link(MAILBOXES, WHY.sends),
+  // CR-183: one mailbox's own bounce limits; agents read them in its health.
+  saveBounceLimits: link(MAILBOXES, WHY.limits),
   // CR-163: signatures, a test email to the person themselves, and reading a mailbox now.
   listSignatures: read({ group: action(SIGNATURE, "list") }),
   saveSignature: write(MAILBOXES, { group: action(SIGNATURE, "save") }),

@@ -1,6 +1,7 @@
 /**
  * What else a mailbox you may read offers (CR-163): its signature, its
- * sender details (CR-164), a test
+ * sender details (CR-164), its own bounce limits for whoever may change the
+ * workspace's (CR-183), a test
  * email to yourself, and reading its new mail now instead of at the next
  * check.
  */
@@ -18,6 +19,8 @@ import type { MailboxHealth } from "../queries.ts";
 export interface MailboxActions {
   onSignature: (mailbox: MailboxHealth) => void;
   onSender: (mailbox: MailboxHealth) => void;
+  /** Undefined for people who may not change the limits. */
+  onLimits: ((mailbox: MailboxHealth) => void) | undefined;
   onTest: (mailbox: MailboxHealth) => void;
   onSync: (mailbox: MailboxHealth) => void;
 }
@@ -31,6 +34,7 @@ export function MailboxMenu({
   busy: boolean;
   actions: MailboxActions;
 }) {
+  const { onLimits } = actions;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -58,6 +62,15 @@ export function MailboxMenu({
         >
           {mxw("mailboxes.sender.edit")}
         </DropdownMenuItem>
+        {onLimits === undefined ? null : (
+          <DropdownMenuItem
+            onSelect={() => {
+              onLimits(mailbox);
+            }}
+          >
+            {mxw("mailboxes.limits.edit")}
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem
           onSelect={() => {
             actions.onTest(mailbox);

@@ -6,8 +6,8 @@
  * coordinator, which a seed cannot write, so the browser answers the health
  * list (page.route) from the real one with a working day's numbers filled
  * in: the owner's mailbox 18 of 30 with one bounce in 240, `hello@` paused
- * after 2 of 25 bounced. Then a signature being written, a mailbox's
- * sender details (CR-164) and the choice of
+ * after 3 of 25 bounced. Then a signature being written, a mailbox's
+ * sender details (CR-164), its bounce limits (CR-183) and the choice of
  * test email (CR-163). Nothing is sent or saved.
  */
 import type { Page } from "playwright";
@@ -35,7 +35,7 @@ const DAY: Readonly<Record<string, Record<string, unknown>>> = {
     slotsToday: 6,
     dailyCap: 9,
     warming: true,
-    bounces: { sent: 25, bounced: 2, rate: 2 / 25 },
+    bounces: { sent: 25, bounced: 3, rate: 3 / 25 },
   },
   alex: {
     slotsToday: 0,
@@ -96,6 +96,11 @@ export async function shootMailboxes(stack: Stack, shoot: Shoot): Promise<void> 
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Job title").fill("Founder");
     await dialog.getByLabel("Booking link").fill("https://cal.example/sam");
+  });
+  // CR-183: one mailbox's own bounce limits.
+  await shoot("bounce-limits", async (page) => {
+    await choose(page, "Edit bounce limits");
+    await page.getByRole("dialog").getByLabel("Fewest bounces before it pauses").fill("5");
   });
   await shoot("test-email", async (page) => {
     await choose(page, "Send me a test");

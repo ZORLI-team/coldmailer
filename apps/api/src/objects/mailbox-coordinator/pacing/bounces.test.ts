@@ -1,5 +1,6 @@
 // T-027: the bounce pause (AC-F021-3). Pure functions with a fixed clock.
 import {
+  BOUNCE_PAUSE_MIN,
   BOUNCE_PAUSE_RATE,
   BOUNCE_PAUSE_WINDOW_DAYS,
   COMPLAINT_PAUSE_MIN,
@@ -22,6 +23,8 @@ import { newPacingState, type PacingState } from "./state.ts";
 
 const START = Date.UTC(2100, 0, 4, 9);
 const MS_PER_MINUTE = 60_000;
+/** One bounce may pause, so a test sees the rate alone. */
+const RATE_ONLY = { ...DEFAULT_PACING_POLICY, bouncePauseMin: 1 };
 
 /** A mailbox that sent `count` messages, one a minute, ending at `end`. */
 function sent(count: number, end: number): PacingState {
@@ -45,7 +48,7 @@ function bounce(state: PacingState, count: number, now: number) {
   let current = state;
   const results = [];
   for (let index = 0; index < count; index += 1) {
-    const result = recordProblem(current, "bounce", `send-${index}`, DEFAULT_PACING_POLICY, now);
+    const result = recordProblem(current, "bounce", `send-${index}`, RATE_ONLY, now);
     current = result.state;
     results.push(result);
   }
@@ -83,7 +86,7 @@ describe("bounce pause", () => {
       slots: [...old.slots, ...[1, 2, 3].map((n) => ({ key: `new-${n}`, at: later - n }))],
     };
     expect(bounceWindow(fresh, later)).toMatchObject({ sent: 3, bounced: 0 });
-    const result = recordProblem(fresh, "bounce", "new-1", DEFAULT_PACING_POLICY, later);
+    const result = recordProblem(fresh, "bounce", "new-1", RATE_ONLY, later);
     expect(result.window).toMatchObject({ sent: 3, bounced: 1 });
     expect(result.pause).toBe("bounce_rate");
   });
@@ -123,6 +126,21 @@ describe("bounce pause", () => {
     expect(resume(state, resumedAt).resumed).toBe(false);
   });
 
+  it("CR-183 AC-F021-3 a new mailbox pauses from BOUNCE_PAUSE_MIN bounces on, not at its first", () => {
+    const record = (count: number, policy = DEFAULT_PACING_POLICY) => {
+      let state = sent(10, START);
+      for (let index = 0; index < count; index += 1)
+        ({ state } = recordProblem(state, "bounce", `send-${index}`, policy, START));
+      return state;
+    };
+    expect(record(BOUNCE_PAUSE_MIN - 1).pausedAt).toBeNull();
+    expect(record(BOUNCE_PAUSE_MIN)).toMatchObject({ pausedAt: START, pausedFor: "bounce_rate" });
+    // A mailbox or workspace may choose another minimum.
+    const five = { ...DEFAULT_PACING_POLICY, bouncePauseMin: 5 };
+    expect(record(4, five).pausedAt).toBeNull();
+    expect(record(5, five).pausedAt).toBe(START);
+  });
+
   it.each([
     ["refusal", REFUSAL_PAUSE_MIN, REFUSAL_PAUSE_RATE, "refusal_rate"],
     ["complaint", COMPLAINT_PAUSE_MIN, COMPLAINT_PAUSE_RATE, "complaint_rate"],
@@ -152,13 +170,7 @@ describe("bounce pause", () => {
 
   it("CR-169 a limit passed while a person's pause holds takes it over; resuming clears it", () => {
     const manual: PacingState = { ...sent(10, START), pausedAt: START - 1, pausedFor: "manual" };
-    const { state, pause } = recordProblem(
-      manual,
-      "bounce",
-      "send-1",
-      DEFAULT_PACING_POLICY,
-      START,
-    );
+    const { state, pause } = recordProblem(manual, "bounce", "send-1", RATE_ONLY, START);
     expect(pause).toBe("bounce_rate");
     expect(state).toMatchObject({ pausedAt: START, pausedFor: "bounce_rate" });
     expect(resume(state, START).state).toMatchObject({ pausedAt: null, pausedFor: null });

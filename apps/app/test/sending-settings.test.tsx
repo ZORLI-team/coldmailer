@@ -24,6 +24,7 @@ const RULES = {
   spacingMinSeconds: 120,
   spacingMaxSeconds: 480,
   bouncePauseRate: 0.05,
+  bouncePauseMin: 3,
   firstEmailMaxWords: 120,
   firstEmailMaxLinks: 1,
 };
@@ -43,7 +44,7 @@ describe("the sending rules setting", () => {
     const section = within(await screen.findByRole("region", { name: "Sending" }));
     expect(
       await section.findByText(
-        "Up to 40 emails a day per mailbox, starting at 5 and adding 3 a day. 120 to 480 seconds between sends. A mailbox pauses at 5% bounces.",
+        "Up to 40 emails a day per mailbox, starting at 5 and adding 3 a day. 120 to 480 seconds between sends. A mailbox pauses above 5% bounces, from 3 bounces on.",
       ),
     ).toBeTruthy();
     await userEvent.click(section.getByRole("button", { name: "Edit" }));
@@ -54,10 +55,13 @@ describe("the sending rules setting", () => {
     const rate = sheet.getByLabelText("Bounce rate that pauses a mailbox (%)");
     await userEvent.clear(rate);
     await userEvent.type(rate, "3");
+    const least = sheet.getByLabelText("Fewest bounces before a mailbox pauses");
+    await userEvent.clear(least);
+    await userEvent.type(least, "4");
     await userEvent.click(sheet.getByRole("button", { name: "Save sending rules" }));
     await waitFor(() => {
       expect(network.sent(`PUT ${SENDING}`)[0]?.body).toEqual({
-        value: { ...RULES, dailyCap: 30, bouncePauseRate: 0.03 },
+        value: { ...RULES, dailyCap: 30, bouncePauseRate: 0.03, bouncePauseMin: 4 },
         version: 1,
       });
     });

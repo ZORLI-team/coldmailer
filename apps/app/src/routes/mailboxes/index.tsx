@@ -13,9 +13,10 @@ import { Button, EmptyState, Loading, toast } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageHeader } from "../../components/layout/page-header.tsx";
-import { OWNERSHIP_MANAGE, RESOURCES_SHARE, useHolds } from "../../lib/access.ts";
+import { OWNERSHIP_MANAGE, RESOURCES_SHARE, SETTINGS_UPDATE, useHolds } from "../../lib/access.ts";
 import { mxw } from "./components/messages.ts";
 import { Attention } from "./index/components/attention.tsx";
+import { BounceLimitsDialog } from "./index/components/bounce-limits-dialog.tsx";
 import { DomainsSummary } from "./index/components/domains-summary.tsx";
 import type { MailboxActions } from "./index/components/mailbox-menu.tsx";
 import { MailboxesTable } from "./index/components/mailboxes-table.tsx";
@@ -41,7 +42,7 @@ export const Route = createFileRoute("/mailboxes/")({
 /** The dialog that is open: a signature (null for one's own), or a test from a mailbox. */
 type OpenDialog =
   | { readonly kind: "signature"; readonly mailbox: MailboxHealth | null }
-  | { readonly kind: "sender" | "test"; readonly mailbox: MailboxHealth };
+  | { readonly kind: "sender" | "limits" | "test"; readonly mailbox: MailboxHealth };
 
 function MailboxesScreen() {
   useMailboxesStyles();
@@ -57,6 +58,7 @@ function MailboxesScreen() {
   const [sharing, setSharing] = useState<MailboxHealth | null>(null);
   // The server lets the one who connected a mailbox, or an Owner or Admin, pause and resume it.
   const admin = useHolds(OWNERSHIP_MANAGE) === true;
+  const setsLimits = useHolds(SETTINGS_UPDATE) === true;
   const mayResume = (mailbox: MailboxHealth) => mailbox.mine || admin;
   // Only the one who connected a mailbox decides who sees its mail.
   const shares = useHolds(RESOURCES_SHARE) !== false;
@@ -93,6 +95,11 @@ function MailboxesScreen() {
     onSender: (mailbox) => {
       setDialog({ kind: "sender", mailbox });
     },
+    onLimits: setsLimits
+      ? (mailbox) => {
+          setDialog({ kind: "limits", mailbox });
+        }
+      : undefined,
     onTest: (mailbox) => {
       setDialog({ kind: "test", mailbox });
     },
@@ -174,6 +181,9 @@ function MailboxesScreen() {
         <SignatureDialog mailbox={dialog.mailbox} onClose={close} />
       ) : null}
       {dialog?.kind === "sender" ? <SenderDialog mailbox={dialog.mailbox} onClose={close} /> : null}
+      {dialog?.kind === "limits" ? (
+        <BounceLimitsDialog mailbox={dialog.mailbox} onClose={close} />
+      ) : null}
       {dialog?.kind === "test" ? (
         <TestEmailDialog mailbox={dialog.mailbox} onClose={close} />
       ) : null}
