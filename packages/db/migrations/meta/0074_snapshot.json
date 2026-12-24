@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "5ad38b7b-adb0-419f-ba0d-d95d647c7a5f",
+  "id": "4e80269e-f7f9-4dc6-9b08-f9162648b09c",
   "prevId": "a34f6501-aaaf-4e32-84ca-3c1705560869",
   "tables": {
     "angles": {
@@ -11471,6 +11471,13 @@
         },
         "fields": {
           "name": "fields",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "rewrite": {
+          "name": "rewrite",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

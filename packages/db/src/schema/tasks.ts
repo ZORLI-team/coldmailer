@@ -23,6 +23,7 @@ import type {
   TaskHistoryKind,
   TaskIfAwaitedFails,
   TaskPriority,
+  TaskRewrite,
   TaskStatus,
 } from "@ce/core/tasks";
 import { sql } from "drizzle-orm";
@@ -90,6 +91,8 @@ export const tasks = sqliteTable(
     details: text("details").notNull(),
     /** The task's own form, in place of its type's; null to use the type's. */
     fields: text("fields", { mode: "json" }).$type<TaskField[]>(),
+    /** The draft it writes again on a person's words (CR-186); null for any other task. */
+    rewrite: text("rewrite", { mode: "json" }).$type<TaskRewrite>(),
     /** The tools it needs, its type's among them; an agent without one is not offered it. */
     tools: text("tools", { mode: "json" }).$type<string[]>().notNull(),
     /** What it is about; each may be null. */

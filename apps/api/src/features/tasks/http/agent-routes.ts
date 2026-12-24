@@ -3,6 +3,8 @@ import { createRoute } from "@hono/zod-openapi";
 import { defineRoute, type ApiRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { agentsAtWork, pausesOf } from "../list.ts";
+import type { TaskContext, TaskViewer } from "../context.ts";
+import { unattendedNow } from "../work/unattended.ts";
 import { changePause, limitAgent } from "../pause.ts";
 import { requestOf } from "./context.ts";
 import { body, DECIDE, forbidden, invalid, json, READ, signedOut, TAGS } from "./parts.ts";
@@ -14,6 +16,15 @@ import {
   pausesSchema,
 } from "./schemas.ts";
 import { agentView } from "./views.ts";
+
+async function agentsAnswer(context: TaskContext, viewer: TaskViewer) {
+  const [agents, pauses, { connected, waiting }] = await Promise.all([
+    agentsAtWork(context, viewer),
+    pausesOf(context),
+    unattendedNow(context),
+  ]);
+  return { items: agents.map(agentView), pauses, connected, waiting };
+}
 
 const listAgentsRoute = defineRoute({
   permission: READ,
@@ -31,8 +42,7 @@ const listAgentsRoute = defineRoute({
   }),
   handler: async (c) => {
     const { context, viewer } = await requestOf(c);
-    const [agents, pauses] = await Promise.all([agentsAtWork(context, viewer), pausesOf(context)]);
-    return c.json({ items: agents.map(agentView), pauses }, 200);
+    return c.json(await agentsAnswer(context, viewer), 200);
   },
 });
 
@@ -82,8 +92,7 @@ const limitRoute = defineRoute({
   handler: async (c) => {
     const { context, viewer } = await requestOf(c);
     await limitAgent(context, c.req.valid("param").agentId, c.req.valid("json").typeIds);
-    const [agents, pauses] = await Promise.all([agentsAtWork(context, viewer), pausesOf(context)]);
-    return c.json({ items: agents.map(agentView), pauses }, 200);
+    return c.json(await agentsAnswer(context, viewer), 200);
   },
 });
 

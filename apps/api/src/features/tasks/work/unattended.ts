@@ -15,7 +15,19 @@ import { toAppError } from "@ce/core/errors";
 import { createEvent, getEvent } from "@ce/core/events";
 import { parseId } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
-import { and, countAll, eq, lte, notInArray, taskAlerts, tasks } from "@ce/db";
+import {
+  and,
+  countAll,
+  desc,
+  eq,
+  gt,
+  isNull,
+  lte,
+  notInArray,
+  taskAgents,
+  taskAlerts,
+  tasks,
+} from "@ce/db";
 import { commitAndDispatch } from "../../../events/publish.ts";
 import type { EventRuntime } from "../../../events/runtime.ts";
 import { isWorkspaceActive } from "../../../platform/provisioning/directory.ts";
@@ -25,9 +37,9 @@ import { typesNotNow } from "./ahead.ts";
 
 const waitingSince = (now: number) => now - TASK_UNATTENDED_HOURS * MS_PER_HOUR;
 
-/** How many tasks an agent could take now and that have waited long enough to tell. */
-async function waiting(context: TaskContext): Promise<number> {
-  const { repository, runtime } = context;
+/** How many tasks an agent could take now, listed at or before `since`. */
+async function waiting(context: TaskContext, since: number): Promise<number> {
+  const { repository } = context;
   const paused = await pausesOf(context);
   if (paused.workspace) return 0;
   const onPurpose = [...paused.types, ...(await typesNotNow(context))];
@@ -37,7 +49,7 @@ async function waiting(context: TaskContext): Promise<number> {
     {
       where: and(
         eq(tasks.status, "open"),
-        lte(tasks.createdAt, waitingSince(runtime.now())),
+        lte(tasks.createdAt, since),
         onPurpose.length === 0 ? undefined : notInArray(tasks.typeId, onPurpose),
       ),
       groupBy: [tasks.workspaceId],
@@ -46,10 +58,30 @@ async function waiting(context: TaskContext): Promise<number> {
   return row?.count ?? 0;
 }
 
+/** Whether any agent ever asked for work here, and what waits now while none is running. */
+export async function unattendedNow(
+  context: TaskContext,
+): Promise<{ connected: boolean; waiting: number }> {
+  const { repository, runtime } = context;
+  const now = runtime.now();
+  const [last] = await repository.select(taskAgents, {
+    orderBy: [desc(taskAgents.lastSeenAt)],
+    limit: 1,
+  });
+  const [running] = await repository.select(taskAgents, {
+    where: and(isNull(taskAgents.pausedAt), gt(taskAgents.lastSeenAt, waitingSince(now))),
+    limit: 1,
+  });
+  return {
+    connected: last !== undefined,
+    waiting: running === undefined ? await waiting(context, now) : 0,
+  };
+}
+
 async function tell(context: TaskContext): Promise<boolean> {
   const { runtime, repository, workspaceId, correlationId, logger } = context;
   if (!(await isWorkspaceActive(runtime.db, workspaceId))) return false;
-  const count = await waiting(context);
+  const count = await waiting(context, waitingSince(runtime.now()));
   if (count === 0) return false;
   const event = createEvent(
     getEvent("tasks.unattended"),

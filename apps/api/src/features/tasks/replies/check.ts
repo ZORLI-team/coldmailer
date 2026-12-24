@@ -19,6 +19,7 @@ import type { DraftCheck } from "../../drafting/events.ts";
 import { RESUMING } from "../../inbox/intent.ts";
 import type { TaskRow } from "../context.ts";
 import { answerContext, typeKeyOf, type WorkContext } from "./material.ts";
+import { promiseProblems } from "./promises.ts";
 
 const LABELLED = "Each fact with a label from the material that says it, such as F2, E1, M3 or R1";
 const FACTS_CHECKS: Partial<Record<DraftCheck, string>> = {
@@ -109,7 +110,8 @@ export async function replyProblems(
 ): Promise<TaskFieldProblem[]> {
   if (task.messageId === null) return [];
   const key = await typeKeyOf(context, task);
-  if (key === READ_REPLY) return readingProblems(answers);
+  if (key === READ_REPLY)
+    return [...readingProblems(answers), ...(await promiseProblems(context, task, answers))];
   return key === ANSWER_REPLY ? await answerProblems(context, task, answers) : [];
 }
 

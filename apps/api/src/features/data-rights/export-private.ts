@@ -41,7 +41,10 @@ export const PRIVATE_CONTENT_COLUMNS: Readonly<Record<string, ContentColumns>> =
   account_commitments: { by: "mailboxId", columns: ["text", "value"] },
   account_history: { by: "mailboxId", columns: ["detail", "beforeValue", "afterValue"] },
   // CR-185: a task may quote the conversation it is about.
-  tasks: { by: "mailboxId", columns: ["title", "details", "answers", "agentNote", "personNote"] },
+  tasks: {
+    by: "mailboxId",
+    columns: ["title", "details", "rewrite", "answers", "agentNote", "personNote"],
+  },
   task_history: { by: "mailboxId", columns: ["note", "answers"] },
 });
 

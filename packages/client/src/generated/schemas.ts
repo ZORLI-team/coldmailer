@@ -988,6 +988,11 @@ export type Draft = {
   } | null;
   approval: DraftApproval;
   canApprove: boolean;
+  /** The change an agent was asked to make in this version and has not made yet. The version stays as it is until then. */
+  rewriting: {
+    taskId: string;
+    instruction: string;
+  } | null;
   updatedAt: number;
 } | null;
 
@@ -2321,8 +2326,8 @@ export type AccountCommitmentSuggestion = {
   saidAt: number;
   threadId: string | null;
   messageId: string;
-  /** `model` when the workspace's model read it in a message we sent; `reread` when re-reading old sent mail found it. */
-  origin: "model" | "reread";
+  /** `model` when the workspace's model read it in a message we sent; `reread` when re-reading old sent mail found it; `agent` when an agent named it while reading a reply. */
+  origin: "model" | "reread" | "agent";
   status: "suggested" | "kept" | "dismissed";
   decidedBy: string | null;
   decidedAt: number | null;
@@ -3502,6 +3507,10 @@ export type TaskAgents = {
     types: string[];
     people: string[];
   };
+  /** Whether an agent ever asked for work in this workspace. */
+  connected: boolean;
+  /** Tasks an agent could take now while none is running; 0 while one is. Nobody else does them. */
+  waiting: number;
 };
 
 export type TaskAgent = {

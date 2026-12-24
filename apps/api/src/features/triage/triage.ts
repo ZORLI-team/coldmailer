@@ -64,11 +64,11 @@ export interface TriageDeps {
 
 type MessageRow = typeof messages.$inferSelect;
 
-export async function lastSentText(
+/** The last email we sent in the conversation before `row`; null when there is none. */
+export async function lastSentBefore(
   repository: ScopedRepository,
-  blobs: BlobReader,
   row: MessageRow,
-): Promise<string | null> {
+): Promise<MessageRow | null> {
   if (row.threadId === null) return null;
   const [sent] = await repository.select(messages, {
     where: and(
@@ -80,8 +80,16 @@ export async function lastSentText(
     orderBy: [desc(messages.createdAt)],
     limit: 1,
   });
-  if (sent?.rawKey == null) return null;
-  return (await readStored(blobs, sent.rawKey)).text;
+  return sent ?? null;
+}
+
+export async function lastSentText(
+  repository: ScopedRepository,
+  blobs: BlobReader,
+  row: MessageRow,
+): Promise<string | null> {
+  const rawKey = (await lastSentBefore(repository, row))?.rawKey ?? null;
+  return rawKey === null ? null : (await readStored(blobs, rawKey)).text;
 }
 
 /** What an absence notice says when only rules read it; null when it names no day (CR-186). */

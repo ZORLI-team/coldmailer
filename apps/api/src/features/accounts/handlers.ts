@@ -14,6 +14,7 @@ import { BILLING_COMMITMENT_SUGGESTION_CREDITS } from "@ce/core/constants";
 import { isAppError } from "@ce/core/errors";
 import type { EventEnvelope } from "@ce/core/events";
 import { idSchema } from "@ce/core/ids";
+import { READ_REPLY } from "@ce/core/tasks";
 import { parseWith } from "@ce/core/validation";
 import { z } from "zod";
 import { workerEnv } from "../../config/index.ts";
@@ -21,6 +22,7 @@ import type { EventHandler, HandlerContext } from "../../events/registry.ts";
 import { coordinatorOverrides } from "../../objects/mailbox-coordinator/overrides.ts";
 import { BILLING_ERRORS, workerBilling } from "../../platform/billing/index.ts";
 import type { ModelRunner } from "../models/index.ts";
+import { agentsDo } from "../tasks/replies/setting.ts";
 import type { BlobReader } from "../triage/read.ts";
 import { linkPendingIntroductions } from "./introductions.ts";
 import { linkMessage } from "./link.ts";
@@ -108,6 +110,8 @@ export function commitmentSuggester(): EventHandler {
       const workspaceId = parseWith(idSchema("ws"), event.workspaceId, {
         source: "event workspace",
       });
+      // An agent names our promises when it reads the next reply (CR-186).
+      if (await agentsDo(context.repository, READ_REPLY)) return;
       const ask = async (input: SuggestInput) => {
         const call = { workspaceId, correlationId: event.correlationId };
         const work = {

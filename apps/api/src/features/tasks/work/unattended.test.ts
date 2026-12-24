@@ -11,7 +11,17 @@ import { createEventRuntime } from "../../../events/runtime.ts";
 import { queues } from "../../mailboxes/fixtures/mailboxes-api.ts";
 import { workUnattended } from "../../notifications/reply-notices.ts";
 import { eventOf } from "../fixtures/replies.ts";
-import { addTask, clock, db, send, team, useTasksApi, Worker } from "../fixtures/tasks-api.ts";
+import {
+  addTask,
+  answerOf,
+  clock,
+  db,
+  send,
+  team,
+  useTasksApi,
+  Worker,
+  type AgentsView,
+} from "../fixtures/tasks-api.ts";
 import { agentsDo } from "../replies/setting.ts";
 import { tellUnattended } from "./unattended.ts";
 
@@ -76,6 +86,19 @@ describe("work that waits with no agent", () => {
     await addTask(person, { title: "Another" });
     await look(1);
     expect(await told(workspaceId)).toEqual([]);
+  });
+
+  it("CR-186 the app sees whether an agent ever came, and what waits while none runs", async () => {
+    const { person } = await team();
+    const agents = async () => await answerOf<AgentsView>(send("GET", "/v1/task-agents", person));
+    await addTask(person);
+    expect(await agents()).toMatchObject({ connected: false, waiting: 1 });
+    await new Worker(person).take();
+    await addTask(person, { title: "Another" });
+    expect(await agents()).toMatchObject({ connected: true, waiting: 0 });
+    clock.advance(3 * HOUR);
+    expect((await agents()).connected).toBe(true);
+    expect((await agents()).waiting).toBeGreaterThan(0);
   });
 
   it("CR-186 nobody is told of work a person paused", async () => {

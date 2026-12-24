@@ -3,14 +3,7 @@
 // in the way of the answer itself.
 import { and, eq, settings, tasks } from "@ce/db";
 import { describe, expect, it } from "vitest";
-import {
-  approvalContext,
-  approverFor,
-  clock,
-  sentReplies,
-  untilSent,
-} from "../../approval/fixtures/approval.ts";
-import { approveDraft } from "../../approval/approve.ts";
+import { clock, sentReplies } from "../../approval/fixtures/approval.ts";
 import { draftRows } from "../../drafting/fixtures/drafting.ts";
 import {
   ANSWERED,
@@ -26,6 +19,7 @@ import {
   type Conversation,
 } from "../fixtures/replies.ts";
 import { rulesFor } from "../fixtures/rules.ts";
+import { sendWaiting } from "../fixtures/send-waiting.ts";
 import { answerOf, db, MINUTE, refusedWith, send } from "../fixtures/tasks-api.ts";
 
 useReplyTasks();
@@ -74,19 +68,6 @@ const threadDraft = async (talk: Conversation) => {
   const path = `/v1/drafts?threadId=${threadId}`;
   return (await answerOf<{ draft: object | null }>(send("GET", path, talk.owner))).draft;
 };
-
-/** A person approves the waiting draft, and it is sent. */
-async function sendWaiting(talk: Conversation): Promise<void> {
-  const draft = (await draftRows(talk.workspaceId)).find(
-    ({ status }) => status === "needs_approval",
-  );
-  if (draft === undefined) throw new Error("nothing waits for approval");
-  const { id: draftId, version } = draft;
-  await approveDraft(approvalContext(approverFor(talk.workspaceId)), { draftId, version });
-  const { workspaceId, mailbox } = talk;
-  expect(await untilSent({ workspaceId, mailbox, draftId, version } as never)).toBe("sent");
-  await settle(workspaceId);
-}
 
 async function answerNow(talk: Conversation): Promise<void> {
   const { worker, task } = await takeWork(talk.owner);

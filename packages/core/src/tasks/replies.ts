@@ -13,6 +13,13 @@ export const READ_REPLY = "read_reply";
 export const ANSWER_REPLY = "answer_reply";
 export type ReplyTaskKey = typeof READ_REPLY | typeof ANSWER_REPLY;
 
+/** What a person asked to have changed in a reply's draft, and in which version (CR-186). */
+export interface TaskRewrite {
+  readonly draftId: string;
+  readonly version: number;
+  readonly instruction: string;
+}
+
 /** The labels as an agent and a person read them, with the intent each stands for. */
 export const REPLY_LABELS = Object.freeze({
   Interested: "interested",
@@ -39,6 +46,29 @@ const field = (
   help: string,
   over: Partial<TaskField> = {},
 ): TaskField => ({ name, label, kind, required: false, source: false, help, ...over });
+
+/** The kinds of promise `our_promises` tells apart. */
+export const PROMISE_KINDS = Object.freeze([
+  "price",
+  "discount",
+  "term",
+  "promise",
+  "next_step",
+] as const);
+export type PromiseKind = (typeof PROMISE_KINDS)[number];
+
+/**
+ * What our last email promised (CR-186): asked with the reading of a reply
+ * when we wrote in that conversation before, so nothing said is forgotten
+ * in the next answer. A person confirms each one.
+ */
+export const OUR_PROMISES: TaskField = field(
+  "our_promises",
+  "What we promised",
+  "table",
+  `Only what our last email to them, in the material, promises: a price, a discount, a term, or something we said we would do. Copy each sentence exactly, with its kind: ${PROMISE_KINDS.join(", ")}. Leave it out when there is none.`,
+  { options: ["said", "kind"] },
+);
 
 const SHARED: Pick<TaskTypeContent, "tools" | "approval" | "holdMinutes" | "paid"> = {
   tools: [],
