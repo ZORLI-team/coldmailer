@@ -82,9 +82,11 @@ import {
   replyAnswered,
   replyLabelled,
   replyToRead,
+  replyHeld,
   resultApplier,
   workEnder,
 } from "../../features/tasks/replies/handlers.ts";
+import { RULE_EVENTS, ruleRunner } from "../../features/tasks/rules/handlers.ts";
 import { triager } from "../../features/triage/handlers.ts";
 import { coordinatorArchiver } from "../../objects/mailbox-coordinator/archive.ts";
 import { healthRecorder, mailboxesRetirer } from "../../features/mailboxes/index.ts";
@@ -153,6 +155,7 @@ export const handlers = createHandlerRegistry()
   .on("draft.created", answerStarted())
   .on("contact.suppressed", workEnder())
   .on("task.late", lateNotifier())
+  .on("task.late", replyHeld())
   // Approval (T-036): reminders for waiting drafts, the undo hold, then the send.
   .on("draft.created", reminderStarter())
   .on("draft.approved", replyHolder())
@@ -223,6 +226,9 @@ export const handlers = createHandlerRegistry()
   // Data rights (T-065): the export job, and an archived workspace's persona agent conversations.
   .on("export.requested", exportWriter())
   .on("workspace.archived", conversationForgetter());
+
+// Rules that add tasks (CR-185): each event that can start one.
+for (const type of RULE_EVENTS) handlers.on(type, ruleRunner());
 
 // Outgoing webhooks (T-061): each offered event type goes to the endpoints that take it.
 for (const type of WEBHOOK_EVENT_TYPES) handlers.on(type, webhookDeliverer());

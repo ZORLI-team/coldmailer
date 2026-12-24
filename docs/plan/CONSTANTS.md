@@ -436,7 +436,17 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `TASK_POSSIBLE_STOP_MINUTES` | `15` | minutes | fixed | As `TASK_READ_REPLY_MINUTES`, for a reply whose words may ask to stop (CR-185). |
 | `TASK_ANSWER_REPLY_HOURS` | `4` | working hours | fixed | When an answer an agent is to write is late, and the mailbox's owner is told (CR-185). |
 | `TASK_LATE_AGAIN_HOURS` | `4` | hours | fixed | The owner of a mailbox is told of late work at most once in this time (CR-185). |
+| `TASK_HOLDING_REPLY_MAX_CHARACTERS` | `500` | characters | fixed | Longest short reply that goes out for approval first when an answer is late (CR-185). |
 | `TASK_SUMMARY_MAX_WORDS` | `40` | words | fixed | Longest one-sentence summary an agent gives of a reply (CR-185). |
+| `TASK_RULES_MAX` | `50` | rules | fixed | Most rules a workspace may have (CR-185). |
+| `TASK_RULE_STEPS_MAX` | `4` | tasks | fixed | Most tasks one rule adds at a time; with the answer that waits for them, a chain stays within TASK_CHAIN_MAX (CR-185). |
+| `TASK_RULE_CHOICES_MAX` | `50` | choices | fixed | Most personas, or campaigns, one rule may name (CR-185). |
+| `TASK_RULE_PER_DAY` | `20` | runs | fixed | How often a rule may run in 24 hours, until the workspace says otherwise (CR-185). |
+| `TASK_RULE_PER_DAY_MAX` | `1000` | runs | fixed | The most it may be set to (CR-185). |
+| `TASK_RULE_WAIT_DAYS` | `7` | days | fixed | How long nobody must have answered after the last email, until the rule says otherwise (CR-185). |
+| `TASK_RULE_WAIT_MAX_DAYS` | `60` | days | fixed | The most it may be set to (CR-185). |
+| `TASK_RULE_ANSWER_WAIT_HOURS` | `24` | hours | fixed | How long an answer waits for the tasks a rule added for it, until the rule says otherwise (CR-185). |
+| `TASK_RULE_ANSWER_WAIT_MAX_HOURS` | `168` | hours | fixed | The most it may be set to (CR-185). |
 | `TASK_AGENT_RATE_LIMIT_REQUESTS` | `60` | requests | fixed | Most calls about its tasks one agent may make in one TASK_AGENT_RATE_LIMIT_PERIOD_SECONDS; more answer `assistant.slow_down` (CR-185). |
 | `TASK_AGENT_RATE_LIMIT_PERIOD_SECONDS` | `60` | seconds | fixed | The window of one agent's limit (Cloudflare's rate limiting binding takes 10 or 60) (CR-185). |
 

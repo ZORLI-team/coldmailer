@@ -45,6 +45,8 @@ const SCREENS = [
   "/settings/events",
   "/settings/models",
   "/settings/provider-apps",
+  "/settings/task-rules",
+  "/settings/task-rules/new",
   "/settings/task-types",
   "/settings/task-types/new",
   "/settings/tracking-domains",

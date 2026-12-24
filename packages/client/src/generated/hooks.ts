@@ -71,6 +71,9 @@ export const useBackfillProvisioning = createMutationHook("backfillProvisioning"
 /** Share or un-share a resource you own: `PUT /v1/resources/{type}/{id}/scope`, needs `resources.share`. */
 export const useChangeResourceScope = createMutationHook("changeResourceScope");
 
+/** Change a rule, switch it on or off, or remove it: `PATCH /v1/task-rules/{ruleId}`, needs `offers.update`. */
+export const useChangeTaskRule = createMutationHook("changeTaskRule");
+
 /** Change a task type, or switch it on or off: `PATCH /v1/task-types/{typeId}`, needs `offers.update`. */
 export const useChangeTaskType = createMutationHook("changeTaskType");
 
@@ -121,6 +124,9 @@ export const useCreateSiteSignal = createMutationHook("createSiteSignal");
 
 /** Add a task for the agents: `POST /v1/tasks`, needs `offers.update`. */
 export const useCreateTask = createMutationHook("createTask");
+
+/** Add a rule: when something happens, only if it fits, add these tasks: `POST /v1/task-rules`, needs `offers.update`. */
+export const useCreateTaskRule = createMutationHook("createTaskRule");
 
 /** Add a task type: its guide, its fields and its rules: `POST /v1/task-types`, needs `offers.update`. */
 export const useCreateTaskType = createMutationHook("createTaskType");
@@ -408,6 +414,9 @@ export const useListStuckSends = createQueryHook("listStuckSends");
 
 /** See the agents at work: what each does now, and what is paused: `GET /v1/task-agents`, needs `resources.read`. */
 export const useListTaskAgents = createQueryHook("listTaskAgents");
+
+/** List the rules that add tasks: when, only if and do: `GET /v1/task-rules`, needs `resources.read`. */
+export const useListTaskRules = createQueryHook("listTaskRules");
 
 /** List the task types: what each asks for, returns and needs: `GET /v1/task-types`, needs `resources.read`. */
 export const useListTaskTypes = createQueryHook("listTaskTypes");

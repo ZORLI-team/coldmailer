@@ -31,12 +31,22 @@ const AGAIN: Choice = { step: "try_again", label: "action.try_again" };
 const EDIT: Choice = { step: "edit", label: "action.edit" };
 const FOLLOW: Choice = { step: "follow", label: "action.follow" };
 const CANCEL: Choice = { step: "cancel", label: "action.cancel" };
+const ACCEPT: Choice = { step: "accept", label: "action.accept" };
+const DROP: Choice = { step: "cancel", label: "action.drop" };
 const REOPEN: Choice = { step: "reopen", label: "action.reopen" };
 
 function whenBlocked({ blockedReason }: Task): Choices {
   switch (blockedReason) {
     case "person":
       return { primary: FINISH, secondary: AGAIN, more: [EDIT, FOLLOW, CANCEL] };
+    case "suggested":
+      return { primary: ACCEPT, secondary: DROP, more: [EDIT, TAKE_OVER, FOLLOW] };
+    case "not_yet":
+      return {
+        primary: null,
+        secondary: { step: "try_again", label: "action.try_now" },
+        more: [TAKE_OVER, EDIT, FOLLOW, CANCEL],
+      };
     case "service_down":
       return {
         primary: null,

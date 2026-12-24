@@ -8,6 +8,7 @@
  *   someone who said no has no open tasks left;
  * - `message.sent`, `message.stored` (our own) and `draft.created` by a
  *   person: the reply is answered, so nobody writes it again;
+ * - `task.late`: the workspace's holding reply is put up for approval;
  * - `contact.suppressed`: no more work about someone who gets no more mail.
  *
  * The task to answer is added by drafting, in place of the model's draft.
@@ -18,16 +19,18 @@ import type { EventEnvelope } from "@ce/core/events";
 import { idSchema } from "@ce/core/ids";
 import { ANSWER_REPLY, READ_REPLY } from "@ce/core/tasks";
 import { parseWith } from "@ce/core/validation";
-import { and, eq, inJsonList, isNotNull, tasks } from "@ce/db";
+import { and, eq, inJsonList, isNotNull, messages, tasks } from "@ce/db";
 import { z } from "zod";
 import { workerEnv } from "../../../config/index.ts";
 import type { EventHandler, HandlerContext } from "../../../events/registry.ts";
-import type { Condition, TaskContext } from "../context.ts";
+import type { Condition, TaskContext, TaskRow } from "../context.ts";
+import type { HandlerBatch } from "./apply.ts";
 import type { WorkContext } from "./material.ts";
 
 export const REPLY_TASK_HANDLERS = Object.freeze({
   read: "tasks.reply_to_read",
   applied: "tasks.result_applied",
+  held: "tasks.holding_reply",
   labelled: "tasks.reply_labelled",
   answered: "tasks.reply_answered",
   suppressed: "tasks.contact_suppressed",
@@ -65,7 +68,7 @@ const labelled = z.object({
   actions: z.array(z.string()),
   intent: z.string(),
 });
-const finished = z.object({ taskId: idSchema("tsk"), threadId: idSchema("thr").nullable() });
+const aboutTask = z.object({ taskId: idSchema("tsk"), threadId: idSchema("thr").nullable() });
 const ours = z.object({
   messageId: idSchema("msg"),
   threadId: idSchema("thr").nullable(),
@@ -89,20 +92,29 @@ export const replyToRead = () =>
     });
   });
 
-export const resultApplier = () =>
-  handler(REPLY_TASK_HANDLERS.applied, async (event, context) => {
-    const payload = parseWith(finished, event.payload, { source: "task.finished payload" });
+type OnTask = (work: WorkContext, batch: HandlerBatch, task: TaskRow) => Promise<void>;
+
+/** Does something with the event's task, when it is about a conversation. */
+const onTask = (name: string, load: () => Promise<OnTask>) =>
+  handler(name, async (event, context) => {
+    const payload = parseWith(aboutTask, event.payload, { source: `${event.type} payload` });
     if (payload.threadId === null) return;
-    const [{ applyResult }, { findTask }, { sinkOf }] = await Promise.all([
-      import("./apply.ts"),
+    const [act, { findTask }, { sinkOf }] = await Promise.all([
+      load(),
       import("../change.ts"),
       import("../../drafting/handlers.ts"),
     ]);
     const work = await taskContextOf(event, context);
     const task = await findTask(work, payload.taskId, null);
     if (task !== null)
-      await applyResult(work, { repository: context.repository, sink: sinkOf(context) }, task);
+      await act(work, { repository: context.repository, sink: sinkOf(context) }, task);
   });
+
+export const resultApplier = () =>
+  onTask(REPLY_TASK_HANDLERS.applied, async () => (await import("./apply.ts")).applyResult);
+
+export const replyHeld = () =>
+  onTask(REPLY_TASK_HANDLERS.held, async () => (await import("./holding.ts")).holdReply);
 
 const NO_MORE_MAIL = ["suppress", "close_contact"];
 
@@ -131,7 +143,15 @@ export const replyAnswered = () =>
   handler(REPLY_TASK_HANDLERS.answered, async (event, context) => {
     const payload = parseWith(ours, event.payload, { source: `${event.type} payload` });
     if (payload.threadId === null || payload.direction === "inbound") return;
-    const { answeredBy } = await import("./list.ts");
+    const [{ answeredBy }, { isHoldingReply }] = await Promise.all([
+      import("./list.ts"),
+      import("./holding.ts"),
+    ]);
+    const [sent] = await context.repository.select(messages, {
+      where: eq(messages.id, payload.messageId),
+      limit: 1,
+    });
+    if (await isHoldingReply(context.repository, sent?.idempotencyKey ?? null)) return;
     const answered = await answeredBy(context, payload.threadId, payload.messageId);
     await endAnswer(await taskContextOf(event, context), inJsonList(tasks.messageId, answered));
   });

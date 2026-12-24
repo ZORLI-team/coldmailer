@@ -22,8 +22,10 @@ export const statusLabel = (status: Task["status"]): TasksWord => CHIP[status].l
 
 export function chipOf(task: Task): { label: TasksWord; tone: Tone } {
   if (task.blockedReason === "person") return { label: "status.person", tone: "neutral" };
+  if (task.blockedReason === "suggested") return { label: "status.suggested", tone: "waiting" };
   // Waiting its turn is not a problem.
-  return CHIP[task.blockedReason === "waits_for_task" ? "open" : task.status];
+  const waits = task.blockedReason === "waits_for_task" || task.blockedReason === "not_yet";
+  return CHIP[waits ? "open" : task.status];
 }
 
 export type PersonName = (id: string | null) => string;
@@ -41,6 +43,12 @@ function whyBlocked(task: Task, nameOf: PersonName): string {
       return tkw("why.paid_unfinished", { agent });
     case "person":
       return tkw("why.person", { person: nameOf(task.userId) });
+    case "suggested":
+      return tkw("why.suggested");
+    case "not_yet":
+      return task.retryAt === null
+        ? tkw("why.not_yetSoon")
+        : tkw("why.not_yet", { time: formatMoment(task.retryAt) });
     case "service_down":
       return task.retryAt === null
         ? tkw("why.service_downSoon")

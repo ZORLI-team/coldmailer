@@ -123,6 +123,8 @@
   "inbox.notSent.title": "Not sent.",
   "inbox.notSent.blocked": "Sending was blocked, for example by a sending domain that stopped passing its checks. Fix that, then approve it again.",
   "inbox.notSent.failed": "The mailbox refused the reply. Check the mailbox, then approve it again.",
+  "inbox.holding.title": "A short reply while the answer is written",
+  "inbox.holding.text": "The answer takes longer than usual. Approve these words from your settings to say so. The answer itself still comes here for approval.",
   "inbox.check.unknown_source": "It cites a source that is not saved.",
   "inbox.check.prospect_claim_uncited": "A claim about the prospect has no saved evidence.",
   "inbox.check.product_claim_unmatched": "A claim about your product matches no offer fact or approved answer.",

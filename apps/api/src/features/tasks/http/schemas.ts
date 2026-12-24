@@ -89,6 +89,9 @@ export const createTaskSchema = z
       description: "Whether a prospect will see the result; then a person always approves it.",
     }),
     waitsFor: waitsForSchema.optional(),
+    suggest: z.boolean().optional().openapi({
+      description: "Only propose it: a person says yes before it starts.",
+    }),
     again: z.boolean().optional().openapi({
       description: "Do the work again although a recent result exists.",
     }),
@@ -205,6 +208,9 @@ export const taskDetailSchema = taskSchema
     fields: z.array(taskFieldSchema.extend({ kind: z.enum(TASK_FIELD_KINDS) })),
     answers: answersSchema,
     personNote: z.string().nullable(),
+    rule: z.object({ id: z.string(), name: z.string() }).nullable().openapi({
+      description: "The rule that added it.",
+    }),
     neededBy: z.array(otherTaskSchema).openapi({
       description: "The tasks that wait or waited for this one.",
     }),

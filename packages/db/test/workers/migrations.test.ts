@@ -89,6 +89,8 @@ const TABLES = [
   "task_history",
   "task_links",
   "task_pauses",
+  "task_rule_runs",
+  "task_rules",
   "task_skips",
   "task_type_versions",
   "task_types",
@@ -214,6 +216,7 @@ describe("migrations on local D1", () => {
       "0067_tasks.sql",
       "0068_task_links.sql",
       "0069_reply_tasks.sql",
+      "0070_task_rules.sql",
     ]);
   });
 

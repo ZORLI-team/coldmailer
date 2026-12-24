@@ -118,6 +118,6 @@ export async function replyProblems(
  * again, since words in a reply could talk an agent into it.
  */
 export function personLooks(task: TaskRow, answers: TaskAnswers): boolean {
-  const label = task.messageId === null ? null : answers["label"]?.value;
+  const label = task.messageId === null || task.ruleId !== null ? null : answers["label"]?.value;
   return isReplyLabel(label) && RESUMING.has(REPLY_LABELS[label]);
 }

@@ -58,6 +58,17 @@ async function composer(): Promise<HTMLElement> {
   return screen.findByRole("form", { name: "Reply" });
 }
 
+describe("a holding reply", () => {
+  it("CR-185 says that the answer itself is still to come", async () => {
+    installNetwork(
+      inboxRoutes({ [THREAD_DRAFT]: () => json(200, { draft: draft({ holding: true }) }) }),
+    );
+    await openThread();
+    await composer();
+    expect(screen.getByText("A short reply while the answer is written")).toBeTruthy();
+  });
+});
+
 describe("the composer", () => {
   it("AC-F030-1 a draft you may not approve is read-only and says who can", async () => {
     installNetwork(

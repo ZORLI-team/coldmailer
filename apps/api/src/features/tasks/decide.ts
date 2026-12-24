@@ -10,6 +10,7 @@ import {
   isUnfinished,
   priorityRank,
   type TaskAnswerInput,
+  type TaskBlockReason,
   type TaskPriority,
   type TaskStatus,
 } from "@ce/core/tasks";
@@ -24,7 +25,7 @@ import {
 } from "./change.ts";
 import type { TaskContext, TaskRow, TaskViewer } from "./context.ts";
 import { TASK_ERRORS } from "./errors.ts";
-import { dueOrderOf, ended, opened, raiseAt, waitsForPerson } from "./states.ts";
+import { dueOrderOf, ended, opened, raiseAt, ready, waitsForPerson } from "./states.ts";
 import { typeVersion } from "./types/store.ts";
 import { formOf } from "./work/brief.ts";
 import { checkAnswers, missingFields } from "./work/check.ts";
@@ -37,6 +38,7 @@ export const TASK_ACTIONS = Object.freeze([
   "try_again",
   "do_it_myself",
   "take_back",
+  "accept",
   "cancel",
   "reopen",
 ] as const);
@@ -52,6 +54,8 @@ export interface Decision {
 interface Rule {
   /** The states it can be done in. */
   readonly from: readonly TaskStatus[];
+  /** Only while it is blocked for this. */
+  readonly reason?: TaskBlockReason;
   readonly noteRequired?: boolean;
   readonly kind: HistoryLine["kind"];
   readonly event?: TaskEventName;
@@ -88,6 +92,7 @@ const RULES: Readonly<Record<TaskAction, Rule>> = {
     changes: (task, _now, _userId, note) => ({
       ...opened(task),
       ...FRESH,
+      askFirst: false,
       personNote: note ?? task.personNote,
     }),
     queries: (context, task) => [forgetSkips(context, task.id)],
@@ -106,6 +111,16 @@ const RULES: Readonly<Record<TaskAction, Rule>> = {
     kind: "taken_back",
     changes: (task, _now, _userId, note) => ({
       ...opened(task),
+      personNote: note ?? task.personNote,
+    }),
+  },
+  accept: {
+    from: ["blocked"],
+    reason: "suggested",
+    kind: "accepted",
+    changes: (task, _now, _userId, note) => ({
+      ...ready({ ...task, askFirst: false }),
+      askFirst: false,
       personNote: note ?? task.personNote,
     }),
   },
@@ -164,7 +179,8 @@ export async function decideTask(
   const said = note?.trim() ?? "";
   if (rule.noteRequired === true && said === "") throw new AppError(TASK_ERRORS.noteRequired);
   const task = await asSeen(context, viewer, id, version);
-  if (!rule.from.includes(task.status))
+  const fits = rule.reason === undefined || rule.reason === task.blockedReason;
+  if (!fits || !rule.from.includes(task.status))
     throw new AppError(TASK_ERRORS.wrongState, { details: { status: task.status, action } });
   const { userId } = viewer;
   const text = said === "" ? null : said;

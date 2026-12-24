@@ -181,6 +181,8 @@ describe("the OpenAPI document", () => {
       "/v1/task-agents",
       "/v1/task-agents/pause",
       "/v1/task-agents/{agentId}/types",
+      "/v1/task-rules",
+      "/v1/task-rules/{ruleId}",
       "/v1/task-types",
       "/v1/task-types/{typeId}",
       "/v1/tasks",

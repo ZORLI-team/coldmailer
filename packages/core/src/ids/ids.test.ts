@@ -63,6 +63,7 @@ describe("newId", () => {
       "tsk",
       "tty",
       "wrk",
+      "trl",
     ]);
   });
 

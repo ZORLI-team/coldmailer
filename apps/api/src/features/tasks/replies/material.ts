@@ -65,18 +65,14 @@ async function resultsOf(reading: Reading, task: TaskRow): Promise<ResultItem[]>
   return texts.map((item, at) => ({ label: `R${String(at + 1)}`, ...item }));
 }
 
-/** What an answer is written from and checked against; null when the reply asks for none now. */
-export async function answerContext(
-  context: WorkContext,
-  task: TaskRow,
-): Promise<{ basis: DraftBasis; context: DraftingContext } | null> {
-  const { repository, blobs, workspaceId } = context;
+/** The message an answer is for, with what it asks for; null when it asks for no answer now. */
+export async function basisOf(context: WorkContext, task: TaskRow): Promise<DraftBasis | null> {
   const reply = await replyOf(context, task);
   const intent = reply?.label.intent ?? null;
   if (reply === null || intent === null || !Object.hasOwn(INTENT_TABLE, intent)) return null;
   const mode = INTENT_TABLE[intent as TriageIntent].reply;
   if (mode === "none") return null;
-  const basis: DraftBasis = {
+  return {
     threadId: reply.label.threadId as Id<"thr">,
     mailboxId: reply.label.mailboxId as Id<"mbx">,
     messageId: reply.message.id as Id<"msg">,
@@ -86,6 +82,16 @@ export async function answerContext(
     intent,
     mode,
   };
+}
+
+/** What an answer is written from and checked against; null when the reply asks for none now. */
+export async function answerContext(
+  context: WorkContext,
+  task: TaskRow,
+): Promise<{ basis: DraftBasis; context: DraftingContext } | null> {
+  const { repository, blobs, workspaceId } = context;
+  const basis = await basisOf(context, task);
+  if (basis === null) return null;
   const built = await buildContext({ repository, blobs }, { ...basis, workspaceId });
   const results = await resultsOf(context, task);
   return { basis, context: { ...built.context, results } };
@@ -134,6 +140,8 @@ export async function materialOf(context: WorkContext, task: TaskRow): Promise<s
   if (task.messageId === null) return null;
   const key = await typeKeyOf(context, task);
   try {
+    // Work a rule adds after a reply is done with that reply in view.
+    if (task.ruleId !== null) return await toRead(context, task);
     if (key === READ_REPLY) return await toRead(context, task);
     return key === ANSWER_REPLY ? await toAnswer(context, task) : null;
   } catch (error) {

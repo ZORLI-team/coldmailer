@@ -1,16 +1,19 @@
 // CR-185: replies as tasks beside everything else that happens to a
 // conversation: automatic mail, our own answers, late work, the switch in
 // Settings, and the fields a workspace may not take away.
-import { getEvent } from "@ce/core/events";
+import { getEvent, type EventEnvelope } from "@ce/core/events";
 import { autoReply } from "@ce/testing/fixtures/mime";
 import { describe, expect, it } from "vitest";
 import { draftRows, labelAs, modelCalls } from "../../drafting/fixtures/drafting.ts";
 import { later, servers } from "../../triage/fixtures/triage.ts";
 import { eventsOfType } from "../../inbound/fixtures/inbound.ts";
+import type { HandlerContext } from "../../../events/registry.ts";
+import { workLate } from "../../notifications/reply-notices.ts";
 import { mayAskToStop, saysAway } from "../../triage/away-words.ts";
 import {
   ANSWERED,
   conversation,
+  eventOf,
   labelOf,
   letAgentsReply,
   pass,
@@ -22,7 +25,7 @@ import {
   useReplyTasks,
   type Conversation,
 } from "../fixtures/replies.ts";
-import { addTask, field, MINUTE, refusedWith, send, typesFor } from "../fixtures/tasks-api.ts";
+import { addTask, db, field, MINUTE, refusedWith, send, typesFor } from "../fixtures/tasks-api.ts";
 
 useReplyTasks();
 
@@ -101,6 +104,14 @@ describe("mail that needs no agent", () => {
   });
 });
 
+/** What the owner is told of the newest late work. */
+async function lastNotice({ workspaceId }: Conversation) {
+  const row = (await eventsOfType(workspaceId, ["task.late"])).at(-1);
+  if (row === undefined) throw new Error("nothing is late");
+  const repository = db().forWorkspace(workspaceId);
+  return await workLate(eventOf(row) as EventEnvelope, { repository } as HandlerContext);
+}
+
 describe("work that ends by itself", () => {
   it("CR-185 a person who starts the answer in the inbox takes it from the agents", async () => {
     const talk = await conversation();
@@ -129,8 +140,13 @@ describe("work that ends by itself", () => {
     // The next one is late within the same hours: it is in the list, not in another notice.
     await theyWrite(one, "Hello?");
     await pass(61 * MINUTE);
-    expect(await eventsOfType(one.workspaceId, ["task.late"])).toHaveLength(1);
+    expect(await lastNotice(one)).toBeNull();
     expect((await takeWork(one.owner)).work.material).toContain("Hello?");
+    // Hours later they are told again.
+    await pass(4 * 60 * MINUTE);
+    await theyWrite(one, "Anyone there?");
+    await pass(61 * MINUTE);
+    expect(await lastNotice(one)).toMatchObject({ kind: "tasks_late" });
   });
 });
 

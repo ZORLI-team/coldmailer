@@ -64,6 +64,7 @@ const RELEVANT = new Set([
   "triage.completed",
   "task.finished",
   "task.cancelled",
+  "task.late",
   "draft.created",
   "contact.suppressed",
 ]);

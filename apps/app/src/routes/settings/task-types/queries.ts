@@ -6,6 +6,11 @@ import { useWorkspaceChosen } from "../../../lib/workspace-chosen.ts";
 /** The workspace settings section (`apps/api/src/features/tasks/replies/setting.ts`). */
 const path = { section: "agent_work" };
 
+interface AgentWork {
+  readonly replies?: boolean;
+  readonly holdingReply?: string | null;
+}
+
 /** `on` is undefined until the setting is read. */
 export function useAgentReplies() {
   const queryClient = useQueryClient();
@@ -15,14 +20,18 @@ export function useAgentReplies() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["getSetting"] }),
   });
   const setting = read.data?.setting;
+  const holding = setting?.value["holdingReply"];
   return {
     on: setting === undefined ? undefined : setting.value["replies"] === true,
+    /** The short reply that goes out first when an answer takes long; empty for none. */
+    holdingReply: typeof holding === "string" ? holding : "",
+    version: setting?.version,
     error: read.error ?? save.error,
     saving: save.isPending,
-    change: (replies: boolean, onSuccess: () => void) => {
+    change: (value: AgentWork, onSuccess: () => void) => {
       if (setting === undefined) return;
       save.mutate(
-        { path, body: { value: { ...setting.value, replies }, version: setting.version } },
+        { path, body: { value: { ...setting.value, ...value }, version: setting.version } },
         { onSuccess },
       );
     },

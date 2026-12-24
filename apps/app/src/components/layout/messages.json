@@ -27,6 +27,7 @@
   "settingsNav.booking": "Booked meetings",
   "settingsNav.attributes": "Attributes",
   "settingsNav.taskTypes": "Task types",
+  "settingsNav.taskRules": "Rules",
   "settingsNav.developers": "Webhooks and API keys",
   "settingsNav.models": "AI models",
   "settingsNav.deployment": "Deployment",

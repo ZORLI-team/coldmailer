@@ -125,7 +125,7 @@ export class ScopedRepository {
     table: T,
     source: ScopedTable,
     values: { [Key in keyof NewRow<T>]?: NewRow<T>[Key] | SQL | SQLiteColumn },
-    where: SQL,
+    where: SQL | undefined,
   ): ScopedQuery<Row<T>[]> {
     const time = this.#context.now();
     const given: Record<string, unknown> = {

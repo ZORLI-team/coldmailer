@@ -8,14 +8,15 @@
  * person set by hand (CR-139) tells only the mailbox's owner, and not when
  * the owner set it: the reply was already announced when it came in.
  */
-import { APPROVAL_ESCALATE_HOURS } from "@ce/core/constants";
+import { APPROVAL_ESCALATE_HOURS, TASK_LATE_AGAIN_HOURS } from "@ce/core/constants";
 import type { EventEnvelope } from "@ce/core/events";
 import { idSchema } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
-import { eq, tasks } from "@ce/db";
+import { and, asc, eq, gt, lte, ne, taskHistory, tasks } from "@ce/db";
 import { z } from "zod";
 import type { HandlerContext } from "../../events/registry.ts";
 import type { Notification } from "./deliver.ts";
+import { MS_PER_HOUR } from "../tasks/context.ts";
 import { mailboxFacts, threadSubject } from "./facts.ts";
 
 const thread = { threadId: idSchema("thr"), mailboxId: idSchema("mbx") };
@@ -171,6 +172,32 @@ export async function followUpDue(
 
 const late = z.object({ taskId: idSchema("tsk"), threadId: idSchema("thr").nullable() });
 
+/** Whether the mailbox's owner was told of other late work a short while before. */
+async function toldLately(
+  { repository }: HandlerContext,
+  taskId: string,
+  mailboxId: string,
+): Promise<boolean> {
+  const ofMailbox = and(eq(taskHistory.kind, "late"), eq(taskHistory.mailboxId, mailboxId));
+  const [line] = await repository.select(taskHistory, {
+    where: and(ofMailbox, eq(taskHistory.taskId, taskId)),
+    limit: 1,
+  });
+  if (line === undefined) return false;
+  const others = await repository.select(taskHistory, {
+    where: and(
+      ofMailbox,
+      ne(taskHistory.taskId, taskId),
+      gt(taskHistory.createdAt, line.createdAt - TASK_LATE_AGAIN_HOURS * MS_PER_HOUR),
+      lte(taskHistory.createdAt, line.createdAt),
+    ),
+    orderBy: [asc(taskHistory.createdAt), asc(taskHistory.taskId)],
+    limit: 1,
+  });
+  // Of those that got late together, the first one speaks.
+  return others.some((row) => row.createdAt < line.createdAt || row.taskId < taskId);
+}
+
 /** A reply waits longer than it should for an agent (CR-185): its mailbox's owner starts one, or does it. */
 export async function workLate(
   event: EventEnvelope,
@@ -182,7 +209,9 @@ export async function workLate(
     limit: 1,
   });
   // Done, or taken, since.
-  if (task?.status !== "open" || task.mailboxId === null) return null;
+  const undone = task?.status === "open" || task?.blockedReason === "waits_for_task";
+  if (task === undefined || !undone || task.mailboxId === null) return null;
+  if (await toldLately(context, task.id, task.mailboxId)) return null;
   const mailbox = await mailboxFacts(context.repository, task.mailboxId);
   return {
     kind: "tasks_late",

@@ -80,6 +80,26 @@ export const TASK_ERRORS = Object.freeze({
     description:
       "This type's result is used for replies, so these fields stay, with their kind and choices. Everything else can change.",
   }),
+  ruleNotFound: defineErrorCode("task_rule.not_found", {
+    kind: "permanent",
+    status: 404,
+    description: "There is no such rule in this workspace.",
+  }),
+  ruleChanged: defineErrorCode("task_rule.changed", {
+    kind: "permanent",
+    status: 409,
+    description: "This rule changed since you loaded it. Load it again, then change it.",
+  }),
+  ruleInvalid: defineErrorCode("task_rule.invalid", {
+    kind: "permanent",
+    status: 422,
+    description: "This rule cannot run as it is. The details name each part to correct.",
+  }),
+  tooManyRules: defineErrorCode("task_rule.too_many", {
+    kind: "permanent",
+    status: 422,
+    description: "The workspace has as many rules as it may. Change or remove one you do not use.",
+  }),
   typeNameTaken: defineErrorCode("task_type.name_taken", {
     kind: "permanent",
     status: 409,

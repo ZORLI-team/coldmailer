@@ -104,5 +104,9 @@
   "tasks.addedByProduct": "Tasks of this type are added when a prospect replies. Pick another type.",
   "tasks.typeFieldNeeded": "This type's result is used for replies, so its own fields keep their kind and choices. Put them back, then save.",
   "tasks.typeNameTaken": "Another task type has this name. Pick a different one.",
-  "tasks.tooManyTypes": "The workspace has as many task types as it may. Change one you no longer use."
+  "tasks.tooManyTypes": "The workspace has as many task types as it may. Change one you no longer use.",
+  "tasks.ruleNotFound": "This rule was removed.",
+  "tasks.ruleChanged": "Someone changed this rule while you had it open. Reload the page, then change it again.",
+  "tasks.ruleInvalid": "The parts of this rule do not fit together. Check that its task types, people, personas and campaigns are still there.",
+  "tasks.tooManyRules": "The workspace has as many rules as it may. Remove one you no longer use."
 }

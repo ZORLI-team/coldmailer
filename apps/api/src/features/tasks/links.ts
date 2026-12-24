@@ -28,7 +28,7 @@ import {
 import { commitChange, retrying, visibleTo } from "./change.ts";
 import { MS_PER_MINUTE, type TaskContext, type TaskRow, type TaskViewer } from "./context.ts";
 import { TASK_ERRORS } from "./errors.ts";
-import { dueOrderOf, ended, opened, raiseAt, waitsForPerson } from "./states.ts";
+import { dueOrderOf, ended, lateAt, raiseAt, ready, waitsForPerson } from "./states.ts";
 
 type Reading = Pick<TaskContext, "repository">;
 export type LinkRow = Row<typeof taskLinks>;
@@ -202,9 +202,10 @@ export async function settle(context: TaskContext, task: TaskRow): Promise<void>
       inJsonList(tasks.id, names(missing)),
       inArray(tasks.status, [...UNFINISHED_TASK_STATUSES]),
     );
+    const wakeAt = Math.min(goOnAt, lateAt(task) ?? Number.POSITIVE_INFINITY);
     await repository.update(
       tasks,
-      { wakeAt: Number.isFinite(goOnAt) ? goOnAt : null },
+      { wakeAt: Number.isFinite(wakeAt) ? wakeAt : null },
       and(
         eq(tasks.id, task.id),
         eq(tasks.version, task.version),
@@ -214,8 +215,8 @@ export async function settle(context: TaskContext, task: TaskRow): Promise<void>
     return;
   }
   const without = names([...missing, ...broken]);
-  await commitChange(context, task, opened(task), {
-    kind: "ready",
+  await commitChange(context, task, ready(task), {
+    kind: task.askFirst ? "suggested" : "ready",
     ...(without.length === 0 ? {} : { data: { without } }),
   });
 }

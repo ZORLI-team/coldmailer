@@ -274,6 +274,18 @@ export interface Operations {
     };
     errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
   };
+  /** Change a rule, switch it on or off, or remove it: `PATCH /v1/task-rules/{ruleId}`, needs `offers.update`. */
+  changeTaskRule: {
+    input: {
+      path: {
+        ruleId: string;
+      };
+      body: Schemas.ChangeTaskRule;
+    };
+    inputRequired: true;
+    output: Schemas.TaskRule;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
+  };
   /** Change a task type, or switch it on or off: `PATCH /v1/task-types/{typeId}`, needs `offers.update`. */
   changeTaskType: {
     input: {
@@ -475,6 +487,19 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.CreatedTask;
     errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
+  };
+  /** Add a rule: when something happens, only if it fits, add these tasks: `POST /v1/task-rules`, needs `offers.update`. */
+  createTaskRule: {
+    input: {
+      headers?: {
+        /** Optional. A key you choose (at most 255 characters) so a retried create is not made twice: the same key and body within 86400 seconds answer the first answer again, with `Idempotent-Replayed: true`. */
+        "Idempotency-Key"?: string;
+      };
+      body: Schemas.CreateTaskRule;
+    };
+    inputRequired: true;
+    output: Schemas.TaskRule;
+    errorStatus: 400 | 401 | 403 | 422;
   };
   /** Add a task type: its guide, its fields and its rules: `POST /v1/task-types`, needs `offers.update`. */
   createTaskType: {
@@ -1582,6 +1607,13 @@ export interface Operations {
     input: Record<string, never>;
     inputRequired: false;
     output: Schemas.TaskAgents;
+    errorStatus: 401 | 403;
+  };
+  /** List the rules that add tasks: when, only if and do: `GET /v1/task-rules`, needs `resources.read`. */
+  listTaskRules: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.TaskRulePage;
     errorStatus: 401 | 403;
   };
   /** List the task types: what each asks for, returns and needs: `GET /v1/task-types`, needs `resources.read`. */
@@ -3171,6 +3203,17 @@ export const operations = {
     permission: "resources.share",
     recentSignIn: false,
   },
+  changeTaskRule: {
+    method: "PATCH",
+    path: "/v1/task-rules/{ruleId}",
+    pathParams: ["ruleId"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
   changeTaskType: {
     method: "PATCH",
     path: "/v1/task-types/{typeId}",
@@ -3355,6 +3398,17 @@ export const operations = {
     headerParams: ["Idempotency-Key"],
     body: true,
     successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
+  createTaskRule: {
+    method: "POST",
+    path: "/v1/task-rules",
+    pathParams: [],
+    queryParams: [],
+    headerParams: ["Idempotency-Key"],
+    body: true,
+    successStatus: 201,
     permission: "offers.update",
     recentSignIn: false,
   },
@@ -4395,6 +4449,17 @@ export const operations = {
   listTaskAgents: {
     method: "GET",
     path: "/v1/task-agents",
+    pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  listTaskRules: {
+    method: "GET",
+    path: "/v1/task-rules",
     pathParams: [],
     queryParams: [],
     headerParams: [],

@@ -1,6 +1,7 @@
 /** Tasks and agents as people read them (CR-185). */
 import type { z } from "@hono/zod-openapi";
 import { addedByProduct, fieldsReadOf, isUnfinished, priorityOf } from "@ce/core/tasks";
+import { eq, taskRules } from "@ce/db";
 import type { AgentRow, TaskContext, TaskRow, TaskViewer, TypeVersionRow } from "../context.ts";
 import { awaitedBy, waitingFor, type Awaited } from "../links.ts";
 import {
@@ -96,11 +97,14 @@ export async function taskDetail(
   viewer: TaskViewer,
   task: TaskRow,
 ): Promise<z.infer<typeof taskDetailSchema>> {
-  const [type, history, awaited, waiting] = await Promise.all([
+  const [type, history, awaited, waiting, [rule]] = await Promise.all([
     typeVersion(reading.repository, task.typeId, task.typeVersion),
     historyOf(reading, task.id),
     awaitedBy(reading, [task.id]),
     waitingFor(reading, task.id, viewer),
+    task.ruleId === null
+      ? []
+      : reading.repository.select(taskRules, { where: eq(taskRules.id, task.ruleId), limit: 1 }),
   ]);
   const agents = await agentsById(reading, [
     task.agentId,
@@ -114,6 +118,7 @@ export async function taskDetail(
     fields: [...formOf(task, type)],
     answers: task.answers,
     personNote: task.personNote,
+    rule: rule === undefined ? null : { id: rule.id, name: rule.content.name },
     neededBy: waiting.map(otherTask),
     history: history.map((line) => ({
       version: line.version,

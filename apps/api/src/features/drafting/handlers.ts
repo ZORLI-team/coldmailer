@@ -108,11 +108,17 @@ function workspaceOf(event: EventEnvelope) {
 const askAgent =
   (event: EventEnvelope, context: HandlerContext): ReplyWriter =>
   async (reply) => {
-    const [{ askToAnswer }, { taskContextOf }] = await Promise.all([
-      import("../tasks/replies/list.ts"),
-      import("../tasks/replies/handlers.ts"),
-    ]);
-    await askToAnswer(await taskContextOf(event, context), reply);
+    const [{ askToAnswer }, { taskContextOf }, { replyTrigger }, { answerWaitsFor, runRules }] =
+      await Promise.all([
+        import("../tasks/replies/list.ts"),
+        import("../tasks/replies/handlers.ts"),
+        import("../tasks/rules/triggers.ts"),
+        import("../tasks/rules/run.ts"),
+      ]);
+    const work = await taskContextOf(event, context);
+    // What a rule adds for this reply, such as a demo, is done before the answer.
+    const ran = await runRules(work, await replyTrigger(work, reply));
+    await askToAnswer(work, reply, { waitsFor: answerWaitsFor(ran) });
     return null;
   };
 

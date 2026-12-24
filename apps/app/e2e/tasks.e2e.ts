@@ -14,7 +14,9 @@ import { startStack, type Stack } from "./stack.ts";
 import {
   apiCaller,
   openAgents,
+  openDemoRule,
   openLookUpType,
+  openRules,
   openSizeTask,
   openTasks,
   openTypes,
@@ -156,12 +158,51 @@ describe("tasks", () => {
     await page.close();
   });
 
+  it("CR-185 a person writes a rule in two steps, and the short reply for late answers", async () => {
+    const page = await founder.newPage();
+    await openRules(stack, page);
+    await page.getByRole("link", { name: "Add a rule" }).click();
+    await page.getByRole("textbox", { name: "Name" }).fill("Prepare and check");
+    await page.getByRole("combobox", { name: "What starts it" }).click();
+    await page.getByRole("option", { name: "A meeting is booked" }).click();
+    const step = (number: number) =>
+      page.getByRole("group", { name: new RegExp(`^Step ${String(number)}`) });
+    const write = async (number: number, title: string) => {
+      await step(number).getByRole("combobox", { name: "Task type" }).click();
+      await page.getByRole("option", { name: "Look something up" }).click();
+      await step(number).getByRole("textbox", { name: "Title" }).fill(title);
+    };
+    await write(1, "Prepare for {company}");
+    await page.getByRole("button", { name: "Add a step" }).click();
+    await write(2, "Check the notes");
+    // The label takes the click, as it does for a person.
+    await step(2).locator("label", { hasText: "Step 1: Prepare for {company}" }).click();
+    await page.getByRole("button", { name: "Add the rule" }).click();
+    await page.getByText("When a meeting is booked. Adds 2 tasks.").waitFor();
+    await page.getByRole("link", { name: "Edit Prepare and check" }).click();
+    const waits = step(2).getByRole("checkbox", { name: "Step 1: Prepare for {company}" });
+    await waits.waitFor();
+    expect(await waits.getAttribute("aria-checked")).toBe("true");
+
+    // Replies are the agents' since the test before.
+    await openTypes(stack, page);
+    const holding = page.getByRole("textbox", { name: "Short reply when an answer takes long" });
+    await holding.fill("Thank you. The full answer follows soon.");
+    await page.getByRole("button", { name: "Save the short reply" }).click();
+    await page.getByText("Saved.", { exact: true }).waitFor();
+    await page.reload();
+    expect(await holding.inputValue()).toBe("Thank you. The full answer follows soon.");
+    await page.close();
+  });
+
   const SCREENS: readonly ((page: Page) => Promise<void>)[] = [
     (page) => openTasks(stack, page),
     (page) => openSizeTask(stack, page),
     (page) => openAgents(stack, page),
     (page) => openTypes(stack, page),
     (page) => openLookUpType(stack, page),
+    (page) => openRules(stack, page),
+    (page) => openDemoRule(stack, page),
   ];
   for (const width of [375, 1280])
     for (const theme of ["light", "dark"])

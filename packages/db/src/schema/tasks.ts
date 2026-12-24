@@ -12,6 +12,7 @@
  * - `task_skips`: the tasks an agent gave up, which it is not offered again.
  * - `task_links`: the tasks a task waits for, whose results it then gets.
  * - `task_pauses`: the workspace, a person or a type that is paused.
+ * Rules that add tasks are in `task-rules.ts`.
  */
 import type {
   TaskAnswers,
@@ -100,6 +101,12 @@ export const tasks = sqliteTable(
     messageId: text("message_id"),
     /** Whether the mailbox's owner is told when it is not done in time; false once they were. */
     tellLate: integer("tell_late", { mode: "boolean" }).notNull().default(false),
+    /** The rule that added it; null when nobody's rule did. */
+    ruleId: text("rule_id"),
+    /** Whether a person must say yes before it starts; false once they did. */
+    askFirst: integer("ask_first", { mode: "boolean" }).notNull().default(false),
+    /** The person a rule adds it for, in place of an agent. */
+    assigneeId: text("assignee_id"),
     /** The same work has the same key; one unfinished task per key. */
     workKey: text("work_key").notNull(),
     /** Whether a prospect will see the result; then a person always approves it. */

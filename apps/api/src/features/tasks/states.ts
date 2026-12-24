@@ -24,6 +24,10 @@ const RETRY_MINUTES = [
 
 const FREE = { agentId: null, personId: null, takenAt: null, blockedReason: null } as const;
 
+/** When its lateness is told; null when it is not, or was already. */
+export const lateAt = (task: Pick<TaskRow, "dueAt" | "tellLate">): number | null =>
+  task.tellLate ? task.dueAt : null;
+
 /**
  * When something happens to an open task by itself: one that is told of when
  * late, at its due time; a Low one moves up, once, unless a person chose Low.
@@ -31,7 +35,8 @@ const FREE = { agentId: null, personId: null, takenAt: null, blockedReason: null
 export function raiseAt(
   task: Pick<TaskRow, "priority" | "priorityChosen" | "createdAt" | "dueAt" | "tellLate">,
 ): number | null {
-  if (task.tellLate && task.dueAt !== null) return task.dueAt;
+  const late = lateAt(task);
+  if (late !== null) return late;
   return task.priority === LOW && !task.priorityChosen
     ? task.createdAt + TASK_LOW_RAISE_DAYS * MS_PER_DAY
     : null;
@@ -67,6 +72,17 @@ export function waitsForPerson(reason: TaskBlockReason): TaskChanges {
   return { ...FREE, status: "blocked", blockedReason: reason, needsPerson: true, wakeAt: null };
 }
 
+/**
+ * Where a task goes when nothing holds it up any more: a suggestion waits
+ * for a person's yes, one meant for a person is theirs, any other is open.
+ */
+export function ready(task: TaskRow): TaskChanges {
+  if (task.askFirst) return waitsForPerson("suggested");
+  return task.assigneeId === null
+    ? opened(task)
+    : { ...waitsForPerson("person"), personId: task.assigneeId };
+}
+
 /** Waiting for a website or service, longer each time; after the last wait, for a person. */
 export function waitsForService(task: TaskRow, now: number): TaskChanges {
   const minutes = RETRY_MINUTES[task.waits];
@@ -85,6 +101,11 @@ export function waitsForService(task: TaskRow, now: number): TaskChanges {
 /** Waiting for other tasks; due at once, so that what they are is looked at (`links.ts`). */
 export function waitsForTasks(now: number) {
   return { status: "blocked", blockedReason: "waits_for_task", wakeAt: now } as const;
+}
+
+/** Not to be started before `at`; then it is looked at whether it is still needed (`wake.ts`). */
+export function waitsUntil(at: number) {
+  return { status: "blocked", blockedReason: "not_yet", wakeAt: at } as const;
 }
 
 /** The result is in: approved or needing no approval, or waiting for it. */

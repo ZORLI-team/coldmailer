@@ -26,6 +26,10 @@ export const SETTINGS_PROBLEMS = {
       "task_type.field_needed": "tasks.typeFieldNeeded",
       "task_type.name_taken": "tasks.typeNameTaken",
       "task_type.too_many": "tasks.tooManyTypes",
+      "task_rule.not_found": "tasks.ruleNotFound",
+      "task_rule.changed": "tasks.ruleChanged",
+      "task_rule.invalid": "tasks.ruleInvalid",
+      "task_rule.too_many": "tasks.tooManyRules",
     },
   },
   siteSignals: {

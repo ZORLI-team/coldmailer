@@ -56,8 +56,11 @@ import { Route as SettingsDevelopersIndexRouteImport } from "./routes/settings/d
 import { Route as SettingsEventsIndexRouteImport } from "./routes/settings/events/index";
 import { Route as SettingsModelsIndexRouteImport } from "./routes/settings/models/index";
 import { Route as SettingsProviderAppsIndexRouteImport } from "./routes/settings/provider-apps/index";
+import { Route as SettingsTaskRulesIndexRouteImport } from "./routes/settings/task-rules/index";
 import { Route as SettingsTaskTypesIndexRouteImport } from "./routes/settings/task-types/index";
 import { Route as SettingsTrackingDomainsIndexRouteImport } from "./routes/settings/tracking-domains/index";
+import { Route as SettingsTaskRulesIdIndexRouteImport } from "./routes/settings/task-rules/$id/index";
+import { Route as SettingsTaskRulesNewIndexRouteImport } from "./routes/settings/task-rules/new/index";
 import { Route as SettingsTaskTypesIdIndexRouteImport } from "./routes/settings/task-types/$id/index";
 import { Route as SettingsTaskTypesNewIndexRouteImport } from "./routes/settings/task-types/new/index";
 
@@ -300,6 +303,11 @@ const SettingsProviderAppsIndexRoute =
     path: "/settings/provider-apps/",
     getParentRoute: () => rootRouteImport,
   } as any);
+const SettingsTaskRulesIndexRoute = SettingsTaskRulesIndexRouteImport.update({
+  id: "/settings/task-rules/",
+  path: "/settings/task-rules/",
+  getParentRoute: () => rootRouteImport,
+} as any);
 const SettingsTaskTypesIndexRoute = SettingsTaskTypesIndexRouteImport.update({
   id: "/settings/task-types/",
   path: "/settings/task-types/",
@@ -309,6 +317,18 @@ const SettingsTrackingDomainsIndexRoute =
   SettingsTrackingDomainsIndexRouteImport.update({
     id: "/settings/tracking-domains/",
     path: "/settings/tracking-domains/",
+    getParentRoute: () => rootRouteImport,
+  } as any);
+const SettingsTaskRulesIdIndexRoute =
+  SettingsTaskRulesIdIndexRouteImport.update({
+    id: "/settings/task-rules/$id/",
+    path: "/settings/task-rules/$id/",
+    getParentRoute: () => rootRouteImport,
+  } as any);
+const SettingsTaskRulesNewIndexRoute =
+  SettingsTaskRulesNewIndexRouteImport.update({
+    id: "/settings/task-rules/new/",
+    path: "/settings/task-rules/new/",
     getParentRoute: () => rootRouteImport,
   } as any);
 const SettingsTaskTypesIdIndexRoute =
@@ -372,8 +392,11 @@ export interface FileRoutesByFullPath {
   "/settings/events/": typeof SettingsEventsIndexRoute;
   "/settings/models/": typeof SettingsModelsIndexRoute;
   "/settings/provider-apps/": typeof SettingsProviderAppsIndexRoute;
+  "/settings/task-rules/": typeof SettingsTaskRulesIndexRoute;
   "/settings/task-types/": typeof SettingsTaskTypesIndexRoute;
   "/settings/tracking-domains/": typeof SettingsTrackingDomainsIndexRoute;
+  "/settings/task-rules/$id/": typeof SettingsTaskRulesIdIndexRoute;
+  "/settings/task-rules/new/": typeof SettingsTaskRulesNewIndexRoute;
   "/settings/task-types/$id/": typeof SettingsTaskTypesIdIndexRoute;
   "/settings/task-types/new/": typeof SettingsTaskTypesNewIndexRoute;
 }
@@ -425,8 +448,11 @@ export interface FileRoutesByTo {
   "/settings/events": typeof SettingsEventsIndexRoute;
   "/settings/models": typeof SettingsModelsIndexRoute;
   "/settings/provider-apps": typeof SettingsProviderAppsIndexRoute;
+  "/settings/task-rules": typeof SettingsTaskRulesIndexRoute;
   "/settings/task-types": typeof SettingsTaskTypesIndexRoute;
   "/settings/tracking-domains": typeof SettingsTrackingDomainsIndexRoute;
+  "/settings/task-rules/$id": typeof SettingsTaskRulesIdIndexRoute;
+  "/settings/task-rules/new": typeof SettingsTaskRulesNewIndexRoute;
   "/settings/task-types/$id": typeof SettingsTaskTypesIdIndexRoute;
   "/settings/task-types/new": typeof SettingsTaskTypesNewIndexRoute;
 }
@@ -479,8 +505,11 @@ export interface FileRoutesById {
   "/settings/events/": typeof SettingsEventsIndexRoute;
   "/settings/models/": typeof SettingsModelsIndexRoute;
   "/settings/provider-apps/": typeof SettingsProviderAppsIndexRoute;
+  "/settings/task-rules/": typeof SettingsTaskRulesIndexRoute;
   "/settings/task-types/": typeof SettingsTaskTypesIndexRoute;
   "/settings/tracking-domains/": typeof SettingsTrackingDomainsIndexRoute;
+  "/settings/task-rules/$id/": typeof SettingsTaskRulesIdIndexRoute;
+  "/settings/task-rules/new/": typeof SettingsTaskRulesNewIndexRoute;
   "/settings/task-types/$id/": typeof SettingsTaskTypesIdIndexRoute;
   "/settings/task-types/new/": typeof SettingsTaskTypesNewIndexRoute;
 }
@@ -534,8 +563,11 @@ export interface FileRouteTypes {
     | "/settings/events/"
     | "/settings/models/"
     | "/settings/provider-apps/"
+    | "/settings/task-rules/"
     | "/settings/task-types/"
     | "/settings/tracking-domains/"
+    | "/settings/task-rules/$id/"
+    | "/settings/task-rules/new/"
     | "/settings/task-types/$id/"
     | "/settings/task-types/new/";
   fileRoutesByTo: FileRoutesByTo;
@@ -587,8 +619,11 @@ export interface FileRouteTypes {
     | "/settings/events"
     | "/settings/models"
     | "/settings/provider-apps"
+    | "/settings/task-rules"
     | "/settings/task-types"
     | "/settings/tracking-domains"
+    | "/settings/task-rules/$id"
+    | "/settings/task-rules/new"
     | "/settings/task-types/$id"
     | "/settings/task-types/new";
   id:
@@ -640,8 +675,11 @@ export interface FileRouteTypes {
     | "/settings/events/"
     | "/settings/models/"
     | "/settings/provider-apps/"
+    | "/settings/task-rules/"
     | "/settings/task-types/"
     | "/settings/tracking-domains/"
+    | "/settings/task-rules/$id/"
+    | "/settings/task-rules/new/"
     | "/settings/task-types/$id/"
     | "/settings/task-types/new/";
   fileRoutesById: FileRoutesById;
@@ -694,8 +732,11 @@ export interface RootRouteChildren {
   SettingsEventsIndexRoute: typeof SettingsEventsIndexRoute;
   SettingsModelsIndexRoute: typeof SettingsModelsIndexRoute;
   SettingsProviderAppsIndexRoute: typeof SettingsProviderAppsIndexRoute;
+  SettingsTaskRulesIndexRoute: typeof SettingsTaskRulesIndexRoute;
   SettingsTaskTypesIndexRoute: typeof SettingsTaskTypesIndexRoute;
   SettingsTrackingDomainsIndexRoute: typeof SettingsTrackingDomainsIndexRoute;
+  SettingsTaskRulesIdIndexRoute: typeof SettingsTaskRulesIdIndexRoute;
+  SettingsTaskRulesNewIndexRoute: typeof SettingsTaskRulesNewIndexRoute;
   SettingsTaskTypesIdIndexRoute: typeof SettingsTaskTypesIdIndexRoute;
   SettingsTaskTypesNewIndexRoute: typeof SettingsTaskTypesNewIndexRoute;
 }
@@ -1031,6 +1072,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof SettingsProviderAppsIndexRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    "/settings/task-rules/": {
+      id: "/settings/task-rules/";
+      path: "/settings/task-rules";
+      fullPath: "/settings/task-rules/";
+      preLoaderRoute: typeof SettingsTaskRulesIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     "/settings/task-types/": {
       id: "/settings/task-types/";
       path: "/settings/task-types";
@@ -1043,6 +1091,20 @@ declare module "@tanstack/react-router" {
       path: "/settings/tracking-domains";
       fullPath: "/settings/tracking-domains/";
       preLoaderRoute: typeof SettingsTrackingDomainsIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/settings/task-rules/$id/": {
+      id: "/settings/task-rules/$id/";
+      path: "/settings/task-rules/$id";
+      fullPath: "/settings/task-rules/$id/";
+      preLoaderRoute: typeof SettingsTaskRulesIdIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/settings/task-rules/new/": {
+      id: "/settings/task-rules/new/";
+      path: "/settings/task-rules/new";
+      fullPath: "/settings/task-rules/new/";
+      preLoaderRoute: typeof SettingsTaskRulesNewIndexRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     "/settings/task-types/$id/": {
@@ -1110,8 +1172,11 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsEventsIndexRoute: SettingsEventsIndexRoute,
   SettingsModelsIndexRoute: SettingsModelsIndexRoute,
   SettingsProviderAppsIndexRoute: SettingsProviderAppsIndexRoute,
+  SettingsTaskRulesIndexRoute: SettingsTaskRulesIndexRoute,
   SettingsTaskTypesIndexRoute: SettingsTaskTypesIndexRoute,
   SettingsTrackingDomainsIndexRoute: SettingsTrackingDomainsIndexRoute,
+  SettingsTaskRulesIdIndexRoute: SettingsTaskRulesIdIndexRoute,
+  SettingsTaskRulesNewIndexRoute: SettingsTaskRulesNewIndexRoute,
   SettingsTaskTypesIdIndexRoute: SettingsTaskTypesIdIndexRoute,
   SettingsTaskTypesNewIndexRoute: SettingsTaskTypesNewIndexRoute,
 };

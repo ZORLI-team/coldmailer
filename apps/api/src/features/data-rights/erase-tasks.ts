@@ -12,6 +12,7 @@ import {
   or,
   taskHistory,
   taskLinks,
+  taskRuleRuns,
   tasks,
   taskSkips,
   and,
@@ -77,5 +78,6 @@ export function eraseTasks(
       ),
     ),
     repository.delete(tasks, theirs),
+    repository.delete(taskRuleRuns, inJsonList(taskRuleRuns.contactId, contactIds)),
   ];
 }

@@ -955,6 +955,7 @@ export type Draft = {
   threadId: string;
   mailboxId: string;
   messageId: string;
+  holding: boolean;
   intent: string;
   replyMode: "full" | "short";
   status:
@@ -3002,6 +3003,8 @@ export type Task = {
     | "person"
     | "waits_for_task"
     | "awaited_failed"
+    | "suggested"
+    | "not_yet"
     | null;
   priority: "top" | "urgent" | "high" | "normal" | "low";
   dueAt: number | null;
@@ -3082,6 +3085,8 @@ export type CreateTask = {
   /** Whether a prospect will see the result; then a person always approves it. */
   forProspect?: boolean;
   waitsFor?: TaskWaitsFor;
+  /** Only propose it: a person says yes before it starts. */
+  suggest?: boolean;
   /** Do the work again although a recent result exists. */
   again?: boolean;
 };
@@ -3114,6 +3119,11 @@ export type TaskDetail = Task & {
     [key: string]: TaskAnswer;
   };
   personNote: string | null;
+  /** The rule that added it. */
+  rule: {
+    id: string;
+    name: string;
+  } | null;
   /** The tasks that wait or waited for this one. */
   neededBy: LinkedTask[];
   history: TaskHistoryLine[];
@@ -3136,6 +3146,8 @@ export type TaskHistoryLine = {
     | "hurried"
     | "ready"
     | "late"
+    | "suggested"
+    | "accepted"
     | "changed"
     | "taken_over"
     | "taken_back"
@@ -3178,6 +3190,7 @@ export type TaskDecision = {
     | "try_again"
     | "do_it_myself"
     | "take_back"
+    | "accept"
     | "cancel"
     | "reopen";
   /** The version you loaded; a change that came between is refused (`task.changed`). */
@@ -3282,6 +3295,119 @@ export type ChangeTaskType = {
   version: number;
   /** Whether tasks of this type can be added. Those there already go on. */
   on?: boolean;
+};
+
+export type TaskRulePage = {
+  items: TaskRule[];
+  next: null;
+};
+
+export type TaskRule = {
+  name: string;
+  start: "reply_labelled" | "company_fits" | "follow_up_due" | "meeting_booked" | "no_answer";
+  labels: (
+    | "Interested"
+    | "Meeting request"
+    | "Question"
+    | "Objection"
+    | "Not now"
+    | "Not interested"
+    | "Out of office"
+    | "Referral"
+    | "Wrong person"
+    | "Unsubscribe"
+    | "Auto-reply"
+  )[];
+  wantsToSee: boolean;
+  personaIds: string[];
+  campaignIds: string[];
+  steps: TaskRuleStep[];
+  askFirst: boolean;
+  perDay: number;
+  waitDays: number;
+  answerWaitsHours: number | null;
+  id: string;
+  key: string;
+  version: number;
+  on: boolean;
+  changedBy: string;
+  changedAt: number;
+  /** Runs that added tasks in the last 24 hours, as `perDay` counts them. */
+  today: number;
+  /** The last thing that started it, and what came of it. */
+  last: {
+    outcome: "added" | "already_open" | "daily_limit" | "type_off";
+    at: number;
+  } | null;
+};
+
+/** One task the rule adds. `title` and `details` may name {person}, {company}, {label} and {date}. `after` lists the steps before it, from 0, whose results it waits for. `userId` is the person who does it; null for any agent. */
+export type TaskRuleStep = {
+  typeId: string;
+  title: string;
+  details: string;
+  after: number[];
+  userId: string | null;
+  forProspect: boolean;
+};
+
+export type CreateTaskRule = {
+  name: string;
+  start: "reply_labelled" | "company_fits" | "follow_up_due" | "meeting_booked" | "no_answer";
+  labels: (
+    | "Interested"
+    | "Meeting request"
+    | "Question"
+    | "Objection"
+    | "Not now"
+    | "Not interested"
+    | "Out of office"
+    | "Referral"
+    | "Wrong person"
+    | "Unsubscribe"
+    | "Auto-reply"
+  )[];
+  wantsToSee: boolean;
+  personaIds: string[];
+  campaignIds: string[];
+  steps: TaskRuleStep[];
+  askFirst: boolean;
+  perDay: number;
+  waitDays: number;
+  answerWaitsHours: number | null;
+  /** Whether it runs from now on. */
+  on?: boolean;
+};
+
+export type ChangeTaskRule = {
+  name?: string;
+  start?: "reply_labelled" | "company_fits" | "follow_up_due" | "meeting_booked" | "no_answer";
+  labels?: (
+    | "Interested"
+    | "Meeting request"
+    | "Question"
+    | "Objection"
+    | "Not now"
+    | "Not interested"
+    | "Out of office"
+    | "Referral"
+    | "Wrong person"
+    | "Unsubscribe"
+    | "Auto-reply"
+  )[];
+  wantsToSee?: boolean;
+  personaIds?: string[];
+  campaignIds?: string[];
+  steps?: TaskRuleStep[];
+  askFirst?: boolean;
+  perDay?: number;
+  waitDays?: number;
+  answerWaitsHours?: number | null;
+  /** The version you loaded; a change that came between is refused. */
+  version: number;
+  on?: boolean;
+  /** Removes the rule for good. Tasks it added stay. */
+  remove?: boolean;
 };
 
 export type TaskAgents = {

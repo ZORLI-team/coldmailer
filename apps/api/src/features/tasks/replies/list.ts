@@ -25,6 +25,7 @@ import {
   eq,
   inArray,
   isNotNull,
+  isNull,
   messages,
   ne,
   tasks,
@@ -81,7 +82,13 @@ export async function ofKind(context: TaskContext, key: ReplyTaskKey): Promise<C
 
 /** The tasks about other messages of the conversation. */
 const earlier = ({ threadId, messageId }: ReplyAt) =>
-  and(eq(tasks.threadId, threadId), isNotNull(tasks.messageId), ne(tasks.messageId, messageId));
+  and(
+    eq(tasks.threadId, threadId),
+    isNotNull(tasks.messageId),
+    ne(tasks.messageId, messageId),
+    // What a rule asked for, such as a demo, is still wanted.
+    isNull(tasks.ruleId),
+  );
 
 /** The prospect's messages of the conversation that our message came after. */
 export async function answeredBy(

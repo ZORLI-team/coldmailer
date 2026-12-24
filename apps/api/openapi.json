@@ -2017,6 +2017,7 @@
           "threadId": { "type": "string" },
           "mailboxId": { "type": "string" },
           "messageId": { "type": "string" },
+          "holding": { "type": "boolean" },
           "intent": { "type": "string" },
           "replyMode": { "type": "string", "enum": ["full", "short"] },
           "status": {
@@ -2083,6 +2084,7 @@
           "threadId",
           "mailboxId",
           "messageId",
+          "holding",
           "intent",
           "replyMode",
           "status",
@@ -6379,6 +6381,8 @@
               "person",
               "waits_for_task",
               "awaited_failed",
+              "suggested",
+              "not_yet",
               null
             ]
           },
@@ -6555,6 +6559,10 @@
             "description": "Whether a prospect will see the result; then a person always approves it."
           },
           "waitsFor": { "$ref": "#/components/schemas/TaskWaitsFor" },
+          "suggest": {
+            "type": "boolean",
+            "description": "Only propose it: a person says yes before it starts."
+          },
           "again": {
             "type": "boolean",
             "description": "Do the work again although a recent result exists."
@@ -6637,6 +6645,12 @@
                 "additionalProperties": { "$ref": "#/components/schemas/TaskAnswer" }
               },
               "personNote": { "type": ["string", "null"] },
+              "rule": {
+                "type": ["object", "null"],
+                "properties": { "id": { "type": "string" }, "name": { "type": "string" } },
+                "required": ["id", "name"],
+                "description": "The rule that added it."
+              },
               "neededBy": {
                 "type": "array",
                 "items": { "$ref": "#/components/schemas/LinkedTask" },
@@ -6653,6 +6667,7 @@
               "fields",
               "answers",
               "personNote",
+              "rule",
               "neededBy",
               "history"
             ]
@@ -6680,6 +6695,8 @@
               "hurried",
               "ready",
               "late",
+              "suggested",
+              "accepted",
               "changed",
               "taken_over",
               "taken_back",
@@ -6756,6 +6773,7 @@
               "try_again",
               "do_it_myself",
               "take_back",
+              "accept",
               "cancel",
               "reopen"
             ]
@@ -7020,6 +7038,262 @@
           "on": {
             "type": "boolean",
             "description": "Whether tasks of this type can be added. Those there already go on."
+          }
+        },
+        "required": ["version"],
+        "additionalProperties": false
+      },
+      "TaskRulePage": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/TaskRule" } },
+          "next": { "type": "null" }
+        },
+        "required": ["items", "next"]
+      },
+      "TaskRule": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "start": {
+            "type": "string",
+            "enum": [
+              "reply_labelled",
+              "company_fits",
+              "follow_up_due",
+              "meeting_booked",
+              "no_answer"
+            ]
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "Interested",
+                "Meeting request",
+                "Question",
+                "Objection",
+                "Not now",
+                "Not interested",
+                "Out of office",
+                "Referral",
+                "Wrong person",
+                "Unsubscribe",
+                "Auto-reply"
+              ]
+            },
+            "maxItems": 11
+          },
+          "wantsToSee": { "type": "boolean" },
+          "personaIds": { "type": "array", "items": { "type": "string" }, "maxItems": 50 },
+          "campaignIds": { "type": "array", "items": { "type": "string" }, "maxItems": 50 },
+          "steps": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/TaskRuleStep" },
+            "minItems": 1,
+            "maxItems": 4
+          },
+          "askFirst": { "type": "boolean" },
+          "perDay": { "type": "integer", "exclusiveMinimum": 0, "maximum": 1000 },
+          "waitDays": { "type": "integer", "exclusiveMinimum": 0, "maximum": 60 },
+          "answerWaitsHours": {
+            "type": ["integer", "null"],
+            "exclusiveMinimum": 0,
+            "maximum": 168
+          },
+          "id": { "type": "string" },
+          "key": { "type": "string" },
+          "version": { "type": "integer" },
+          "on": { "type": "boolean" },
+          "changedBy": { "type": "string" },
+          "changedAt": { "type": "integer" },
+          "today": {
+            "type": "integer",
+            "description": "Runs that added tasks in the last 24 hours, as `perDay` counts them."
+          },
+          "last": {
+            "type": ["object", "null"],
+            "properties": {
+              "outcome": {
+                "type": "string",
+                "enum": ["added", "already_open", "daily_limit", "type_off"]
+              },
+              "at": { "type": "integer" }
+            },
+            "required": ["outcome", "at"],
+            "description": "The last thing that started it, and what came of it."
+          }
+        },
+        "required": [
+          "name",
+          "start",
+          "labels",
+          "wantsToSee",
+          "personaIds",
+          "campaignIds",
+          "steps",
+          "askFirst",
+          "perDay",
+          "waitDays",
+          "answerWaitsHours",
+          "id",
+          "key",
+          "version",
+          "on",
+          "changedBy",
+          "changedAt",
+          "today",
+          "last"
+        ],
+        "additionalProperties": false
+      },
+      "TaskRuleStep": {
+        "type": "object",
+        "properties": {
+          "typeId": { "type": "string" },
+          "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "details": { "type": "string", "maxLength": 8000 },
+          "after": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "maxItems": 4 },
+          "userId": { "type": ["string", "null"], "minLength": 1 },
+          "forProspect": { "type": "boolean" }
+        },
+        "required": ["typeId", "title", "details", "after", "userId", "forProspect"],
+        "additionalProperties": false,
+        "description": "One task the rule adds. `title` and `details` may name {person}, {company}, {label} and {date}. `after` lists the steps before it, from 0, whose results it waits for. `userId` is the person who does it; null for any agent."
+      },
+      "CreateTaskRule": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "start": {
+            "type": "string",
+            "enum": [
+              "reply_labelled",
+              "company_fits",
+              "follow_up_due",
+              "meeting_booked",
+              "no_answer"
+            ]
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "Interested",
+                "Meeting request",
+                "Question",
+                "Objection",
+                "Not now",
+                "Not interested",
+                "Out of office",
+                "Referral",
+                "Wrong person",
+                "Unsubscribe",
+                "Auto-reply"
+              ]
+            },
+            "maxItems": 11
+          },
+          "wantsToSee": { "type": "boolean" },
+          "personaIds": { "type": "array", "items": { "type": "string" }, "maxItems": 50 },
+          "campaignIds": { "type": "array", "items": { "type": "string" }, "maxItems": 50 },
+          "steps": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/TaskRuleStep" },
+            "minItems": 1,
+            "maxItems": 4
+          },
+          "askFirst": { "type": "boolean" },
+          "perDay": { "type": "integer", "exclusiveMinimum": 0, "maximum": 1000 },
+          "waitDays": { "type": "integer", "exclusiveMinimum": 0, "maximum": 60 },
+          "answerWaitsHours": {
+            "type": ["integer", "null"],
+            "exclusiveMinimum": 0,
+            "maximum": 168
+          },
+          "on": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whether it runs from now on."
+          }
+        },
+        "required": [
+          "name",
+          "start",
+          "labels",
+          "wantsToSee",
+          "personaIds",
+          "campaignIds",
+          "steps",
+          "askFirst",
+          "perDay",
+          "waitDays",
+          "answerWaitsHours"
+        ],
+        "additionalProperties": false
+      },
+      "ChangeTaskRule": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "start": {
+            "type": "string",
+            "enum": [
+              "reply_labelled",
+              "company_fits",
+              "follow_up_due",
+              "meeting_booked",
+              "no_answer"
+            ]
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "Interested",
+                "Meeting request",
+                "Question",
+                "Objection",
+                "Not now",
+                "Not interested",
+                "Out of office",
+                "Referral",
+                "Wrong person",
+                "Unsubscribe",
+                "Auto-reply"
+              ]
+            },
+            "maxItems": 11
+          },
+          "wantsToSee": { "type": "boolean" },
+          "personaIds": { "type": "array", "items": { "type": "string" }, "maxItems": 50 },
+          "campaignIds": { "type": "array", "items": { "type": "string" }, "maxItems": 50 },
+          "steps": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/TaskRuleStep" },
+            "minItems": 1,
+            "maxItems": 4
+          },
+          "askFirst": { "type": "boolean" },
+          "perDay": { "type": "integer", "exclusiveMinimum": 0, "maximum": 1000 },
+          "waitDays": { "type": "integer", "exclusiveMinimum": 0, "maximum": 60 },
+          "answerWaitsHours": {
+            "type": ["integer", "null"],
+            "exclusiveMinimum": 0,
+            "maximum": 168
+          },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "The version you loaded; a change that came between is refused."
+          },
+          "on": { "type": "boolean" },
+          "remove": {
+            "type": "boolean",
+            "description": "Removes the rule for good. Tasks it added stay."
           }
         },
         "required": ["version"],
@@ -18757,6 +19031,159 @@
           },
           "409": {
             "description": "It changed since you loaded it, or its new name is taken (`task_type.changed`, `task_type.name_taken`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/task-rules": {
+      "get": {
+        "operationId": "listTaskRules",
+        "tags": ["tasks"],
+        "summary": "List the rules that add tasks: when, only if and do",
+        "description": "A new workspace has ready-made rules, all switched off.",
+        "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "responses": {
+          "200": {
+            "description": "The rules, switched off ones too, oldest first.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/TaskRulePage" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createTaskRule",
+        "tags": ["tasks"],
+        "summary": "Add a rule: when something happens, only if it fits, add these tasks",
+        "description": "`start` is what starts it. A step may wait for the results of earlier steps. The end of a task never starts a rule, so rules cannot loop.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string", "maxLength": 255 },
+            "description": "Optional. A key you choose (at most 255 characters) so a retried create is not made twice: the same key and body within 86400 seconds answer the first answer again, with `Idempotent-Replayed: true`."
+          }
+        ],
+        "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/CreateTaskRule" } }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The rule.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/TaskRule" } }
+            }
+          },
+          "400": {
+            "description": "A field is missing or not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "It cannot run as it is, with each problem in `details.issues` (`task_rule.invalid`), or TASK_RULES_MAX reached (`task_rule.too_many`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/task-rules/{ruleId}": {
+      "patch": {
+        "operationId": "changeTaskRule",
+        "tags": ["tasks"],
+        "summary": "Change a rule, switch it on or off, or remove it",
+        "description": "Tasks it added already stay as they are.",
+        "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^trl_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+            "required": true,
+            "name": "ruleId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ChangeTaskRule" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The rule.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/TaskRule" } }
+            }
+          },
+          "400": {
+            "description": "A field is missing or not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such rule (`task_rule.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "It changed since you loaded it (`task_rule.changed`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "It cannot run as it is, with each problem in `details.issues` (`task_rule.invalid`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

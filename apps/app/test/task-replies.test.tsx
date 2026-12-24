@@ -105,6 +105,83 @@ describe("who does the replies", () => {
   });
 });
 
+describe("the short reply when an answer takes long", () => {
+  const holding = (holdingReply: string | null, version = 3) => {
+    const { setting } = agentWork(true, version);
+    return json(200, { setting: { ...setting, value: { replies: true, holdingReply } } });
+  };
+  const LABEL = "Short reply when an answer takes long";
+
+  it("CR-185 is written once, and taken away by emptying it", async () => {
+    let now: string | null = null;
+    const network = installNetwork(
+      taskRoutes({
+        [AGENT_WORK]: () => holding(now),
+        [SAVE]: () => {
+          now = now === null ? "Working on it." : null;
+          return holding(now);
+        },
+      }),
+    );
+    renderAppAt("/settings/task-types");
+    await userEvent.type(await screen.findByRole("textbox", { name: LABEL }), "Working on it.");
+    await userEvent.click(screen.getByRole("button", { name: "Save the short reply" }));
+    await screen.findByText("Saved.");
+    expect(network.sent(SAVE)[0]?.body).toEqual({
+      value: { replies: true, holdingReply: "Working on it." },
+      version: 3,
+    });
+    const text = await screen.findByDisplayValue("Working on it.");
+    await userEvent.clear(text);
+    await userEvent.click(screen.getByRole("button", { name: "Save the short reply" }));
+    await screen.findByText("No short reply goes out.");
+    expect(network.sent(SAVE)[1]?.body).toMatchObject({ value: { holdingReply: null } });
+  });
+
+  it("CR-185 is not asked for while the built-in AI answers", async () => {
+    installNetwork(taskRoutes());
+    renderAppAt("/settings/task-types");
+    await screen.findByText(/The built-in AI reads replies/);
+    expect(screen.queryByRole("textbox", { name: LABEL })).toBeNull();
+  });
+});
+
+describe("a task a rule suggests", () => {
+  const ACCEPT = `POST ${API}/v1/tasks/${REVIEW}/decision`;
+  const suggested = (over: Partial<Schemas.TaskDetail> = {}) =>
+    detail({
+      ...{ status: "blocked", blockedReason: "suggested", agent: null, answers: {} },
+      rule: { id: "trl_1", name: "Find someone else" },
+      ...over,
+    });
+
+  it("CR-185 starts when a person says yes, and names the rule", async () => {
+    const network = installNetwork(
+      taskRoutes({ [TASK]: () => json(200, suggested()), [ACCEPT]: () => json(200, detail()) }),
+    );
+    renderAppAt(`/tasks?task=${REVIEW}`);
+    const sheet = within(await screen.findByRole("dialog"));
+    expect(await sheet.findByText("Nothing happens until you say yes.")).toBeTruthy();
+    expect(sheet.getByRole("link", { name: "Find someone else" }).getAttribute("href")).toBe(
+      "/settings/task-rules/trl_1",
+    );
+    expect(sheet.getByRole("button", { name: "No, drop it" })).toBeTruthy();
+    await userEvent.click(sheet.getByRole("button", { name: "Yes, do it" }));
+    await screen.findByText("It is in the list now.");
+    expect(network.sent(ACCEPT)[0]?.body).toMatchObject({ action: "accept", version: 4 });
+  });
+
+  it("CR-185 one whose day has not come says when it starts", async () => {
+    const later = suggested({ blockedReason: "not_yet", group: "waiting", retryAt: AT });
+    installNetwork(taskRoutes({ [TASK]: () => json(200, later) }));
+    renderAppAt(`/tasks?task=${REVIEW}`);
+    expect(
+      await screen.findByText(/It starts on .*, unless they answer before then\./),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Try now" })).toBeTruthy();
+  });
+});
+
 describe("the types about replies", () => {
   it("CR-185 are not offered when a person adds a task", async () => {
     installNetwork(taskRoutes({ [TYPES]: withReplies }));

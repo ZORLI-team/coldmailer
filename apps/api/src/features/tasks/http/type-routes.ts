@@ -14,7 +14,7 @@ import {
 } from "./type-schemas.ts";
 import { typeView } from "./views.ts";
 
-const typesContext = ({ context, viewer }: TaskRequest): TypeContext => ({
+export const typesContext = ({ context, viewer }: TaskRequest): TypeContext => ({
   db: context.runtime.db,
   repository: context.repository,
   actor: viewer.userId,

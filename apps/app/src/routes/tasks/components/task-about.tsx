@@ -69,6 +69,15 @@ export function TaskAbout({ task }: { task: TaskDetail }) {
       <dl className="ce-task__facts" aria-label={tkw("facts")}>
         <Fact label={tkw("fact.type")}>{task.type.name}</Fact>
         <Fact label={tkw("fact.priority")}>{tkw(`priority.${task.priority}`)}</Fact>
+        {task.rule === null ? null : (
+          <Fact label={tkw("fact.rule")}>
+            <TextLink asChild standalone>
+              <Link to="/settings/task-rules/$id" params={{ id: task.rule.id }}>
+                {task.rule.name}
+              </Link>
+            </TextLink>
+          </Fact>
+        )}
         {dueAt === null ? null : <Fact label={tkw("fact.due")}>{formatDay(dueAt)}</Fact>}
         {heldUntil === null ? null : (
           <Fact label={tkw("fact.held", { agent: agentOf(task) })}>{formatMoment(heldUntil)}</Fact>

@@ -8,5 +8,7 @@ export * from "./codes.ts";
 export * from "./form.ts";
 export * from "./kinds.ts";
 export * from "./replies.ts";
+export * from "./rules.ts";
+export * from "./starter-rules.ts";
 export * from "./starters.ts";
 export * from "./events.ts";

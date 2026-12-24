@@ -38,7 +38,7 @@ import {
 } from "./context.ts";
 import { TASK_ERRORS } from "./errors.ts";
 import { hurryAwaited, linkRows, mailboxWith, type WaitsFor } from "./links.ts";
-import { dueOrderOf, raiseAt, waitsForTasks } from "./states.ts";
+import { dueOrderOf, raiseAt, ready, waitsForTasks, waitsUntil } from "./states.ts";
 import { typeOf, type TaskType } from "./types/store.ts";
 import { wakeNew } from "./work/wake.ts";
 
@@ -56,6 +56,10 @@ export interface NewTask {
   readonly threadId?: string | undefined;
   /** The prospect's message it reads or answers; only the product names one. */
   readonly messageId?: string | undefined;
+  /** The rule that adds it, the person it is for, and the time it may start; only rules name these. */
+  readonly ruleId?: string | undefined;
+  readonly assigneeId?: string | undefined;
+  readonly startsAt?: number | undefined;
   /** What it exists for, such as the message that asked for it. */
   readonly cause?: string | undefined;
   readonly priority?: TaskPriority | undefined;
@@ -64,6 +68,8 @@ export interface NewTask {
   readonly forProspect?: boolean | undefined;
   /** Tasks to wait for; it gets their results. */
   readonly waitsFor?: WaitsFor | undefined;
+  /** Only a suggestion: a person says yes before it starts. */
+  readonly suggest?: boolean | undefined;
   /** Do it again although a recent result exists. */
   readonly again?: boolean | undefined;
 }
@@ -172,7 +178,7 @@ function rowOf(
     dueAt: input.dueAt ?? null,
     tellLate: by.product && input.dueAt !== undefined,
   };
-  return {
+  const task: TaskRow = {
     workspaceId,
     updatedAt: now,
     id: runtime.newId("tsk"),
@@ -184,6 +190,9 @@ function rowOf(
     tools: [...new Set([...content.tools, ...(input.tools ?? [])])],
     ...subject,
     messageId: input.messageId ?? null,
+    ruleId: input.ruleId ?? null,
+    askFirst: input.suggest ?? false,
+    assigneeId: input.assigneeId ?? null,
     workKey: by.workKey,
     forProspect,
     needsApproval: content.approval === "always" || forProspect,
@@ -207,7 +216,6 @@ function rowOf(
     takeKey: null,
     takenAt: null,
     wakeAt: raiseAt(order),
-    ...(input.waitsFor === undefined ? {} : waitsForTasks(now)),
     answers: {},
     agentNote: null,
     personNote: null,
@@ -215,13 +223,15 @@ function rowOf(
     createdByAgent: by.agent,
     finishedAt: null,
   };
+  if (input.waitsFor !== undefined) return { ...task, ...waitsForTasks(now) };
+  return { ...task, ...(input.startsAt === undefined ? ready(task) : waitsUntil(input.startsAt)) };
 }
 
 export async function createTask(
   context: TaskContext,
   viewer: TaskViewer,
   input: NewTask,
-  { by }: { by: "person" | "agent" | "product" },
+  { by }: { by: "person" | "agent" | "rule" | "product" },
 ): Promise<CreatedTask> {
   const { runtime, repository, logger } = context;
   const type = await typeOf({ db: runtime.db, repository }, input.type);

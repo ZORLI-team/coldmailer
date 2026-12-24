@@ -87,6 +87,8 @@ async function waitingDrafts(repository: ScopedRepository, threadId: string): Pr
   });
 }
 
+const SUPERSEDED = { discard: true, reason: "superseded" } as const;
+
 /** Discards waiting drafts (`reason`), or gives drafts being redrafted back the state they waited in. */
 function settle(
   repository: ScopedRepository,
@@ -169,16 +171,17 @@ export async function landReply(
   // A newer message from the prospect is triaged too; its run drafts the reply, unless it is
   // quiet (an absence notice, an automatic reply), which changes nothing the reply says (CR-139).
   if (await newerTakesOver(repository, reply.threadId, basisAt)) return null;
-  const waiting = (await waitingDrafts(repository, reply.threadId)).filter(
+  const open = (await waitingDrafts(repository, reply.threadId)).filter(
     (draft) => draft.basisAt <= basisAt,
   );
   if (reply.reply === "none") {
     const closing = CLOSING_INTENTS.includes(reply.intent);
-    settle(repository, sink, waiting, { discard: closing, reason: reply.intent });
+    settle(repository, sink, open, { discard: closing, reason: reply.intent });
     // A real reply whose run stood aside for this quiet message is drafted now (CR-139).
     const owed = closing ? null : await owedReply(repository, reply, basisAt);
     return owed === null ? null : await landReply(write, repository, sink, owed);
   }
+  const waiting = open.filter(({ isHolding }) => !isHolding);
   const existing = waiting[0] ?? null;
   if (
     existing?.messageId === reply.messageId &&
@@ -191,8 +194,14 @@ export async function landReply(
   if (written === null) return null;
   if (existing !== null && existing.messageId !== reply.messageId && existing.status !== "drafting")
     emitOutdated(sink, existing, reply.messageId);
-  // Older waiting drafts in the thread (from races) are folded into this one.
-  settle(repository, sink, waiting.slice(1), { discard: true, reason: "superseded" });
+  // Older waiting drafts in the thread (from races) are folded into this one, and a holding
+  // reply nobody approved yet has nothing left to hold.
+  settle(
+    repository,
+    sink,
+    open.filter((draft) => draft !== existing),
+    SUPERSEDED,
+  );
   return writeRun(repository, sink, {
     existing,
     latest: existing === null ? 0 : await latestVersionOf(repository, existing.id),
@@ -225,7 +234,14 @@ export async function outdateDrafts(
       lt(drafts.basisAt, message.at),
     ),
   });
-  for (const draft of rows) {
+  // They wrote again before the short reply went out: only an answer is worth sending now.
+  settle(
+    repository,
+    sink,
+    rows.filter(({ isHolding }) => isHolding),
+    SUPERSEDED,
+  );
+  for (const draft of rows.filter(({ isHolding }) => !isHolding)) {
     sink.add(
       repository.update(
         drafts,

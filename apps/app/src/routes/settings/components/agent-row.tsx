@@ -34,6 +34,15 @@ export function AgentSettings() {
           }
         />
         <SettingsRow
+          title={sw("settings.taskRules.title")}
+          text={sw("settings.taskRules.text")}
+          action={
+            <Button asChild>
+              <Link to="/settings/task-rules">{sw("settings.taskRules.action")}</Link>
+            </Button>
+          }
+        />
+        <SettingsRow
           title={sw("settings.developers.title")}
           text={sw("settings.developers.text")}
           action={

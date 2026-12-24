@@ -17,6 +17,7 @@ const REASONS: Readonly<Record<string, TasksWord>> = {
   wrote_again: "history.wrote_again",
   labelled: "history.labelled",
   answered: "history.answered",
+  they_answered: "history.they_answered",
   no_more_mail: "history.no_more_mail",
 };
 

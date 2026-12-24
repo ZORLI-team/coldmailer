@@ -6,23 +6,19 @@
  * others is looked at again. Run every minute for all workspaces, and for one
  * workspace when an agent asks for work and none is ready.
  */
-import {
-  TASK_FAILURES_MAX,
-  TASK_LATE_AGAIN_HOURS,
-  TASK_SWEEP_BATCH,
-  TASK_WAKE_ON_TAKE,
-} from "@ce/core/constants";
+import { TASK_FAILURES_MAX, TASK_SWEEP_BATCH, TASK_WAKE_ON_TAKE } from "@ce/core/constants";
 import { toAppError } from "@ce/core/errors";
 import { parseId } from "@ce/core/ids";
-import { priorityRank } from "@ce/core/tasks";
+import { priorityRank, type TaskCancelReason } from "@ce/core/tasks";
 import type { Logger } from "@ce/core/logger";
-import { and, asc, eq, gt, isNull, lte, taskHistory, tasks } from "@ce/db";
+import { and, asc, eq, lte, tasks } from "@ce/db";
 import type { EventRuntime } from "../../../events/runtime.ts";
 import { isWorkspaceActive } from "../../../platform/provisioning/directory.ts";
 import { commitChange, isConflict, type TaskChanges } from "../change.ts";
-import { MS_PER_DAY, MS_PER_HOUR, type TaskContext, type TaskRow } from "../context.ts";
+import { MS_PER_DAY, type TaskContext, type TaskRow } from "../context.ts";
 import { settle } from "../links.ts";
-import { opened, raiseAt, waitsForPerson } from "../states.ts";
+import { answeredSince } from "../rules/answered.ts";
+import { ended, opened, raiseAt, ready, waitsForPerson } from "../states.ts";
 import { countFailure, pauseIfFailing } from "./agents.ts";
 import { blockedEvent } from "./giveback.ts";
 
@@ -51,29 +47,39 @@ async function holdEnded(context: TaskContext, task: TaskRow): Promise<void> {
 }
 
 /**
- * Nobody did it in time. It stays open for any agent, and the mailbox's
- * owner is told, unless they were told of late work a short while ago.
+ * Nobody did it in time. It goes on as it was; `task.late` tells the
+ * mailbox's owner and puts the workspace's holding reply up for approval.
  */
 async function tellLate(context: TaskContext, task: TaskRow): Promise<void> {
-  const { repository, runtime } = context;
-  const since = runtime.now() - TASK_LATE_AGAIN_HOURS * MS_PER_HOUR;
-  const told = await repository.select(taskHistory, {
-    where: and(
-      eq(taskHistory.kind, "late"),
-      task.mailboxId === null
-        ? isNull(taskHistory.mailboxId)
-        : eq(taskHistory.mailboxId, task.mailboxId),
-      gt(taskHistory.createdAt, since),
-    ),
-    limit: 1,
-  });
-  await commitChange(
+  const told = { ...task, tellLate: false };
+  const waits = task.status !== "open";
+  const wakeAt = waits ? context.runtime.now() : raiseAt(told);
+  const next = await commitChange(
     context,
     task,
-    { tellLate: false, wakeAt: raiseAt({ ...task, tellLate: false }) },
+    { tellLate: false, wakeAt },
     { kind: "late" },
-    told.length === 0 ? { event: { type: "task.late" } } : {},
+    { event: { type: "task.late" } },
   );
+  if (waits) await settle(context, next);
+}
+
+/** Its time came: it starts, unless the prospect answered since it was added. */
+async function startNow(context: TaskContext, task: TaskRow): Promise<void> {
+  if (await answeredSince(context, task.contactId, task.createdAt)) {
+    const why: TaskCancelReason = "they_answered";
+    await commitChange(
+      context,
+      task,
+      ended("cancelled", context.runtime.now()),
+      { kind: "cancelled", data: { why } },
+      { event: { type: "task.cancelled" } },
+    );
+    return;
+  }
+  const state = ready(task);
+  const kind = task.askFirst ? "suggested" : "ready";
+  await commitChange(context, task, state, { kind }, blockedEvent(state));
 }
 
 async function wake(context: TaskContext, task: TaskRow): Promise<void> {
@@ -81,16 +87,21 @@ async function wake(context: TaskContext, task: TaskRow): Promise<void> {
     await holdEnded(context, task);
     return;
   }
+  const late = task.tellLate && task.dueAt !== null && task.dueAt <= context.runtime.now();
+  if (late && (task.status === "open" || task.blockedReason === "waits_for_task")) {
+    await tellLate(context, task);
+    return;
+  }
   if (task.blockedReason === "waits_for_task") {
     await settle(context, task);
     return;
   }
-  if (task.status === "blocked") {
-    await commitChange(context, task, opened(task), { kind: "reopened" });
+  if (task.blockedReason === "not_yet") {
+    await startNow(context, task);
     return;
   }
-  if (task.status === "open" && task.tellLate) {
-    await tellLate(context, task);
+  if (task.status === "blocked") {
+    await commitChange(context, task, opened(task), { kind: "reopened" });
     return;
   }
   const raised = task.status === "open" ? { priority: priorityRank("normal") } : {};

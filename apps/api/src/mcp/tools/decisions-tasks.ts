@@ -22,7 +22,7 @@ const ONE = "/tasks?task={taskId}";
 const TASKS = {
   name: "manage_tasks",
   title:
-    "See, add and change tasks for agents, the types of task, and the agents at work. To do tasks yourself, use do_tasks",
+    "See, add and change tasks for agents, the types of task, the rules that add tasks, and the agents at work. To do tasks yourself, use do_tasks",
 };
 const reads = (name: string) => read({ group: action(TASKS, name) });
 
@@ -62,6 +62,9 @@ export const TASK_DECISIONS: Readonly<Record<string, AgentDecision>> = Object.fr
     group: action(TASKS, "change_type"),
     needsPerson: loosensApproval,
   }),
+  listTaskRules: reads("rules"),
+  createTaskRule: write(SCREEN, { group: action(TASKS, "add_rule") }),
+  changeTaskRule: write(SCREEN, { group: action(TASKS, "change_rule") }),
   listTaskAgents: reads("agents"),
   pauseTaskAgents: write(SCREEN, { group: action(TASKS, "pause"), needsPerson: resumesAgents }),
   limitTaskAgent: link(SCREEN, WHY.judges),

@@ -100,6 +100,7 @@ export function detail(change: Partial<Schemas.TaskDetail> = {}): Schemas.TaskDe
     },
     personNote: null,
     neededBy: [],
+    rule: null,
     history: [
       line({ userId: "u1" }),
       line({ version: 2, kind: "taken", attempt: 1, agent: RESEARCHER }),

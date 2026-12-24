@@ -60,6 +60,8 @@ function StateNotice({ draft }: { draft: Draft }) {
         )}
       </Notice>
     );
+  if (draft.holding)
+    return <Notice title={iw("inbox.holding.title")}>{iw("inbox.holding.text")}</Notice>;
   return null;
 }
 

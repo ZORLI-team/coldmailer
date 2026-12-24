@@ -240,5 +240,16 @@
   "form.fails.ask_person": "Ask me",
   "form.fails.go_on": "Go on without it",
   "form.fails.cancel": "Cancel this one too",
-  "form.createdAfter": "Added. It starts when the other task is done."
+  "form.createdAfter": "Added. It starts when the other task is done.",
+  "status.suggested": "Suggested",
+  "why.suggested": "Nothing happens until you say yes.",
+  "why.not_yet": "It starts on {time}, unless they answer before then.",
+  "why.not_yetSoon": "It starts soon.",
+  "action.accept": "Yes, do it",
+  "action.drop": "No, drop it",
+  "done.accept": "It is in the list now.",
+  "fact.rule": "Added by the rule",
+  "history.suggested": "It waits for someone to say yes",
+  "history.accepted": "{who} said yes",
+  "history.they_answered": "They answered before it started."
 }

@@ -142,6 +142,17 @@ export async function openLookUpType(stack: Stack, page: Page): Promise<void> {
   await page.getByRole("button", { name: "Save" }).waitFor();
 }
 
+export async function openRules(stack: Stack, page: Page): Promise<void> {
+  await page.goto(`${stack.appOrigin}/settings/task-rules`);
+  await page.getByRole("list", { name: "Rules" }).waitFor();
+}
+
+export async function openDemoRule(stack: Stack, page: Page): Promise<void> {
+  await openRules(stack, page);
+  await page.getByRole("link", { name: "Edit Make what they ask to see" }).click();
+  await page.getByRole("button", { name: "Save" }).waitFor();
+}
+
 /** Saves docs/screenshots/tasks/. */
 export async function shootTasks(
   stack: Stack,
@@ -154,4 +165,6 @@ export async function shootTasks(
   await shoot("agents", (page) => openAgents(stack, page));
   await shoot("types", (page) => openTypes(stack, page));
   await shoot("type", (page) => openLookUpType(stack, page));
+  await shoot("rules", (page) => openRules(stack, page));
+  await shoot("rule", (page) => openDemoRule(stack, page));
 }
