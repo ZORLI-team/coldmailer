@@ -190,6 +190,7 @@ describe("signed in", () => {
       "Home", // First since T-092 (CR-114); the rest in groups since CR-155.
       "Inbox",
       "Review",
+      "Tasks", // CR-185.
       "Campaigns",
       "Results",
       "Companies",

@@ -10,11 +10,14 @@ const repoRoot = join(import.meta.dirname, "../../../../..");
 const apiDir = join(repoRoot, "apps/api");
 const state = mkdtempSync(join(tmpdir(), "ce-seed-demo-"));
 const SCRIPT_MS = 90_000;
+/** Wrangler prints its whole table again for each migration, which passes Node's 1 MB. */
+const OUTPUT_MAX_BYTES = 64 * 1024 * 1024;
 
 function seed(...args: string[]) {
   return spawnSync(process.execPath, ["scripts/seed-demo.mjs", ...args], {
     cwd: repoRoot,
     encoding: "utf8",
+    maxBuffer: OUTPUT_MAX_BYTES,
   });
 }
 

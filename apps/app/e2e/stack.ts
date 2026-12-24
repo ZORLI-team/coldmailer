@@ -30,7 +30,7 @@ const READY_TIMEOUT_MS = 180_000;
 const OUTPUT_TAIL_CHARACTERS = 4000;
 const POLL_MS = 250;
 /** Wrangler prints its whole table again for each migration, which passes Node's 1 MB. */
-const OUTPUT_MAX_BYTES = 64 * 1024 * 1024;
+export const OUTPUT_MAX_BYTES = 64 * 1024 * 1024;
 
 export interface Stack {
   appOrigin: string;
