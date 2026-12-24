@@ -191,6 +191,8 @@ describe("the OpenAPI document", () => {
       "/v1/task-rules/{ruleId}",
       "/v1/task-types",
       "/v1/task-types/{typeId}",
+      "/v1/task-types/{typeId}/improve",
+      "/v1/task-types/{typeId}/versions",
       "/v1/tasks",
       "/v1/tasks/next",
       "/v1/tasks/summary",

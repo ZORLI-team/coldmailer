@@ -3143,8 +3143,54 @@ export type TaskDetail = Task & {
   } | null;
   /** The tasks that wait or waited for this one. */
   neededBy: LinkedTask[];
+  suggestion: TaskTypeSuggestion;
   history: TaskHistoryLine[];
 };
+
+export type TaskTypeSuggestion = {
+  typeId: string;
+  typeName: string;
+  /** The version it is based on. */
+  version: number;
+  /** The type's version now; a suggestion for an older one cannot be accepted. */
+  versionNow: number;
+  guide: {
+    before: string;
+    after: string;
+  } | null;
+  /** The fields it changes; `before` is null for a new one. */
+  fields: {
+    before: {
+      name: string;
+      label: string;
+      kind: "text" | "number" | "link" | "choice" | "yes_no" | "list" | "table";
+      required: boolean;
+      source: boolean;
+      help?: string;
+      options?: string[];
+      maxWords?: number;
+      mustInclude?: string[];
+      mustNotInclude?: string[];
+    } | null;
+    after: {
+      name: string;
+      label: string;
+      kind: "text" | "number" | "link" | "choice" | "yes_no" | "list" | "table";
+      required: boolean;
+      source: boolean;
+      help?: string;
+      options?: string[];
+      maxWords?: number;
+      mustInclude?: string[];
+      mustNotInclude?: string[];
+    };
+  }[];
+  cases: {
+    id: string;
+    title: string;
+    status: "open" | "taken" | "blocked" | "review" | "done" | "failed" | "cancelled";
+  }[];
+} | null;
 
 export type TaskHistoryLine = {
   version: number;
@@ -3214,6 +3260,8 @@ export type TaskDecision = {
   version: number;
   /** Needed to ask for changes and to reject; the next agent reads it. */
   note?: string;
+  /** With `ask_changes` or `reject`: the note joins the type's guide, for every task from now on. Needs `offers.update`. */
+  always?: boolean;
 };
 
 export type FinishTask = {
@@ -3312,6 +3360,26 @@ export type ChangeTaskType = {
   version: number;
   /** Whether tasks of this type can be added. Those there already go on. */
   on?: boolean;
+};
+
+export type TaskTypeVersionPage = {
+  items: TaskTypeVersion[];
+  next: null;
+};
+
+export type TaskTypeVersion = {
+  version: number;
+  content: CreateTaskType;
+  changedBy: string;
+  changedAt: number;
+  /** Tasks that ended with this version, their result used or turned down. */
+  finished: number;
+  /** Of those used, the ones a person changed or asked to change. */
+  changed: number;
+  /** Results a person turned down. */
+  turnedDown: number;
+  /** Tasks with a result that a check sent back, or that an agent gave up. */
+  wentWrong: number;
 };
 
 export type TaskRulePage = {

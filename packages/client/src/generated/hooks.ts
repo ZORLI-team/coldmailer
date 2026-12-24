@@ -304,6 +304,9 @@ export const useHoldTask = createMutationHook("holdTask");
 /** Add do-not-contact domains from a CSV (such as a CRM's export): `POST /v1/campaigns/do-not-contact/import`, needs `campaigns.launch`. */
 export const useImportDoNotContact = createMutationHook("importDoNotContact");
 
+/** Ask an agent to suggest a change to a task type: `POST /v1/task-types/{typeId}/improve`, needs `offers.update`. */
+export const useImproveTaskType = createMutationHook("improveTaskType");
+
 /** Get a one-time ticket to open the inbox's live updates: `POST /v1/live/tickets`, needs `threads.read_shared`. */
 export const useIssueLiveTicket = createMutationHook("issueLiveTicket");
 
@@ -426,6 +429,9 @@ export const useListTaskAgents = createQueryHook("listTaskAgents");
 
 /** List the rules that add tasks: when, only if and do: `GET /v1/task-rules`, needs `resources.read`. */
 export const useListTaskRules = createQueryHook("listTaskRules");
+
+/** List a task type's versions with how their tasks turned out: `GET /v1/task-types/{typeId}/versions`, needs `resources.read`. */
+export const useListTaskTypeVersions = createQueryHook("listTaskTypeVersions");
 
 /** List the task types: what each asks for, returns and needs: `GET /v1/task-types`, needs `resources.read`. */
 export const useListTaskTypes = createQueryHook("listTaskTypes");

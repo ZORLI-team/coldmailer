@@ -2,7 +2,8 @@
 import { createRoute } from "@hono/zod-openapi";
 import { defineRoute, type ApiRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
-import { changeType, createType, typesOf, type TypeContext } from "../types/store.ts";
+import { changeType } from "../types/change.ts";
+import { createType, typesOf, type TypeContext } from "../types/store.ts";
 import { requestOf, type TaskRequest } from "./context.ts";
 import { body, forbidden, invalid, json, READ, signedOut, TAGS, WORK } from "./parts.ts";
 import {

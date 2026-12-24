@@ -9,7 +9,8 @@ import { createTask } from "../create.ts";
 import { decideTask, editTask, finishByPerson } from "../decide.ts";
 import { TASK_ERRORS } from "../errors.ts";
 import { countTasks, listTasks } from "../list.ts";
-import { requestOf } from "./context.ts";
+import { requestOf, rightsOf } from "./context.ts";
+import { decisionSchema, finishSchema } from "./decision-schemas.ts";
 import {
   body,
   DECIDE,
@@ -26,9 +27,7 @@ import {
 import {
   createdTaskSchema,
   createTaskSchema,
-  decisionSchema,
   editTaskSchema,
-  finishSchema,
   listQuerySchema,
   summarySchema,
   taskDetailSchema,
@@ -200,13 +199,15 @@ const decideRoute = defineRoute({
       403: forbidden(DECIDE),
       404: noTask,
       409: taskChanged,
-      422: errorResponse("Say what to change, or why (`task.note_required`)."),
+      422: errorResponse(
+        "Say what to change, or why; or the guide has no room for the note (`task.note_required`, `task_type.guide_full`).",
+      ),
     },
   }),
   handler: async (c) => {
     const { context, viewer } = await requestOf(c);
     const { taskId } = c.req.valid("param");
-    const task = await decideTask(context, viewer, taskId, c.req.valid("json"));
+    const task = await decideTask(context, viewer, rightsOf(c), taskId, c.req.valid("json"));
     return c.json(await viewOf(context, task), 200);
   },
 });
@@ -235,7 +236,7 @@ const finishRoute = defineRoute({
   handler: async (c) => {
     const { context, viewer } = await requestOf(c);
     const { taskId } = c.req.valid("param");
-    const task = await finishByPerson(context, viewer, taskId, c.req.valid("json"));
+    const task = await finishByPerson(context, viewer, rightsOf(c), taskId, c.req.valid("json"));
     return c.json(await viewOf(context, task), 200);
   },
 });

@@ -62,6 +62,9 @@ export const TASK_DECISIONS: Readonly<Record<string, AgentDecision>> = Object.fr
     group: action(TASKS, "change_type"),
     needsPerson: loosensApproval,
   }),
+  listTaskTypeVersions: reads("type_versions"),
+  // It only asks for a suggestion, which a person accepts or not.
+  improveTaskType: write(SCREEN, { group: action(TASKS, "improve_type") }),
   listTaskRules: reads("rules"),
   createTaskRule: write(SCREEN, { group: action(TASKS, "add_rule") }),
   changeTaskRule: write(SCREEN, { group: action(TASKS, "change_rule") }),

@@ -1138,6 +1138,17 @@ export interface Operations {
     output: Schemas.DoNotContactImportResult;
     errorStatus: 400 | 401 | 403 | 422;
   };
+  /** Ask an agent to suggest a change to a task type: `POST /v1/task-types/{typeId}/improve`, needs `offers.update`. */
+  improveTaskType: {
+    input: {
+      path: {
+        typeId: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.CreatedTask;
+    errorStatus: 401 | 403 | 404 | 422;
+  };
   /** Get a one-time ticket to open the inbox's live updates: `POST /v1/live/tickets`, needs `threads.read_shared`. */
   issueLiveTicket: {
     input: Record<string, never>;
@@ -1645,6 +1656,17 @@ export interface Operations {
     inputRequired: false;
     output: Schemas.TaskRulePage;
     errorStatus: 401 | 403;
+  };
+  /** List a task type's versions with how their tasks turned out: `GET /v1/task-types/{typeId}/versions`, needs `resources.read`. */
+  listTaskTypeVersions: {
+    input: {
+      path: {
+        typeId: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.TaskTypeVersionPage;
+    errorStatus: 401 | 403 | 404;
   };
   /** List the task types: what each asks for, returns and needs: `GET /v1/task-types`, needs `resources.read`. */
   listTaskTypes: {
@@ -4124,6 +4146,17 @@ export const operations = {
     permission: "campaigns.launch",
     recentSignIn: false,
   },
+  improveTaskType: {
+    method: "POST",
+    path: "/v1/task-types/{typeId}/improve",
+    pathParams: ["typeId"],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
   issueLiveTicket: {
     method: "POST",
     path: "/v1/live/tickets",
@@ -4568,6 +4601,17 @@ export const operations = {
     method: "GET",
     path: "/v1/task-rules",
     pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  listTaskTypeVersions: {
+    method: "GET",
+    path: "/v1/task-types/{typeId}/versions",
+    pathParams: ["typeId"],
     queryParams: [],
     headerParams: [],
     body: false,

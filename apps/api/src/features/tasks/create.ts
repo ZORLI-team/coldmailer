@@ -58,6 +58,9 @@ export interface NewTask {
   readonly messageId?: string | undefined;
   /** The research run it belongs to; only the product names one. */
   readonly runId?: string | undefined;
+  /** The type it suggests a change to, and the mailbox whose tasks it looks at; only the product names these. */
+  readonly aboutTypeId?: string | undefined;
+  readonly mailboxId?: string | undefined;
   /** The rule that adds it, the person it is for, and the time it may start; only rules name these. */
   readonly ruleId?: string | undefined;
   readonly assigneeId?: string | undefined;
@@ -98,7 +101,7 @@ async function subjectOf(
   const unknown = (what: string) =>
     new AppError(TASK_ERRORS.subjectUnknown, { details: { unknown: what } });
   let { companyId = null, contactId = null } = input;
-  let mailboxId: string | null = null;
+  let mailboxId: string | null = input.mailboxId ?? null;
   if (input.threadId !== undefined) {
     const [thread] = await repository.select(threads, {
       where: eq(threads.id, input.threadId),
@@ -193,6 +196,7 @@ function rowOf(
     ...subject,
     messageId: input.messageId ?? null,
     runId: input.runId ?? null,
+    aboutTypeId: input.aboutTypeId ?? null,
     ruleId: input.ruleId ?? null,
     askFirst: input.suggest ?? false,
     assigneeId: input.assigneeId ?? null,

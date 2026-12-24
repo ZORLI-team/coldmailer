@@ -13,10 +13,12 @@ import {
   useEditTask,
   useFinishTask,
   useGetTask,
+  useImproveTaskType,
   useLimitTaskAgent,
   useListTaskAgents,
   useListTasks,
   useListTaskTypes,
+  useListTaskTypeVersions,
   usePauseTaskAgents,
   type Schemas,
 } from "@ce/client";
@@ -35,6 +37,7 @@ export type TaskHistoryLine = Schemas.TaskHistoryLine;
 export type TaskAction = Schemas.TaskDecision["action"];
 export type TaskAgent = Schemas.TaskAgent;
 export type TaskType = Schemas.TaskType;
+export type TypeVersion = Schemas.TaskTypeVersion;
 export type TaskPriority = Task["priority"];
 
 const MS_PER_SECOND = 1000;
@@ -57,6 +60,11 @@ export function useTaskTypes() {
   return useListTaskTypes({}, { enabled: useWorkspaceChosen() });
 }
 
+/** A type's versions with how their tasks turned out. */
+export function useTypeVersions(typeId: string) {
+  return useListTaskTypeVersions({ path: { typeId } }, { enabled: useWorkspaceChosen() });
+}
+
 export function useTaskAgents() {
   return useListTaskAgents({}, { enabled: useWorkspaceChosen(), refetchInterval });
 }
@@ -68,7 +76,11 @@ function useRefresh(...keys: string[]) {
 
 /** Adding, editing and deciding; a refusal refreshes too, as it means the task moved on. */
 export function useTaskChanges() {
-  const onSettled = useRefresh("listTasks", "countTasks", "getTask", "listTaskAgents");
+  const onSettled = useRefresh(
+    ...["listTasks", "countTasks", "getTask", "listTaskAgents"],
+    // A decision may change a type: an accepted suggestion, or a note that always holds.
+    ...["listTaskTypes", "listTaskTypeVersions"],
+  );
   return {
     create: useCreateTask({ onSettled }),
     edit: useEditTask({ onSettled }),
@@ -84,8 +96,12 @@ export function useAgentChanges() {
 }
 
 export function useTypeChanges() {
-  const onSuccess = useRefresh("listTaskTypes");
-  return { create: useCreateTaskType({ onSuccess }), change: useChangeTaskType({ onSuccess }) };
+  const onSuccess = useRefresh("listTaskTypes", "listTaskTypeVersions");
+  return {
+    create: useCreateTaskType({ onSuccess }),
+    change: useChangeTaskType({ onSuccess }),
+    improve: useImproveTaskType({ onSuccess: useRefresh("listTasks", "countTasks") }),
+  };
 }
 
 /**

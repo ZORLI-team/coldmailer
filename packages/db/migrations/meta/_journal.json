@@ -505,6 +505,13 @@
       "when": 1798115977535,
       "tag": "0072_email_groups",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "6",
+      "when": 1798117654538,
+      "tag": "0073_type_suggestions",
+      "breakpoints": true
     }
   ]
 }

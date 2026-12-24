@@ -100,6 +100,18 @@ export const TASK_ERRORS = Object.freeze({
     status: 422,
     description: "The workspace has as many rules as it may. Change or remove one you do not use.",
   }),
+  guideFull: defineErrorCode("task_type.guide_full", {
+    kind: "permanent",
+    status: 422,
+    description:
+      "The type's guide has no room for this note. Shorten the guide first, or decide without adding it.",
+  }),
+  nothingToLearn: defineErrorCode("task_type.nothing_to_learn", {
+    kind: "permanent",
+    status: 422,
+    description:
+      "No finished task of this type was changed, turned down or went wrong yet, so there is nothing to learn from.",
+  }),
   typeNameTaken: defineErrorCode("task_type.name_taken", {
     kind: "permanent",
     status: 409,

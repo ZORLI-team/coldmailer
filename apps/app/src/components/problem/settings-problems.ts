@@ -26,6 +26,8 @@ export const SETTINGS_PROBLEMS = {
       "task_type.field_needed": "tasks.typeFieldNeeded",
       "task_type.name_taken": "tasks.typeNameTaken",
       "task_type.too_many": "tasks.tooManyTypes",
+      "task_type.guide_full": "tasks.guideFull",
+      "task_type.nothing_to_learn": "tasks.nothingToLearn",
       "task_rule.not_found": "tasks.ruleNotFound",
       "task_rule.changed": "tasks.ruleChanged",
       "task_rule.invalid": "tasks.ruleInvalid",

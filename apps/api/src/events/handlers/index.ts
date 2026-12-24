@@ -92,6 +92,7 @@ import {
   firstEmailWritten,
   outdatedWorkEnder,
 } from "../../features/tasks/first-emails/handlers.ts";
+import { typeToImprove } from "../../features/tasks/improve/handlers.ts";
 import { companyToResearch, researchTaskEnded } from "../../features/tasks/research/handlers.ts";
 import { RULE_EVENTS, ruleRunner } from "../../features/tasks/rules/handlers.ts";
 import { triager } from "../../features/triage/handlers.ts";
@@ -165,6 +166,9 @@ export const handlers = createHandlerRegistry()
   .on("research.completed", firstEmailsToWrite())
   .on("task.finished", firstEmailWritten())
   .on("research.started", outdatedWorkEnder())
+  // Task types improve from how their tasks turn out (CR-185).
+  .on("task.finished", typeToImprove())
+  .on("task.failed", typeToImprove())
   .on("triage.completed", replyLabelled())
   .on("message.sent", replyAnswered())
   .on("message.stored", replyAnswered())

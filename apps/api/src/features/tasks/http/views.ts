@@ -4,6 +4,7 @@ import { addedByProduct, fieldsReadOf, isUnfinished, priorityOf } from "@ce/core
 import { eq, taskRules } from "@ce/db";
 import type { AgentRow, TaskContext, TaskRow, TaskViewer, TypeVersionRow } from "../context.ts";
 import { awaitedBy, waitingFor, type Awaited } from "../links.ts";
+import { suggestionOf } from "../improve/view.ts";
 import {
   agentsById,
   historyOf,
@@ -97,11 +98,12 @@ export async function taskDetail(
   viewer: TaskViewer,
   task: TaskRow,
 ): Promise<z.infer<typeof taskDetailSchema>> {
-  const [type, history, awaited, waiting, [rule]] = await Promise.all([
+  const [type, history, awaited, waiting, suggestion, [rule]] = await Promise.all([
     typeVersion(reading.repository, task.typeId, task.typeVersion),
     historyOf(reading, task.id),
     awaitedBy(reading, [task.id]),
     waitingFor(reading, task.id, viewer),
+    suggestionOf(reading, viewer, task),
     task.ruleId === null
       ? []
       : reading.repository.select(taskRules, { where: eq(taskRules.id, task.ruleId), limit: 1 }),
@@ -120,6 +122,7 @@ export async function taskDetail(
     personNote: task.personNote,
     rule: rule === undefined ? null : { id: rule.id, name: rule.content.name },
     neededBy: waiting.map(otherTask),
+    suggestion,
     history: history.map((line) => ({
       version: line.version,
       kind: line.kind,

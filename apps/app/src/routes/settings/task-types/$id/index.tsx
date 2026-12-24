@@ -17,6 +17,7 @@ import {
 import { draftOf } from "../components/draft.ts";
 import { ttw } from "../components/messages.ts";
 import { TypeForm } from "../components/type-form.tsx";
+import { TypeVersions } from "../components/type-versions.tsx";
 
 export const Route = createFileRoute("/settings/task-types/$id/")({
   component: TaskTypeScreen,
@@ -47,7 +48,7 @@ function PauseType({ id }: { id: string }) {
   );
 }
 
-function EditType({ type }: { type: TaskType }) {
+function EditType({ type, onRestored }: { type: TaskType; onRestored: () => void }) {
   const { change } = useTypeChanges();
   const navigate = useNavigate();
   const pauses = useHolds(DRAFTS_APPROVE) === true;
@@ -84,6 +85,7 @@ function EditType({ type }: { type: TaskType }) {
           }}
         />
       )}
+      <TypeVersions type={type} mayChange={!readOnly} onRestored={onRestored} />
     </>
   );
 }
@@ -93,8 +95,19 @@ function TaskTypeScreen() {
   const { id } = Route.useParams();
   const types = useTaskTypes();
   const type = types.data?.items.find((each) => each.id === id);
+  // Going back to an earlier version starts the form anew, with that version's content.
+  const [restored, setRestored] = useState(0);
   let body;
-  if (type !== undefined) body = <EditType key={id} type={type} />;
+  if (type !== undefined)
+    body = (
+      <EditType
+        key={`${id}:${String(restored)}`}
+        type={type}
+        onRestored={() => {
+          setRestored((count) => count + 1);
+        }}
+      />
+    );
   else if (types.isPending) body = <Loading shape="list" label={ttw("loading")} />;
   else
     body = (

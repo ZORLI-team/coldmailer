@@ -12,7 +12,8 @@ import { REVIEW_ERRORS } from "../errors.ts";
 import { finishGroupsOf } from "./finish.ts";
 import { leaveGroups } from "./store.ts";
 
-const NEVER: ReadonlySet<string> = new Set(
+// Read when it is asked, not when this file loads: sequences and review load each other.
+const never = (code: string): boolean =>
   [
     REVIEW_ERRORS.notEnrollable,
     REVIEW_ERRORS.offerDiffers,
@@ -22,8 +23,7 @@ const NEVER: ReadonlySet<string> = new Set(
     CAMPAIGN_ERRORS.coolingDown,
     SEQUENCE_ERRORS.suppressed,
     SEQUENCE_ERRORS.alreadyEnrolled,
-  ].map(({ code }) => code),
-);
+  ].some((error) => error.code === code);
 
 export async function approveOne(
   context: ApproveContext,
@@ -42,7 +42,7 @@ export async function approveOne(
     );
     return approved;
   } catch (error) {
-    if (isAppError(error) && NEVER.has(error.code))
+    if (isAppError(error) && never(error.code))
       await leaveGroups(runtime.db.forWorkspace(member.workspaceId), input, error.code);
     throw error;
   }

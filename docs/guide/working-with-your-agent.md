@@ -60,7 +60,7 @@ Several agents can work at once. Each task goes to one agent, and if that agent 
 
 - **Needs you** holds the results to approve and the questions agents have. Open one to see each answer with the page it is from. **Approve** it, **Ask for changes** with a note the next agent reads, or do it yourself.
 - **Agents** shows who works on what. **Pause all agents** stops new tasks at once; work already started can still be handed in.
-- **Settings → Task types** holds the steps agents follow, what they bring back and who approves it. Change them as you learn what works, or add your own.
+- **Settings → Task types** holds the steps agents follow, what they bring back and who approves it. Change them as you learn what works, or add your own. Agents suggest changes from what you corrected, which wait in **Tasks** for your approval.
 
 What a prospect would see always waits for a person, whatever the type says.
 

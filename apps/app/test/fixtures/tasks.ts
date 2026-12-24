@@ -101,6 +101,7 @@ export function detail(change: Partial<Schemas.TaskDetail> = {}): Schemas.TaskDe
     personNote: null,
     neededBy: [],
     rule: null,
+    suggestion: null,
     history: [
       line({ userId: "u1" }),
       line({ version: 2, kind: "taken", attempt: 1, agent: RESEARCHER }),
@@ -199,6 +200,8 @@ export const TASK = `GET ${API}/v1/tasks/${REVIEW}`;
 export const DECIDE = `POST ${API}/v1/tasks/${REVIEW}/decision`;
 export const FINISH = `POST ${API}/v1/tasks/${REVIEW}/finish`;
 export const TYPES = `GET ${API}/v1/task-types`;
+/** The versions of a type, as its page reads them. */
+export const versionsOf = (typeId: string) => `GET ${API}/v1/task-types/${typeId}/versions`;
 export const AGENTS = `GET ${API}/v1/task-agents`;
 export const AGENT_WORK = `GET ${API}/v1/settings/agent_work`;
 export const PAUSE = `POST ${API}/v1/task-agents/pause`;
@@ -227,6 +230,8 @@ export function taskRoutes(extra: Routes = {}): Routes {
         items: [taskType(), taskType({ id: MAKE, name: "Make something", approval: "always" })],
         next: null,
       }),
+    [versionsOf(LOOK_UP)]: () => json(200, { items: [], next: null }),
+    [versionsOf(MAKE)]: () => json(200, { items: [], next: null }),
     [AGENTS]: () => json(200, agents()),
     [AGENT_WORK]: () => json(200, agentWork(false)),
     ...extra,

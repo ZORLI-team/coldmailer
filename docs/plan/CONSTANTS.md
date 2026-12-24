@@ -436,6 +436,14 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `TASK_EMAILS_AHEAD_DAYS` | `3` | days | fixed | Research and first emails pause for agents once enough emails are ready or being written for the free first-email places of this many days (CR-185). |
 | `TASK_EMAILS_AHEAD_MIN` | `20` | emails | fixed | As many first emails may be ready even where the mailboxes have fewer free places, or none is connected yet (CR-185). |
 | `TASK_EMAILS_COUNTED_DAYS` | `30` | days | fixed | How far back written first emails that wait for a decision are counted for it (CR-185). |
+| `TASK_IMPROVE_AFTER` | `20` | tasks | fixed | Finished tasks of a type, since the last suggestion, before an agent is asked for one; also how many a version needs before its results are compared (CR-185). |
+| `TASK_IMPROVE_READ` | `100` | tasks | fixed | Most finished tasks of a type looked at for a suggestion, newest first (CR-185). |
+| `TASK_IMPROVE_SIGNALS_MIN` | `3` | tasks | fixed | Fewest of them that a person changed or turned down, or that went wrong, before an agent is asked (CR-185). |
+| `TASK_IMPROVE_CASES_SHOWN` | `30` | tasks | fixed | Most such tasks an agent gets to read for one suggestion (CR-185). |
+| `TASK_IMPROVE_CASES_MIN` | `2` | tasks | fixed | Fewest tasks a suggested change must name (CR-185). |
+| `TASK_IMPROVE_EARLIER_SHOWN` | `5` | suggestions | fixed | How many earlier suggestions, and notes on groups of emails, the agent sees (CR-185). |
+| `TASK_RESULTS_DAYS` | `90` | days | fixed | How far back finished tasks count in the results of a type's versions (CR-185). |
+| `TASK_TYPE_VERSIONS_SHOWN` | `20` | versions | fixed | How many of a type's newest versions are listed with their results (CR-185). |
 | `TASK_WAITS_FOR_MAX` | `10` | tasks | fixed | Most tasks one task may wait for (CR-185). |
 | `TASK_CHAIN_MAX` | `5` | tasks | fixed | Most tasks in a row that wait for each other (CR-185). |
 | `TASK_WAIT_MAX_DAYS` | `30` | days | fixed | Longest time after which a task may go on without the one it waits for (CR-185). |

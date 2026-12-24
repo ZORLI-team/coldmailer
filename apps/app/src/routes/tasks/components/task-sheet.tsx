@@ -34,12 +34,15 @@ import { FinishForm } from "./finish-form.tsx";
 import { chipOf, whyOf, type PersonName } from "./labels.ts";
 import { tkw } from "./messages.ts";
 import { NoteForm } from "./note-form.tsx";
+import { Suggestion } from "./suggestion.tsx";
 import { TaskAbout } from "./task-about.tsx";
 import { TaskHistory } from "./task-history.tsx";
 import { TaskResult } from "./task-result.tsx";
 
 /** The steps that go on in the open task; after the others it closes. */
 const STAYS: readonly TaskAction[] = ["do_it_myself"];
+/** The steps whose note may hold for every task of the type. */
+const TEACHES: readonly TaskStep[] = ["ask_changes", "reject"];
 
 function Buttons({
   task,
@@ -106,7 +109,11 @@ function Body({ task, nameOf }: { task: TaskDetail; nameOf: PersonName }) {
       </div>
       <section aria-label={tkw("result")}>
         <h3 className="ui-label">{tkw("result")}</h3>
-        <TaskResult task={task} />
+        {task.suggestion === null ? (
+          <TaskResult task={task} />
+        ) : (
+          <Suggestion task={task} suggestion={task.suggestion} />
+        )}
       </section>
       <TaskAbout task={task} />
       <section aria-label={tkw("history")}>
@@ -130,9 +137,12 @@ function useSteps(task: TaskDetail, changes: TaskChanges, onClose: () => void) {
   const back = () => {
     setOpen(null);
   };
-  const send = (action: TaskAction, note?: string) => {
+  const send = (action: TaskAction, note?: string, always = false) => {
     decide.mutate(
-      { path: { taskId: task.id }, body: { action, version: task.version, note } },
+      {
+        path: { taskId: task.id },
+        body: { action, version: task.version, note, ...(always ? { always } : {}) },
+      },
       {
         onSuccess: () => {
           toast(tkw(`done.${action}`));
@@ -155,6 +165,7 @@ function useSteps(task: TaskDetail, changes: TaskChanges, onClose: () => void) {
 function OpenTask({ task, nameOf, onClose }: OpenTaskProps) {
   const changes = useTaskChanges();
   const decides = useHolds(DRAFTS_APPROVE);
+  const teaches = useHolds(OFFERS_UPDATE) === true;
   const { open, back, send, start } = useSteps(task, changes, onClose);
   const step = open?.step;
   const note = step === undefined ? undefined : NOTES[step];
@@ -207,8 +218,9 @@ function OpenTask({ task, nameOf, onClose }: OpenTaskProps) {
             action={tkw(open.label)}
             busy={changes.decide.isPending}
             onBack={back}
-            onSend={(said) => {
-              send(step, said);
+            mayTeach={teaches && TEACHES.includes(step) && task.suggestion === null}
+            onSend={(said, always) => {
+              send(step, said, always);
             }}
           />
         ) : decides === false ? null : (

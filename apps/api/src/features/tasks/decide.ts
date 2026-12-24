@@ -25,6 +25,7 @@ import {
 } from "./change.ts";
 import type { TaskContext, TaskRow, TaskViewer } from "./context.ts";
 import { TASK_ERRORS } from "./errors.ts";
+import { acceptSuggestion, alwaysDo, type Rights } from "./improve/accept.ts";
 import { dueOrderOf, ended, opened, raiseAt, ready, waitsForPerson } from "./states.ts";
 import { typeVersion } from "./types/store.ts";
 import { formOf } from "./work/brief.ts";
@@ -49,6 +50,8 @@ export interface Decision {
   /** The version of the task the person saw. */
   readonly version: number;
   readonly note?: string | undefined;
+  /** Whether the note holds for every task of the type from now on. */
+  readonly always?: boolean | undefined;
 }
 
 interface Rule {
@@ -151,19 +154,25 @@ async function asSeen(
   return task;
 }
 
-/** Commits a person's change; one that came between is `task.changed`, the same work open elsewhere `task.same_work`. */
+/**
+ * Commits a person's change; one that came between is `task.changed`, the
+ * same work open elsewhere `task.same_work`, and a type that a decision
+ * changes at the same moment as someone else `task_type.changed`.
+ */
 async function commitSeen(
   context: TaskContext,
   viewer: TaskViewer,
   task: TaskRow,
-  ...change: [TaskChanges, HistoryLine, Parameters<typeof commitChange>[4]]
+  ...change: [TaskChanges, HistoryLine, NonNullable<Parameters<typeof commitChange>[4]>]
 ): Promise<TaskRow> {
   try {
     return await commitChange(context, task, ...change);
   } catch (error) {
     if (!isConflict(error)) throw error;
     const now = await findTask(context, task.id, viewer);
-    throw new AppError(now?.version === task.version ? TASK_ERRORS.sameWork : TASK_ERRORS.changed, {
+    const [, { kind }] = change;
+    const elsewhere = kind === "reopened" ? TASK_ERRORS.sameWork : TASK_ERRORS.typeChanged;
+    throw new AppError(now?.version === task.version ? elsewhere : TASK_ERRORS.changed, {
       cause: error,
     });
   }
@@ -172,8 +181,9 @@ async function commitSeen(
 export async function decideTask(
   context: TaskContext,
   viewer: TaskViewer,
+  rights: Rights,
   id: string,
-  { action, version, note }: Decision,
+  { action, version, note, always = false }: Decision,
 ): Promise<TaskRow> {
   const rule = RULES[action];
   const said = note?.trim() ?? "";
@@ -184,6 +194,12 @@ export async function decideTask(
     throw new AppError(TASK_ERRORS.wrongState, { details: { status: task.status, action } });
   const { userId } = viewer;
   const text = said === "" ? null : said;
+  const toType =
+    action === "approve"
+      ? await acceptSuggestion(context, viewer, rights, task, task.answers)
+      : always && text !== null && rule.noteRequired === true && task.aboutTypeId === null
+        ? await alwaysDo(context, viewer, rights, task, text)
+        : [];
   return await commitSeen(
     context,
     viewer,
@@ -192,7 +208,7 @@ export async function decideTask(
     { kind: rule.kind, userId, note: text },
     {
       ...(rule.event === undefined ? {} : { event: rule.event }),
-      queries: rule.queries?.(context, task) ?? [],
+      queries: [...(rule.queries?.(context, task) ?? []), ...toType],
     },
   );
 }
@@ -201,6 +217,7 @@ export async function decideTask(
 export async function finishByPerson(
   context: TaskContext,
   viewer: TaskViewer,
+  rights: Rights,
   id: string,
   input: { version: number; fields: readonly TaskAnswerInput[]; note?: string | undefined },
 ): Promise<TaskRow> {
@@ -215,6 +232,7 @@ export async function finishByPerson(
     throw new AppError(TASK_ERRORS.resultNeedsFixing, {
       details: { issues: problems.map(({ name, expected }) => `${name}: ${expected}`) },
     });
+  const queries = await acceptSuggestion(context, viewer, rights, task, answers);
   const line = {
     kind: "finished" as const,
     userId: viewer.userId,
@@ -227,7 +245,7 @@ export async function finishByPerson(
     task,
     { ...ended("done", context.runtime.now()), answers, lastAgentId: null },
     line,
-    { event: { type: "task.finished" } },
+    { event: { type: "task.finished" }, queries },
   );
 }
 

@@ -6702,6 +6702,7 @@
                 "items": { "$ref": "#/components/schemas/LinkedTask" },
                 "description": "The tasks that wait or waited for this one."
               },
+              "suggestion": { "$ref": "#/components/schemas/TaskTypeSuggestion" },
               "history": {
                 "type": "array",
                 "items": { "$ref": "#/components/schemas/TaskHistoryLine" }
@@ -6715,10 +6716,116 @@
               "personNote",
               "rule",
               "neededBy",
+              "suggestion",
               "history"
             ]
           }
         ]
+      },
+      "TaskTypeSuggestion": {
+        "type": ["object", "null"],
+        "properties": {
+          "typeId": { "type": "string" },
+          "typeName": { "type": "string" },
+          "version": { "type": "integer", "description": "The version it is based on." },
+          "versionNow": {
+            "type": "integer",
+            "description": "The type's version now; a suggestion for an older one cannot be accepted."
+          },
+          "guide": {
+            "type": ["object", "null"],
+            "properties": { "before": { "type": "string" }, "after": { "type": "string" } },
+            "required": ["before", "after"]
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "before": {
+                  "type": ["object", "null"],
+                  "properties": {
+                    "name": { "type": "string", "maxLength": 120, "pattern": "^[a-z][a-z0-9_]*$" },
+                    "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+                    "kind": {
+                      "type": "string",
+                      "enum": ["text", "number", "link", "choice", "yes_no", "list", "table"]
+                    },
+                    "required": { "type": "boolean" },
+                    "source": { "type": "boolean" },
+                    "help": { "type": "string", "maxLength": 2000 },
+                    "options": {
+                      "type": "array",
+                      "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+                      "maxItems": 30
+                    },
+                    "maxWords": { "type": "integer", "exclusiveMinimum": 0, "maximum": 10000 },
+                    "mustInclude": {
+                      "type": "array",
+                      "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+                      "maxItems": 30
+                    },
+                    "mustNotInclude": {
+                      "type": "array",
+                      "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+                      "maxItems": 30
+                    }
+                  },
+                  "required": ["name", "label", "kind", "required", "source"]
+                },
+                "after": {
+                  "type": "object",
+                  "properties": {
+                    "name": { "type": "string", "maxLength": 120, "pattern": "^[a-z][a-z0-9_]*$" },
+                    "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+                    "kind": {
+                      "type": "string",
+                      "enum": ["text", "number", "link", "choice", "yes_no", "list", "table"]
+                    },
+                    "required": { "type": "boolean" },
+                    "source": { "type": "boolean" },
+                    "help": { "type": "string", "maxLength": 2000 },
+                    "options": {
+                      "type": "array",
+                      "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+                      "maxItems": 30
+                    },
+                    "maxWords": { "type": "integer", "exclusiveMinimum": 0, "maximum": 10000 },
+                    "mustInclude": {
+                      "type": "array",
+                      "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+                      "maxItems": 30
+                    },
+                    "mustNotInclude": {
+                      "type": "array",
+                      "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+                      "maxItems": 30
+                    }
+                  },
+                  "required": ["name", "label", "kind", "required", "source"]
+                }
+              },
+              "required": ["before", "after"]
+            },
+            "description": "The fields it changes; `before` is null for a new one."
+          },
+          "cases": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "title": { "type": "string" },
+                "status": {
+                  "type": "string",
+                  "enum": ["open", "taken", "blocked", "review", "done", "failed", "cancelled"]
+                }
+              },
+              "required": ["id", "title", "status"]
+            }
+          }
+        },
+        "required": ["typeId", "typeName", "version", "versionNow", "guide", "fields", "cases"]
       },
       "TaskHistoryLine": {
         "type": "object",
@@ -6833,6 +6940,10 @@
             "type": "string",
             "maxLength": 2000,
             "description": "Needed to ask for changes and to reject; the next agent reads it."
+          },
+          "always": {
+            "type": "boolean",
+            "description": "With `ask_changes` or `reject`: the note joins the type's guide, for every task from now on. Needs `offers.update`."
           }
         },
         "required": ["action", "version"],
@@ -7088,6 +7199,46 @@
         },
         "required": ["version"],
         "additionalProperties": false
+      },
+      "TaskTypeVersionPage": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/TaskTypeVersion" } },
+          "next": { "type": "null" }
+        },
+        "required": ["items", "next"]
+      },
+      "TaskTypeVersion": {
+        "type": "object",
+        "properties": {
+          "version": { "type": "integer" },
+          "content": { "$ref": "#/components/schemas/CreateTaskType" },
+          "changedBy": { "type": "string" },
+          "changedAt": { "type": "integer" },
+          "finished": {
+            "type": "integer",
+            "description": "Tasks that ended with this version, their result used or turned down."
+          },
+          "changed": {
+            "type": "integer",
+            "description": "Of those used, the ones a person changed or asked to change."
+          },
+          "turnedDown": { "type": "integer", "description": "Results a person turned down." },
+          "wentWrong": {
+            "type": "integer",
+            "description": "Tasks with a result that a check sent back, or that an agent gave up."
+          }
+        },
+        "required": [
+          "version",
+          "content",
+          "changedBy",
+          "changedAt",
+          "finished",
+          "changed",
+          "turnedDown",
+          "wentWrong"
+        ]
       },
       "TaskRulePage": {
         "type": "object",
@@ -19048,7 +19199,7 @@
             }
           },
           "409": {
-            "description": "It changed since you loaded it, or its state does not allow this (`task.changed`, `task.wrong_state`, `task.same_work`).",
+            "description": "It changed since you loaded it, or its state does not allow this (`task.changed`, `task.wrong_state`, `task.same_work`, `task_type.changed`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -19108,13 +19259,13 @@
             }
           },
           "409": {
-            "description": "It changed since you loaded it, or its state does not allow this (`task.changed`, `task.wrong_state`, `task.same_work`).",
+            "description": "It changed since you loaded it, or its state does not allow this (`task.changed`, `task.wrong_state`, `task.same_work`, `task_type.changed`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
           },
           "422": {
-            "description": "Say what to change, or why (`task.note_required`).",
+            "description": "Say what to change, or why; or the guide has no room for the note (`task.note_required`, `task_type.guide_full`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -19174,7 +19325,7 @@
             }
           },
           "409": {
-            "description": "It changed since you loaded it, or its state does not allow this (`task.changed`, `task.wrong_state`, `task.same_work`).",
+            "description": "It changed since you loaded it, or its state does not allow this (`task.changed`, `task.wrong_state`, `task.same_work`, `task_type.changed`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -19333,6 +19484,108 @@
           },
           "409": {
             "description": "It changed since you loaded it, or its new name is taken (`task_type.changed`, `task_type.name_taken`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/task-types/{typeId}/versions": {
+      "get": {
+        "operationId": "listTaskTypeVersions",
+        "tags": ["tasks"],
+        "summary": "List a task type's versions with how their tasks turned out",
+        "description": "The newest TASK_TYPE_VERSIONS_SHOWN versions, newest first, with the tasks that ended in the last TASK_RESULTS_DAYS days. To go back to one, change the type to its content.",
+        "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^tty_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+            "required": true,
+            "name": "typeId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The versions.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TaskTypeVersionPage" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such type (`task_type.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/task-types/{typeId}/improve": {
+      "post": {
+        "operationId": "improveTaskType",
+        "tags": ["tasks"],
+        "summary": "Ask an agent to suggest a change to a task type",
+        "description": "Adds a task to look at what people changed, turned down or sent back, and to suggest one change. A person accepts it or not. The product asks by itself after every TASK_IMPROVE_AFTER finished tasks when enough of them teach something. While one is unfinished, asking again answers that one.",
+        "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^tty_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+            "required": true,
+            "name": "typeId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The task that is there already.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/CreatedTask" } }
+            }
+          },
+          "201": {
+            "description": "The task.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/CreatedTask" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such type (`task_type.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "Nothing to learn from yet, or improving types is switched off (`task_type.nothing_to_learn`, `task_type.switched_off`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

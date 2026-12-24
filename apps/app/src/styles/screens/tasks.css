@@ -199,3 +199,28 @@
     width: 100%;
   }
 }
+
+/* A suggested change to a task type: now and suggested, side by side where they fit. */
+.ce-suggestion__sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+.ce-suggestion__side {
+  min-width: 0;
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow-wrap: anywhere;
+}
+.ce-suggestion__side dt {
+  color: var(--ink-secondary);
+  font: var(--type-ui-small);
+}
+.ce-suggestion__side dd {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}

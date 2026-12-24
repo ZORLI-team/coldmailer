@@ -221,6 +221,7 @@ describe("migrations on local D1", () => {
       "0070_task_rules.sql",
       "0071_research_tasks.sql",
       "0072_email_groups.sql",
+      "0073_type_suggestions.sql",
     ]);
   });
 

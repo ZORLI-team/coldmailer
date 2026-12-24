@@ -1,37 +1,25 @@
 /**
  * A workspace's task types (CR-185): data it changes, not code. The starter
- * types are written the first time the workspace's types are read. A change
- * adds a version. Open tasks nobody has worked on move to it in the same
- * batch; a task in progress keeps the version it was taken with.
+ * types are written the first time the workspace's types are read.
+ * Changing one is in `change.ts`.
  */
-import { TASK_LOW_RAISE_DAYS, TASK_TYPES_MAX } from "@ce/core/constants";
+import { TASK_TYPES_MAX } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import { newId } from "@ce/core/ids";
-import {
-  priorityRank,
-  STARTER_TASK_TYPES,
-  taskTypeContentSchema,
-  type TaskTypeContent,
-} from "@ce/core/tasks";
-import { parseWith } from "@ce/core/validation";
+import { STARTER_TASK_TYPES, type TaskTypeContent } from "@ce/core/tasks";
 import {
   and,
   asc,
   eq,
-  increment,
   taskTypes,
   taskTypeVersions,
-  tasks,
-  valueOf,
   type Database,
   type Row,
-  type ScopedQuery,
   type ScopedRepository,
 } from "@ce/db";
 import { isConflict } from "../change.ts";
-import { MS_PER_DAY, MS_PER_MINUTE, type TypeVersionRow } from "../context.ts";
+import type { TypeVersionRow } from "../context.ts";
 import { TASK_ERRORS } from "../errors.ts";
-import { assertFieldsKept } from "./needed.ts";
 
 type TypeRow = Row<typeof taskTypes>;
 
@@ -171,7 +159,7 @@ export async function typeVersion(
   return row;
 }
 
-function assertNameFree(types: readonly TaskType[], name: string, except: string | null) {
+export function assertNameFree(types: readonly TaskType[], name: string, except: string | null) {
   const wanted = name.toLowerCase();
   if (types.some(({ id, content }) => id !== except && content.name.toLowerCase() === wanted))
     throw new AppError(TASK_ERRORS.typeNameTaken);
@@ -187,101 +175,5 @@ export async function createType(
   assertNameFree(types, content.name, null);
   const { id, type, version } = newType(repository, null, content, actor);
   await db.batch([type, version]);
-  return await typeOf(context, id);
-}
-
-export interface TypeChange {
-  /** The version the change was made from. */
-  readonly version: number;
-  readonly on?: boolean | undefined;
-  readonly content: { readonly [Key in keyof TaskTypeContent]?: TaskTypeContent[Key] | undefined };
-}
-
-/** Open tasks nobody has worked on follow their type to its new version. */
-function followers(
-  { repository }: TypeContext,
-  before: TaskType,
-  after: TaskTypeContent,
-  version: number,
-): ScopedQuery<unknown>[] {
-  const untouched = and(
-    eq(tasks.typeId, before.id),
-    eq(tasks.status, "open"),
-    eq(tasks.typeVersion, before.version),
-    eq(tasks.answers, {}),
-  );
-  const priority = priorityRank(after.priority);
-  return [
-    // A task that names tools of its own beside its type's keeps its list.
-    repository.update(
-      tasks,
-      { tools: after.tools },
-      and(untouched, eq(tasks.tools, before.content.tools)),
-    ),
-    repository.update(
-      tasks,
-      {
-        priority,
-        wakeAt:
-          after.priority === "low"
-            ? increment(tasks.createdAt, TASK_LOW_RAISE_DAYS * MS_PER_DAY)
-            : null,
-      },
-      and(untouched, eq(tasks.priorityChosen, false)),
-    ),
-    repository.update(
-      tasks,
-      {
-        typeVersion: version,
-        holdMs: after.holdMinutes * MS_PER_MINUTE,
-        small: after.small,
-        paid: after.paid,
-        needsApproval: after.approval === "always" ? true : valueOf(tasks.forProspect),
-      },
-      untouched,
-    ),
-  ];
-}
-
-/** Saves a change as the type's next version, or switches it on or off. */
-export async function changeType(
-  context: TypeContext,
-  id: string,
-  change: TypeChange,
-): Promise<TaskType> {
-  const { db, repository, actor, now } = context;
-  const types = await typesOf(context);
-  const before = types.find((type) => type.id === id);
-  if (before === undefined) throw new AppError(TASK_ERRORS.typeNotFound);
-  if (before.version !== change.version) throw new AppError(TASK_ERRORS.typeChanged);
-  const given = Object.entries<unknown>(change.content).filter(([, value]) => value !== undefined);
-  const content = parseWith(
-    taskTypeContentSchema,
-    { ...before.content, ...Object.fromEntries(given) },
-    { source: "task type" },
-  );
-  assertNameFree(types, content.name, id);
-  assertFieldsKept(before.key, content);
-  const changed = JSON.stringify(content) !== JSON.stringify(before.content);
-  const version = changed ? before.version + 1 : before.version;
-  const on = change.on ?? before.on;
-  const queries: ScopedQuery<unknown>[] = [
-    repository.update(
-      taskTypes,
-      { version, ...(on === before.on ? {} : { archivedAt: on ? null : now() }) },
-      eq(taskTypes.id, id),
-    ),
-  ];
-  if (changed)
-    queries.push(
-      // Two changes at once make the same version, and the second is refused whole.
-      repository.insert(taskTypeVersions, { typeId: id, version, ...content, changedBy: actor }),
-      ...followers(context, before, content, version),
-    );
-  try {
-    await db.batch(queries);
-  } catch (error) {
-    throw isConflict(error) ? new AppError(TASK_ERRORS.typeChanged, { cause: error }) : error;
-  }
   return await typeOf(context, id);
 }

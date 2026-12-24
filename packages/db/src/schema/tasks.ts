@@ -101,6 +101,8 @@ export const tasks = sqliteTable(
     messageId: text("message_id"),
     /** The research run it belongs to (a `cor_` id); null for every other kind of work. */
     runId: text("run_id"),
+    /** The task type it suggests a change to; null for every other kind of work. */
+    aboutTypeId: text("about_type_id"),
     /** Whether the mailbox's owner is told when it is not done in time; false once they were. */
     tellLate: integer("tell_late", { mode: "boolean" }).notNull().default(false),
     /** The rule that added it; null when nobody's rule did. */
@@ -179,6 +181,7 @@ export const tasks = sqliteTable(
     index("tasks_agent").on(table.workspaceId, table.agentId),
     index("tasks_change").on(table.workspaceId, table.changeId),
     index("tasks_type").on(table.workspaceId, table.typeId, table.status),
+    index("tasks_type_finished").on(table.workspaceId, table.typeId, table.finishedAt),
     index("tasks_company").on(table.workspaceId, table.companyId),
     index("tasks_contact").on(table.workspaceId, table.contactId),
     index("tasks_run").on(table.workspaceId, table.runId),

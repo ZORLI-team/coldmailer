@@ -16,8 +16,8 @@ import {
   taskToolsSchema,
 } from "@ce/core/tasks";
 import { z } from "@hono/zod-openapi";
+import { suggestionSchema } from "./suggestion-schema.ts";
 import { otherTaskSchema, waitsForSchema } from "./link-schemas.ts";
-import { TASK_ACTIONS } from "../decide.ts";
 import { TASK_GROUPS } from "../list.ts";
 import { PAUSE_SCOPES } from "../pause.ts";
 
@@ -26,7 +26,7 @@ export const idOf = (prefix: string) => z.string().regex(new RegExp(`^${prefix}_
 
 export const label = z.string().trim().min(1).max(TASK_LABEL_MAX_CHARACTERS);
 export const note = z.string().trim().max(TASK_NOTE_MAX_CHARACTERS);
-const version = z.number().int().positive().openapi({
+export const version = z.number().int().positive().openapi({
   description: "The version you loaded; a change that came between is refused (`task.changed`).",
 });
 
@@ -107,20 +107,6 @@ export const editTaskSchema = z
     dueAt: z.number().int().positive().nullable().optional(),
   })
   .openapi("EditTask");
-
-export const decisionSchema = z
-  .strictObject({
-    action: z.enum(TASK_ACTIONS),
-    version,
-    note: note.optional().openapi({
-      description: "Needed to ask for changes and to reject; the next agent reads it.",
-    }),
-  })
-  .openapi("TaskDecision");
-
-export const finishSchema = z
-  .strictObject({ version, fields: answerInputs, note: note.optional() })
-  .openapi("FinishTask");
 
 export const listQuerySchema = z.object({
   group: z.enum(TASK_GROUPS).default("needs_you"),
@@ -214,6 +200,7 @@ export const taskDetailSchema = taskSchema
     neededBy: z.array(otherTaskSchema).openapi({
       description: "The tasks that wait or waited for this one.",
     }),
+    suggestion: suggestionSchema.nullable(),
     history: z.array(historySchema),
   })
   .openapi("TaskDetail");
