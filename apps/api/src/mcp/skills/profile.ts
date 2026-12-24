@@ -11,10 +11,13 @@ import type { z } from "zod";
 import { offerPageSchema, offerSchema } from "../../features/offers/http/schemas.ts";
 import { personaPageSchema, personaSchema } from "../../features/personas/http/schemas.ts";
 import { calibrationSchema } from "../../features/review/http/schemas.ts";
+import { ownSignalPageSchema } from "../../features/site-signals/own/http/schemas.ts";
 import { part } from "../tools/status.ts";
 import type { WorkspaceApi } from "../workspace-api.ts";
 
 export type SkillOffer = z.output<typeof offerSchema>;
+/** The signals the workspace defined (CR-180), by the id a persona's rules name. */
+export type OwnSignals = ReadonlyMap<string, z.output<typeof ownSignalPageSchema>["items"][number]>;
 
 /** A company a person marked in calibration: the best example of what fits. */
 export interface MarkedCompany {
@@ -35,6 +38,7 @@ export interface WorkspaceProfile {
   readonly moreOffers: boolean;
   readonly personas: readonly SkillPersona[];
   readonly morePersonas: boolean;
+  readonly ownSignals: OwnSignals;
 }
 
 const textOf = (value: unknown): string | null =>
@@ -44,6 +48,12 @@ async function companyOf(api: WorkspaceApi): Promise<WorkspaceProfile["company"]
   const answer = await part(api.get("/v1/settings/company_details"));
   const setting = answer?.["setting"] as { value?: Record<string, unknown> } | undefined;
   return { name: textOf(setting?.value?.["name"]), website: textOf(setting?.value?.["website"]) };
+}
+
+async function ownSignalsOf(api: WorkspaceApi): Promise<OwnSignals> {
+  const page = await part(api.get("/v1/site-signals"));
+  const items = page === null ? [] : ownSignalPageSchema.parse(page).items;
+  return new Map(items.map((signal) => [signal.id, signal]));
 }
 
 async function personaOf(api: WorkspaceApi, id: string): Promise<SkillPersona> {
@@ -63,8 +73,9 @@ async function personaOf(api: WorkspaceApi, id: string): Promise<SkillPersona> {
 
 /** The workspace's profile now, at most MCP_SKILL_ITEMS_MAX offers and personas of it. */
 export async function readProfile(api: WorkspaceApi): Promise<WorkspaceProfile> {
-  const [company, offerList, personaList] = await Promise.all([
+  const [company, ownSignals, offerList, personaList] = await Promise.all([
     companyOf(api),
+    ownSignalsOf(api),
     api.get("/v1/offers").then((page) => offerPageSchema.parse(page)),
     api.get("/v1/personas").then((page) => personaPageSchema.parse(page)),
   ]);
@@ -80,6 +91,7 @@ export async function readProfile(api: WorkspaceApi): Promise<WorkspaceProfile> 
   ]);
   return {
     company,
+    ownSignals,
     offers,
     moreOffers: offerList.items.length > offers.length || offerList.next !== null,
     personas,

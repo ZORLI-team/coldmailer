@@ -82,6 +82,9 @@ export const researchCompaniesSkill: WorkspaceSkill = {
     return `Use when asked to find, research, check or rank companies, leads or prospects${selling} for the ${BRAND.name} workspace "${oneLine(workspaceName)}". Holds its current offers, personas, fit rules and buying signals.`;
   },
   body,
-  files: ({ personas }) =>
-    personas.map((each) => ({ path: personaPath(each.persona.id), text: personaFile(each) })),
+  files: ({ personas, ownSignals }) =>
+    personas.map((each) => ({
+      path: personaPath(each.persona.id),
+      text: personaFile(each, ownSignals),
+    })),
 };
