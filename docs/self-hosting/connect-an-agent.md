@@ -51,7 +51,7 @@ It acts as you, with your role's permissions, and sees only the mailboxes and th
 | `list_review_queue` | Researched contacts waiting for a person to review their first email |
 | `list_domains` | Sending domains and their MX, SPF, DKIM and DMARC checks |
 | `list_offers`, `get_offer` | Offers |
-| `list_personas`, `get_persona`, `get_persona_builder`, `list_persona_templates` | Personas, the persona builder's conversation, and the template library's personas |
+| `list_personas`, `get_persona`, `list_persona_templates` | Personas, and the template library's personas |
 | `list_sequences`, `get_sequence`, `list_sequence_templates` | Sequences and the template library's sequences |
 | `list_companies`, `get_company`, `list_imports`, `preview_import` | Companies, and imports (a preview saves nothing); `list_companies` filters by a site signal a company's pages show (`signal`) or do not show (`withoutSignal`), such as `google_ads` or `online_booking`, and `get_company` answers each signal with the code it was found in (`siteSignals`, CR-141); `get_company` also answers the company's account: what anyone told it, notes, who is who and the conversations (CR-124), and the commitments suggested from sent mail that wait for a person (CR-131); with `timeline: true` it also answers one page of the company's timeline, newest first (`timelineCursor` takes the page's `next` for the older one, CR-131) |
 | `get_persona_research` | How many companies wait for research for a persona, and how its latest research request is going |
@@ -72,22 +72,21 @@ Tell your agent "work through the tasks in Zorli". It calls `do_tasks`: `next` g
 
 - **Several at once.** Open as many chats or scheduled runs as you like, also from different apps and people. Each gets its own number, and two never get the same task. If one stops half way, the next goes on from what it saved.
 - **Its other tools.** An agent names the tools it has, such as a design tool, and is given only tasks it can do.
+- **More may be on its way.** When a finished task leads to another, or pages are still being read, `next` answers `wait_and_retry` with the seconds to wait, so the agent does not stop too early (CR-186).
+- **When none runs.** Replies, research and first emails wait for an agent. Home and **Tasks** say how much waits, and the workspace's admins are told (CR-186).
 - **You decide.** What a prospect would see waits for you, and so does any task an agent cannot finish.
 
 ### Write (none sends email)
 
 | Tool | What it does |
 | --- | --- |
-| `create_reply_draft` | Create the reply draft of a thread that has none: from the agent's own text, or drafted by Zorli (following an instruction, with the same checks as any draft) |
-| `rewrite_draft` | Have a draft written again following an instruction |
+| `create_reply_draft` | Create the reply draft of a thread that has none, from the agent's own text |
+| `rewrite_draft` | Ask for a draft to be written again: adds a task with the instruction, which an agent does (CR-186) |
 | `queue_reply_for_approval` | Set a draft's text and queue it for approval |
 | `start_mailbox_connection` | Start connecting a Google mailbox: answers the provider's sign-in page, which you open and sign in on; the mailbox connects when you land back in the app |
 | `add_domain`, `check_domain` | Add a sending domain, check it again (DNS lookups only) |
 | `create_offer`, `update_offer` | Create an offer or save a new version |
-| `draft_persona_from_offer` | Draft a persona from what an offer says (runs a model: credits in hosted mode; saves nothing) (CR-151) |
-| `draft_offer_from_url` | Draft an offer from a product page (runs a model: credits in hosted mode; saves nothing) |
 | `create_persona`, `update_persona`, `start_persona_from_template` | Create a persona, save a new version (with its site signal rules: `siteSignals` lists the signal codes `required`, `excluded` and `boosted`), or copy a template |
-| `message_persona_builder` | Talk to the persona builder (runs a model: credits in hosted mode; saves nothing) |
 | `create_sequence`, `update_sequence`, `start_sequence_from_template` | Create a sequence, save a new version, or copy a template |
 | `import_companies` | Import companies and people from CSV text or a domain list |
 | `research_companies` | Research companies for a persona: the ones named, or every one still waiting, a few runs at a time (credits in hosted mode; what research finds waits in Review) |
@@ -119,7 +118,7 @@ Every API operation has one agent decision (`apps/api/src/mcp/tools/decisions*.t
 | `set_thread_intent`, `manage_saved_view` | Write: pick a reply's intent; `save` or `remove` an inbox view (one tool by `action` since CR-127, formerly `save_saved_view` and `remove_saved_view`) |
 | `remove_domain`, `write_domain_records` | Write: remove a sending domain; write its missing SPF and DMARC records through the saved Cloudflare token |
 | `calibrate_persona` (`start`, `mark_company`), `answer_persona_proposal`, `stop_persona_research` | Write: calibrate a persona (research costs credits in hosted mode) and stop its research |
-| `manage_offer_answers`, `manage_site_signals`, `reset_persona_builder` | Write: approved answers on an offer; the site signals you define (list, try, create, update, archive, check, CR-180); start the persona builder over |
+| `manage_offer_answers`, `manage_site_signals` | Write: approved answers on an offer; the site signals you define (list, try, create, update, archive, check, CR-180) |
 | `stop_sequence_contact`, `move_back_company`, `import_do_not_contact` | Write: stop one enrolment (nothing more is sent), move a rejected company back, add do-not-contact domains |
 | `set_tracking` (`campaign`, `step`) | Write: open and click tracking of a campaign or a sequence step |
 | `update_workspace_setting` | Write: change a workspace settings section (`sending_pause`, `send_window`, `sending`, `compliance_footer`, `company_details`, `tracking`, `models`, `contact_finding`, `sending_domains`, `private_mailboxes`); none holds a secret. Turning Pause all sending on works; turning it off answers `needsPerson` and the screen, and changes nothing |

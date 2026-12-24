@@ -4,7 +4,7 @@ From signing in for the first time to answering the first reply, one step at a t
 
 **Home** is the single place that says what is next. Each step there says why it matters, about how long it takes and what to have ready, with a button to the screen that does it and the prompt for your agent. You can come back to Home, and to this guide, at any time: Home's help column (the **Help** row on a phone) links here under **Guides**.
 
-The quickest way in is **Start with my website** on a new workspace's Home. Give your product page's address; you get a drafted offer, persona and first sequence, correct them and save them together. Then each step's screen says which step you are on and has a button to the next one; **Finish later** takes you back to Home. The steps below also work one by one.
+The quickest way in is to connect your AI agent first. Then Home shows **Start from your website**: one prompt with which your agent reads your product page and writes the offer, the persona and a first sequence for you to check. Each step's screen says which step you are on and has a button to the next one; **Finish later** takes you back to Home. The steps below also work one by one.
 
 ![Home in a new workspace: the next step, why it matters, how long it takes and what to have ready, and the setup checklist](../screenshots/walkthrough/a06-home-fresh-1280.png)
 
@@ -29,11 +29,11 @@ The whole set-up takes about an hour and a half the first time, most of it waiti
 
 To invite your team later: open the workspace menu, then the workspace's settings, then **Users**, and add each person with a role.
 
-## 2. Connect your AI agent (optional, best done now)
+## 2. Connect your AI agent
 
 **Takes** about 2 minutes once agent sign-in is set up. **Have ready** Claude, ChatGPT, Cursor or another MCP client.
 
-An agent connected now can do most of the steps below for you from the prompts in this guide. Open **Connect an agent** in the navigation, copy the MCP address, and follow the steps for your client. The full walk-through, and what to do if the screen says agent sign-in is not ready, is in [Working with your AI agent](working-with-your-agent.md).
+Your agent researches companies, writes the first emails and answers the replies. You approve everything before it is sent. While no agent runs, that work waits, and Zorli tells you. An agent can also do most of the steps below for you from the prompts in this guide. Open **Connect an agent** in the navigation, copy the MCP address, and follow the steps for your client. The full walk-through, and what to do if the screen says agent sign-in is not ready, is in [Working with your AI agent](working-with-your-agent.md).
 
 ![Connect an agent: the MCP address with Copy, and each client's steps](../screenshots/connect-agent/1280-light.png)
 
@@ -95,10 +95,10 @@ A tag with a `?` may be empty; its line is then left out. Add your own tags in e
 **Why** Every email argues from your offer, so it only claims what is true. **Takes** about 5 minutes. **Have ready** your product page's address, and one customer or figure you can cite.
 
 1. On Home, choose **Describe an offer**.
-2. Paste your product page into **Draft from your product page** and choose **Draft from this page**, or fill the fields yourself: a name, a one-liner, benefits, proof points and what replies may say about price.
+2. Choose **Fill in with your agent** and paste the prompt into your agent, or fill the fields yourself: a name, a one-liner, benefits, proof points and what replies may say about price.
 3. Check every line is true, then **Save offer**.
 
-![Describe an offer, drafted from the product page](../screenshots/offers/new-drafted-1280-light.png)
+![Describe an offer](../screenshots/offers/new-1280-light.png)
 
 **Ask your agent:** `In Zorli, draft an offer from my product page at https://brightside.example. Show it to me, and save it once I agree.`
 
@@ -106,7 +106,7 @@ A tag with a `?` may be empty; its line is then left out. Add your own tags in e
 
 **Why** Research scores each company against it and writes to the people it names. **Takes** about 10 minutes. **Have ready** the job titles you sell to, and what makes a company a fit or not.
 
-1. On Home, choose **Build a persona**, then **Start from a template**, or tell the persona agent what you sell and who buys it.
+1. On Home, choose **Build a persona**, then **Start from a template**, or **Fill in with your agent**.
 2. Pick the offer it is for, and check each part: who you write to, the companies that fit, buying signals, reasons to skip, pains and keywords. Each part has a short *why*.
    Under **Site signals**, mark what a company's own website should or should not show, such as Google Ads tags or online booking: **Required** and **Ruled out** skip a company before it is scored, and **Boost** adds to its fit score. These rules only apply to companies whose pages research could read.
    The built-in signals do not suit every product, so you can choose **Add your own signal**: a name, and the words or addresses to look for on companies' pages. **Try it** shows which researched companies match, with the words found. Every persona in the workspace can then use it. A first email mentions it only if you tick **First emails may mention it**.
@@ -133,7 +133,7 @@ A tag with a `?` may be empty; its line is then left out. Add your own tags in e
 **Why** These are the companies research reads and writes to. **Takes** about 5 minutes. **Have ready** a CSV or a list of company domains, such as an export from your CRM.
 
 1. On Home, choose **Import companies**.
-2. Drop a CSV (a domain or work email column is enough), or paste a list of domains. With a discovery provider on, **Find companies** suggests some.
+2. Drop a CSV (a domain or work email column is enough), or paste a list of domains.
 3. Check the preview, which shows what each column feeds and what will be skipped (duplicates, unsubscribed addresses and do-not-contact domains), then import.
 
 ![Import companies: the preview before anything is saved](../screenshots/companies/import-preview-1280-light.png)
@@ -147,7 +147,7 @@ A tag with a `?` may be empty; its line is then left out. Add your own tags in e
 1. On Home, choose **Calibrate**. It opens your persona at its calibration.
 2. Choose **Research 10 sample companies**. When each is read, mark it **Fit** or **Not a fit**.
 3. Apply the **Suggested changes** you agree with. They make a new version of the persona.
-4. Under **Research the rest**, research every company still waiting. The ones that fit, with someone to write to and an angle backed by evidence, go to **Review**.
+4. Under **Research the rest**, research every company still waiting. Zorli reads and saves their pages; your agent answers the persona's questions from them, so keep it running: `Use the Zorli do_tasks tool to work through my open tasks.` The ones that fit, with someone to write to and an angle backed by evidence, go to **Review**.
 
 Once companies are researched, **Companies** filters by **Their site shows** and **Their site does not show** (for example: has a Google Ads tag, no online booking seen), and a company's page shows each signal with the code it was found in. A first email may mention online booking, live chat or a linked job board when it supports the problem you solve. Ad tags only help pick companies: a tag does not show that ads are running.
 

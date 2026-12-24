@@ -208,10 +208,7 @@ describe("what an agent may do", () => {
       expect(tool.description, tool.name).toMatch(
         /nothing is sent|sends no email|only then is it sent|stops|sending stops/i,
       );
-    for (const name of [
-      "research_companies",
-      "calibrate_persona",
-    ])
+    for (const name of ["research_companies", "calibrate_persona"])
       expect(tools.find((tool) => tool.name === name)?.description, name).toMatch(/credits/);
   });
 

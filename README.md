@@ -105,7 +105,7 @@ Everything runs on Cloudflare, in two Workers:
 - **Queues** carry events from an outbox, so a state change and its event commit together.
 - **Durable Objects** serialise everything for one mailbox (tokens, sync, pacing, sends) and push live inbox updates.
 - **Workflows** run one contact's sequence and one company's research, with retries and waits.
-- **Workers AI**, through AI Gateway, writes drafts by default; you can add your own model provider key.
+- **Your own AI agent**, connected over MCP, researches companies and writes the emails and replies. Workers AI remains as the option when a workspace switches its agents off, until it is removed.
 - **BuildBase** provides sign-in, workspaces, roles, billing, notifications and agent sign-in.
 
 The details, including import rules and extension points, are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

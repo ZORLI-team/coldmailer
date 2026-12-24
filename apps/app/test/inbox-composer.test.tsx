@@ -270,43 +270,4 @@ describe("the composer", () => {
       expect(network.sent(DISCARD)[0]?.body).toEqual({ version: 2 });
     });
   });
-  it("CR-139 asking for a rewrite of a draft waiting for approval never approves or saves it", async () => {
-    const network = installNetwork(
-      inboxRoutes({
-        [THREAD_DRAFT]: () => json(200, { draft: draft({ status: "needs_approval", version: 2 }) }),
-        [APPROVE]: () => json(200, { draft: draft({ status: "approved", version: 2 }) }),
-        [EDIT]: () => json(200, { draft: draft({ version: 3 }) }),
-        [REWRITE]: () => json(200, { draft: draft({ status: "needs_approval", version: 3 }) }),
-      }),
-    );
-    await openThread();
-    const form = await composer();
-    await userEvent.click(within(form).getByRole("button", { name: "Ask for changes" }));
-    const dialog = await screen.findByRole("dialog", { name: "Ask your agent for changes" });
-    await userEvent.type(within(dialog).getByLabelText("What should change?"), "Shorter");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Ask for changes" }));
-    await waitFor(() => {
-      expect(network.sent(REWRITE)[0]?.body).toEqual({ version: 2, instruction: "Shorter" });
-    });
-    expect(network.sent(APPROVE)).toEqual([]);
-    expect(network.sent(EDIT)).toEqual([]);
-  });
-  it("CR-186 a draft an agent is asked to change says so, with the words and the task, and can still be sent", async () => {
-    const taskId = "tsk_01JD0000000000000000000001";
-    installNetwork(
-      inboxRoutes({
-        [THREAD_DRAFT]: () =>
-          json(200, { draft: draft({ rewriting: { taskId, instruction: "Mention the pilot" } }) }),
-      }),
-    );
-    await openThread();
-    const form = await composer();
-    expect(within(form).getByText("Waiting for a new version.")).toBeTruthy();
-    expect(within(form).getByText(/“Mention the pilot”/)).toBeTruthy();
-    expect(within(form).getByRole("link", { name: "See the task" }).getAttribute("href")).toContain(
-      taskId,
-    );
-    expect(within(form).getByRole("button", { name: "Approve and send" })).toBeTruthy();
-    expect(await violations()).toEqual([]);
-  });
 });

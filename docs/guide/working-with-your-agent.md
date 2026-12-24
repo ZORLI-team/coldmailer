@@ -94,7 +94,7 @@ The agent uses one tool, `manage_attributes`, and `get_company` shows what is se
 
 ## What a company was told: account memory
 
-Everything anyone in the workspace told a company (prices, discounts, terms, promises, next steps) is kept on its account, and reply drafts stay consistent with it. When you send an email, the AI also suggests what the fixed rules missed, such as "the usual discount"; nothing is used until someone keeps it. Ask the agent to go through them:
+Everything anyone in the workspace told a company (prices, discounts, terms, promises, next steps) is kept on its account, and reply drafts stay consistent with it. When your agent answers a reply, it also names promises in our earlier emails that the fixed rules missed, such as "the usual discount"; nothing is used until someone keeps it. Ask the agent to go through them:
 
 > In Zorli, show me the commitments suggested for Copperleaf Digital from our sent mail. Keep the ones that are real promises, correcting the words if needed, and dismiss the rest.
 
