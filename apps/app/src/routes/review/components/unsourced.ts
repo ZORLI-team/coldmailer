@@ -5,6 +5,7 @@
  * one that was not. A question states nothing.
  */
 import type { ReviewItem } from "../queries.ts";
+import { textOf } from "./changed-email.ts";
 
 const SENTENCE_BREAK = /(?<=[.!?]["'”’)]*)\s+/;
 const QUESTION = /\?["'”’)]*$/;
@@ -17,7 +18,8 @@ export function unsourced({
   slots,
   claims,
   email,
-}: Pick<ReviewItem, "slots" | "claims" | "email">): readonly string[] {
+  followUps,
+}: Pick<ReviewItem, "slots" | "claims" | "email" | "followUps">): readonly string[] {
   const stated = claims.map((claim) => words(claim.text));
   return (
     Object.entries(slots)
@@ -25,7 +27,7 @@ export function unsourced({
       .flatMap(([, text]) => text.trim().split(SENTENCE_BREAK))
       .filter((sentence) => sentence !== "" && !QUESTION.test(sentence))
       // Nobody reads a sentence the campaign's own wording leaves out.
-      .filter((sentence) => email?.body.includes(sentence) !== false)
+      .filter((sentence) => email === null || textOf(email, followUps).includes(sentence))
       .filter((sentence) => {
         const own = words(sentence);
         return !stated.some((claim) => own.includes(claim) || claim.includes(own));

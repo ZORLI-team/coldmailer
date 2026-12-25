@@ -25,8 +25,8 @@ import { t } from "../../../messages/index.ts";
 import { SendEstimate } from "../../../components/waiting/send-estimate.tsx";
 import { TimeZoneField } from "../../../components/time-zone/time-zone-field.tsx";
 import { ownTimeZone } from "../../../lib/time-zones.ts";
-import { withChanges } from "./changed-email.ts";
-import { FirstEmail } from "./first-email.tsx";
+import { textOf, withChanges } from "./changed-email.ts";
+import { FirstEmail, FollowUps } from "./first-email.tsx";
 import { rw } from "./messages.ts";
 import { useEnrolChoices, useReviewItem, type Decisions, type ReviewItem } from "../queries.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
@@ -77,15 +77,17 @@ function OtherWording({ item, campaignId }: { item: ReviewItem; campaignId: stri
   const other = useReviewItem(item.contactId, campaignId);
   if (other.isPending) return <Loading label={rw("review.loadingOne")} />;
   if (other.isError) return <ApiProblem area="review" error={other.error} />;
-  const { email, sentBy } = withChanges(other.data, item.slots);
+  const { email, followUps, sentBy } = withChanges(other.data, item.slots);
   if (email === null) return null;
-  if (email.subject === item.email?.subject && email.body === item.email.body) return null;
+  if (item.email !== null && textOf(email, followUps) === textOf(item.email, item.followUps))
+    return null;
   return (
     <section aria-label={rw("review.approve.otherWording", { campaign: sentBy?.name ?? "" })}>
       <p className="ui-small">
         {rw("review.approve.otherWording", { campaign: sentBy?.name ?? "" })}
       </p>
       <FirstEmail email={email} claims={[]} />
+      <FollowUps followUps={followUps} claims={[]} />
     </section>
   );
 }

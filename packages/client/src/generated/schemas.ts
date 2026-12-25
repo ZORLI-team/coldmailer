@@ -3469,7 +3469,7 @@ export type ReviewItem = {
   doubt: string | null;
   /** When the email was written, or written again. Approving names it. */
   writtenAt: number;
-  /** The first email's AI slots, in order. */
+  /** The first email's AI slots, in order, then those of its follow-ups. */
   aiSlots: string[];
   slots: {
     [key: string]: string;
@@ -3485,6 +3485,14 @@ export type ReviewItem = {
     subject: string;
     body: string;
   } | null;
+  /** The campaign's later emails to them, sent while nobody answers; empty when no campaign sends it. */
+  followUps: {
+    /** 2 for the first follow-up. */
+    position: number;
+    delayDays: number;
+    subject: string | null;
+    body: string;
+  }[];
   /** The campaign whose first email this is; null when none targets the persona yet. */
   sentBy: {
     campaignId: string;

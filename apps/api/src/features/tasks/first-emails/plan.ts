@@ -4,6 +4,8 @@
  * result is checked against.
  */
 import type { Id } from "@ce/core/ids";
+import { FOLLOW_UP_MAX_WORDS } from "@ce/core/constants";
+import { followUpsIn } from "@ce/core/tasks";
 import { contacts, eq } from "@ce/db";
 import { evidenceOf } from "../../../workflows/research/store.ts";
 import {
@@ -12,7 +14,7 @@ import {
   type AngleContext,
   type AnglePlan,
 } from "../../angles/index.ts";
-import { wordingFor } from "../../review/as-sent.ts";
+import { followUpSlotsOf, wordingFor, type Wording } from "../../review/as-sent.ts";
 import type { TaskContext, TaskRow } from "../context.ts";
 import { briefOfTask, type Brief } from "../research/asks.ts";
 import { learnedText } from "./learned.ts";
@@ -71,16 +73,45 @@ export async function emailOf(context: TaskContext, task: TaskRow) {
   ]);
   if (planned === null || person === null) return null;
   const { plan, brief } = planned;
-  return { brief, base: plan.baseFor(person), context: await plan.contextFor(person) };
+  const [base, about] = [plan.baseFor(person), await plan.contextFor(person)];
+  const followUps = followUpsIn(task.fields);
+  if (followUps.length === 0) return { brief, base, context: about };
+  return {
+    brief,
+    base: { ...base, template: { ...base.template, followUps } },
+    context: { ...about, template: { ...about.template, followUps } },
+  };
+}
+
+/** The follow-ups the campaign that would send the email leaves to be written for each person (CR-197). */
+export async function followUpsWanted(
+  { runtime, workspaceId }: Pick<TaskContext, "runtime" | "workspaceId">,
+  { personaId }: Pick<Brief, "personaId">,
+): Promise<string[]> {
+  const wording = await wordingFor(runtime.db, workspaceId, { personaId }, { sequenceId: null });
+  return wording === null ? [] : followUpSlotsOf(wording);
+}
+
+/** How the follow-ups are written, and the emails their texts go into. */
+function followUpLines({ template }: AngleContext, wording: Wording | null): string[] {
+  const slots = template.followUps ?? [];
+  if (slots.length === 0) return [];
+  return [
+    [
+      `Write the follow-ups too: ${slots.join(", ")}. Each goes out days later in the same conversation, and only if nobody has answered. A person approves them together with the first email.`,
+      "Each one gives a reason of its own to answer: another fact about the company, an offer fact you have not used, or another side of the same problem. Never repeat a sentence of an earlier email, say that you are following up, or mention that they did not answer.",
+      `Write one to three full sentences, at most ${String(FOLLOW_UP_MAX_WORDS)} words, without a greeting or a signature. It is read days or weeks from now, so say nothing that is only true today, such as "this week". When the material has nothing more to state, ask one short, different question and state nothing.`,
+      "The rules for facts hold here too: list each statement about the company or the offer in facts.",
+      ...(wording?.later ?? []).map(
+        ({ delayDays, body }) =>
+          `Sent ${String(delayDays)} days after the email before it:\n${body}`,
+      ),
+    ].join("\n"),
+  ];
 }
 
 /** The email the texts go into, when the campaign that sends it words its own around them (CR-186). */
-async function campaignWording(
-  { runtime, workspaceId }: TaskContext,
-  { personaId }: Brief,
-  { template }: AngleContext,
-): Promise<string[]> {
-  const wording = await wordingFor(runtime.db, workspaceId, { personaId }, { sequenceId: null });
+function campaignWording({ template }: AngleContext, wording: Wording | null): string[] {
   if (wording === null) return [];
   const { campaign, subjects, body } = wording;
   if (body === template.body && subjects.every((subject) => subject === template.subject))
@@ -97,9 +128,15 @@ async function campaignWording(
 export async function toWrite(context: TaskContext, task: TaskRow): Promise<string | null> {
   const email = await emailOf(context, task);
   if (email === null) return null;
-  const [sentAs, learned] = await Promise.all([
-    campaignWording(context, email.brief, email.context),
+  const { personaId } = email.brief;
+  const [wording, learned] = await Promise.all([
+    wordingFor(context.runtime.db, context.workspaceId, { personaId }, { sequenceId: null }),
     learnedText(context, email.brief.personaId),
   ]);
-  return [angleMaterial(email.context), ...learned, ...sentAs].join("\n\n");
+  return [
+    angleMaterial(email.context),
+    ...learned,
+    ...campaignWording(email.context, wording),
+    ...followUpLines(email.context, wording),
+  ].join("\n\n");
 }

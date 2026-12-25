@@ -102,7 +102,13 @@ export function angleFieldsOf(
   const { status, reason } = outcomeOf(reading);
   return {
     ...base,
-    template: { subject: base.template.subject, body: base.template.body },
+    template: {
+      subject: base.template.subject,
+      body: base.template.body,
+      ...((base.template.followUps ?? []).length === 0
+        ? {}
+        : { followUps: base.template.followUps }),
+    },
     status,
     reason,
     useCase: answer.use_case,

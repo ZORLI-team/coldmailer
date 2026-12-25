@@ -141,7 +141,15 @@ const sequence = (
   data: { name, description, content: { steps: [FIRST, ...followUps] } },
 });
 
+const written = (slot: string) => `Hi {{first_name}},\n\n{{ai:${slot}}}`;
+
 const SEQUENCES: readonly CollectionItem[] = [
+  sequence(
+    "starter-written-for-each",
+    "Three emails, each written for the person",
+    "Your agent writes the first email and both follow-ups from research, and you approve them together.",
+    [after(3, { body: written("follow_up_1") }), after(7, { body: written("follow_up_2") })],
+  ),
   sequence(
     "starter-three-touches",
     "Three touches over ten days",

@@ -8,6 +8,7 @@ import {
   TEMPLATE_LIBRARY_ITEMS_MAX,
 } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
+import { FOLLOW_UP_SLOTS } from "@ce/core/tasks";
 import { slotKey, slotsOf } from "@ce/core/templates";
 import { describe, expect, it } from "vitest";
 import type { CollectionItem, CollectionsReader } from "../../platform/buildbase/index.ts";
@@ -133,9 +134,11 @@ describe("templateLibrary", () => {
     const [starters, sequences] = [await empty.personas(), await empty.sequences()];
     expect([starters.skipped, sequences.skipped]).toEqual([0, 0]);
     expect(starters.items.length).toBeGreaterThan(0);
-    const slots = new Set(
-      slotsOf(DEFAULT_FIRST_EMAIL.subject, DEFAULT_FIRST_EMAIL.body).map(slotKey),
-    );
+    // What the writer fills: the first email's slots, and the follow-ups a sequence asks for (CR-197).
+    const slots = new Set([
+      ...slotsOf(DEFAULT_FIRST_EMAIL.subject, DEFAULT_FIRST_EMAIL.body).map(slotKey),
+      ...FOLLOW_UP_SLOTS.map((name) => slotKey({ kind: "ai", name })),
+    ]);
     for (const { steps, name } of sequences.items) {
       // The email a person reviews is the one the sequence sends.
       expect(steps[0], name).toMatchObject(DEFAULT_FIRST_EMAIL);

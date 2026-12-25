@@ -5,7 +5,7 @@
  * on, without waiting for a change to the task type (CR-185).
  */
 import { FIRST_EMAIL_LESSONS_SHOWN, TASK_SENT_MAX_CHARACTERS } from "@ce/core/constants";
-import { FIRST_EMAIL_SLOTS } from "@ce/core/tasks";
+import { WRITTEN_SLOTS } from "@ce/core/tasks";
 import { quoteUntrusted } from "@ce/core/untrusted";
 import { and, angleReviews, angles, desc, eq, inJsonList, or } from "@ce/db";
 import { reasonLines } from "../../results/index.ts";
@@ -41,7 +41,7 @@ async function reviewLines({ repository }: Pick<TaskContext, "repository">, pers
       return [
         `- Turned down as ${review.reason ?? "other"}${why}: "${cut(angle.slots["opener"] ?? "")}"`,
       ];
-    const changes = FIRST_EMAIL_SLOTS.flatMap((name) => {
+    const changes = WRITTEN_SLOTS.flatMap((name) => {
       const [before, after] = [angle.slots[name] ?? "", review.slots?.[name]];
       return after === undefined || after === before
         ? []
