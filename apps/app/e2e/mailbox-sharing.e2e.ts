@@ -10,7 +10,7 @@ import { chromium, type Browser, type BrowserContext, type Page } from "playwrig
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { axeViolations, scrollsSideways } from "./browser.ts";
 import { seedDemoDatabase } from "./demo-seed.ts";
-import { openMailboxes } from "./mailboxes-shots.ts";
+import { mailboxRow, openMailboxes } from "./mailboxes-shots.ts";
 import { finishSetup } from "./setup-flow.ts";
 import { startStack, type Stack } from "./stack.ts";
 
@@ -37,8 +37,6 @@ afterAll(async () => {
   await stack.close();
 });
 
-const row = (page: Page, address: string) => page.getByRole("row").filter({ hasText: address });
-
 describe("sharing a mailbox in the browser", () => {
   it("AC-F013-2 CR-157 the owner makes a mailbox private and shares it again", async () => {
     const page = await founder.newPage();
@@ -46,14 +44,14 @@ describe("sharing a mailbox in the browser", () => {
     await page.getByRole("button", { name: `Make private: ${FREE}` }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Make private" }).click();
     await page.getByText(`${FREE} is private.`).waitFor();
-    await row(page, FREE).getByText("SMTP and IMAP, private").waitFor();
+    await mailboxRow(page, FREE).getByText("SMTP and IMAP, private").waitFor();
     await page.reload();
-    await row(page, FREE).getByText("SMTP and IMAP, private").waitFor();
+    await mailboxRow(page, FREE).getByText("SMTP and IMAP, private").waitFor();
 
     await page.getByRole("button", { name: `Share ${FREE}` }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Share mailbox" }).click();
     await page.getByText(`${FREE} is shared with this workspace.`).waitFor();
-    await row(page, FREE).getByText("SMTP and IMAP, shared").waitFor();
+    await mailboxRow(page, FREE).getByText("SMTP and IMAP, shared").waitFor();
     await page.close();
   });
 
@@ -63,7 +61,7 @@ describe("sharing a mailbox in the browser", () => {
     await page.getByRole("button", { name: `Make private: ${IN_CAMPAIGN}` }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Make private" }).click();
     await page.getByText(/A campaign sends from this mailbox/).waitFor();
-    await row(page, IN_CAMPAIGN).getByText("SMTP and IMAP, shared").waitFor();
+    await mailboxRow(page, IN_CAMPAIGN).getByText("SMTP and IMAP, shared").waitFor();
     expect(await axeViolations(page)).toEqual([]);
     await page.getByRole("link", { name: "Agency finance leads" }).click();
     await page.getByRole("heading", { level: 1, name: "Agency finance leads" }).waitFor();
