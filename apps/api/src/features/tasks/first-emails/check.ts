@@ -7,12 +7,14 @@ import { ANGLE_SLOT_MAX_CHARACTERS, ANGLE_TEXT_MAX_CHARACTERS } from "@ce/core/c
 import {
   FIRST_EMAIL_SLOTS,
   sentText,
+  skipIn,
   type TaskAnswers,
   type TaskFieldProblem,
 } from "@ce/core/tasks";
 import { checkAngle, type AngleCheck, type AngleCheckFailure } from "../../angles/index.ts";
 import type { TaskContext, TaskRow } from "../context.ts";
 import { angleAnswerIn } from "./answers.ts";
+import { reasonProblems, soundProblems } from "./human.ts";
 import { emailOf } from "./plan.ts";
 
 const FACTS: Partial<Record<AngleCheck, string>> = {
@@ -98,6 +100,12 @@ export async function firstEmailProblems(
   { finish }: { readonly finish: boolean },
 ): Promise<TaskFieldProblem[]> {
   const slots = FIRST_EMAIL_SLOTS.filter((name) => textOf(answers, name) !== "");
+  const skip = skipIn(answers);
+  // Nobody is written to, so there is no email to judge.
+  if (skip !== null)
+    return slots.length === 0
+      ? []
+      : [problem("skip", skip, "Either an email or skip: send skip alone, or leave it out")];
   const withSlot = slots.find((name) => textOf(answers, name).includes("{{"));
   if (withSlot !== undefined)
     return [
@@ -112,7 +120,11 @@ export async function firstEmailProblems(
   if (long.length > 0 || !finish || slots.length < FIRST_EMAIL_SLOTS.length) return long;
   const email = await emailOf(context, task);
   if (email === null) return [];
-  return checkAngle(angleAnswerIn(answers), email.context).failures.flatMap((failure) =>
-    problemOf(answers, failure),
-  );
+  const answer = angleAnswerIn(answers);
+  const sound = await soundProblems(context, task, answer, email.context);
+  return [
+    ...checkAngle(answer, email.context).failures.flatMap((failure) => problemOf(answers, failure)),
+    ...reasonProblems(answer, email.context),
+    ...sound,
+  ];
 }

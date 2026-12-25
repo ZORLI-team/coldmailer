@@ -15,6 +15,7 @@ import {
 import { wordingFor } from "../../review/as-sent.ts";
 import type { TaskContext, TaskRow } from "../context.ts";
 import { briefOfTask, type Brief } from "../research/asks.ts";
+import { learnedText } from "./learned.ts";
 
 /** What the researcher concluded, and what was seen on a page nobody could check. */
 const guessesOf = ({ facts }: Brief): string[] =>
@@ -96,6 +97,9 @@ async function campaignWording(
 export async function toWrite(context: TaskContext, task: TaskRow): Promise<string | null> {
   const email = await emailOf(context, task);
   if (email === null) return null;
-  const sentAs = await campaignWording(context, email.brief, email.context);
-  return [angleMaterial(email.context), ...sentAs].join("\n\n");
+  const [sentAs, learned] = await Promise.all([
+    campaignWording(context, email.brief, email.context),
+    learnedText(context, email.brief.personaId),
+  ]);
+  return [angleMaterial(email.context), ...learned, ...sentAs].join("\n\n");
 }

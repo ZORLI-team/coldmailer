@@ -34,6 +34,7 @@ const DIMENSIONS: readonly Dimension[] = [
   "total",
   "persona",
   "angle",
+  "why_now",
   "subject",
   "step",
   "mailbox",

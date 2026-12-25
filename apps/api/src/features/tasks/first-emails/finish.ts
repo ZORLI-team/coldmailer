@@ -4,7 +4,7 @@
  * reopened task writes over its earlier email while nobody has decided on
  * it; after a decision nothing changes.
  */
-import { WRITE_FIRST_EMAIL } from "@ce/core/tasks";
+import { skipIn, WRITE_FIRST_EMAIL } from "@ce/core/tasks";
 import {
   angleFor,
   checkAngle,
@@ -37,6 +37,8 @@ async function modelOf(context: TaskContext, task: TaskRow): Promise<string> {
 
 export async function saveFirstEmail(context: WorkContext, task: TaskRow): Promise<void> {
   if (task.status !== "done" || task.contactId === null || task.runId === null) return;
+  // The agent found no good reason to write (CR-188): the task keeps why.
+  if (skipIn(task.answers) !== null) return;
   const email = await emailOf(context, task);
   if (email === null) return;
   const { repository, runtime, logger, workspaceId, correlationId } = context;

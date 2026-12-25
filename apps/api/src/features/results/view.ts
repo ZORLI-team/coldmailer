@@ -8,6 +8,7 @@
  * answered partly (`partial`). Opens and clicks are not in it (AC-F043-1).
  */
 import { RESULTS_COUNT_ROWS_MAX } from "@ce/core/constants";
+import { FIRST_EMAIL_REASONS } from "@ce/core/tasks";
 import {
   and,
   campaigns,
@@ -73,6 +74,8 @@ export interface ResultsView {
   totals: Rates;
   byPersona: RateGroup[];
   byAngle: RateGroup[];
+  /** By why each first email was written when it was (CR-188). */
+  byWhyNow: RateGroup[];
   /** The subject lines most people were contacted with, RESULTS_SUBJECTS_MAX at most (CR-163). */
   bySubject: RateGroup[];
   byStep: RateGroup[];
@@ -183,6 +186,10 @@ export function modelLabelOf(model: string): string {
   return model.startsWith(`${PERSON_WRITER}/`) || writer === PERSON_WRITER ? "A person" : writer;
 }
 
+/** The reason in words, for people. */
+export const whyNowLabel = (key: string): string =>
+  Object.entries(FIRST_EMAIL_REASONS).find(([reason]) => reason === key)?.[1] ?? key;
+
 const bySent = (a: RateGroup, b: RateGroup) => b.sent - a.sent || a.label.localeCompare(b.label);
 
 /**
@@ -262,6 +269,7 @@ export async function resultsView(
         : rates(total),
     byPersona: named("persona", (group) => names.get(group.key) ?? group.key).sort(bySent),
     byAngle: named("angle", (group) => group.label ?? group.key).sort(bySent),
+    byWhyNow: named("why_now", (group) => whyNowLabel(group.key)).sort(bySent),
     bySubject: await topSubjects(
       workspace,
       query.campaignId ?? ALL_CAMPAIGNS,

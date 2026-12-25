@@ -4,8 +4,14 @@
  * facts are read when the task is taken, so they are fresh. An earlier
  * agent's note is information, and says so; a person's note is a request.
  */
-import type { TaskAnswers, TaskField, TaskPriority, TaskStatus } from "@ce/core/tasks";
-import { priorityOf } from "@ce/core/tasks";
+import type {
+  ExampleAnswer,
+  TaskAnswers,
+  TaskField,
+  TaskPriority,
+  TaskStatus,
+} from "@ce/core/tasks";
+import { exampleAnswers, firstEmailForm, priorityOf, skipIn, withFirstEmail } from "@ce/core/tasks";
 import { companies, contacts, eq } from "@ce/db";
 import type { TaskRow, TypeVersionRow } from "../context.ts";
 import { awaitedBy } from "../links.ts";
@@ -36,6 +42,8 @@ export interface TaskWork {
   readonly material: string | null;
   /** The fields to return. */
   readonly fields: TaskField[];
+  /** A result with a placeholder in every field: the form to send, not what to say (CR-188). */
+  readonly example: ExampleAnswer[];
   /** The fields an earlier attempt already filled in; send only the others, or a better answer. */
   readonly accepted: TaskAnswers;
   /** What a person asked for after the last attempt: do this first. */
@@ -46,9 +54,30 @@ export interface TaskWork {
   readonly needs_approval: boolean;
 }
 
-/** The form of a task: its own, or its type's. */
-export const formOf = (task: TaskRow, type: TypeVersionRow): readonly TaskField[] =>
-  task.fields ?? type.fields;
+/** Whether the task writes a first email: the only one about both a run and a person. */
+export const writesFirstEmail = ({
+  runId,
+  contactId,
+  aboutTypeId,
+}: Pick<TaskRow, "runId" | "contactId" | "aboutTypeId">): boolean =>
+  runId !== null && contactId !== null && aboutTypeId === null;
+
+/** The form of a task: its own, or its type's; a first email's also asks for the thinking behind it (CR-188). */
+export function formOf(task: TaskRow, type: TypeVersionRow): readonly TaskField[] {
+  const own = task.fields ?? type.fields;
+  return writesFirstEmail(task) ? firstEmailForm(own) : own;
+}
+
+/** What was accepted before with what is sent now. */
+export const answersWith = (task: TaskRow, sent: TaskAnswers): TaskAnswers =>
+  writesFirstEmail(task) ? withFirstEmail(task.answers, sent) : { ...task.answers, ...sent };
+
+/** The fields the result cannot do without: only the reason, when nobody should be written to. */
+export const neededIn = (
+  task: TaskRow,
+  form: readonly TaskField[],
+  answers: TaskAnswers,
+): readonly TaskField[] => (writesFirstEmail(task) && skipIn(answers) !== null ? [] : form);
 
 export async function briefOf(
   context: WorkContext,
@@ -65,6 +94,7 @@ export async function briefOf(
     contactId === null
       ? []
       : await repository.select(contacts, { where: eq(contacts.id, contactId), limit: 1 });
+  const form = formOf(task, type);
   const awaited = (await awaitedBy({ repository }, [task.id])).get(task.id) ?? [];
   return {
     title: task.title,
@@ -88,7 +118,8 @@ export async function briefOf(
       answers: status === "done" ? answers : {},
     })),
     material: await materialOf(context, task),
-    fields: [...formOf(task, type)],
+    fields: [...form],
+    example: exampleAnswers(form),
     accepted: task.answers,
     person_asks: task.personNote,
     earlier_note: task.agentNote,

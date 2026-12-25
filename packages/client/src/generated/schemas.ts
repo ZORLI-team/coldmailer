@@ -2533,6 +2533,8 @@ export type TaskOutcome = {
       mustInclude?: string[];
       mustNotInclude?: string[];
     }[];
+    /** The `fields` of a result with a placeholder in each, to copy the form from. Leave out what is not required and not known. */
+    example: TaskAnswerInput[];
     accepted: {
       [key: string]: TaskAnswer;
     };
@@ -2566,6 +2568,18 @@ export type TaskValue =
     }[]
   | null;
 
+export type TaskAnswerInput = {
+  /** The field's name. */
+  name: string;
+  value?: TaskValue;
+  /** The https:// address of the page the answer is from. */
+  source_url?: string;
+  /** Words copied exactly from that page. */
+  quote?: string;
+  /** It was looked for and is not to be found. */
+  not_found?: boolean;
+};
+
 export type NextTask = {
   /** A new number or word of your own for each ask. If the answer gets lost, ask again with the same one and you get the same task. */
   request_id: string;
@@ -2592,18 +2606,6 @@ export type TaskResult = {
   finish: boolean;
   /** What you tried and what is left, for whoever goes on if you stop. */
   note?: string;
-};
-
-export type TaskAnswerInput = {
-  /** The field's name. */
-  name: string;
-  value?: TaskValue;
-  /** The https:// address of the page the answer is from. */
-  source_url?: string;
-  /** Words copied exactly from that page. */
-  quote?: string;
-  /** It was looked for and is not to be found. */
-  not_found?: boolean;
 };
 
 export type TaskHold = {
@@ -3335,6 +3337,16 @@ export type ReviewItem = {
   };
   useCase: string | null;
   pain: string | null;
+  /** Why the agent says to write now; null when it was not asked. */
+  whyNow:
+    | "said_so"
+    | "something_changed"
+    | "seen_in_their_work"
+    | "uses_a_tool"
+    | "like_our_customers"
+    | null;
+  /** What the agent says speaks against writing to them now. */
+  doubt: string | null;
   /** When the email was written, or written again. Approving names it. */
   writtenAt: number;
   /** The first email's AI slots, in order. */
@@ -3877,6 +3889,8 @@ export type Results = {
   };
   byPersona: ResultGroup[];
   byAngle: ResultGroup[];
+  /** By why the first email was written when it was: `said_so`, `something_changed`, `seen_in_their_work`, `uses_a_tool` or `like_our_customers`. People whose email does not say are left out. */
+  byWhyNow: ResultGroup[];
   /** By the first email's subject line, follow-ups and replies included: the line as written in the campaign or sequence (`{{...}}` slots and all), or as sent when the AI writes all of it. The RESULTS_SUBJECTS_MAX lines most people were contacted with; empty for people first emailed before CR-163. */
   bySubject: ResultGroup[];
   byStep: ResultGroup[];

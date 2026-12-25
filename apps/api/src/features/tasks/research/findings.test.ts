@@ -1,19 +1,22 @@
 // CR-188: an agent sends everything useful it found about a company in one table: each row is looked up on its
 // page, a wrong row is named, and the facts reach whoever writes the first email.
 import { describe, expect, it } from "vitest";
-import { researchOf } from "../../../workflows/research/fixtures/research.ts";
+import { researchOf, web } from "../../../workflows/research/fixtures/research.ts";
 import { prospect } from "../fixtures/first-emails.ts";
 import { answers, research, researchedAs, study, useResearchTasks } from "../fixtures/research.ts";
 import { takeWork } from "../fixtures/replies.ts";
-import { publish } from "../fixtures/tasks-api.ts";
+import { clock, publish } from "../fixtures/tasks-api.ts";
 
 useResearchTasks();
+
+/** Ten days before the tests' clock. */
+const lately = () => new Date(clock.now() - 864_000_000).toISOString().slice(0, 10);
 
 const row = (domain: string, over: Record<string, string | null> = {}) => ({
   fact: "They look for someone to keep their books",
   topic: "what_changed",
   status: "seen",
-  date: "2026-03-14",
+  date: lately(),
   page: `https://${domain}/careers`,
   quote: "You will chase invoices and keep our books tidy",
   ...over,
@@ -28,8 +31,9 @@ const guess = {
   quote: null,
 };
 /** The careers page as it is when Zorli looks again. */
-const careers = (domain: string) =>
+const careers = (domain: string) => {
   publish(`https://${domain}/careers`, "<p>You will chase invoices and keep our books tidy.</p>");
+};
 const findings = (...value: Record<string, string | null>[]) => ({ name: "findings", value });
 
 describe("the facts of a research result", () => {
@@ -79,7 +83,7 @@ describe("the facts of a research result", () => {
     await researchedAs(each, [...answers(each), findings(row(each.domain), away)]);
     const { evidence } = await researchOf(each.workspaceId, each.companyId);
     expect(evidence.filter(({ fact }) => fact !== null)).toMatchObject([
-      { supports: "finding:own_words", sourceUrl: page, happenedOn: "2026-03-14" },
+      { supports: "finding:own_words", sourceUrl: page, happenedOn: lately() },
       { supports: "finding:what_changed" },
     ]);
   });
@@ -89,13 +93,31 @@ describe("the facts of a research result", () => {
     await research(each);
     await researchedAs(each, [...answers(each), findings(row(each.domain), guess)]);
     const { work } = await takeWork(each.person);
-    expect(work.material).toMatch(
-      /E\d+ \(2026-03-14; it shows: They look for someone to keep their books\): You will chase/,
+    expect(work.material).toContain(
+      ` (${lately()}; it shows: They look for someone to keep their books): You will chase`,
     );
     expect(work.material).toContain(
       "Guesses, to think with and never to state: The founders still do the billing",
     );
     const { brief } = await researchOf(each.workspaceId, each.companyId);
     expect(brief?.facts?.findings).toHaveLength(2);
+  });
+
+  it("CR-188 comes with the links nobody has read and an example of the result", async () => {
+    const each = await study();
+    const text = "Every client gets one invoice a month. ".repeat(20);
+    web.site(each.domain, {
+      pages: {
+        "/": `<p>${text}</p><a href="/method">The method</a><a href="https://jobs.example.com/northwind">Jobs</a>`,
+      },
+    });
+    await research(each);
+    const { work } = await takeWork(each.person);
+    expect(work.material).toContain(`https://${each.domain}/method`);
+    expect(work.material).toContain("https://jobs.example.com/northwind");
+    expect(work.example.map(({ name }) => name)).toEqual(work.fields.map(({ name }) => name));
+    expect(work.example.find(({ name }) => name === "findings")?.value).toMatchObject([
+      { fact: "<fact>", page: "<page>" },
+    ]);
   });
 });

@@ -45,6 +45,19 @@ export function results(overrides: Record<string, unknown> = {}) {
         meetings: 14,
       },
     ],
+    byWhyNow: [
+      {
+        key: "something_changed",
+        label: "Something changed lately that causes the problem",
+        sent: 300,
+        contacted: 150,
+        replied: 30,
+        positive: 12,
+        unsubscribed: 1,
+        bounced: 1,
+        meetings: 4,
+      },
+    ],
     byAngle: [
       {
         key: ANGLE_KEY,

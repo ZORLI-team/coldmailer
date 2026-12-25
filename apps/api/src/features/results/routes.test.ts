@@ -243,6 +243,7 @@ describe("/v1/results", () => {
       ["total", "all"],
       ["persona", results.byPersona[0]?.key],
       ["angle", results.byAngle[0]?.key],
+      ["why_now", "something_changed"],
       ["step", results.byStep[0]?.key],
       ["mailbox", results.byMailbox[0]?.key],
     ] as const;

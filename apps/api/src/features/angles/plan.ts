@@ -7,8 +7,10 @@
  * an approval would enrol into), the plan takes its persona version and its
  * offer, so the first email sells what the campaign's replies will (CR-139).
  */
+import { FIRST_EMAIL_FACT_FRESH_DAYS } from "@ce/core/constants";
 import { isAppError } from "@ce/core/errors";
 import type { Logger } from "@ce/core/logger";
+import { endOfDate } from "@ce/core/tasks";
 import { and, companies, eq, personaVersions, type contacts } from "@ce/db";
 import type { EventRuntime } from "../../events/runtime.ts";
 import type { KeptEvidence } from "../../workflows/research/extract/evidence.ts";
@@ -47,6 +49,13 @@ export interface AnglePlan {
   contextFor(person: ContactRow): Promise<AngleContext>;
   baseFor(person: ContactRow): AngleBase;
 }
+
+const MS_PER_DAY = 86_400_000;
+
+const isOld = (happenedOn: string | null, now: number): boolean => {
+  const end = happenedOn === null ? null : endOfDate(happenedOn);
+  return end !== null && end < now - FIRST_EMAIL_FACT_FRESH_DAYS * MS_PER_DAY;
+};
 
 /** The campaign an approved angle of this persona would enrol into, or null when none targets it. */
 async function receivingCampaign({ runtime }: PlanContext, run: AngleRun) {
@@ -112,6 +121,7 @@ export async function anglePlanFor(
       ownSignal: ownNames.get(item.supports) ?? null,
       fact: item.fact ?? null,
       happenedOn: item.happenedOn ?? null,
+      old: isOld(item.happenedOn ?? null, runtime.now()),
     })),
   );
   return Object.freeze({

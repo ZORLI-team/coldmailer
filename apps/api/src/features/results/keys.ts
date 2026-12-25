@@ -22,6 +22,7 @@ export const RESULT_DIMENSIONS = Object.freeze([
   "total",
   "persona",
   "angle",
+  "why_now",
   "subject",
   "step",
   "mailbox",

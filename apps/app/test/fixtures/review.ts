@@ -81,6 +81,8 @@ export function reviewItem(overrides: Record<string, unknown> = {}) {
     },
     useCase: "Automate reminders for a large book of monthly retainer invoices.",
     pain: "A billing hire suggests reminders are sent by hand today.",
+    whyNow: "something_changed",
+    doubt: "The billing hire may already have started.",
     writtenAt: 1_760_000_000_000,
     aiSlots: ["subject", "opener", "bridge", "ask"],
     slots: SLOTS,

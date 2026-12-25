@@ -31,6 +31,7 @@ interface AngleFacts {
   angleKey: string | null;
   angleLabel: string | null;
   angleModel: string | null;
+  whyNow: string | null;
 }
 
 async function first<T>(query: PromiseLike<T[]>): Promise<T | null> {
@@ -67,6 +68,7 @@ export async function approvedAngle(
       angle?.provider == null || angle.model == null
         ? null
         : modelKeyOf(angle.provider, angle.model),
+    whyNow: angle?.whyNow ?? null,
   };
 }
 
@@ -123,6 +125,7 @@ async function derive(
     angleKey: angle?.angleKey ?? null,
     angleLabel: angle?.angleLabel ?? null,
     angleModel: angle?.angleModel ?? null,
+    whyNow: angle?.whyNow ?? null,
     subjectKey: null,
     subjectLabel: null,
     threadId: null,
@@ -171,6 +174,7 @@ export async function enrollmentFacts(
       angleKey: angle.angleKey,
       angleLabel: angle.angleLabel,
       angleModel: angle.angleModel,
+      whyNow: angle.whyNow,
     };
     return {
       facts: { ...stored, ...changes },

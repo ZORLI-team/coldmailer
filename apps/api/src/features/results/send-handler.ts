@@ -81,6 +81,7 @@ async function coldQueries(
       personaId: facts.personaId,
       angleKey: facts.angleKey,
       angleModel: facts.angleModel,
+      whyNow: facts.whyNow,
       subjectKey: facts.subjectKey,
       sentAt: at,
     }),

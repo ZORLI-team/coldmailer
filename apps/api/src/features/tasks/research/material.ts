@@ -3,13 +3,15 @@
  * for, and the text of the pages the product saved, marked as someone
  * else's words. All pages come at once, so one call is enough.
  */
-import { RESEARCH_PAGE_TEXT_MAX_CHARACTERS } from "@ce/core/constants";
+import { RESEARCH_LINKS_SHOWN_MAX, RESEARCH_PAGE_TEXT_MAX_CHARACTERS } from "@ce/core/constants";
 import { quoteUntrusted, UNTRUSTED_TEXT_RULE } from "@ce/core/untrusted";
+import { companies, eq } from "@ce/db";
+import { linksOf, outsideLinksOf } from "../../../workflows/research/fetch/pick.ts";
 import { storedPages } from "../../../workflows/research/fetch/cache.ts";
 import { sourcePages } from "../../../workflows/research/extract/pages.ts";
 import type { TaskRow } from "../context.ts";
 import type { WorkContext } from "../replies/material.ts";
-import { briefOfTask, personaOf, type Persona } from "./asks.ts";
+import { briefOfTask, personaOf, type Brief, type Persona } from "./asks.ts";
 
 /** How a good researcher works, for every company (CR-188). */
 const METHOD = [
@@ -48,21 +50,52 @@ const lookFor = (persona: Persona): string =>
     .filter((line) => line !== null)
     .join("\n");
 
+type Copies = ReturnType<typeof storedPages>;
+
+/** The pages the saved ones link to and nobody has read: on the site first, then elsewhere, such as a job board. */
+async function unreadLinks(copies: Copies, read: Brief["pages"], domain: string) {
+  const known = new Set(read.flatMap(({ address, url }) => [address, url]));
+  const onSite = new Set<string>();
+  const outside = new Set<string>();
+  for (const page of read) {
+    const copy = page.outcome === "read" ? await copies.stored(page.address) : null;
+    if (copy === null) continue;
+    for (const { url } of linksOf(copy.html, copy.url, domain))
+      if (!known.has(url)) onSite.add(url);
+    for (const url of outsideLinksOf(copy.html, copy.url, domain)) outside.add(url);
+  }
+  // Room for both: a job board linked last is worth more than the fortieth page of a shop.
+  const half = RESEARCH_LINKS_SHOWN_MAX / 2;
+  const elsewhere = [...outside].slice(0, half);
+  return [...[...onSite].slice(0, RESEARCH_LINKS_SHOWN_MAX - elsewhere.length), ...elsewhere];
+}
+
 export async function toResearch(context: WorkContext, task: TaskRow): Promise<string | null> {
   const brief = await briefOfTask(context, task);
   const persona = brief === null ? null : await personaOf(context.repository, brief);
   if (brief === null || persona === null) return null;
   const read = brief.handedOver?.pages ?? brief.pages;
-  const { sources } = await sourcePages(storedPages(context.blobs), read);
+  const copies = storedPages(context.blobs);
+  const { sources } = await sourcePages(copies, read);
+  const [company] = await context.repository.select(companies, {
+    where: eq(companies.id, brief.companyId),
+    limit: 1,
+  });
+  const links = company === undefined ? [] : await unreadLinks(copies, read, company.domain);
   return [
     UNTRUSTED_TEXT_RULE,
     METHOD,
     lookFor(persona),
     ...sources.map(({ number, url, title, text }) =>
       [
-        `Page ${String(number)}: ${url}${title === null ? "" : ` (${title})`}`,
+        `Page ${String(number)}: ${url}${title === null ? "" : ` (${title})`}${text.length > RESEARCH_PAGE_TEXT_MAX_CHARACTERS ? ", cut here: open it for the rest" : ""}`,
         quoteUntrusted(`page ${String(number)}`, text.slice(0, RESEARCH_PAGE_TEXT_MAX_CHARACTERS)),
       ].join("\n"),
     ),
+    ...(links.length === 0
+      ? []
+      : [
+          `Links on these pages that nobody has read. Open the ones that may say what changed, how they work or who does what:\n${quoteUntrusted("links", links.join("\n"))}`,
+        ]),
   ].join("\n\n");
 }

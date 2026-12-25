@@ -107,6 +107,8 @@ export function angleFieldsOf(
     reason,
     useCase: answer.use_case,
     pain: answer.pain,
+    whyNow: answer.whyNow ?? null,
+    doubt: answer.doubt ?? null,
     slots: reading.slots,
     subject: reading.email?.subject ?? null,
     body: reading.email?.text ?? null,

@@ -116,7 +116,15 @@ export function findingOf(row: Row): Finding | string {
   const seen = status === "seen";
   if (seen && (page === null || quote === null))
     return "page and quote: a fact you saw needs both; one you conclude yourself is guessed";
-  return { fact, topic, seen, date, page, quote, checked: checked === null ? null : checked === "yes" };
+  return {
+    fact,
+    topic,
+    seen,
+    date,
+    page,
+    quote,
+    checked: checked === null ? null : checked === "yes",
+  };
 }
 
 /** The rows of the field as they were sent; none when it holds no table. */

@@ -5,6 +5,7 @@
  * and the exact words it rests on. The checker reads it against the context
  * (AC-F040-2, AC-F040-3).
  */
+import type { FirstEmailReason } from "@ce/core/tasks";
 import type { AngleReading } from "./check/checker.ts";
 
 export interface AngleAnswerClaim {
@@ -18,6 +19,9 @@ export interface AngleAnswer {
   readonly pain: string;
   readonly slots: readonly { readonly name: string; readonly text: string }[];
   readonly claims: readonly AngleAnswerClaim[];
+  /** Why to write now, and what speaks against it (CR-188). */
+  readonly whyNow?: FirstEmailReason | null;
+  readonly doubt?: string | null;
 }
 
 /** An answer that was read against its context, with who wrote it and how. */

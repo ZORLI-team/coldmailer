@@ -127,31 +127,29 @@ function evidenceIn(
 ): KeptEvidence[] {
   const byUrl = new Map(sources.map((source) => [source.url, source]));
   const seen = new Set<string>();
-  return (
-    [...quotedAnswers(answers), ...quotedFindings(findings)]
-      .toSorted((one, other) => placeOf(one) - placeOf(other))
-      .flatMap(({ supports, quote, sourceUrl, fact = null, happenedOn = null }) => {
-        const snippet = snippetOf(quote);
-        if (snippet === "" || seen.has(snippet)) return [];
-        seen.add(snippet);
-        const page = byUrl.get(sourceUrl);
-        return [
-          {
-            sourceUrl,
-            pageTitle: page?.title ?? null,
-            snippet,
-            supports,
-            fact,
-            happenedOn,
-            capturedAt: page?.fetchedAt ?? now,
-            // A page outside the run's own is not stored.
-            pageHash: page?.hash ?? "",
-          },
-        ];
-      })
-      .slice(0, RESEARCH_EVIDENCE_MAX)
-      .map((item, at) => ({ ...item, rank: at + 1 }))
-  );
+  return [...quotedAnswers(answers), ...quotedFindings(findings)]
+    .toSorted((one, other) => placeOf(one) - placeOf(other))
+    .flatMap(({ supports, quote, sourceUrl, fact = null, happenedOn = null }) => {
+      const snippet = snippetOf(quote);
+      if (snippet === "" || seen.has(snippet)) return [];
+      seen.add(snippet);
+      const page = byUrl.get(sourceUrl);
+      return [
+        {
+          sourceUrl,
+          pageTitle: page?.title ?? null,
+          snippet,
+          supports,
+          fact,
+          happenedOn,
+          capturedAt: page?.fetchedAt ?? now,
+          // A page outside the run's own is not stored.
+          pageHash: page?.hash ?? "",
+        },
+      ];
+    })
+    .slice(0, RESEARCH_EVIDENCE_MAX)
+    .map((item, at) => ({ ...item, rank: at + 1 }));
 }
 
 const ruleQuotes = (answers: ResearchVerdicts["ruledOut"]) =>

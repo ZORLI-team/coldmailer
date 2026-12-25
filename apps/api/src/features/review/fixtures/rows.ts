@@ -227,6 +227,7 @@ export async function contactWithAngle(
       reason: flagged ? "check_failed" : null,
       useCase: "Automate reminders for a large book of monthly retainer invoices.",
       pain: "A billing hire suggests reminders are sent by hand today.",
+      whyNow: "something_changed",
       template: DEFAULT_FIRST_EMAIL,
       slots: { ...SLOTS, ...facts.extraSlots },
       subject: SLOTS.subject,

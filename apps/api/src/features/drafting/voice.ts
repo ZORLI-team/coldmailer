@@ -46,7 +46,7 @@ export const replyVoiceSection = defineSettingsSection({
 
 type ReplyVoice = z.output<typeof replyVoiceSection.schema>;
 
-async function voiceOf(repository: ScopedRepository): Promise<ReplyVoice> {
+export async function voiceOf(repository: ScopedRepository): Promise<ReplyVoice> {
   const [row] = await repository.select(settings, {
     where: eq(settings.section, replyVoiceSection.key),
     limit: 1,

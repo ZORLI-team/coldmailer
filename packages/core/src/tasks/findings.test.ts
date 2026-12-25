@@ -38,7 +38,8 @@ describe("a fact research collected", () => {
     [{ quote: null }, "page and quote"],
     [{ quote: "x".repeat(301) }, "quote"],
   ])("CR-188 says what is wrong with %o", (over, part) => {
-    expect(String(findingOf(row(over))).startsWith(`${part}:`)).toBe(true);
+    const said = findingOf(row(over));
+    expect(typeof said === "string" ? said.split(":")[0] : said).toBe(part);
   });
 
   it("CR-188 a guess needs no page, and the most useful topics come first", () => {

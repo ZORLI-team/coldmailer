@@ -30,6 +30,8 @@ export interface AngleEvidence extends LabelledText {
   /** What the words show and when it happened, for a fact research collected (CR-188). */
   readonly fact?: string | null;
   readonly happenedOn?: string | null;
+  /** Whether that is too long ago to count as something that changed lately. */
+  readonly old?: boolean;
 }
 
 export interface AngleContext {

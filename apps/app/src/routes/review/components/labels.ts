@@ -1,6 +1,6 @@
 /** The words for the review queue's codes: reject reasons, failed checks, address states, proposals. */
 import type { ReviewWord } from "./messages.ts";
-import type { Proposal, RejectReason } from "../queries.ts";
+import type { Proposal, RejectReason, ReviewItem } from "../queries.ts";
 
 export const REJECT_REASONS: readonly RejectReason[] = [
   "not_a_fit",
@@ -12,6 +12,15 @@ export const REASON_KEYS: Readonly<Record<RejectReason, ReviewWord>> = {
   not_a_fit: "review.reject.not_a_fit",
   wrong_person: "review.reject.wrong_person",
   already_customer: "review.reject.already_customer",
+};
+
+/** Why the agent says to write now (CR-188). */
+export const WHY_NOW_KEYS: Readonly<Record<NonNullable<ReviewItem["whyNow"]>, ReviewWord>> = {
+  said_so: "review.whyNow.said_so",
+  something_changed: "review.whyNow.something_changed",
+  seen_in_their_work: "review.whyNow.seen_in_their_work",
+  uses_a_tool: "review.whyNow.uses_a_tool",
+  like_our_customers: "review.whyNow.like_our_customers",
 };
 
 /** The reasons as the Reject menu lists them (CR-123, UI-11). */

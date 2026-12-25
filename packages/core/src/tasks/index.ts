@@ -5,11 +5,13 @@
  */
 export * from "./check.ts";
 export * from "./codes.ts";
+export * from "./example.ts";
 export * from "./findings.ts";
 export * from "./first-email.ts";
 export * from "./form.ts";
 export * from "./improve.ts";
 export * from "./kinds.ts";
+export * from "./plain-words.ts";
 export * from "./replies.ts";
 export * from "./research.ts";
 export * from "./research-form.ts";

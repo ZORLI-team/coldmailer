@@ -64,7 +64,9 @@ export async function withFindingsRead(
 ): Promise<Checked> {
   const answer = checked.accepted[FINDINGS.name];
   if (!isResearch(task) || answer === undefined || answer.value === null) return checked;
-  const { [FINDINGS.name]: _, ...others } = checked.accepted;
+  const others = Object.fromEntries(
+    Object.entries(checked.accepted).filter(([name]) => name !== FINDINGS.name),
+  );
   const refused = (problem: TaskFieldProblem): Checked => ({
     accepted: others,
     problems: [...checked.problems, problem],
