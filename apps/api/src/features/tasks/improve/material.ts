@@ -11,6 +11,7 @@ import {
 import { UNTRUSTED_TEXT_RULE } from "@ce/core/untrusted";
 import { fieldsReadOf, wantsChange, WRITE_FIRST_EMAIL } from "@ce/core/tasks";
 import { and, desc, emailGroups, eq, inArray, isNotNull, lt, tasks } from "@ce/db";
+import { reasonLines } from "../../results/index.ts";
 import type { TaskContext, TaskRow } from "../context.ts";
 import { typeOf, type TaskType } from "../types/store.ts";
 import { ofMailbox, workToStudy, type Study } from "./cases.ts";
@@ -70,6 +71,10 @@ async function groupNotes({ repository }: Pick<TaskContext, "repository">, key: 
   );
 }
 
+/** Which reasons to write bring replies (CR-189), for the type that writes first emails. */
+const reasonsOf = async ({ runtime, repository }: TaskContext, key: string) =>
+  key === WRITE_FIRST_EMAIL ? await reasonLines(repository, runtime.now()) : [];
+
 const section = (title: string, lines: readonly string[]): string[] =>
   lines.length === 0 ? [] : [[`## ${title}`, ...lines].join("\n")];
 
@@ -79,10 +84,11 @@ export async function toImprove(context: TaskContext, task: TaskRow): Promise<st
   const { type, study } = suggesting;
   const { name, description, guide, fields } = type.content;
   const shown = study.cases.slice(0, TASK_IMPROVE_CASES_SHOWN);
-  const [told, earlier, notes] = await Promise.all([
+  const [told, earlier, notes, reasons] = await Promise.all([
     toldCases(context.repository, shown),
     earlierSuggestions(context, task),
     groupNotes(context, type.key),
+    reasonsOf(context, type.key),
   ]);
   const turnedDown = study.finished.filter(({ status }) => status === "failed").length;
   const kept = fieldsReadOf(type.key).map((field) => field.name);
@@ -97,6 +103,7 @@ export async function toImprove(context: TaskContext, task: TaskRow): Promise<st
     `## How its tasks turned out\nOf the last ${String(study.finished.length)} finished tasks, ${String(study.cases.length)} were changed, turned down or sent back by a check; ${String(turnedDown)} of them were turned down. The others were used as they were. A change must name at least ${String(TASK_IMPROVE_CASES_MIN)} of the tasks below.`,
     ...section("The tasks to learn from, newest first", told),
     ...section("What people said about groups of these emails", notes),
+    ...section("How they did, by why they were written", reasons),
     ...section("Suggested before", earlier.map(outcomeOf)),
   ].join("\n\n");
 }

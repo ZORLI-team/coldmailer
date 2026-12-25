@@ -39,6 +39,8 @@ export async function toWriteTo() {
 }
 
 const EMAIL: Record<string, unknown> = {
+  reason: "something_changed",
+  doubt: "The new hire may already do this by hand.",
   use_case: "InvoiceBot would send Northwind's monthly invoices by itself.",
   pain: "They hire a Billing Coordinator, so invoicing takes too much time.",
   subject: "Billing at Northwind",

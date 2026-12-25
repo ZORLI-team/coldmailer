@@ -8,6 +8,7 @@
  * exist.
  */
 import { AppError } from "@ce/core/errors";
+import { FIRST_EMAIL_REASONS, type FirstEmailReason } from "@ce/core/tasks";
 import { renderTemplate, slotsOf } from "@ce/core/templates";
 import type { AngleClaim, Database } from "@ce/db";
 import { evidenceOf } from "../../workflows/research/store.ts";
@@ -145,6 +146,10 @@ function claimsView(claims: readonly AngleClaim[], pages: ReadonlyMap<string, Pa
 const isReason = (reason: string | null): reason is RejectReason =>
   reason !== null && (REJECT_REASONS as readonly string[]).includes(reason);
 
+const whyNowOf = (given: string | null) =>
+  (Object.keys(FIRST_EMAIL_REASONS) as FirstEmailReason[]).find((reason) => reason === given) ??
+  null;
+
 /** A decision as the API answers it. */
 export function decisionOf(review: ReviewRow) {
   return {
@@ -225,6 +230,8 @@ export async function reviewDetail(
     },
     useCase: angle.useCase,
     pain: angle.pain,
+    whyNow: whyNowOf(angle.whyNow),
+    doubt: angle.doubt,
     writtenAt: angle.writtenAt,
     aiSlots: aiSlotsOf(angle),
     slots: slotTextsOf(angle),

@@ -40,6 +40,7 @@ describe("the form of a research task", () => {
       ["must_have_1", "Must have: Works in Dentists or Clinics"],
       ["must_have_2", "Must have: Takes bookings online"],
       ["summary", "summary"],
+      ["findings", "Everything useful you found"],
       ["company_name", "Their name"],
       ["time_zone", "Their time zone"],
       ["signal_1", "Signal: Opened a second place"],

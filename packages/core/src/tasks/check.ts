@@ -7,6 +7,7 @@
 import {
   TASK_LIST_ITEMS_MAX,
   TASK_SENT_MAX_CHARACTERS,
+  TASK_TABLE_MAX_CHARACTERS,
   TASK_VALUE_MAX_CHARACTERS,
 } from "../constants/index.ts";
 import type { TaskAnswer, TaskAnswerInput, TaskCell, TaskField, TaskValue } from "./form.ts";
@@ -51,6 +52,40 @@ export function sentText(value: unknown): string | null {
 const wrong = (expected: string): Parsed => ({ code: "wrong_form", expected });
 const tooLong = (expected: string): Parsed => ({ code: "too_long", expected });
 
+/**
+ * A list or a table sent as JSON text is read as what it says, and a single
+ * row as a table of one: some AI apps send them so (CR-189).
+ */
+function unwrapped(value: unknown, kind: TaskField["kind"]): unknown {
+  if (kind !== "list" && kind !== "table") return value;
+  let read = value;
+  if (typeof value === "string" && /^\s*[[{]/.test(value))
+    try {
+      read = JSON.parse(value) as unknown;
+    } catch {
+      // Not JSON after all: judged as the text it is.
+      return value;
+    }
+  const isRow = typeof read === "object" && read !== null && !Array.isArray(read);
+  return kind === "table" && isRow ? [read] : read;
+}
+
+/** What an app sends for a field it has nothing for. */
+const isEmpty = (value: unknown): boolean =>
+  value === undefined ||
+  value === null ||
+  (typeof value === "string" && value.trim() === "") ||
+  (Array.isArray(value) && value.length === 0);
+
+/** Words of the example result left where an answer belongs, such as `<fact>` (CR-189). */
+const PLACEHOLDER = /^<[^<>]+>$/;
+
+function hasPlaceholder(value: unknown): boolean {
+  if (typeof value === "string") return PLACEHOLDER.test(value.trim());
+  if (Array.isArray(value)) return value.some(hasPlaceholder);
+  return typeof value === "object" && value !== null && Object.values(value).some(hasPlaceholder);
+}
+
 function textOf(value: unknown): Parsed {
   if (typeof value !== "string" || value.trim() === "") return wrong("Text");
   if (value.length > TASK_VALUE_MAX_CHARACTERS)
@@ -91,13 +126,20 @@ function tableOf(value: unknown, columns: readonly string[]): Parsed {
   const rows: Record<string, TaskCell>[] = [];
   for (const row of value as unknown[]) {
     if (typeof row !== "object" || row === null || Array.isArray(row)) return form;
-    const cells = Object.entries(row);
-    if (cells.some(([name, cell]) => !columns.includes(name) || !isCell(cell))) return form;
+    // Yes and no in a cell are kept as words: a table holds text and numbers.
+    const cells = Object.entries(row).map(([name, cell]): [string, unknown] => [
+      name,
+      typeof cell === "boolean" ? String(cell) : cell,
+    ]);
+    const unknown = cells.filter(([name]) => !columns.includes(name)).map(([name]) => name);
+    if (unknown.length > 0)
+      return wrong(`Only these columns: ${columns.join(", ")}; leave out ${unknown.join(", ")}`);
+    if (cells.some(([, cell]) => !isCell(cell))) return form;
     const given = new Map(cells as [string, TaskCell][]);
     rows.push(Object.fromEntries(columns.map((name) => [name, given.get(name) ?? null])));
   }
-  if (JSON.stringify(rows).length > TASK_VALUE_MAX_CHARACTERS)
-    return tooLong(`At most ${String(TASK_VALUE_MAX_CHARACTERS)} characters in all`);
+  if (JSON.stringify(rows).length > TASK_TABLE_MAX_CHARACTERS)
+    return tooLong(`At most ${String(TASK_TABLE_MAX_CHARACTERS)} characters in all`);
   return { value: rows };
 }
 
@@ -167,9 +209,19 @@ export function checkAnswer(
     return field.required
       ? refuse("missing", "This field is required; if it cannot be found, give the task back", null)
       : { ok: true, answer: NOT_FOUND };
-  if (input.value === undefined || input.value === null)
+  const value = unwrapped(input.value, field.kind);
+  // An optional field sent empty is one the agent has nothing for (CR-189).
+  if (input.value !== undefined && !field.required && isEmpty(value))
+    return { ok: true, answer: NOT_FOUND };
+  if (value === undefined || value === null)
     return refuse("missing", "A value, or not_found: true", null);
-  const result = parsed(field, input.value);
+  if (hasPlaceholder(value) || hasPlaceholder(input.quote))
+    return refuse(
+      "wrong_form",
+      "Your own answer in place of each placeholder between < and >",
+      value,
+    );
+  const result = parsed(field, value);
   if (!("value" in result)) return refuse(result.code, result.expected, input.value);
   const own = ownProblem(field, result.value);
   if (own !== null) return refuse(own.code, own.expected, input.value);

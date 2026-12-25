@@ -119,7 +119,7 @@ describe("site signals", () => {
     expect(material).not.toContain("AW-123456789");
     expect(material).not.toMatch(/google ads/i);
     expect(rules).not.toMatch(/google ads|ad tag|open the email with it/i);
-    expect(rules).toContain("Open the email with evidence about what the company sells");
+    expect(rules).toContain("Open the email with that reason: one thing you saw at this company");
     expect(rules).toContain("Use one only when it supports the pain you name");
   });
 

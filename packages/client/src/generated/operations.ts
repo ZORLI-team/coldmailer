@@ -1494,7 +1494,8 @@ export interface Operations {
         campaignId?: string;
         /** UTC days counted back from today, today included. */
         days?: number;
-        dimension: "total" | "persona" | "angle" | "subject" | "step" | "mailbox" | "model";
+        dimension:
+          "total" | "persona" | "angle" | "why_now" | "subject" | "step" | "mailbox" | "model";
         /** The group's `key`. */
         key: string;
         measure:

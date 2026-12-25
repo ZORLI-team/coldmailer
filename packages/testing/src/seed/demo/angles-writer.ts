@@ -62,6 +62,8 @@ export const anglesWriter: DemoWriter = {
           reason: null,
           useCase: `Take payment reminders off ${company.name}'s list.`,
           pain: `Reminders are likely sent by hand today: ${company.summary}`,
+          whyNow: "seen_in_their_work" as const,
+          doubt: "Someone there may already send reminders with a tool we did not see.",
           template: DEMO_FIRST_EMAIL,
           slots,
           subject: email.subject,

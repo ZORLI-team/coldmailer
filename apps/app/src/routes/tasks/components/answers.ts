@@ -3,10 +3,11 @@
  * edited as text and read back as the value the API takes. The API checks
  * them; here only what can be seen to be wrong is said at once.
  */
-import type { TaskAnswerInput, TaskField } from "../queries.ts";
+import type { Schemas } from "@ce/client";
+import type { TaskField } from "../queries.ts";
 import { tkw } from "./messages.ts";
 
-type Value = NonNullable<TaskAnswerInput["value"]>;
+type Value = Schemas.TaskValue;
 
 const COLUMN = "|";
 export const YES = "yes";

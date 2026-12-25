@@ -130,6 +130,8 @@ export function withSignalEvidence(extraction: Extraction, reading: ResearchSign
       pageTitle: each.pageTitle,
       snippet: each.snippet,
       supports: each.supports,
+      fact: each.fact ?? null,
+      happenedOn: each.happenedOn ?? null,
       capturedAt: each.capturedAt,
       pageHash: each.pageHash,
     }));

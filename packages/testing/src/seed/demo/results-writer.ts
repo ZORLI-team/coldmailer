@@ -44,6 +44,9 @@ export const DEMO_SUBJECTS = [
 const STEPS = [1, 1, 1, 2, 2, 3];
 const SATURDAY = 6;
 
+/** Why they were written when they were (CR-189). */
+const DEMO_REASONS = ["seen_in_their_work", "something_changed", "uses_a_tool"] as const;
+
 type Counts = Omit<NewRow<typeof resultCounts>, "campaign" | "day" | "dimension" | "key" | "label">;
 type CountKey = { dimension: string; key: string; label: string | null };
 
@@ -104,6 +107,7 @@ function history(context: DemoWriteContext, tally: Tally): void {
         { dimension: "total", key: "all", label: null },
         { dimension: "persona", key: data.persona.id, label: null },
         { dimension: "angle", key: keyOf(angle), label: angle },
+        { dimension: "why_now", key: DEMO_REASONS[n % 5 < 2 ? 0 : n % 5 < 4 ? 1 : 2], label: null },
         { dimension: "subject", key: keyOf(subject), label: subject },
         { dimension: "step", key: String(step), label: null },
         { dimension: "mailbox", key: pool[n % pool.length] ?? demoMailboxId(), label: null },

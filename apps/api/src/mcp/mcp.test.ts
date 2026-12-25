@@ -15,7 +15,7 @@ import {
   rpc,
   type RpcAnswer,
 } from "./fixtures/mcp.ts";
-import { agentToolsOf } from "./tools/index.ts";
+import { agentToolsOf, TASK_WORK_TOOLS } from "./tools/index.ts";
 
 const api = useWebhooksApi();
 
@@ -99,6 +99,14 @@ describe("agent sign-in", () => {
 });
 
 describe("the tools an agent gets", () => {
+  it("CR-189 an agent that only does tasks may ask for a short list", async () => {
+    const t = await mcpTeam(api);
+    const token = await agentToken(api, t.member);
+    const body = await answer(await rpc(api, token, "tools/list", {}, { query: "?tools=tasks" }));
+    const names = (body.result?.tools ?? []).map(({ name }) => name).toSorted();
+    expect(names).toEqual([...TASK_WORK_TOOLS, "list_workspaces"].toSorted());
+  });
+
   it("AC-F049-2 CR-122 lists the API's tools (hand-written and route tools) and only BuildBase's read-only built-ins", async () => {
     const t = await mcpTeam(api);
     const body = await answer(await rpc(api, await agentToken(api, t.member), "tools/list"));

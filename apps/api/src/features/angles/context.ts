@@ -27,6 +27,11 @@ export interface AngleEvidence extends LabelledText {
   readonly signal?: string | null;
   /** The workspace's own signal it backs, by the name a person gave it (CR-180). */
   readonly ownSignal?: string | null;
+  /** What the words show and when it happened, for a fact research collected (CR-189). */
+  readonly fact?: string | null;
+  readonly happenedOn?: string | null;
+  /** Whether that is too long ago to count as something that changed lately. */
+  readonly old?: boolean;
 }
 
 export interface AngleContext {
@@ -39,6 +44,8 @@ export interface AngleContext {
   readonly company: { readonly name: string; readonly brief: string | null };
   readonly contact: { readonly name: string | null; readonly title: string | null };
   readonly evidence: readonly AngleEvidence[];
+  /** What the researcher concluded and nobody has seen (CR-189): to think with, never to state. */
+  readonly guesses?: readonly string[];
   readonly template: AngleTemplate;
   /** The values of the template's data slots. */
   readonly data: Readonly<Record<string, string | null>>;

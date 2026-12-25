@@ -1,6 +1,6 @@
 /** Tasks and agents as people read them (CR-185). */
 import type { z } from "@hono/zod-openapi";
-import { addedByProduct, fieldsReadOf, isUnfinished, priorityOf } from "@ce/core/tasks";
+import { addedByProduct, fieldsReadOf, isUnfinished, priorityOf, skipIn } from "@ce/core/tasks";
 import { eq, taskRules } from "@ce/db";
 import type { AgentRow, TaskContext, TaskRow, TaskViewer, TypeVersionRow } from "../context.ts";
 import { awaitedBy, waitingFor, type Awaited } from "../links.ts";
@@ -61,6 +61,7 @@ function taskView(
     forProspect,
     agent: namedAgent(agents, task.agentId ?? (status === "open" ? null : task.lastAgentId)),
     userId: task.personId,
+    skipped: status === "done" && contactId !== null ? skipIn(task.answers) : null,
     waitsFor: awaited.map((each) => otherTask(each.task)),
     heldUntil: status === "taken" ? wakeAt : null,
     retryAt: status === "blocked" ? wakeAt : null,

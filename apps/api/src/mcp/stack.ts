@@ -25,7 +25,7 @@ import { AGENT_CARDS } from "./cards/index.ts";
 import { limitPerPerson } from "./rate-limit.ts";
 import { agentTokenSecret } from "./secret.ts";
 import { SKILL_FILES } from "./skills/methods.ts";
-import { agentToolsOf } from "./tools/index.ts";
+import { agentToolsOf, TASK_WORK_TOOLS, TASKS_ONLY } from "./tools/index.ts";
 import { appOriginOf } from "./tools/links.ts";
 import type { OutreachContext } from "./workspace-api.ts";
 
@@ -128,6 +128,8 @@ export async function agentStackFor(
     correlationId: c.get("correlationId"),
     appOrigin: appOriginOf(c.get("runtimeConfig")),
   };
+  const tools = agentToolsOf(api);
+  const short = new URL(c.req.url).searchParams.get("tools") === TASKS_ONLY;
   return agentStackOf({
     server,
     siteUrl: origin,
@@ -136,7 +138,8 @@ export async function agentStackFor(
     site: SITE,
     serverInfo: SERVER_INFO,
     instructions: INSTRUCTIONS,
-    tools: agentToolsOf(api),
+    tools: short ? tools.filter(({ name }) => TASK_WORK_TOOLS.has(name)) : tools,
+    onlyWorkspaces: short,
     resources: [...AGENT_CARDS, ...extra],
     resourceTemplates: [...SKILL_FILES],
     context: () => custom,

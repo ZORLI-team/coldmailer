@@ -1,9 +1,8 @@
 // T-054: results (F-043). Rates by persona, angle, step and mailbox are
 // counted from the send and reply events (`message.sent`,
 // `triage.completed`, `unsubscribe.received`), grouped by the enrolment
-// events (`enrollment.started`, `angle.approved`); never from opens
-// (AC-F043-1, AC-F043-2). Every group lists the threads behind it
-// (AC-F043-3). Reading needs resources.read; the threads threads.read_shared.
+// events (`enrollment.started`, `angle.approved`); never from opens (AC-F043-1,
+// AC-F043-2). Every group lists its threads (AC-F043-3; threads.read_shared).
 import { newId } from "@ce/core/ids";
 import { eq, resourceScopes } from "@ce/db";
 import { describe, expect, it } from "vitest";
@@ -243,6 +242,7 @@ describe("/v1/results", () => {
       ["total", "all"],
       ["persona", results.byPersona[0]?.key],
       ["angle", results.byAngle[0]?.key],
+      ["why_now", "something_changed"],
       ["step", results.byStep[0]?.key],
       ["mailbox", results.byMailbox[0]?.key],
     ] as const;

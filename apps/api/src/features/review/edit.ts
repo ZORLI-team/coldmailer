@@ -62,7 +62,14 @@ async function sourcesOf(
   // A ready email passed this check when it was written, so its own figures may stay.
   const written = angle.status === "ready" ? Object.values(angle.slots) : [];
   return {
-    evidence: [...rows.map((row) => row.snippet), ...quoted, ...written].map((text, at) => ({
+    evidence: [
+      ...rows.flatMap(({ snippet, happenedOn }) => [
+        snippet,
+        (happenedOn ?? "").replaceAll("-", " "),
+      ]),
+      ...quoted,
+      ...written,
+    ].map((text, at) => ({
       label: `E${String(at + 1)}`,
       id: "",
       text,

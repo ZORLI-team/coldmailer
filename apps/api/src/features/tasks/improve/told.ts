@@ -5,7 +5,7 @@
  */
 import { TASK_NOTE_MAX_CHARACTERS, TASK_SENT_MAX_CHARACTERS } from "@ce/core/constants";
 import { quoteUntrusted } from "@ce/core/untrusted";
-import { FIRST_EMAIL_SLOTS, REPLY_LABELS, type TaskAnswers } from "@ce/core/tasks";
+import { FIRST_EMAIL_SLOTS, REPLY_LABELS, thinkingIn, type TaskAnswers } from "@ce/core/tasks";
 import {
   and,
   angleReviews,
@@ -154,8 +154,10 @@ function told(task: TaskRow, aftermath: Aftermath): string {
     ({ runId, reason }) => task.contactId === null && runId === task.runId && reason === "not_fit",
   );
   const edits = editsOf(task, aftermath);
+  const { whyNow } = thinkingIn(task.answers);
   return [
     `### ${task.id} (version ${String(task.typeVersion)}, ${END[task.status as keyof typeof END]})`,
+    ...(whyNow === null ? [] : [`- Written because: ${whyNow}`]),
     ...said,
     ...(unfit ? ["- It was found to fit, and a person said it does not"] : []),
     ...(refused.length === 0 ? [] : [`- Checks refused: ${[...new Set(refused)].join("; ")}`]),

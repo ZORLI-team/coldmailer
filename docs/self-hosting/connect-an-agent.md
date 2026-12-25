@@ -34,6 +34,8 @@ MCP uses only the agent client: the API checks BuildBase's token and revoke requ
 
 To pin the connection to one workspace, add `?workspace=<BuildBase workspace id>` to the URL. Otherwise a tool acts in the workspace whose id the agent passes (`workspaceId`, from `list_workspaces`), or, when it passes none and you belong to exactly one workspace, in that one; with several, the tool answers their names and ids so the agent can choose.
 
+Some AI apps slow down or refuse a server with many tools. For an agent that only works through tasks, add `?tools=tasks` to the address (`<api>/mcp?tools=tasks`): it then gets under ten tools instead of about 160, with the same rules (CR-189). With a pinned workspace: `?workspace=<id>&tools=tasks`.
+
 ## What an agent can do
 
 It acts as you, with your role's permissions, and sees only the mailboxes and threads you see. Every change it makes answers `app_url`, the app screen it concerns, so you can look.
@@ -73,8 +75,38 @@ Tell your agent "work through the tasks in Zorli". It calls `do_tasks`: `next` g
 - **Several at once.** Open as many chats or scheduled runs as you like, also from different apps and people. Each gets its own number, and two never get the same task. If one stops half way, the next goes on from what it saved.
 - **Its other tools.** An agent names the tools it has, such as a design tool, and is given only tasks it can do.
 - **More may be on its way.** When a finished task leads to another, or pages are still being read, `next` answers `wait_and_retry` with the seconds to wait, so the agent does not stop too early (CR-186).
+- **What it gets, and what it sends back.** Each task comes with `guide` (how), `details` and `material` (what about), `fields` (what to return) and `example`, the same fields in the form they are sent in. Problems come back all at once, with the field, what was sent and what is expected. A long result goes in parts (CR-189).
+- **It thinks first.** Research sends each fact as a row with its page, exact words and date, seen or guessed. A first email names one reason to write now and what speaks against it, or is skipped with the reason. You see both in Review, and **Results** counts replies by reason. The next email's writer sees what you changed or turned down (CR-189).
 - **When none runs.** Replies, research and first emails wait for an agent. Home and **Tasks** say how much waits, and the workspace's admins are told (CR-186).
 - **You decide.** What a prospect would see waits for you, and so does any task an agent cannot finish.
+
+#### Without MCP: your own program (CR-189)
+
+An agent you build yourself can do the same over HTTP with a workspace API key (**Settings → Agents and API keys**). The key's role needs to be allowed to change offers. Four calls, each with the header `Authorization: Bearer cmk.…`:
+
+| Call | Body |
+| --- | --- |
+| `POST <api>/v1/tasks/next` | `{"request_id": "run-1", "name": "Research", "tools": ["web"]}`; from the second call on also `"agent"`, the `agent.id` of the first answer |
+| `POST <api>/v1/tasks/{task_id}/result` | `{"agent": "...", "attempt": 1, "finish": true, "fields": [...]}`, with `fields` in the form of `work.example`; `finish` `false` saves a part |
+| `POST <api>/v1/tasks/{task_id}/hold` | `{"agent": "...", "attempt": 1}`, before `task.held_until` |
+| `POST <api>/v1/tasks/{task_id}/give-back` | `{"agent": "...", "attempt": 1, "reason": "cannot_do", "note": "..."}` |
+
+Every answer has `code`, `message` and `next_step`. A program that only obeys `next_step` works: `continue`, `fix_and_resend` (the `fields` listed, each with `expected`), `wait_and_retry` (after `retry_after_seconds`), `read_again`, `take_next`, `ask_person` and `stop`. A lost answer is asked for again with the same body: the same `request_id` gives the same task, and a result counts once.
+
+Apps differ in how they send things, so a list or a table may also come as JSON text, a single row without its list, and a field you have nothing for as `null`, empty or left out. A placeholder of the example that was not replaced is refused.
+
+One row of `findings`, the table a research task asks for:
+
+```json
+{
+  "fact": "They look for someone to send their invoices",
+  "topic": "what_changed",
+  "status": "seen",
+  "date": "2026-03-14",
+  "page": "https://northwind.example/careers",
+  "quote": "You will send our monthly invoices"
+}
+```
 
 ### Write (none sends email)
 

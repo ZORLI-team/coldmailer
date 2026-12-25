@@ -5340,6 +5340,12 @@
                   "additionalProperties": false
                 }
               },
+              "example": {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/TaskAnswerInput" },
+                "maxItems": 30,
+                "description": "The `fields` of a result with a placeholder in each, to copy the form from. Leave out what is not required and not known."
+              },
               "accepted": {
                 "type": "object",
                 "additionalProperties": { "$ref": "#/components/schemas/TaskAnswer" }
@@ -5359,6 +5365,7 @@
               "results",
               "material",
               "fields",
+              "example",
               "accepted",
               "person_asks",
               "earlier_note",
@@ -5404,6 +5411,58 @@
               "additionalProperties": {
                 "anyOf": [{ "type": "string" }, { "type": "number" }, { "type": "null" }]
               }
+            }
+          },
+          { "type": "null" }
+        ]
+      },
+      "TaskAnswerInput": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "maxLength": 120, "description": "The field's name." },
+          "value": { "$ref": "#/components/schemas/SentTaskValue" },
+          "source_url": {
+            "type": "string",
+            "description": "The https:// address of the page the answer is from."
+          },
+          "quote": { "type": "string", "description": "Words copied exactly from that page." },
+          "not_found": {
+            "type": "boolean",
+            "description": "It was looked for and is not to be found."
+          }
+        },
+        "required": ["name"],
+        "additionalProperties": false
+      },
+      "SentTaskValue": {
+        "anyOf": [
+          { "type": "string" },
+          { "type": "number" },
+          { "type": "boolean" },
+          { "type": "array", "items": { "type": "string" } },
+          {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "anyOf": [
+                  { "type": "string" },
+                  { "type": "number" },
+                  { "type": "boolean" },
+                  { "type": "null" }
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": {
+              "anyOf": [
+                { "type": "string" },
+                { "type": "number" },
+                { "type": "boolean" },
+                { "type": "null" }
+              ]
             }
           },
           { "type": "null" }
@@ -5479,24 +5538,6 @@
           }
         },
         "required": ["agent", "attempt", "fields", "finish"],
-        "additionalProperties": false
-      },
-      "TaskAnswerInput": {
-        "type": "object",
-        "properties": {
-          "name": { "type": "string", "maxLength": 120, "description": "The field's name." },
-          "value": { "$ref": "#/components/schemas/TaskValue" },
-          "source_url": {
-            "type": "string",
-            "description": "The https:// address of the page the answer is from."
-          },
-          "quote": { "type": "string", "description": "Words copied exactly from that page." },
-          "not_found": {
-            "type": "boolean",
-            "description": "It was looked for and is not to be found."
-          }
-        },
-        "required": ["name"],
         "additionalProperties": false
       },
       "TaskHold": {
@@ -5618,6 +5659,10 @@
           },
           "attempt": { "type": "integer" },
           "failures": { "type": "integer" },
+          "skipped": {
+            "type": ["string", "null"],
+            "description": "Why the agent wrote no first email, for a person it found no reason to write to."
+          },
           "agentNote": { "type": ["string", "null"] },
           "version": { "type": "integer" },
           "createdBy": { "type": "string" },
@@ -5648,6 +5693,7 @@
           "retryAt",
           "attempt",
           "failures",
+          "skipped",
           "agentNote",
           "version",
           "createdBy",
@@ -7101,6 +7147,22 @@
           },
           "useCase": { "type": ["string", "null"] },
           "pain": { "type": ["string", "null"] },
+          "whyNow": {
+            "type": ["string", "null"],
+            "enum": [
+              "said_so",
+              "something_changed",
+              "seen_in_their_work",
+              "uses_a_tool",
+              "like_our_customers",
+              null
+            ],
+            "description": "Why the agent says to write now; null when it was not asked."
+          },
+          "doubt": {
+            "type": ["string", "null"],
+            "description": "What the agent says speaks against writing to them now."
+          },
           "writtenAt": {
             "type": "integer",
             "description": "When the email was written, or written again. Approving names it."
@@ -7187,6 +7249,8 @@
           "contact",
           "useCase",
           "pain",
+          "whyNow",
+          "doubt",
           "writtenAt",
           "aiSlots",
           "slots",
@@ -8264,6 +8328,11 @@
           },
           "byPersona": { "type": "array", "items": { "$ref": "#/components/schemas/ResultGroup" } },
           "byAngle": { "type": "array", "items": { "$ref": "#/components/schemas/ResultGroup" } },
+          "byWhyNow": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ResultGroup" },
+            "description": "By why the first email was written when it was: `said_so`, `something_changed`, `seen_in_their_work`, `uses_a_tool` or `like_our_customers`. People whose email does not say are left out."
+          },
           "bySubject": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/ResultGroup" },
@@ -8303,6 +8372,7 @@
           "totals",
           "byPersona",
           "byAngle",
+          "byWhyNow",
           "bySubject",
           "byStep",
           "byMailbox",
@@ -20737,7 +20807,16 @@
           {
             "schema": {
               "type": "string",
-              "enum": ["total", "persona", "angle", "subject", "step", "mailbox", "model"]
+              "enum": [
+                "total",
+                "persona",
+                "angle",
+                "why_now",
+                "subject",
+                "step",
+                "mailbox",
+                "model"
+              ]
             },
             "required": true,
             "name": "dimension",

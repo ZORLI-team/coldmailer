@@ -5,11 +5,13 @@
  * task ends, a second instance goes on from its answers (`agentAnswers`)
  * with the steps every run has: signals, fit, contacts, save.
  */
-import type { ResearchVerdicts, TaskAnswers } from "@ce/core/tasks";
+import type { Finding, ResearchVerdicts, TaskAnswers } from "@ce/core/tasks";
 import {
   isAsked,
   isReliable,
   COMPANY_NAME,
+  FINDINGS,
+  findingsIn,
   MUST_HAVE,
   RESEARCH_COMPANY,
   SIGNAL,
@@ -60,6 +62,7 @@ const KNOWN: ReadonlySet<string> = new Set([
   "people",
   COMPANY_NAME.name,
   TIME_ZONE.name,
+  FINDINGS.name,
 ]);
 
 /** The answers to the questions the workspace added to the type. */
@@ -80,39 +83,71 @@ function ownAnswers(answers: TaskAnswers): NonNullable<ResearchFacts["answers"]>
 const supportsOf = (name: string): string =>
   name.startsWith(`${SIGNAL}_`) ? "signals" : isAsked(name) ? MUST_HAVE : name;
 const FIRST: readonly string[] = ["signals", MUST_HAVE];
-const placeOf = ({ supports }: { supports: string }) =>
-  FIRST.includes(supports) ? FIRST.indexOf(supports) : FIRST.length;
 
-/** The quotes found on their pages, signals first; the first email may start from any of them. */
+/** What evidence for a collected fact supports: `finding:what_changed`. */
+const findingSupport = (topic: string) => `finding:${topic}`;
+
+interface Quoted {
+  readonly supports: string;
+  readonly quote: string;
+  readonly sourceUrl: string;
+  readonly fact?: string;
+  readonly happenedOn?: string | null;
+}
+
+/** Every answer whose words were found on their page. */
+const quotedAnswers = (answers: TaskAnswers): Quoted[] =>
+  Object.entries(answers).flatMap(([name, { quote, sourceUrl, checked, value }]) =>
+    // What is not so, or was not found on a page, backs nothing.
+    checked !== true || quote === null || sourceUrl === null || value === false
+      ? []
+      : [{ supports: supportsOf(name), quote, sourceUrl }],
+  );
+
+const quotedFindings = (findings: readonly Finding[]): Quoted[] =>
+  findings.flatMap(({ seen, checked, quote, page, topic, fact, date }) =>
+    seen && checked === true && quote !== null && page !== null
+      ? [{ supports: findingSupport(topic), quote, sourceUrl: page, fact, happenedOn: date }]
+      : [],
+  );
+
+/** The persona's own rules first, then the collected facts, then the rest of the form. */
+function placeOf({ supports, fact }: Quoted): number {
+  const at = FIRST.indexOf(supports);
+  if (at !== -1) return at;
+  return fact === undefined ? FIRST.length + 1 : FIRST.length;
+}
+
+/** The quotes found on their pages, best first; the first email may start from any of them. */
 function evidenceIn(
   answers: TaskAnswers,
+  findings: readonly Finding[],
   sources: readonly SourcePage[],
   now: number,
 ): KeptEvidence[] {
   const byUrl = new Map(sources.map((source) => [source.url, source]));
   const seen = new Set<string>();
-  const kept = Object.entries(answers).flatMap(([name, answer]) => {
-    const { quote, sourceUrl, checked, value } = answer;
-    // What is not so, or was not found on a page, backs nothing.
-    if (checked !== true || quote === null || sourceUrl === null || value === false) return [];
-    const snippet = snippetOf(quote);
-    if (snippet === "" || seen.has(snippet)) return [];
-    seen.add(snippet);
-    const page = byUrl.get(sourceUrl);
-    return [
-      {
-        sourceUrl,
-        pageTitle: page?.title ?? null,
-        snippet,
-        supports: supportsOf(name),
-        capturedAt: page?.fetchedAt ?? now,
-        // A page outside the run's own is not stored.
-        pageHash: page?.hash ?? "",
-      },
-    ];
-  });
-  return kept
-    .sort((one, other) => placeOf(one) - placeOf(other))
+  return [...quotedAnswers(answers), ...quotedFindings(findings)]
+    .toSorted((one, other) => placeOf(one) - placeOf(other))
+    .flatMap(({ supports, quote, sourceUrl, fact = null, happenedOn = null }) => {
+      const snippet = snippetOf(quote);
+      if (snippet === "" || seen.has(snippet)) return [];
+      seen.add(snippet);
+      const page = byUrl.get(sourceUrl);
+      return [
+        {
+          sourceUrl,
+          pageTitle: page?.title ?? null,
+          snippet,
+          supports,
+          fact,
+          happenedOn,
+          capturedAt: page?.fetchedAt ?? now,
+          // A page outside the run's own is not stored.
+          pageHash: page?.hash ?? "",
+        },
+      ];
+    })
     .slice(0, RESEARCH_EVIDENCE_MAX)
     .map((item, at) => ({ ...item, rank: at + 1 }));
 }
@@ -141,7 +176,8 @@ export async function extractionFrom(
   now: number,
 ): Promise<Extraction> {
   const verdicts = verdictsOf(asks, answers);
-  const evidence = evidenceIn(answers, sources, now);
+  const findings = findingsIn(answers);
+  const evidence = evidenceIn(answers, findings, sources, now);
   const words = sources.reduce((total, source) => total + source.text.length, 0);
   const own = ownAnswers(answers);
   return {
@@ -157,6 +193,7 @@ export async function extractionFrom(
       disqualifiers: ruleQuotes(verdicts.ruledOut),
       mustHaves: verdicts.mustHaves.map((each) => ({ ...each })),
       ...(own.length === 0 ? {} : { answers: own }),
+      ...(findings.length === 0 ? {} : { findings }),
     },
     readHash: await sha256Hex(JSON.stringify([verdicts, turnedDown])),
     evidence,

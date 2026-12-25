@@ -2,7 +2,7 @@
  * `/results` (F-043; design/screens/Results.dc.html): what the sends of one
  * campaign (or every one) got over the last 30 or 90 days, measured by
  * replies, never opens: the totals, the reply rate by persona, then by
- * angle, by subject line (CR-163), by step (which step got the reply), by mailbox, and the share of
+ * angle, by why it was written then (CR-189), by subject line (CR-163), by step (which step got the reply), by mailbox, and the share of
  * drafts each agent wrote that people sent without edits. Every number
  * opens the threads it counts (AC-F043-3). The address bar holds the
  * campaign and the period, so a view can be linked.
@@ -70,6 +70,18 @@ function Breakdown({ results, period }: { results: Results; period: Period }) {
             groups={results.byAngle}
             period={period}
           />
+        </Section>
+      )}
+      {results.byWhyNow.length === 0 ? null : (
+        <Section id="results-why-now" title={rsw("results.whyNow.title")}>
+          <RateTable
+            caption={rsw("results.whyNow.caption")}
+            nameHeader={rsw("results.column.whyNow")}
+            dimension="why_now"
+            groups={results.byWhyNow}
+            period={period}
+          />
+          <p className="ce-results__muted ui-small">{rsw("results.whyNow.note")}</p>
         </Section>
       )}
       {results.bySubject.length === 0 ? null : (

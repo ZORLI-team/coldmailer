@@ -21,7 +21,7 @@ import { defineOutreachTool, workspaceField } from "./define.ts";
 import { APP_PATHS, linked } from "./links.ts";
 
 const label = z.string().trim().min(1).max(TASK_LABEL_MAX_CHARACTERS);
-const cell = z.union([z.string(), z.number(), z.null()]);
+const cell = z.union([z.string(), z.number(), z.boolean(), z.null()]);
 
 const fieldAnswer = z.object({
   name: label.describe("The field's name, from work.fields."),
@@ -32,6 +32,7 @@ const fieldAnswer = z.object({
       z.boolean(),
       z.array(z.string()),
       z.array(z.record(z.string(), cell)),
+      z.record(z.string(), cell),
     ])
     .nullable()
     .optional(),
@@ -90,7 +91,9 @@ const input = z.object({
     .array(fieldAnswer)
     .max(TASK_FIELDS_MAX)
     .optional()
-    .describe("result: new or corrected fields only."),
+    .describe(
+      `result: new or corrected fields only, in the form work.example shows. A table is one field whose value is a list of rows, sent whole each time. More than ${String(TASK_FIELDS_MAX)}: send parts with finish false.`,
+    ),
   finish: z
     .boolean()
     .optional()
@@ -180,7 +183,7 @@ export const doTasksTool = defineOutreachTool({
   name: "do_tasks",
   title: "Do the workspace's tasks, one after another",
   description:
-    "Use this when the user asks you to work on tasks, or to pick up what is waiting. The loop: action next gives you one task, held for you alone, with its guide, details and fields; do the work; action result sends the fields; then next again, until next_step is stop. Every answer has code, message and next_step: do what next_step says. fix_and_resend: correct only the fields listed. take_next: leave this task. wait_and_retry: call again after retry_after_seconds. ask_person: tell the user. stop: end your turn. Cannot do a task? give_back with a note, never a guess. Keep the agent number and attempt you were given. Sends no email: a person approves anything a prospect would see.",
+    "Use this when the user asks you to work on tasks, or to pick up what is waiting. The loop: action next gives you one task, held for you alone, with its guide, details, material, fields and an example of the result; read all of it and decide before you write; do the work; action result sends the fields; then next again, until next_step is stop. Every answer has code, message and next_step: do what next_step says. fix_and_resend: correct only the fields listed. take_next: leave this task. wait_and_retry: call again after retry_after_seconds. ask_person: tell the user. stop: end your turn. Cannot do a task? give_back with a note, never a guess. Not found, does not fit and skip (nobody should write now) are good results when true. Keep the agent number and attempt you were given. Sends no email: a person approves anything a prospect would see.",
   access: "write",
   note: NOTE,
   refused: ({ ok }) => ok === false,

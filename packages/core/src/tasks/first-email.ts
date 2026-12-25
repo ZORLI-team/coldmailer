@@ -6,7 +6,7 @@
  * approves it before anything is sent.
  */
 import { TASK_HOLD_MINUTES } from "../constants/index.ts";
-import type { TaskField } from "./form.ts";
+import type { TaskAnswers, TaskField } from "./form.ts";
 import type { StarterTaskType } from "./starters.ts";
 
 export const WRITE_FIRST_EMAIL = "write_first_email";
@@ -25,6 +25,87 @@ const text = (name: string, label: string, help: string): TaskField => ({
   source: false,
   help,
 });
+
+/** Why to write now (CR-189), the strongest first. Results are counted by it, so a key never changes meaning. */
+export const FIRST_EMAIL_REASONS = Object.freeze({
+  said_so: "They say in their own words that they want this put right",
+  something_changed: "Something changed lately that causes the problem",
+  seen_in_their_work: "Their real work shows the problem",
+  uses_a_tool: "They use something our offer replaces or works with",
+  like_our_customers: "They only look like our other customers, which is weak",
+} as const);
+export type FirstEmailReason = keyof typeof FIRST_EMAIL_REASONS;
+const REASONS = Object.keys(FIRST_EMAIL_REASONS) as FirstEmailReason[];
+
+const REASON: TaskField = Object.freeze({
+  name: "reason",
+  label: "Why now",
+  kind: "choice",
+  required: true,
+  source: false,
+  help: `The first of these that a fact in the material proves. ${REASONS.map(
+    (reason) => `${reason}: ${FIRST_EMAIL_REASONS[reason]}`,
+  ).join(". ")}. The prospect does not see it.`,
+  options: REASONS,
+});
+const DOUBT: TaskField = Object.freeze({
+  name: "doubt",
+  label: "What speaks against it",
+  kind: "text",
+  required: true,
+  source: false,
+  help: "One sentence: the best argument against writing to this person now, for the person who approves the email.",
+});
+/** The field that says why nobody should be written to. */
+export const SKIP_FIELD = "skip";
+const SKIP: TaskField = Object.freeze({
+  name: SKIP_FIELD,
+  label: "Why nobody should write now",
+  kind: "text",
+  required: false,
+  source: false,
+  help: "Only when no fact gives a good reason to write, or something speaks clearly against it: say why in one sentence, and leave out every other field. No email is written. Skipping is a good result; a weak email is not.",
+});
+
+/** The thinking behind the email, asked for whatever the workspace made of the type. */
+const THINKING: readonly TaskField[] = Object.freeze([REASON, DOUBT, SKIP]);
+
+/** The form of one first email: the thinking first, then the type's own fields. */
+export const firstEmailForm = (type: readonly TaskField[]): TaskField[] => [
+  ...THINKING,
+  ...type.filter(({ name }) => !THINKING.some((field) => field.name === name)),
+];
+
+const textIn = (answers: TaskAnswers, name: string): string | null => {
+  const value = answers[name]?.value;
+  return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
+};
+
+/** Why nobody should write to them, or null when an email was written. */
+export const skipIn = (answers: TaskAnswers): string | null => textIn(answers, SKIP.name);
+
+/**
+ * What was accepted before with what is sent now: a skip takes the place of
+ * an email written earlier, and an email the place of an earlier skip.
+ */
+export function withFirstEmail(before: TaskAnswers, sent: TaskAnswers): TaskAnswers {
+  const writes = FIRST_EMAIL_SLOTS.some((name) => textIn(sent, name) !== null);
+  if (skipIn(sent) !== null && !writes) return sent;
+  const kept = Object.fromEntries(Object.entries(before).filter(([name]) => name !== SKIP.name));
+  return { ...(writes ? kept : before), ...sent };
+}
+
+/** The thinking behind an email; null where none was given. */
+export function thinkingIn(answers: TaskAnswers): {
+  readonly whyNow: FirstEmailReason | null;
+  readonly doubt: string | null;
+} {
+  const given = textIn(answers, REASON.name);
+  return {
+    whyNow: REASONS.find((reason) => reason === given) ?? null,
+    doubt: textIn(answers, DOUBT.name),
+  };
+}
 
 export const FIRST_EMAIL_TASK_TYPES: readonly StarterTaskType[] = Object.freeze([
   {

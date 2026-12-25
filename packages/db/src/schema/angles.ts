@@ -68,6 +68,9 @@ export const angles = sqliteTable(
     /** The use case and the pain hypothesis; null when nobody wrote it. */
     useCase: text("use_case"),
     pain: text("pain"),
+    /** Why to write now, a key of FIRST_EMAIL_REASONS, and what speaks against it (CR-189); null before it. */
+    whyNow: text("why_now"),
+    doubt: text("doubt"),
     template: text("template", { mode: "json" }).$type<AngleTemplate>().notNull(),
     /** The text of each AI slot, by slot name. */
     slots: text("slots", { mode: "json" }).$type<Record<string, string>>().notNull(),

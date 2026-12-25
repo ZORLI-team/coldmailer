@@ -5,6 +5,7 @@ import {
   FIT_SCORE_MAX,
   PERSONA_PROPOSAL_KEY_MAX_CHARACTERS,
 } from "@ce/core/constants";
+import { FIRST_EMAIL_REASONS, type FirstEmailReason } from "@ce/core/tasks";
 import { z } from "@hono/zod-openapi";
 import { isTimeZone } from "../../sequences/window.ts";
 import { CALIBRATION_MARKS, REJECT_REASONS } from "../events.ts";
@@ -126,6 +127,13 @@ export const reviewItemSchema = z
     }),
     useCase: z.string().nullable(),
     pain: z.string().nullable(),
+    whyNow: z
+      .enum(Object.keys(FIRST_EMAIL_REASONS) as [FirstEmailReason, ...FirstEmailReason[]])
+      .nullable()
+      .openapi({ description: "Why the agent says to write now; null when it was not asked." }),
+    doubt: z.string().nullable().openapi({
+      description: "What the agent says speaks against writing to them now.",
+    }),
     writtenAt: z.number().int().openapi({
       description: "When the email was written, or written again. Approving names it.",
     }),

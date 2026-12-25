@@ -5,6 +5,7 @@
  * gave it.
  */
 import { TASK_LABEL_MAX_CHARACTERS } from "../constants/index.ts";
+import { FINDINGS } from "./findings.ts";
 import type { TaskAnswer, TaskAnswers, TaskField } from "./form.ts";
 
 /** What a persona version asks about a company. */
@@ -90,7 +91,7 @@ export function researchForm(type: readonly TaskField[], asks: ResearchAsks): Ta
       `true when a page shows this: ${signal}. Otherwise not_found: true.`,
     ),
   );
-  const after = [COMPANY_NAME, TIME_ZONE, ...signals];
+  const after = [FINDINGS, COMPANY_NAME, TIME_ZONE, ...signals];
   const taken = new Set([...own, ...after].map(({ name }) => name));
   return [...own, ...type.filter(({ name }) => !taken.has(name)), ...after];
 }

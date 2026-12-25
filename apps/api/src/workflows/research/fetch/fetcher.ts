@@ -20,7 +20,7 @@ import type { PageFetch } from "../../../features/offers/index.ts";
 import { pageText } from "../../../features/offers/page/text.ts";
 import { browserPage, type BrowserQuickActions } from "./browser.ts";
 import type { PageCache, StoredPage } from "./cache.ts";
-import { linksOf, pagesToRead } from "./pick.ts";
+import { detailsOf, linksOf, pagesToRead } from "./pick.ts";
 import { fetchPage, getRobotsTxt, readCapped, type PageRead } from "./read.ts";
 import { robotsFromStatus, UNREACHABLE, type Robots } from "./robots.ts";
 import { homeOf, robotsPath } from "./site.ts";
@@ -127,10 +127,16 @@ export async function readSite(
   const first = await readOne(reader, domain, home, robots);
   const pages: ResearchPage[] = [first.record];
   const links = first.html === null ? [] : linksOf(first.html, first.record.url, domain);
-  for (const address of pagesToRead(kinds, links, home, budget - 1)) {
-    if (pages.length >= budget) break;
-    if (pages.some((page) => page.address === address || page.url === address)) continue;
-    pages.push((await readOne(reader, domain, address, robots)).record);
-  }
+  const details: string[] = [];
+  const read = async (address: string) => {
+    if (pages.length >= budget) return;
+    if (pages.some((page) => page.address === address || page.url === address)) return;
+    const { record, html } = await readOne(reader, domain, address, robots);
+    pages.push(record);
+    if (html !== null) details.push(...detailsOf(record.url, linksOf(html, record.url, domain)));
+  };
+  for (const address of pagesToRead(kinds, links, home, budget - 1)) await read(address);
+  // A list of case studies, jobs or news says little; the ones it names say how work is done (CR-189).
+  for (const address of details.slice()) await read(address);
   return { pages, thinReason: thinReasonOf(pages) };
 }

@@ -55,6 +55,23 @@ export interface ResearchFacts {
   mustHaves?: { rule: string; answer: boolean | null; quote: string | null }[];
   /** The answers to the questions the workspace added to its research task (CR-185). */
   answers?: { name: string; value: string; url: string | null }[];
+  /**
+   * What the agent collected (CR-189), the most useful topic first. One that
+   * was seen names its page and words; `checked` says whether they are on it.
+   */
+  findings?: ResearchFinding[];
+}
+
+/** One fact about a company: seen on a page, or concluded from others. */
+export interface ResearchFinding {
+  fact: string;
+  topic: string;
+  seen: boolean;
+  /** When it happened: `2026`, `2026-03` or `2026-03-14`; null when not known. */
+  date: string | null;
+  page: string | null;
+  quote: string | null;
+  checked: boolean | null;
 }
 
 /** What a run keeps while an agent researches the company (CR-185). */
@@ -129,6 +146,9 @@ export const evidence = sqliteTable(
     snippet: text("snippet").notNull(),
     /** Which extracted field it backs (`hiring`, `signals`, ...). */
     supports: text("supports").notNull(),
+    /** What the words show, in one sentence, and when it happened (CR-189); null for a plain quote. */
+    fact: text("fact"),
+    happenedOn: text("happened_on"),
     /** When the page was captured (ms). */
     capturedAt: integer("captured_at").notNull(),
     /** SHA-256 (hex) of the stored page. */

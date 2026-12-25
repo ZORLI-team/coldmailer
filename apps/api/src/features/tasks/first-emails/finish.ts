@@ -4,12 +4,15 @@
  * reopened task writes over its earlier email while nobody has decided on
  * it; after a decision nothing changes.
  */
-import { WRITE_FIRST_EMAIL } from "@ce/core/tasks";
+import { skipIn, WRITE_FIRST_EMAIL } from "@ce/core/tasks";
 import {
   angleFor,
   checkAngle,
   replaceAngleQuery,
   saveAngle,
+  type AngleAnswer,
+  type AngleCheckFailure,
+  type AngleContext,
   type AngleReading,
   type AngleRow,
 } from "../../angles/index.ts";
@@ -19,6 +22,7 @@ import { agentsById } from "../list.ts";
 import { authorOf } from "../replies/apply.ts";
 import type { WorkContext } from "../replies/material.ts";
 import { angleAnswerIn } from "./answers.ts";
+import { unlistedStatements } from "./human.ts";
 import { emailOf } from "./plan.ts";
 
 export const FIRST_EMAIL_AGENT = "agent";
@@ -30,6 +34,13 @@ const NEEDED: ReadonlySet<string> = new Set(["slot_missing", "data_missing"]);
 const same = (angle: AngleRow, reading: AngleReading): boolean =>
   JSON.stringify([angle.slots, angle.claims]) === JSON.stringify([reading.slots, reading.claims]);
 
+/** A statement nobody could check keeps the email from being approved unread, with a group. */
+const unlisted = (answer: AngleAnswer, { company }: AngleContext): AngleCheckFailure[] =>
+  unlistedStatements(answer, company.name).map((sentence) => ({
+    check: "claim_uncited",
+    detail: `No source is named for: ${sentence}`,
+  }));
+
 async function modelOf(context: TaskContext, task: TaskRow): Promise<string> {
   const agents = await agentsById(context, [task.lastAgentId]);
   return agents.get(task.lastAgentId ?? "")?.name ?? "agent";
@@ -37,6 +48,8 @@ async function modelOf(context: TaskContext, task: TaskRow): Promise<string> {
 
 export async function saveFirstEmail(context: WorkContext, task: TaskRow): Promise<void> {
   if (task.status !== "done" || task.contactId === null || task.runId === null) return;
+  // The agent found no good reason to write (CR-189): the task keeps why.
+  if (skipIn(task.answers) !== null) return;
   const email = await emailOf(context, task);
   if (email === null) return;
   const { repository, runtime, logger, workspaceId, correlationId } = context;
@@ -53,7 +66,7 @@ export async function saveFirstEmail(context: WorkContext, task: TaskRow): Promi
   // A person's own words are theirs to judge.
   const reading = author.person
     ? { ...read, failures: read.failures.filter(({ check }) => NEEDED.has(check)) }
-    : read;
+    : { ...read, failures: [...read.failures, ...unlisted(answer, email.context)] };
   const model = author.person ? "person" : await modelOf(context, task);
   await saveAngle(
     { runtime, logger },

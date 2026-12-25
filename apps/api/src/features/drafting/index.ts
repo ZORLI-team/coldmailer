@@ -49,5 +49,5 @@ export { DRAFTING_HANDLERS, drafter, outdater } from "./handlers.ts";
 export { renderContext } from "./context/render.ts";
 export type { CheckedAnswer, DraftAnswer } from "./answer.ts";
 export { WAITING_STATUSES, type DraftBasis, type Landed } from "./store.ts";
-export { replyVoiceSection, schedulingSource, voiceSource } from "./voice.ts";
+export { replyVoiceSection, schedulingSource, voiceOf, voiceSource } from "./voice.ts";
 export { checkWrittenText, type WrittenTextDeps } from "./written-text.ts";

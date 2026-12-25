@@ -51,6 +51,28 @@ describe("checking an answer", () => {
     expect(codeOf(table, "Basic")).toBe("wrong_form");
   });
 
+  it("CR-189 takes a list or a table the ways different AI apps send them, and names a wrong column", () => {
+    const table = field({ kind: "table", options: ["oven", "gas"] });
+    const row = { oven: "Deck", gas: true };
+    const read = [{ oven: "Deck", gas: "true" }];
+    expect(codeOf(table, JSON.stringify([row]))).toEqual(read);
+    expect(codeOf(table, row)).toEqual(read);
+    expect(codeOf(field({ kind: "list" }), '["rye", "spelt"]')).toEqual(["rye", "spelt"]);
+    expect(codeOf(table, "[not JSON")).toBe("wrong_form");
+    expect(checkAnswer(table, { name: "size", value: [{ ...row, colour: "red" }] })).toMatchObject({
+      problem: { expected: "Only these columns: oven, gas; leave out colour" },
+    });
+  });
+
+  it("CR-189 takes an empty optional field as nothing found, and never a placeholder", () => {
+    for (const empty of [null, "", " ", []])
+      expect(codeOf(field({ required: false }), empty)).toBeNull();
+    expect(codeOf(field(), "")).toBe("wrong_form");
+    expect(codeOf(field(), "<Size>")).toBe("wrong_form");
+    expect(codeOf(field({ kind: "table", options: ["a"] }), [{ a: "<a>" }])).toBe("wrong_form");
+    expect(codeOf(field(), "Under <5 people> or so")).toBe("Under <5 people> or so");
+  });
+
   it("CR-185 asks for a source where the field needs one", () => {
     const fact = field({ source: true });
     expect(codeOf(fact, "12")).toBe("source_missing");

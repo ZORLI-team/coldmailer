@@ -28,7 +28,7 @@ import { TASK_ERRORS } from "./errors.ts";
 import { acceptSuggestion, alwaysDo, type Rights } from "./improve/accept.ts";
 import { dueOrderOf, ended, opened, raiseAt, ready, waitsForPerson } from "./states.ts";
 import { typeVersion } from "./types/store.ts";
-import { formOf } from "./work/brief.ts";
+import { answersWith, formOf, neededIn } from "./work/brief.ts";
 import { checkAnswers, missingFields } from "./work/check.ts";
 import { forgetSkips } from "./work/standing.ts";
 
@@ -226,8 +226,11 @@ export async function finishByPerson(
     throw new AppError(TASK_ERRORS.wrongState, { details: { status: task.status } });
   const form = formOf(task, await typeVersion(context.repository, task.typeId, task.typeVersion));
   const checked = await checkAnswers(form, input.fields, null);
-  const answers = { ...task.answers, ...checked.accepted };
-  const problems = [...checked.problems, ...missingFields(form, answers, checked.problems)];
+  const answers = answersWith(task, checked.accepted);
+  const problems = [
+    ...checked.problems,
+    ...missingFields(neededIn(task, form, answers), answers, checked.problems),
+  ];
   if (problems.length > 0)
     throw new AppError(TASK_ERRORS.resultNeedsFixing, {
       details: { issues: problems.map(({ name, expected }) => `${name}: ${expected}`) },

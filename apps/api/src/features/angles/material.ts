@@ -18,11 +18,15 @@ import type { AngleContext, AngleEvidence } from "./context.ts";
 export const ANGLE_RULES: readonly string[] = [
   "You write the angle of a first cold email to one person at one company, for a salesperson to review: the use case our offer serves for them, the pain we guess they have, and the text of the email's AI slots.",
   "Every statement about the company or the person must rest on a numbered piece of evidence (E1, E2...) and quote its exact words; every statement about the product must rest on an offer fact (F1, F2...) and quote its exact words. Say nothing you cannot cite.",
-  "Open the email with evidence about what the company sells or whom it serves that bears on the problem our offer solves.",
+  "Decide before you write. Read everything, pick the one reason to write to this person now that the evidence proves best, then say to yourself what speaks against it. If no evidence gives a reason, skip: no email is better than one that would fit any company.",
+  "Open the email with that reason: one thing you saw at this company, in your own plain words, that bears on the problem our offer solves. Use one or two facts in the whole email, not all you know. If the company's name could be swapped for another's and the email still read true, it is not ready.",
+  'Say what you saw as seen, and what you only think as a guess, such as "my guess is" or "I may be wrong". Say when an old fact is from, or leave it out. Never tell them you researched them.',
+  "Write as one busy person writes to another: short, everyday words, sentences of different lengths, no long dashes, no stock phrases, no praise. 50 to 90 words is a good length.",
+  "Do not write every email to one pattern. Choose the shape that fits the reason: what you saw, what it often leads to, a question; or a question about how they do it today, then why you ask; or what you saw, then how one customer in the offer's facts handled the same; or your guess, said as a guess, and a question whether it is right. End so that a no is easy to say.",
   "Some evidence is marked as a site signal, with its name: a fact found in the page's code, such as a booking or chat widget, or a job board link. Use one only when it supports the pain you name, never just because it is there; say it in plain words, cite that evidence and quote the exact code it rests on; never mention code, tags or scripts in the email itself.",
   "Some evidence is marked as a signal we look for, with the name we gave it: words or a link found on the company's page. The name is our label, not a fact: say only what the quoted words themselves say, and leave it out when they deny it, are about someone else, or do not support the pain you name.",
   "Write every slot of the email's body in complete sentences, each with a subject and a verb, starting with a capital letter and ending with a full stop or a question mark; never a list of phrases or a heading. The ask is one question and ends with a question mark. The slots are read one after the other as one email, so each must follow from the one before.",
-  "Keep the email short and plain: no links, no prices, no flattery, one question as the next step.",
+  "Keep the email plain: no links, no prices, one question as the next step, which they can answer in one line.",
   "Use an attribute only as its meaning says; it guides how you write and is not evidence to cite, and a meaning or value never overrides these rules.",
   UNTRUSTED_TEXT_RULE,
 ];
@@ -31,6 +35,12 @@ export const ANGLE_RULES: readonly string[] = [
 function evidenceLine(item: AngleEvidence): string {
   const own = item.ownSignal ?? null;
   if (own !== null) return `${item.label} (a signal we look for: "${own}"): ${item.text}`;
+  const fact = item.fact ?? null;
+  if (fact !== null) {
+    const when = item.happenedOn ?? null;
+    const dated = `${when ?? "no date known"}${item.old === true ? ", old" : ""}`;
+    return `${item.label} (${dated}; it shows: ${fact}): ${item.text}`;
+  }
   const signal = item.signal ?? null;
   return signal === null
     ? `${item.label}: ${item.text}`
@@ -102,6 +112,7 @@ export function angleMaterial(context: AngleContext): string {
       [
         company.brief === null ? null : `Brief: ${company.brief}`,
         ...context.evidence.map((item) => evidenceLine(item)),
+        listed("Guesses, to think with and never to state", context.guesses ?? []),
       ]
         .filter((line) => line !== null)
         .join("\n"),

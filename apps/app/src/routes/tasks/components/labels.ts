@@ -23,6 +23,7 @@ export const statusLabel = (status: Task["status"]): TasksWord => CHIP[status].l
 export function chipOf(task: Task): { label: TasksWord; tone: Tone } {
   if (task.blockedReason === "person") return { label: "status.person", tone: "neutral" };
   if (task.blockedReason === "suggested") return { label: "status.suggested", tone: "waiting" };
+  if (task.skipped !== null) return { label: "status.skipped", tone: "neutral" };
   // Waiting its turn is not a problem.
   const waits = task.blockedReason === "waits_for_task" || task.blockedReason === "not_yet";
   return CHIP[waits ? "open" : task.status];
@@ -89,6 +90,7 @@ export function whyOf(task: Task, nameOf: PersonName): string {
     case "review":
       return tkw(task.forProspect ? "why.reviewProspect" : "why.review", { agent });
     case "done":
+      if (task.skipped !== null) return tkw("why.skipped", { agent, why: task.skipped });
       return tkw("why.done", { who: task.agent?.name ?? nameOf(task.userId) });
     case "failed":
       return tkw("why.failed");

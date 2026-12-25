@@ -16,7 +16,7 @@
  *   and whether a person edited it.
  * - `result_counts`: counters per UTC day, campaign (`*` for all, `none`
  *   for sends outside campaigns), dimension (`total`, `persona`, `angle`,
- *   `subject`, `step`, `mailbox`, `model`, `domain`) and key, kept by the handlers in
+ *   `why_now`, `subject`, `step`, `mailbox`, `model`, `domain`) and key, kept by the handlers in
  *   the same batch as the rows above; the results API reads only these.
  */
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
@@ -40,6 +40,8 @@ export const resultEnrollments = sqliteTable(
     angleKey: text("angle_key"),
     angleLabel: text("angle_label"),
     angleModel: text("angle_model"),
+    /** Why the approved email was written then (CR-189); null for one that does not say. */
+    whyNow: text("why_now"),
     /** The first email's subject line, folded (the group key) and as written; set when it is sent (CR-163). */
     subjectKey: text("subject_key"),
     subjectLabel: text("subject_label"),
@@ -97,6 +99,7 @@ export const resultSends = sqliteTable(
     personaId: text("persona_id"),
     angleKey: text("angle_key"),
     angleModel: text("angle_model"),
+    whyNow: text("why_now"),
     subjectKey: text("subject_key"),
     sentAt: integer("sent_at").notNull(),
   },

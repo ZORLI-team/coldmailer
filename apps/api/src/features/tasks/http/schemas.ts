@@ -18,6 +18,7 @@ import {
 import { z } from "@hono/zod-openapi";
 import { suggestionSchema } from "./suggestion-schema.ts";
 import { otherTaskSchema, waitsForSchema } from "./link-schemas.ts";
+import { sentValueSchema, valueSchema } from "./value-schemas.ts";
 import { TASK_GROUPS } from "../list.ts";
 import { PAUSE_SCOPES } from "../pause.ts";
 
@@ -32,22 +33,10 @@ export const version = z.number().int().positive().openapi({
 
 export const taskParamsSchema = z.object({ taskId: idOf("tsk") });
 
-/** An answer's value, whatever its field's kind: text, number, true or false, a list, or rows. */
-const cell = z.union([z.string(), z.number(), z.null()]);
-const valueSchema = z
-  .union([
-    z.string(),
-    z.number(),
-    z.boolean(),
-    z.array(z.string()),
-    z.array(z.record(z.string(), cell)),
-  ])
-  .openapi("TaskValue");
-
 export const answerInputSchema = z
   .strictObject({
     name: z.string().max(TASK_LABEL_MAX_CHARACTERS).openapi({ description: "The field's name." }),
-    value: valueSchema.nullable().optional(),
+    value: sentValueSchema.nullable().optional(),
     source_url: z
       .string()
       .optional()
@@ -163,6 +152,10 @@ export const taskSchema = z
     }),
     attempt: z.number().int(),
     failures: z.number().int(),
+    skipped: z.string().nullable().openapi({
+      description:
+        "Why the agent wrote no first email, for a person it found no reason to write to.",
+    }),
     agentNote: z.string().nullable(),
     version: z.number().int(),
     createdBy: z.string(),

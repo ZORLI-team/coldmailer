@@ -2,7 +2,7 @@
  * One contact's angle (Review design, detail pane): the company and its
  * fit, the actions (reject with a reason, edit the draft, approve and
  * enrol), the first email with its footnotes, the use case and the pain
- * guessed, whether every claim matched a saved source (or, for a flagged
+ * guessed, why now and what speaks against it (CR-189), whether every claim matched a saved source (or, for a flagged
  * angle, what failed), and the contact and evidence beside it. A decided
  * angle says what was decided instead of offering the actions. An email
  * rewritten since research says so, and by whom (CR-163).
@@ -17,7 +17,7 @@ import { ApproveDialog } from "./approve-dialog.tsx";
 import { withChanges } from "./changed-email.ts";
 import { EmailSection } from "./email-section.tsx";
 import { useApproveInGroup } from "./groups/approve-in-group.ts";
-import { REASON_KEYS } from "./labels.ts";
+import { REASON_KEYS, WHY_NOW_KEYS } from "./labels.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { RejectPicker } from "./reject-picker.tsx";
 import { Sources } from "./sources.tsx";
@@ -150,6 +150,18 @@ function Body({ item, group }: { item: ReviewItem; group: EmailGroup | undefined
               <h3 className="ui-label">{rw("review.pain")}</h3>
               <p>{item.pain ?? rw("review.none")}</p>
             </div>
+            {item.whyNow === null ? null : (
+              <div>
+                <h3 className="ui-label">{rw("review.whyNow")}</h3>
+                <p>{rw(WHY_NOW_KEYS[item.whyNow])}</p>
+              </div>
+            )}
+            {item.doubt === null ? null : (
+              <div>
+                <h3 className="ui-label">{rw("review.doubt")}</h3>
+                <p>{item.doubt}</p>
+              </div>
+            )}
           </div>
           <Checks item={shown} />
           <FirstTry item={item} />

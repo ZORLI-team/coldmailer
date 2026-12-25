@@ -159,6 +159,59 @@ describe("a first email an agent writes", () => {
   });
 });
 
+describe("the thinking behind a first email", () => {
+  it("CR-189 is asked for first, and Review shows it", async () => {
+    const each = await toWriteTo();
+    const { worker, task, work } = await takeWork(each.person);
+    expect(work.fields.slice(0, 3).map(({ name }) => name)).toEqual(["reason", "doubt", "skip"]);
+    const without = await worker.result(
+      task,
+      written().filter(({ name }) => name !== "reason"),
+    );
+    expect(without.fields).toMatchObject([{ name: "reason", code: "missing" }]);
+    const right = await worker.result(task, [{ name: "reason", value: "something_changed" }]);
+    expect(right.code, right.message).toBe("task.accepted");
+    await settle(each);
+    const item = await answerOf<Record<string, unknown>>(
+      send("GET", `/v1/review/${each.contactId}`, each.person),
+    );
+    expect(item).toMatchObject({
+      whyNow: "something_changed",
+      doubt: "The new hire may already do this by hand.",
+    });
+  });
+
+  it("CR-189 may end with no email, once the agent says why", async () => {
+    const each = await toWriteTo();
+    const why = "They hired for this already, so nothing is left to put right.";
+    const { worker, task } = await takeWork(each.person);
+    const both = await worker.result(task, [...written(), { name: "skip", value: why }]);
+    expect(both.fields).toMatchObject([{ name: "skip", code: "breaks_rule" }]);
+    const skipped = await worker.result(task, [{ name: "skip", value: why }]);
+    expect(skipped.code, skipped.message).toBe("task.accepted");
+    await settle(each);
+    expect(await anglesIn(each.workspaceId)).toEqual([]);
+    expect((await emailTasks(each))[0]).toMatchObject({
+      status: "done",
+      answers: { skip: { value: why } },
+    });
+    const list = await answerOf<{ items: { skipped: string | null }[] }>(
+      send("GET", "/v1/tasks?group=done", each.person),
+    );
+    expect(list.items.map(({ skipped }) => skipped)).toContain(why);
+  });
+
+  it("CR-189 a person who disagrees opens it again and gets their email", async () => {
+    const each = await toWriteTo();
+    await researchedAs(each, [{ name: "skip", value: "Nothing new to write about." }]);
+    const [task] = await emailTasks(each);
+    await decide(each.person, task?.id ?? "", "reopen", "Write to them anyway: they hire.");
+    const outcome = await researchedAs(each, written());
+    expect(outcome.code, outcome.message).toBe("task.accepted");
+    expect(await anglesIn(each.workspaceId)).toHaveLength(1);
+  });
+});
+
 describe("which first emails are asked for", () => {
   it("CR-185 none for a company that does not fit", async () => {
     const each = await prospect();

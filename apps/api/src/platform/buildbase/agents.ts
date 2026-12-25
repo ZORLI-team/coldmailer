@@ -73,6 +73,8 @@ export interface AgentStackOptions {
   instructions: string;
   /** The API's own tools; BuildBase's read-only built-ins are added. */
   tools: AnyMcpTool[];
+  /** Of the built-ins only the one that names the person's workspaces (CR-189). */
+  onlyWorkspaces?: boolean;
   /** What the server serves to read: the cards its tools are shown in (CR-159). */
   resources: McpResourceDefinition[];
   /** What it serves by address: the files of the workspaces' skills (CR-181). */
@@ -98,7 +100,7 @@ export function agentStackOf(options: AgentStackOptions): AgentStack {
       path: options.path,
       serverInfo: options.serverInfo,
       tools: options.tools,
-      builtinTools: "readonly",
+      builtinTools: options.onlyWorkspaces === true ? { include: ["list_workspaces"] } : "readonly",
       handler: {
         instructions: options.instructions,
         resources: options.resources,

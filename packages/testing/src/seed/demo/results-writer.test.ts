@@ -34,7 +34,7 @@ describe("the demo results", () => {
       const sent = sum(campaign, "total", "sent");
       expect(sent).toBeGreaterThan(200);
       expect(sum(campaign, "total", "replied")).toBeGreaterThan(0);
-      for (const dimension of ["persona", "angle", "subject", "step", "mailbox"])
+      for (const dimension of ["persona", "angle", "why_now", "subject", "step", "mailbox"])
         for (const field of ["sent", "contacted", "replied", "positive", "bounced"] as const)
           expect(sum(campaign, dimension, field)).toBe(sum(campaign, "total", field));
     }

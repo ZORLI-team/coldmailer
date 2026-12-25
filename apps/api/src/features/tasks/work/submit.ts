@@ -19,8 +19,9 @@ import type { WorkContext } from "../replies/material.ts";
 import { handedIn, held, waitsForPerson } from "../states.ts";
 import { typeVersion } from "../types/store.ts";
 import { clearFailures, countFailure, pauseIfFailing } from "./agents.ts";
+import { withFindingsRead } from "../research/findings.ts";
 import { answer, type TaskOutcome } from "./answer.ts";
-import { formOf } from "./brief.ts";
+import { answersWith, formOf, neededIn } from "./brief.ts";
 import { checkAnswers, missingFields, type Checked } from "./check.ts";
 import type { PageLooker } from "./pages.ts";
 import { personDecides, productProblems } from "./product.ts";
@@ -157,10 +158,10 @@ async function decided(
   const standing = standingOf(task, agent, submission.attempt);
   if (!standing.yours) return await notYours(context, agent, task, standing.code);
   const { form, checked, finish } = submission;
-  let answers: TaskAnswers = { ...task.answers, ...checked.accepted };
+  let answers = answersWith(task, checked.accepted);
   let problems = [
     ...checked.problems,
-    ...(finish ? missingFields(form, answers, checked.problems) : []),
+    ...(finish ? missingFields(neededIn(task, form, answers), answers, checked.problems) : []),
   ];
   if (problems.length > 0 && task.tries + 1 >= TASK_RESULT_TRIES_MAX) {
     // The last try: what need not be there is recorded as not found.
@@ -184,10 +185,11 @@ async function decided(
 async function checkedByProduct(
   context: WorkContext,
   task: TaskRow,
-  checked: Checked,
+  read: Checked,
   sent: { readonly finish: boolean; readonly pages: PageLooker },
 ): Promise<Checked> {
-  const known = { ...task.answers, ...checked.accepted };
+  const checked = await withFindingsRead(task, read, sent.pages, context.runtime.now());
+  const known = answersWith(task, checked.accepted);
   const refused = new Set(checked.problems.map(({ name }) => name));
   const problems = (await productProblems(context, task, known, sent)).filter(
     // One problem for each field is enough to put it right.

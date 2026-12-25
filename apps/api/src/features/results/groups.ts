@@ -6,7 +6,7 @@ import { TOTAL_KEY } from "./keys.ts";
 export function groupsOf(
   facts: Pick<
     EnrollmentFacts,
-    "personaId" | "angleKey" | "angleLabel" | "subjectKey" | "subjectLabel"
+    "personaId" | "angleKey" | "angleLabel" | "whyNow" | "subjectKey" | "subjectLabel"
   >,
   position: number | null,
   mailboxId: string | null,
@@ -15,6 +15,7 @@ export function groupsOf(
   if (facts.personaId !== null) groups.push({ dimension: "persona", key: facts.personaId });
   if (facts.angleKey !== null)
     groups.push({ dimension: "angle", key: facts.angleKey, label: facts.angleLabel });
+  if (facts.whyNow !== null) groups.push({ dimension: "why_now", key: facts.whyNow });
   if (facts.subjectKey !== null)
     groups.push({ dimension: "subject", key: facts.subjectKey, label: facts.subjectLabel });
   if (position !== null) groups.push({ dimension: "step", key: String(position) });
