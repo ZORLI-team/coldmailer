@@ -78,6 +78,8 @@ const draftSchema = z
     messageId: z.string(),
     /** The workspace's short reply that goes out before the answer (CR-185). */
     holding: z.boolean(),
+    /** One short message to someone who showed interest and went quiet (CR-196). */
+    nudge: z.boolean(),
     intent: z.string(),
     replyMode: z.enum(["full", "short"]),
     status: z.enum([
@@ -155,6 +157,7 @@ export function draftRecord(view: DraftView) {
     mailboxId: draft.mailboxId,
     messageId: draft.messageId,
     holding: draft.isHolding,
+    nudge: draft.isNudge,
     intent: draft.intent,
     replyMode: draft.replyMode,
     status: draft.status,

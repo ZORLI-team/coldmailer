@@ -4,9 +4,10 @@
  * APPROVAL_REMINDERS_PER_SWEEP a run, and emits `follow_up.due` for each
  * (notifications tell the mailbox's owner), then forgets the row. A row
  * whose workspace is archived is forgotten without an event. A row that
- * fails is tried again at the next run.
+ * fails is tried again at the next run. A row that waits for someone who
+ * went quiet (CR-196) emits `conversation.quiet` instead, if they still are.
  */
-import { APPROVAL_REMINDERS_PER_SWEEP } from "@ce/core/constants";
+import { APPROVAL_REMINDERS_PER_SWEEP, SEQUENCE_BLOCKED_RETRY_HOURS } from "@ce/core/constants";
 import { createEvent, getEvent } from "@ce/core/events";
 import { toAppError } from "@ce/core/errors";
 import { parseId } from "@ce/core/ids";
@@ -15,16 +16,19 @@ import { and, asc, eq, followUps, lte, type Row } from "@ce/db";
 import { commitAndDispatch } from "../../../events/publish.ts";
 import type { EventRuntime } from "../../../events/runtime.ts";
 import { isWorkspaceActive } from "../../../platform/provisioning/directory.ts";
+import { inboxReadLately } from "../../sequences/inbox-gate.ts";
+import { stillQuiet } from "../../tasks/nudges/quiet.ts";
 
 /** The hour of the day, UTC, a follow-up is due on its day. */
 const FOLLOW_UP_HOUR_UTC = 9;
+const MS_PER_HOUR = 3_600_000;
 const SYSTEM_ACTOR = "system";
 
 type FollowUpRow = Row<typeof followUps>;
 
 /** When a follow-up on `day` (`YYYY-MM-DD`) is due: that morning. */
 export function followUpAt(day: string): number {
-  return Date.parse(`${day}T00:00:00Z`) + FOLLOW_UP_HOUR_UTC * 3_600_000;
+  return Date.parse(`${day}T00:00:00Z`) + FOLLOW_UP_HOUR_UTC * MS_PER_HOUR;
 }
 
 async function dueOne(runtime: EventRuntime, logger: Logger, row: FollowUpRow): Promise<boolean> {
@@ -36,8 +40,20 @@ async function dueOne(runtime: EventRuntime, logger: Logger, row: FollowUpRow): 
     await runtime.db.batch([instance.delete(followUps, forget)]);
     return false;
   }
+  if (row.kind === "quiet") {
+    // An unread inbox may hold their answer: look again later (CR-191).
+    if (!(await inboxReadLately(runtime.db, workspaceId, row.mailboxId, runtime.now()))) {
+      const dueAt = runtime.now() + SEQUENCE_BLOCKED_RETRY_HOURS * MS_PER_HOUR;
+      await runtime.db.batch([instance.update(followUps, { dueAt }, forget)]);
+      return false;
+    }
+    if (!(await stillQuiet(runtime.db, workspaceId, row))) {
+      await runtime.db.batch([instance.delete(followUps, forget)]);
+      return false;
+    }
+  }
   const event = createEvent(
-    getEvent("follow_up.due"),
+    getEvent(row.kind === "quiet" ? "conversation.quiet" : "follow_up.due"),
     {
       workspaceId,
       subject: `thread:${row.threadId}`,

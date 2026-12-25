@@ -51,7 +51,11 @@ async function aftermathOf(
       where: inJsonList(angleReviews.runId, present(cases.map(({ runId }) => runId))),
     }),
     repository.select(drafts, {
-      where: and(inJsonList(drafts.messageId, messageIds), eq(drafts.isHolding, false)),
+      where: and(
+        inJsonList(drafts.messageId, messageIds),
+        eq(drafts.isHolding, false),
+        eq(drafts.isNudge, false),
+      ),
     }),
     repository.select(triageResults, {
       where: and(

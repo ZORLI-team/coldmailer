@@ -6,6 +6,7 @@
 import {
   ANSWER_REPLY,
   isReplyLabel,
+  NUDGE_QUIET,
   READ_REPLY,
   REPLY_LABELS,
   sentText,
@@ -117,7 +118,9 @@ export async function replyProblems(
       ...(await referredProblems(context, task, answers)),
       ...(await promiseProblems(context, task, answers)),
     ];
-  return key === ANSWER_REPLY ? await answerProblems(context, task, answers) : [];
+  return key === ANSWER_REPLY || key === NUDGE_QUIET
+    ? await answerProblems(context, task, answers)
+    : [];
 }
 
 /**

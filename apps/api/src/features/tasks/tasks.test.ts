@@ -172,6 +172,7 @@ describe("task types", () => {
         "improve_type",
         "look_something_up",
         "make_something",
+        "nudge_quiet",
         "read_reply",
         "research_company",
         "write_first_email",

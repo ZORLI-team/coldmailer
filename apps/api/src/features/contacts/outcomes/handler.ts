@@ -16,7 +16,7 @@
 import type { EventEnvelope } from "@ce/core/events";
 import { idSchema, type Id } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
-import { contacts, eq, followUps, type ScopedQuery } from "@ce/db";
+import { and, contacts, eq, followUps, ne, or, type ScopedQuery } from "@ce/db";
 import { z } from "zod";
 import { workerEnv } from "../../../config/index.ts";
 import type { EventHandler, HandlerContext } from "../../../events/registry.ts";
@@ -70,13 +70,15 @@ export function triageOutcomes(deps: OutcomeDeps = workerDeps): EventHandler {
         for (const query of await savedReferral(context, deps, payload)) context.add(query);
       const { db } = await deps.runtime();
       const instance = db.forInstance();
-      const forget = instance.delete(followUps, eq(followUps.threadId, payload.threadId));
+      const inThread = eq(followUps.threadId, payload.threadId);
       if (!actions.includes("follow_up") || payload.followUpOn === null) {
-        await db.batch([forget]);
+        // Another label of the reply we already answered leaves the wait for their next word (CR-196).
+        const over = or(eq(followUps.kind, "not_now"), ne(followUps.messageId, payload.messageId));
+        await db.batch([instance.delete(followUps, and(inThread, over))]);
         return;
       }
       await db.batch([
-        forget,
+        instance.delete(followUps, inThread),
         instance.insert(followUps, {
           threadId: payload.threadId,
           threadWorkspaceId: event.workspaceId ?? "",

@@ -53,6 +53,7 @@ function changedLater(repository: ScopedRepository, key: string): Condition | un
         and(
           eq(drafts.messageId, tasks.messageId),
           eq(drafts.isHolding, false),
+          eq(drafts.isNudge, false),
           repository.exists(
             draftApprovals,
             and(eq(draftApprovals.draftId, drafts.id), eq(draftApprovals.edited, true)),

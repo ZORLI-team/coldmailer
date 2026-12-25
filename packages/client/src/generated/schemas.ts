@@ -846,6 +846,7 @@ export type Draft = {
   mailboxId: string;
   messageId: string;
   holding: boolean;
+  nudge: boolean;
   intent: string;
   replyMode: "full" | "short";
   status:

@@ -6,7 +6,7 @@
  * an event that arrives twice, or after the prospect wrote again, changes
  * nothing more.
  */
-import { ANSWER_REPLY, isReplyLabel, READ_REPLY, REPLY_LABELS } from "@ce/core/tasks";
+import { ANSWER_REPLY, isReplyLabel, NUDGE_QUIET, READ_REPLY, REPLY_LABELS } from "@ce/core/tasks";
 import type { TaskAnswers } from "@ce/core/tasks";
 import {
   and,
@@ -22,9 +22,10 @@ import { AGENT_TEXT, AGENT_WRITER } from "../../approval/written.ts";
 import { PERSON_EDIT, PERSON_WRITER } from "../../approval/store.ts";
 import { agentReplyFailures, draftAnswerOf } from "../../drafting/agent-reply.ts";
 import { landReply } from "../../drafting/draft.ts";
-import type { BatchSink } from "../../drafting/store.ts";
+import { writeRun, type BatchSink } from "../../drafting/store.ts";
 import { labelMessage } from "../../inbox/intent.ts";
 import type { TaskRow } from "../context.ts";
+import { stillQuiet } from "../nudges/quiet.ts";
 import { agentsById } from "../list.ts";
 import { agentReplyIn } from "./check.ts";
 import { answerContext, replyOf, typeKeyOf, type WorkContext } from "./material.ts";
@@ -108,6 +109,7 @@ async function applyAnswer(
   context: WorkContext,
   { repository, sink }: HandlerBatch,
   task: TaskRow,
+  nudge: boolean,
 ): Promise<void> {
   const built = await answerContext(context, task);
   const reply = agentReplyIn(task.answers);
@@ -126,6 +128,17 @@ async function applyAnswer(
   };
   if (task.rewrite !== null) {
     await landRewrite({ repository, sink }, task, { ...built, written });
+    return;
+  }
+  if (nudge) {
+    const { messageId, threadId, contactId } = basis;
+    // They wrote, or somebody wrote to them, while the agent worked.
+    if (!(await stillQuiet(context.runtime.db, workspaceId, { messageId, threadId, contactId })))
+      return;
+    writeRun(repository, sink, {
+      ...{ existing: null, basis, context: built.context, written, nudge },
+      ...{ cause: "nudge", requestedBy: author.userId, instruction: null },
+    });
     return;
   }
   await landReply(
@@ -153,5 +166,6 @@ export async function applyResult(
     await applyLabel(context, task);
     await applyPromises(context, batch, task);
   }
-  if (key === ANSWER_REPLY) await applyAnswer(context, batch, task);
+  if (key === ANSWER_REPLY || key === NUDGE_QUIET)
+    await applyAnswer(context, batch, task, key === NUDGE_QUIET);
 }

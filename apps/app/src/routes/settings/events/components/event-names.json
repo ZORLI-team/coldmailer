@@ -45,6 +45,7 @@
   "enrollment.stopped": "A contact's sequence stopped",
   "export.completed": "A data export finished",
   "export.requested": "A data export was asked for",
+  "conversation.quiet": "Someone interested went quiet",
   "follow_up.due": "A follow-up came due",
   "item.archived": "An item was archived",
   "item.restored": "An archived item was restored",

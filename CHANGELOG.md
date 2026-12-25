@@ -6,6 +6,10 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- A nudge for people who showed interest and went quiet (CR-196). Four days after your answer, your agent writes one short message in the same conversation. It waits in the inbox until you approve it.
+  - Each reply of theirs gets one nudge at most. There is none when either of you wrote since, or a meeting is booked.
+  - It starts with answers you send from now on. Switch it off under **Settings**, **Task types**: **Nudge someone who went quiet**.
+  - API: `nudge` in a draft, the event `conversation.quiet`, and the cause `nudge` of `draft.created`. Self-hosters: migration `0078_nudges` adds two columns and replaces an index. No new resource, permission or console step.
 - Replies are followed through (CR-191).
   - When someone says to write to a colleague instead, the colleague is saved at the company, also when the reply gives only a name. They wait with the company's new people until you ask for their first email, and nothing goes out before you approve it.
   - "Not now" without a date reminds you to write again after 60 days. Before, nobody was reminded. A later reply that means something else ends the reminder.

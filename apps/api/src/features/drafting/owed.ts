@@ -126,7 +126,11 @@ export async function owedReply(
     const mode = replyOf(result?.intent ?? null);
     if (result?.status !== "completed" || mode === null || mode === "none") return null;
     const [drafted] = await repository.select(drafts, {
-      where: and(eq(drafts.messageId, message.id), eq(drafts.isHolding, false)),
+      where: and(
+        eq(drafts.messageId, message.id),
+        eq(drafts.isHolding, false),
+        eq(drafts.isNudge, false),
+      ),
       limit: 1,
     });
     if (drafted !== undefined) return null;
