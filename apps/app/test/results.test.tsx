@@ -96,7 +96,7 @@ describe("results", () => {
     renderAppAt("/results");
     await screen.findByRole("table", { name: "Sends and replies by step" });
     const links = screen.getAllByRole("link", { name: /show the threads$/i });
-    // 6 totals, 2 per persona, 3 for each angle, reason (CR-188) and step row, 4 per subject and mailbox, 2 per writer.
+    // 6 totals, 2 per persona, 3 for each angle, reason (CR-189) and step row, 4 per subject and mailbox, 2 per writer.
     expect(links).toHaveLength(6 + 2 + 3 * 5 + 4 * 2 + 2 * 2);
     await userEvent.click(
       screen.getByRole("link", { name: "Agency finance lead: 5% positive. Show the threads" }),

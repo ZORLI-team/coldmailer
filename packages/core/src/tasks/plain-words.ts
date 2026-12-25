@@ -1,5 +1,5 @@
 /**
- * Phrases that tell a reader an email was made for a list (CR-188). People
+ * Phrases that tell a reader an email was made for a list (CR-189). People
  * who get many cold emails stop reading at the first of them. They are in
  * English; a workspace adds its own, in any language, to its voice settings.
  */

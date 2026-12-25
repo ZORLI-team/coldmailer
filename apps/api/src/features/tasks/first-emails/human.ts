@@ -1,5 +1,5 @@
 /**
- * Whether a first email reads as one person's to another (CR-188): it rests
+ * Whether a first email reads as one person's to another (CR-189): it rests
  * on a fact of this company, so it could not go to any other; what changed
  * lately did so lately; it has none of the phrases every mass email has; and
  * it does not open like the ones before it. These are asked of an agent

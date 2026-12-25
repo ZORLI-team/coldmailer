@@ -1,4 +1,4 @@
-// CR-188: a first email reads as one person's to another: a reason only this company gives, news that is
+// CR-189: a first email reads as one person's to another: a reason only this company gives, news that is
 // new, no words every mass email has, and not the same opening each time.
 import { FIRST_EMAIL_SAME_OPENING_MAX } from "@ce/core/constants";
 import { newId } from "@ce/core/ids";
@@ -40,19 +40,19 @@ describe("a reason that is this company's own", () => {
   it.each([
     ["studio", angleContext()],
     ["bakery", bakery],
-  ])("CR-188 an email that says nothing of the %s is not one to it", (_name, context) => {
+  ])("CR-189 an email that says nothing of the %s is not one to it", (_name, context) => {
     const own = { ...cleanAngle(), claims: [] };
     expect(reasonProblems(own, context)).toMatchObject([{ name: "facts", code: "breaks_rule" }]);
     expect(reasonProblems(cleanAngle(), angleContext())).toEqual([]);
   });
 
-  it("CR-188 old news is no change, though it may still be told", () => {
+  it("CR-189 old news is no change, though it may still be told", () => {
     expect(reasonProblems(says("E1"), bakery)).toMatchObject([{ name: "reason" }]);
     expect(reasonProblems(says("E2"), bakery)).toEqual([]);
     expect(reasonProblems({ ...says("E1"), whyNow: "seen_in_their_work" }, bakery)).toEqual([]);
   });
 
-  it("CR-188 the writer is told which facts are old", async () => {
+  it("CR-189 the writer is told which facts are old", async () => {
     const each = await prospect();
     const page = `https://${each.domain}/careers`;
     const quote = "You will chase invoices and keep our books tidy";
@@ -67,7 +67,7 @@ describe("a reason that is this company's own", () => {
 });
 
 describe("how it sounds", () => {
-  it("CR-188 stock phrases, the workspace's own banned ones and long dashes are named, by field", async () => {
+  it("CR-189 stock phrases, the workspace's own banned ones and long dashes are named, by field", async () => {
     const each = await toWriteTo();
     await db()
       .forWorkspace(each.workspaceId)
@@ -96,7 +96,7 @@ describe("how it sounds", () => {
     expect(last.code, last.message).toBe("task.accepted");
   });
 
-  it("CR-188 the same first words are refused once enough emails have them", async () => {
+  it("CR-189 the same first words are refused once enough emails have them", async () => {
     const each = await prospect();
     await addPerson(each, { name: "Mia Lund", email: null, title: "Studio Lead" });
     await research(each);

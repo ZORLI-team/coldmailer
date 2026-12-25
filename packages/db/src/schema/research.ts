@@ -56,7 +56,7 @@ export interface ResearchFacts {
   /** The answers to the questions the workspace added to its research task (CR-185). */
   answers?: { name: string; value: string; url: string | null }[];
   /**
-   * What the agent collected (CR-188), the most useful topic first. One that
+   * What the agent collected (CR-189), the most useful topic first. One that
    * was seen names its page and words; `checked` says whether they are on it.
    */
   findings?: ResearchFinding[];
@@ -146,7 +146,7 @@ export const evidence = sqliteTable(
     snippet: text("snippet").notNull(),
     /** Which extracted field it backs (`hiring`, `signals`, ...). */
     supports: text("supports").notNull(),
-    /** What the words show, in one sentence, and when it happened (CR-188); null for a plain quote. */
+    /** What the words show, in one sentence, and when it happened (CR-189); null for a plain quote. */
     fact: text("fact"),
     happenedOn: text("happened_on"),
     /** When the page was captured (ms). */

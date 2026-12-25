@@ -6,7 +6,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
-- Research and first emails work the way a careful person does (CR-188).
+- Research and first emails work the way a careful person does (CR-189).
   - Your agent returns every useful fact with its page, exact words and date, and says what it saw and what it only guesses. Case studies, job posts and news are read when the site links to them.
   - Each first email names one reason to write now and what speaks against it. **Review** shows both. When there is no good reason, your agent skips the person and says why; reopen the task to have the email written anyway.
   - An email that would fit any company is refused, and so are old news told as new, stock phrases, your own banned phrases, and the same opening again and again.

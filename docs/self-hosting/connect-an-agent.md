@@ -73,12 +73,12 @@ Tell your agent "work through the tasks in Zorli". It calls `do_tasks`: `next` g
 - **Several at once.** Open as many chats or scheduled runs as you like, also from different apps and people. Each gets its own number, and two never get the same task. If one stops half way, the next goes on from what it saved.
 - **Its other tools.** An agent names the tools it has, such as a design tool, and is given only tasks it can do.
 - **More may be on its way.** When a finished task leads to another, or pages are still being read, `next` answers `wait_and_retry` with the seconds to wait, so the agent does not stop too early (CR-186).
-- **What it gets, and what it sends back.** Each task comes with `guide` (how), `details` and `material` (what about), `fields` (what to return) and `example`, the same fields in the form they are sent in. Problems come back all at once, with the field, what was sent and what is expected. A long result goes in parts (CR-188).
-- **It thinks first.** Research sends each fact as a row with its page, exact words and date, seen or guessed. A first email names one reason to write now and what speaks against it, or is skipped with the reason. You see both in Review, and **Results** counts replies by reason. The next email's writer sees what you changed or turned down (CR-188).
+- **What it gets, and what it sends back.** Each task comes with `guide` (how), `details` and `material` (what about), `fields` (what to return) and `example`, the same fields in the form they are sent in. Problems come back all at once, with the field, what was sent and what is expected. A long result goes in parts (CR-189).
+- **It thinks first.** Research sends each fact as a row with its page, exact words and date, seen or guessed. A first email names one reason to write now and what speaks against it, or is skipped with the reason. You see both in Review, and **Results** counts replies by reason. The next email's writer sees what you changed or turned down (CR-189).
 - **When none runs.** Replies, research and first emails wait for an agent. Home and **Tasks** say how much waits, and the workspace's admins are told (CR-186).
 - **You decide.** What a prospect would see waits for you, and so does any task an agent cannot finish.
 
-#### Without MCP: your own program (CR-188)
+#### Without MCP: your own program (CR-189)
 
 An agent you build yourself can do the same over HTTP with a workspace API key (**Settings → Agents and API keys**). The key's role needs to be allowed to change offers. Four calls, each with the header `Authorization: Bearer cmk.…`:
 

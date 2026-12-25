@@ -1,5 +1,5 @@
 /**
- * What a result looks like (CR-188): the fields of a form filled in with
+ * What a result looks like (CR-189): the fields of a form filled in with
  * placeholders of the right kind, so an agent sees how to send a list, a
  * table or a source without trying. Words between < and > say what goes there.
  */

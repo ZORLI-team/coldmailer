@@ -1,5 +1,5 @@
 /**
- * Checking the facts of a research result (CR-188): each row's form, and
+ * Checking the facts of a research result (CR-189): each row's form, and
  * its words on its page. Every row that is wrong is named at once. On the
  * last try the wrong rows are left out and the others kept, so one bad quote
  * never costs the agent everything else it found.

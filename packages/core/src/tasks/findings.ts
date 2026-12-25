@@ -1,5 +1,5 @@
 /**
- * The facts research collects about a company (CR-188): any number of them,
+ * The facts research collects about a company (CR-189): any number of them,
  * each with its own page, its words, when it happened, and whether it was
  * seen or only guessed. An email may state a seen fact; a guess only helps
  * to think. The product adds this field to every research task, whatever

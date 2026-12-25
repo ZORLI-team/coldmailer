@@ -5,11 +5,11 @@
  * links on the company's own site by the words of the kind (and a few
  * common names for it: jobs for careers, plans for pricing). A page nobody
  * links to is guessed at `/<word>` only when the home page has no links at
- * all, as one drawn by a script (CR-188). An about page and a team page are
+ * all, as one drawn by a script (CR-189). An about page and a team page are
  * both read when both are linked and there is room (CR-172). A persona that
  * names no pages gets DEFAULT_PAGES. What room is left goes to the linked
  * pages where people write plainly (TELLING_PAGES), then to single case
- * studies, jobs and news items those pages list (CR-188).
+ * studies, jobs and news items those pages list (CR-189).
  */
 import { RESEARCH_DETAIL_PAGES_MAX } from "@ce/core/constants";
 import { isReadableAddress } from "../../../features/offers/page/address.ts";

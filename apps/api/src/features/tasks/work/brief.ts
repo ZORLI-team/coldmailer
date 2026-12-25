@@ -42,7 +42,7 @@ export interface TaskWork {
   readonly material: string | null;
   /** The fields to return. */
   readonly fields: TaskField[];
-  /** A result with a placeholder in every field: the form to send, not what to say (CR-188). */
+  /** A result with a placeholder in every field: the form to send, not what to say (CR-189). */
   readonly example: ExampleAnswer[];
   /** The fields an earlier attempt already filled in; send only the others, or a better answer. */
   readonly accepted: TaskAnswers;
@@ -62,7 +62,7 @@ export const writesFirstEmail = ({
 }: Pick<TaskRow, "runId" | "contactId" | "aboutTypeId">): boolean =>
   runId !== null && contactId !== null && aboutTypeId === null;
 
-/** The form of a task: its own, or its type's; a first email's also asks for the thinking behind it (CR-188). */
+/** The form of a task: its own, or its type's; a first email's also asks for the thinking behind it (CR-189). */
 export function formOf(task: TaskRow, type: TypeVersionRow): readonly TaskField[] {
   const own = task.fields ?? type.fields;
   return writesFirstEmail(task) ? firstEmailForm(own) : own;

@@ -40,7 +40,7 @@ export const resultEnrollments = sqliteTable(
     angleKey: text("angle_key"),
     angleLabel: text("angle_label"),
     angleModel: text("angle_model"),
-    /** Why the approved email was written then (CR-188); null for one that does not say. */
+    /** Why the approved email was written then (CR-189); null for one that does not say. */
     whyNow: text("why_now"),
     /** The first email's subject line, folded (the group key) and as written; set when it is sent (CR-163). */
     subjectKey: text("subject_key"),

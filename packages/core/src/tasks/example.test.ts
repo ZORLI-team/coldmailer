@@ -12,7 +12,7 @@ const field = (name: string, kind: TaskFieldKind, over: Partial<TaskField> = {})
 });
 
 describe("an example result", () => {
-  it("CR-188 shows each kind of field in the form it is sent in, for a bakery's as for a studio's", () => {
+  it("CR-189 shows each kind of field in the form it is sent in, for a bakery's as for a studio's", () => {
     expect(
       exampleAnswers([
         field("ovens", "number", { source: true }),

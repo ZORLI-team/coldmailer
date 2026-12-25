@@ -136,7 +136,7 @@ export async function readSite(
     if (html !== null) details.push(...detailsOf(record.url, linksOf(html, record.url, domain)));
   };
   for (const address of pagesToRead(kinds, links, home, budget - 1)) await read(address);
-  // A list of case studies, jobs or news says little; the ones it names say how work is done (CR-188).
+  // A list of case studies, jobs or news says little; the ones it names say how work is done (CR-189).
   for (const address of details.slice()) await read(address);
   return { pages, thinReason: thinReasonOf(pages) };
 }

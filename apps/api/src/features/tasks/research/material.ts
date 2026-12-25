@@ -13,7 +13,7 @@ import type { TaskRow } from "../context.ts";
 import type { WorkContext } from "../replies/material.ts";
 import { briefOfTask, personaOf, type Brief, type Persona } from "./asks.ts";
 
-/** How a good researcher works, for every company (CR-188). */
+/** How a good researcher works, for every company (CR-189). */
 const METHOD = [
   "How to research, for a first email that one person writes to another:",
   "1. Find out what they do all day and for whom, what changed lately and when, and how the work gets done.",

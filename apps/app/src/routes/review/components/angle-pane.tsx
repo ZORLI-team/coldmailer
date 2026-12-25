@@ -2,7 +2,7 @@
  * One contact's angle (Review design, detail pane): the company and its
  * fit, the actions (reject with a reason, edit the draft, approve and
  * enrol), the first email with its footnotes, the use case and the pain
- * guessed, why now and what speaks against it (CR-188), whether every claim matched a saved source (or, for a flagged
+ * guessed, why now and what speaks against it (CR-189), whether every claim matched a saved source (or, for a flagged
  * angle, what failed), and the contact and evidence beside it. A decided
  * angle says what was decided instead of offering the actions. An email
  * rewritten since research says so, and by whom (CR-163).

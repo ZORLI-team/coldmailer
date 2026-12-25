@@ -74,7 +74,7 @@ export interface ResultsView {
   totals: Rates;
   byPersona: RateGroup[];
   byAngle: RateGroup[];
-  /** By why each first email was written when it was (CR-188). */
+  /** By why each first email was written when it was (CR-189). */
   byWhyNow: RateGroup[];
   /** The subject lines most people were contacted with, RESULTS_SUBJECTS_MAX at most (CR-163). */
   bySubject: RateGroup[];

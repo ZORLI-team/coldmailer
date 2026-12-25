@@ -20,7 +20,7 @@ export interface KeptEvidence {
   readonly pageTitle: string | null;
   readonly snippet: string;
   readonly supports: string;
-  /** What the words show, and when it happened (CR-188); left out for a plain quote. */
+  /** What the words show, and when it happened (CR-189); left out for a plain quote. */
   readonly fact?: string | null;
   readonly happenedOn?: string | null;
   readonly capturedAt: number;

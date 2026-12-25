@@ -160,7 +160,7 @@ describe("a first email an agent writes", () => {
 });
 
 describe("the thinking behind a first email", () => {
-  it("CR-188 is asked for first, and Review shows it", async () => {
+  it("CR-189 is asked for first, and Review shows it", async () => {
     const each = await toWriteTo();
     const { worker, task, work } = await takeWork(each.person);
     expect(work.fields.slice(0, 3).map(({ name }) => name)).toEqual(["reason", "doubt", "skip"]);
@@ -181,7 +181,7 @@ describe("the thinking behind a first email", () => {
     });
   });
 
-  it("CR-188 may end with no email, once the agent says why", async () => {
+  it("CR-189 may end with no email, once the agent says why", async () => {
     const each = await toWriteTo();
     const why = "They hired for this already, so nothing is left to put right.";
     const { worker, task } = await takeWork(each.person);
@@ -197,7 +197,7 @@ describe("the thinking behind a first email", () => {
     });
   });
 
-  it("CR-188 a person who disagrees opens it again and gets their email", async () => {
+  it("CR-189 a person who disagrees opens it again and gets their email", async () => {
     const each = await toWriteTo();
     await researchedAs(each, [{ name: "skip", value: "Nothing new to write about." }]);
     const [task] = await emailTasks(each);

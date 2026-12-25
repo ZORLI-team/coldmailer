@@ -19,7 +19,7 @@ export interface AngleAnswer {
   readonly pain: string;
   readonly slots: readonly { readonly name: string; readonly text: string }[];
   readonly claims: readonly AngleAnswerClaim[];
-  /** Why to write now, and what speaks against it (CR-188). */
+  /** Why to write now, and what speaks against it (CR-189). */
   readonly whyNow?: FirstEmailReason | null;
   readonly doubt?: string | null;
 }

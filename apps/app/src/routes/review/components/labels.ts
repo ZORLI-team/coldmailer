@@ -14,7 +14,7 @@ export const REASON_KEYS: Readonly<Record<RejectReason, ReviewWord>> = {
   already_customer: "review.reject.already_customer",
 };
 
-/** Why the agent says to write now (CR-188). */
+/** Why the agent says to write now (CR-189). */
 export const WHY_NOW_KEYS: Readonly<Record<NonNullable<ReviewItem["whyNow"]>, ReviewWord>> = {
   said_so: "review.whyNow.said_so",
   something_changed: "review.whyNow.something_changed",

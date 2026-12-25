@@ -71,7 +71,7 @@ async function groupNotes({ repository }: Pick<TaskContext, "repository">, key: 
   );
 }
 
-/** Which reasons to write bring replies (CR-188), for the type that writes first emails. */
+/** Which reasons to write bring replies (CR-189), for the type that writes first emails. */
 const reasonsOf = async ({ runtime, repository }: TaskContext, key: string) =>
   key === WRITE_FIRST_EMAIL ? await reasonLines(repository, runtime.now()) : [];
 

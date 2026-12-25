@@ -1,4 +1,4 @@
-// CR-188: an agent sends everything useful it found about a company in one table: each row is looked up on its
+// CR-189: an agent sends everything useful it found about a company in one table: each row is looked up on its
 // page, a wrong row is named, and the facts reach whoever writes the first email.
 import { describe, expect, it } from "vitest";
 import { researchOf, web } from "../../../workflows/research/fixtures/research.ts";
@@ -37,7 +37,7 @@ const careers = (domain: string) => {
 const findings = (...value: Record<string, string | null>[]) => ({ name: "findings", value });
 
 describe("the facts of a research result", () => {
-  it("CR-188 are asked for with a way to work, whatever the workspace made of the type", async () => {
+  it("CR-189 are asked for with a way to work, whatever the workspace made of the type", async () => {
     const each = await study();
     await research(each);
     const { work } = await takeWork(each.person);
@@ -46,7 +46,7 @@ describe("the facts of a research result", () => {
     expect(work.material).toContain("How to research, for a first email");
   });
 
-  it("CR-188 names every wrong row at once, and takes the rows once they are right", async () => {
+  it("CR-189 names every wrong row at once, and takes the rows once they are right", async () => {
     const each = await study();
     careers(each.domain);
     await research(each);
@@ -62,7 +62,7 @@ describe("the facts of a research result", () => {
     expect(again.code, again.message).toBe("task.accepted");
   });
 
-  it("CR-188 on the last try keeps the good rows and leaves out the others", async () => {
+  it("CR-189 on the last try keeps the good rows and leaves out the others", async () => {
     const each = await study();
     careers(each.domain);
     await research(each);
@@ -74,7 +74,7 @@ describe("the facts of a research result", () => {
     expect(last.code, last.message).toBe("task.accepted");
   });
 
-  it("CR-188 a fact from another site counts once its words are there", async () => {
+  it("CR-189 a fact from another site counts once its words are there", async () => {
     const each = await study();
     await research(each);
     const page = "https://jobs.example.com/northwind";
@@ -88,7 +88,7 @@ describe("the facts of a research result", () => {
     ]);
   });
 
-  it("CR-188 reach the writer with their dates, guesses apart", async () => {
+  it("CR-189 reach the writer with their dates, guesses apart", async () => {
     const each = await prospect();
     await research(each);
     await researchedAs(each, [...answers(each), findings(row(each.domain), guess)]);
@@ -103,7 +103,7 @@ describe("the facts of a research result", () => {
     expect(brief?.facts?.findings).toHaveLength(2);
   });
 
-  it("CR-188 comes with the links nobody has read and an example of the result", async () => {
+  it("CR-189 comes with the links nobody has read and an example of the result", async () => {
     const each = await study();
     const text = "Every client gets one invoice a month. ".repeat(20);
     web.site(each.domain, {

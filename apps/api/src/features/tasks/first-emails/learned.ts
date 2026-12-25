@@ -1,5 +1,5 @@
 /**
- * What the last first emails taught (CR-188), for whoever writes the next
+ * What the last first emails taught (CR-189), for whoever writes the next
  * one: which reasons to write bring replies, and what people changed or
  * turned down in Review for the same persona. It works from the next email
  * on, without waiting for a change to the task type (CR-185).

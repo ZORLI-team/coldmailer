@@ -141,7 +141,7 @@ export function unsupportedFigures(
 ): string[] {
   const corpus = [
     ...context.evidence.map((item) => item.text),
-    // The day, month and year a fact is from (CR-188).
+    // The day, month and year a fact is from (CR-189).
     ...context.evidence.map((item) => (item.happenedOn ?? "").replaceAll("-", " ")),
     ...(context.offer?.facts ?? []).map((fact) => fact.text),
     ...Object.values(context.data).filter((value) => typeof value === "string"),

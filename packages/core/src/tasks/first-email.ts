@@ -26,7 +26,7 @@ const text = (name: string, label: string, help: string): TaskField => ({
   help,
 });
 
-/** Why to write now (CR-188), the strongest first. Results are counted by it, so a key never changes meaning. */
+/** Why to write now (CR-189), the strongest first. Results are counted by it, so a key never changes meaning. */
 export const FIRST_EMAIL_REASONS = Object.freeze({
   said_so: "They say in their own words that they want this put right",
   something_changed: "Something changed lately that causes the problem",

@@ -37,7 +37,7 @@ async function modelOf(context: TaskContext, task: TaskRow): Promise<string> {
 
 export async function saveFirstEmail(context: WorkContext, task: TaskRow): Promise<void> {
   if (task.status !== "done" || task.contactId === null || task.runId === null) return;
-  // The agent found no good reason to write (CR-188): the task keeps why.
+  // The agent found no good reason to write (CR-189): the task keeps why.
   if (skipIn(task.answers) !== null) return;
   const email = await emailOf(context, task);
   if (email === null) return;

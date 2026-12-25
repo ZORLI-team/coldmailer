@@ -43,7 +43,7 @@ const homeLinking = (count: number) =>
   ).join("");
 
 describe("reading a company's site", () => {
-  it("CR-188 goes on from the list of case studies to single ones, within the budget", async () => {
+  it("CR-189 goes on from the list of case studies to single ones, within the budget", async () => {
     const pages = {
       "/": `${TEXT}<a href="/services">Services</a><a href="/case-studies">Case studies</a>`,
       "/services": TEXT,

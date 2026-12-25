@@ -1,4 +1,4 @@
-// CR-188: whoever writes the next first email sees which reasons brought replies and what people changed.
+// CR-189: whoever writes the next first email sees which reasons brought replies and what people changed.
 import { RESULTS_REASON_PEOPLE_MIN } from "@ce/core/constants";
 import { angleReviews, resultCounts } from "@ce/db";
 import { describe, expect, it } from "vitest";
@@ -60,7 +60,7 @@ async function writtenToOne() {
 }
 
 describe("what earlier emails taught", () => {
-  it("CR-188 reasons are told with their replies, the best first, once enough people were written to", async () => {
+  it("CR-189 reasons are told with their replies, the best first, once enough people were written to", async () => {
     const { each, angle, review } = await writtenToOne();
     await review({ decision: "approved", reason: null, edited: true, slots: angle.slots });
     const enough = RESULTS_REASON_PEOPLE_MIN;
@@ -77,7 +77,7 @@ describe("what earlier emails taught", () => {
     expect(improve.work?.material).toContain("How they did, by why they were written");
   });
 
-  it("CR-188 a person's change is shown to the next writer, as words about others", async () => {
+  it("CR-189 a person's change is shown to the next writer, as words about others", async () => {
     const { each, angle, review } = await writtenToOne();
     const ask = "Is that worth a look?";
     await review({
@@ -93,7 +93,7 @@ describe("what earlier emails taught", () => {
     expect(work.material).toContain("never use it as a fact");
   });
 
-  it("CR-188 an email turned down is shown with why", async () => {
+  it("CR-189 an email turned down is shown with why", async () => {
     const { each, review } = await writtenToOne();
     await review({});
     const { work } = await takeEmail(each.person);
