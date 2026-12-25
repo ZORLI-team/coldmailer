@@ -1,0 +1,33 @@
+---
+/* The legal pages, one for each file in LEGAL_PAGES (docs/legal/). */
+import type { MarkdownInstance } from "astro";
+import { BRAND } from "@ce/brand";
+import constantsTable from "repo-docs/plan/CONSTANTS.md?raw";
+import SiteLayout from "../components/site-layout.astro";
+import { LEGAL_PAGES, legalHtml } from "../lib/legal.ts";
+import { parsePolicy } from "../lib/policy.ts";
+
+export function getStaticPaths() {
+  return LEGAL_PAGES.map((page) => ({ params: { legal: page.slug }, props: { page } }));
+}
+
+interface Props {
+  page: (typeof LEGAL_PAGES)[number];
+}
+
+const { page } = Astro.props;
+const files = import.meta.glob<MarkdownInstance<Record<string, never>>>(
+  "../../../../docs/legal/*.md",
+);
+const load = files[`../../../../docs/legal/${page.file}`];
+if (!load) throw new Error(`docs/legal/ has no ${page.file}`);
+const html = legalHtml(await (await load()).compiledContent(), parsePolicy(constantsTable));
+---
+
+<SiteLayout title={`${page.title} | ${BRAND.name}`} description={page.description}>
+  <section class="ce-section site-legal">
+    <div class="ce-section__inner">
+      <article class="ce-prose" set:html={html} />
+    </div>
+  </section>
+</SiteLayout>

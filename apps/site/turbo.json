@@ -2,7 +2,12 @@
   "$schema": "https://turborepo.com/schema.json",
   "extends": ["//"],
   "tasks": {
+    "build": {
+      "env": ["APP_URL", "SITE_URL", "LEGAL_*"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/docs/**"]
+    },
     "test": {
+      "env": ["APP_URL", "SITE_URL", "LEGAL_*"],
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/docs/**"]
     }
   }

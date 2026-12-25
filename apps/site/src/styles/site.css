@@ -52,21 +52,11 @@ body {
 
 .site-steps {
   display: grid;
-  grid-template-columns: repeat(
-    auto-fit,
-    minmax(min(100%, calc(var(--nav-width) + var(--space-16))), 1fr)
-  );
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--content-max) / 4)), 1fr));
   gap: var(--space-6);
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.site-split {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--bp-phone)), 1fr));
-  align-items: center;
-  gap: var(--space-12);
 }
 
 .site-shot {
@@ -96,12 +86,6 @@ body {
   white-space: nowrap;
 }
 
-.site-code {
-  max-width: 100%;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 .site-narrow {
   max-width: var(--measure);
 }
@@ -110,57 +94,31 @@ body {
   flex: 1 1 var(--nav-width);
 }
 
-/* The phone menu: a disclosure with the same links as the header nav. */
-.site-menu {
-  display: none;
-  position: relative;
-}
-.site-menu summary {
+/* The sign-in link stays in the header on phones, where the nav hides. */
+.ce-site .ce-site-header__actions .site-sign-in {
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--control-lg);
-  height: var(--control-lg);
-  border: var(--border-width) solid var(--control-border);
-  border-radius: var(--radius-md);
-  background: var(--surface-panel);
-  color: var(--ink);
-  list-style: none;
-  cursor: pointer;
 }
-.site-menu summary::-webkit-details-marker {
-  display: none;
+
+/* A table wider than a phone scrolls inside the page. */
+.site-legal table {
+  display: block;
+  overflow-x: auto;
 }
-.site-menu__panel {
-  position: absolute;
-  right: 0;
-  top: calc(100% + var(--space-2));
-  z-index: var(--z-popover);
-  display: flex;
-  flex-direction: column;
-  min-width: var(--nav-width);
-  padding: var(--space-2);
-  border: var(--border-width) solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--surface-panel);
-  box-shadow: var(--shadow-popover);
+.site-legal :is(p, li, td) {
+  overflow-wrap: break-word;
 }
-.ce-site .site-menu__panel a {
-  display: flex;
-  align-items: center;
-  min-height: var(--control-lg);
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-md);
-  color: var(--ink);
-  text-decoration: none;
-}
-.ce-site .site-menu__panel a:hover {
-  background: var(--surface-muted);
+
+/* Section links stop below the sticky header. */
+:where([id]) {
+  scroll-margin-top: var(--space-16);
 }
 
 @media (max-width: 768px) {
-  .site-menu {
-    display: block;
+  /* The first view of the phone screenshot, down to its tab bar. */
+  .site-shot img {
+    aspect-ratio: 375 / 890;
+    object-fit: cover;
+    object-position: top;
   }
   .ce-annotated {
     grid-template-columns: minmax(0, 1fr);
