@@ -4895,6 +4895,23 @@
           },
           "release": { "type": ["string", "null"] },
           "attribution": { "type": ["string", "null"], "description": "Who the data is from." },
+          "sizes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "1-10",
+                "11-50",
+                "51-200",
+                "201-500",
+                "501-1000",
+                "1001-5000",
+                "5001-10000",
+                "10001+"
+              ]
+            },
+            "description": "The sizes `size` can ask for; none when the list knows no company sizes."
+          },
           "countries": {
             "type": "array",
             "items": {
@@ -4904,7 +4921,7 @@
             }
           }
         },
-        "required": ["ready", "release", "attribution", "countries"]
+        "required": ["ready", "release", "attribution", "sizes", "countries"]
       },
       "CompanyDirectoryCountry": {
         "type": "object",
@@ -4967,9 +4984,32 @@
                   "type": "integer",
                   "description": "How many places name this website."
                 },
+                "size": {
+                  "type": ["string", "null"],
+                  "enum": [
+                    "1-10",
+                    "11-50",
+                    "51-200",
+                    "201-500",
+                    "501-1000",
+                    "1001-5000",
+                    "5001-10000",
+                    "10001+",
+                    null
+                  ],
+                  "description": "How many people work there; null when not known."
+                },
                 "inWorkspace": { "type": "boolean", "description": "The workspace has it already." }
               },
-              "required": ["domain", "name", "industry", "location", "places", "inWorkspace"]
+              "required": [
+                "domain",
+                "name",
+                "industry",
+                "location",
+                "places",
+                "size",
+                "inWorkspace"
+              ]
             }
           },
           "next": {
@@ -16610,7 +16650,7 @@
       "get": {
         "operationId": "searchCompanyDirectory",
         "tags": ["company-directory"],
-        "summary": "Find companies in the company list by kind, region, town and name",
+        "summary": "Find companies in the company list by kind, region, town, name and size",
         "x-permission": "resources.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
@@ -16674,6 +16714,31 @@
             "required": false,
             "description": "Part of the company's name or domain.",
             "name": "name",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "1-10",
+                  "11-50",
+                  "51-200",
+                  "201-500",
+                  "501-1000",
+                  "1001-5000",
+                  "5001-10000",
+                  "10001+"
+                ]
+              },
+              "maxItems": 8,
+              "description": "How many people work there; repeat it for several. Companies whose size is not known are left out.",
+              "example": ["11-50"]
+            },
+            "required": false,
+            "description": "How many people work there; repeat it for several. Companies whose size is not known are left out.",
+            "name": "size",
             "in": "query"
           },
           {

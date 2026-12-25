@@ -51,7 +51,7 @@ The design system in `design/system/` is a copy of the Cold Email System design 
 
 ## Company list
 
-`scripts/company-directory.mjs` makes the list Find companies searches (CR-195) from Overture Maps Places. The data is not in this repository; each instance's operator downloads it.
+`scripts/company-directory.mjs` makes the list Find companies searches (CR-195) from Overture Maps Places and, when the operator gives it, People Data Labs' free company list (CR-198). The data is not in this repository; each instance's operator downloads it.
 
 | Data in Overture Places from | Licence |
 | --- | --- |
@@ -60,3 +60,5 @@ The design system in `design/system/` is a copy of the Cold Email System design 
 | AllThePlaces | CC0 1.0 |
 
 Overture's own page is the current list: https://docs.overturemaps.org/attribution. The script changes the data: it keeps a few columns, one row for each website in a country, and leaves out what docs/self-hosting/company-list.md names. The app credits "Overture Maps Foundation, overturemaps.org" under the search.
+
+People Data Labs' [free company list](https://docs.peopledatalabs.com/docs/free-company-dataset) is under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Its download form also asks for their Acceptable Data Use Policy to be accepted, so the operator downloads it, never the script. The script changes the data: it keeps the name, website, industry, size and place, one row for each website, gives the words of names and towns a capital, and joins it to Overture's by website. The app credits "People Data Labs, peopledatalabs.com (CC BY 4.0)" beside Overture when their data is in the list.

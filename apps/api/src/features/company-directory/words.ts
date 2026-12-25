@@ -18,6 +18,7 @@ export function labelOf(key: string): string {
 /** What people call a business whose kind is named after the trade, by a word of the kind. */
 const CALLED: Readonly<Record<string, readonly string[]>> = {
   accountant: ["accounting", "bookkeeper", "cpa"],
+  accounting: ["accountant", "bookkeeper", "cpa"],
   attorney: ["lawyer", "solicitor"],
   auto: ["car"],
   automotive: ["car", "garage"],
@@ -26,12 +27,14 @@ const CALLED: Readonly<Record<string, readonly string[]>> = {
   electrical: ["electrician"],
   employment: ["recruiter", "recruitment", "staffing"],
   hvac: ["heating", "cooling"],
+  internet: ["saas", "startup"],
   landscaping: ["landscaper", "gardener"],
   law: ["lawyer", "solicitor"],
   marketing: ["marketer"],
   plumbing: ["plumber"],
   real: ["realtor"],
   roofing: ["roofer"],
+  recruiting: ["recruiter", "recruitment"],
   software: ["saas", "app", "startup"],
   veterinary: ["vet", "veterinarian"],
 };
