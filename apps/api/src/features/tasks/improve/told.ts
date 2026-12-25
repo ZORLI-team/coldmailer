@@ -5,7 +5,7 @@
  */
 import { TASK_NOTE_MAX_CHARACTERS, TASK_SENT_MAX_CHARACTERS } from "@ce/core/constants";
 import { quoteUntrusted } from "@ce/core/untrusted";
-import { FIRST_EMAIL_SLOTS, REPLY_LABELS, thinkingIn, type TaskAnswers } from "@ce/core/tasks";
+import { REPLY_LABELS, thinkingIn, WRITTEN_SLOTS, type TaskAnswers } from "@ce/core/tasks";
 import {
   and,
   angleReviews,
@@ -115,7 +115,7 @@ function editsOf(task: TaskRow, { history, reviews, edits, labels }: Aftermath):
   const label = labels.get(task.messageId ?? "") ?? null;
   return [
     ...doneOver(history.get(task.id) ?? []),
-    ...FIRST_EMAIL_SLOTS.flatMap((name) => {
+    ...WRITTEN_SLOTS.flatMap((name) => {
       const written = task.answers[name]?.value;
       const approved = slots[name];
       return approved === undefined || written === undefined || approved === written

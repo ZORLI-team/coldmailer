@@ -150,6 +150,21 @@ describe("writing and editing a sequence", () => {
     expect(await violations()).toEqual([]);
   });
 
+  it("CR-197 a later email offers a text written for each person; the first one does not", async () => {
+    installNetwork(sequenceRoutes());
+    renderAppAt(PATH);
+    const form = await editor();
+    const add = (number: number) =>
+      form.getByRole("button", { name: `Add a fill-in to the email of step ${String(number)}` });
+    await userEvent.click(add(1));
+    await screen.findByRole("menuitem", { name: "opener, by AI" });
+    expect(screen.queryByRole("menuitem", { name: "follow up 1, by AI" })).toBeNull();
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(add(2));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "follow up 1, by AI" }));
+    expect(step(2).getByText("follow up 1, by AI")).toBeTruthy();
+  });
+
   it("AC-F032-4 an edit is saved as the next version; running enrolments keep theirs", async () => {
     const network = installNetwork(
       sequenceRoutes({ [SAVE]: () => json(200, sequence({ version: 3, stepsVersion: 3 })) }),

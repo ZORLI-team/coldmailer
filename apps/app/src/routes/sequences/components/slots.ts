@@ -40,6 +40,14 @@ export const DATA_SLOTS: readonly string[] = ["first_name", "name", "company"];
 /** The lines an agent writes from evidence for a first email (the built-in template's slots). */
 export const AI_SLOTS: readonly string[] = ["subject", "opener", "bridge", "ask"];
 
+/** The follow-ups an agent writes for each person, with the first email (CR-197); the API takes this many. */
+export const FOLLOW_UP_SLOTS: readonly string[] = [
+  "follow_up_1",
+  "follow_up_2",
+  "follow_up_3",
+  "follow_up_4",
+];
+
 /** A slot as a template writes it: `{{first_name}}`, `{{ai:opener}}`. */
 export function slotToken(slot: Pick<Slot, "kind" | "name">): string {
   return slot.kind === "ai" ? `{{ai:${slot.name}}}` : `{{${slot.name}}}`;

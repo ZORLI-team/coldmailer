@@ -41,6 +41,21 @@ export const STOCK_PHRASES: readonly string[] = Object.freeze([
   "low-hanging fruit",
 ]);
 
+/** What a follow-up says when it has nothing new to say (CR-197). */
+export const EMPTY_FOLLOW_UP_PHRASES: readonly string[] = Object.freeze([
+  "just following up",
+  "wanted to follow up",
+  "following up on my",
+  "bumping this",
+  "checking in",
+  "in case you missed",
+  "in case it slipped",
+  "did you see my",
+  "top of your inbox",
+  "have not heard back",
+  "haven't heard back",
+]);
+
 const plain = (text: string) =>
   text
     .replace(/[\u2018\u2019]/g, "'")

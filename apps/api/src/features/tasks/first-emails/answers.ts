@@ -1,6 +1,12 @@
 /** An agent's fields (CR-185) as the answer the first email's checks read. */
 import { ANGLE_CLAIMS_MAX } from "@ce/core/constants";
-import { FIRST_EMAIL_SLOTS, thinkingIn, type TaskAnswers, type TaskCell } from "@ce/core/tasks";
+import {
+  FIRST_EMAIL_SLOTS,
+  FOLLOW_UP_SLOTS,
+  thinkingIn,
+  type TaskAnswers,
+  type TaskCell,
+} from "@ce/core/tasks";
 import type { AngleAnswer, AngleAnswerClaim } from "../../angles/index.ts";
 
 const said = (cell: TaskCell | undefined): string => (typeof cell === "string" ? cell.trim() : "");
@@ -36,7 +42,10 @@ export function angleAnswerIn(answers: TaskAnswers): AngleAnswer {
   return {
     use_case: textIn(answers, "use_case"),
     pain: textIn(answers, "pain"),
-    slots: FIRST_EMAIL_SLOTS.map((name) => ({ name, text: textIn(answers, name) })),
+    slots: [
+      ...FIRST_EMAIL_SLOTS,
+      ...FOLLOW_UP_SLOTS.filter((name) => textIn(answers, name) !== ""),
+    ].map((name) => ({ name, text: textIn(answers, name) })),
     claims: claimsIn(answers),
     ...thinkingIn(answers),
   };

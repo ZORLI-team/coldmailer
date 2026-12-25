@@ -115,6 +115,7 @@ export function StepsEditor({ draft, problems, showProblems, onChange }: StepsEd
                 </Field>
                 <SlotPicker
                   field={sqw("sequences.slot.toBody", { number })}
+                  later={!first}
                   onPick={(token) => {
                     change(index, { body: withSlot(step.body, token) });
                   }}

@@ -39,6 +39,8 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `FIRST_EMAIL_OPENINGS_READ`           | `20`                                  | emails     | fixed     | Newest first emails whose opening words a new one is compared with (CR-189). |
 | `FIRST_EMAIL_OPENING_WORDS`           | `4`                                   | words      | fixed     | First words of an opener that make two emails open the same way (CR-189). |
 | `FIRST_EMAIL_SAME_OPENING_MAX`        | `3`                                   | emails     | fixed     | Emails among those that may open with the same words before another is refused (CR-189). |
+| `FOLLOW_UPS_WRITTEN_MAX` | `4` | emails | fixed | Follow-ups of one sequence that may be written for each person, `{{ai:follow_up_1}}` and on (CR-197). |
+| `FOLLOW_UP_MAX_WORDS` | `80` | words | fixed | Longest text of a follow-up written for one person (CR-197). |
 | `FIRST_EMAIL_LESSONS_SHOWN`           | `5`                                   | emails     | fixed     | Newest first emails of a persona that people changed or turned down, shown to whoever writes the next (CR-189). |
 | `RESULTS_REASON_DAYS`                 | `90`                                  | days       | fixed     | Period whose replies by reason to write are shown to agents (CR-189). |
 | `RESULTS_REASON_PEOPLE_MIN`           | `30`                                  | people     | fixed     | People written to for one reason before its replies are shown to agents (CR-189). |

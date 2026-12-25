@@ -52,6 +52,38 @@ describe("the email in Review", () => {
     expect(await violations()).toEqual([]);
   });
 
+  it("CR-197 the follow-ups are read under it, and change as the person edits them", async () => {
+    const item = reviewItem();
+    const text = "Who sends the reminders until then?";
+    installNetwork(
+      reviewRoutes({
+        [ITEM]: () =>
+          json(200, {
+            ...item,
+            aiSlots: [...item.aiSlots, "follow_up_1"],
+            slots: { ...item.slots, follow_up_1: text },
+            followUps: [
+              { position: 2, delayDays: 3, subject: null, body: `Hi Daniel,\n\n${text}` },
+              { position: 3, delayDays: 1, subject: null, body: "Last one from me." },
+            ],
+          }),
+      }),
+    );
+    renderAppAt("/review");
+    const pane = await prospect();
+    const first = within(await pane.findByRole("region", { name: "Follow-up 1" }));
+    first.getByText("Follow-up 1, sent 3 days after the email before it if nobody answers.");
+    first.getByText(text);
+    pane.getByText("Follow-up 2, sent a day after the email before it if nobody answers.");
+    expect(await violations()).toEqual([]);
+    await userEvent.click(pane.getByRole("button", { name: "Edit draft" }));
+    const field = pane.getByLabelText("Follow up 1");
+    await userEvent.clear(field);
+    await userEvent.type(field, "Is this yours to decide?");
+    await userEvent.click(pane.getByRole("button", { name: "Done editing" }));
+    within(pane.getByRole("region", { name: "Follow-up 1" })).getByText("Is this yours to decide?");
+  });
+
   it.each([
     ["import", "imported", "Imported, mailbox not checked"],
     ["pattern", "pattern_match", "Mailbox not checked"],
@@ -129,7 +161,7 @@ describe("the email in Review", () => {
     renderAppAt(`/review?contact=${DANIEL}`);
     const pane = await prospect();
     await userEvent.click(await pane.findByRole("button", { name: "Edit draft" }));
-    expect(pane.getAllByText("This campaign's first email leaves this part out.")).toHaveLength(1);
+    expect(pane.getAllByText("This campaign's emails leave this part out.")).toHaveLength(1);
     const ask = pane.getByRole("textbox", { name: "Ask" });
     await userEvent.clear(ask);
     await userEvent.type(ask, "Is $5 off worth a look?");

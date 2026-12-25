@@ -6,6 +6,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- Follow-ups written for each person (CR-197). Add "follow up 1, by AI" to a later email of a sequence, or start from the new starter sequence, and your agent writes that text together with the first email. Review shows all the emails, and you approve them together. Sequences without it stay as they are.
 - A nudge for people who showed interest and went quiet (CR-196). Four days after your answer, your agent writes one short message in the same conversation. It waits in the inbox until you approve it.
   - Each reply of theirs gets one nudge at most. There is none when either of you wrote since, or a meeting is booked.
   - It starts with answers you send from now on. Switch it off under **Settings**, **Task types**: **Nudge someone who went quiet**.
