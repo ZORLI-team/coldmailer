@@ -6,7 +6,7 @@
  * campaign. The dialog passes axe with no sideways scroll at 375, 834 and
  * 1280 px in both themes. Nothing outside localhost is reached.
  */
-import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
+import { chromium, type Browser, type BrowserContext } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { axeViolations, scrollsSideways } from "./browser.ts";
 import { seedDemoDatabase } from "./demo-seed.ts";
