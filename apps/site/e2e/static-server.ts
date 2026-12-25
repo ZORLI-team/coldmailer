@@ -1,6 +1,6 @@
 /**
  * Serves the built site (dist/) on a free local port for the browser checks,
- * the way Workers static assets would: /path/ serves /path/index.html, and
+ * the way Cloudflare does: /path/ serves /path/index.html, and
  * anything missing gets 404.html with status 404.
  */
 import { existsSync, readFileSync, statSync } from "node:fs";

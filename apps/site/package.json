@@ -9,8 +9,8 @@
     "verify": "pnpm --workspace-root run verify",
     "watch": "astro dev",
     "build": "astro build && node scripts/remove-astro-types.mjs",
+    "check-ready": "node scripts/check-ready.mjs dist",
     "preview": "astro preview",
-    "deploy": "node scripts/check-ready.mjs dist && wrangler deploy",
     "check-links": "node scripts/check-links.mjs dist",
     "typecheck": "ce-typecheck",
     "test": "pnpm run build && vitest run",
@@ -28,7 +28,6 @@
     "axe-core": "^4.14.1",
     "playwright": "1.65.1",
     "typescript": "~5.9.3",
-    "vitest": "~5.1.2",
-    "wrangler": "^4.173.1"
+    "vitest": "~5.1.2"
   }
 }
