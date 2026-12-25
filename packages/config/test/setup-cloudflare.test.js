@@ -68,7 +68,7 @@ const API_OUT = join(repoRoot, "apps/api", SELF_HOST_CONFIG);
 const APP_OUT = join(repoRoot, "apps/app", SELF_HOST_CONFIG);
 
 describe("scripts/setup-cloudflare.mjs", () => {
-  it("AC-F051-1 creates D1, R2, KV, every queue, Vectorize and AI Gateway on an empty account and prints what it did", async () => {
+  it("AC-F051-1 creates D1, R2, KV and every queue on an empty account and prints what it did", async () => {
     const cloudflare = fakeCloudflare();
     const { code, output, files } = await runScript([], cloudflare);
     expect(code).toBe(0);
@@ -79,25 +79,14 @@ describe("scripts/setup-cloudflare.mjs", () => {
     expect(posted.filter((p) => p === "r2/buckets")).toHaveLength(1);
     expect(posted.filter((p) => p === "storage/kv/namespaces")).toHaveLength(1);
     expect(posted.filter((p) => p === "queues")).toHaveLength(8);
-    expect(posted.filter((p) => p === "vectorize/v2/indexes")).toHaveLength(1);
-    expect(posted.filter((p) => p === "ai-gateway/gateways")).toHaveLength(1);
     expect(cloudflare.state.queues.map((q) => q.queue_name)).toContain("zorli-dead-letters");
-    expect(cloudflare.state.vectorize[0].config).toEqual({ dimensions: 768, metric: "cosine" });
-    for (const label of [
-      "D1 database",
-      "R2 bucket",
-      "KV namespace",
-      "Queue",
-      "Vectorize index",
-      "AI Gateway",
-    ]) {
+    for (const label of ["D1 database", "R2 bucket", "KV namespace", "Queue"]) {
       expect(output).toMatch(new RegExp(`created\\s+${label}`));
     }
     expect(output).toContain("Durable Object MailboxCoordinator");
     expect(output).toContain("Workflow zorli-sequence");
-    expect(output).toContain("Created 13 resource(s)");
+    expect(output).toContain("Created 11 resource(s)");
     expect(output).toContain("https://zorli-app.example.workers.dev");
-    expect(output).toContain(`account id ${ACCOUNT}, gateway id zorli`);
     expect(output).not.toContain(TOKEN);
     expect([...files.keys()].sort()).toEqual([API_OUT, APP_OUT].sort());
   });
@@ -113,7 +102,6 @@ describe("scripts/setup-cloudflare.mjs", () => {
     expect(config.env).toBeUndefined();
     expect(config.d1_databases[0].database_id).toBe(cloudflare.state.d1[0].uuid);
     expect(config.kv_namespaces[0].id).toBe(cloudflare.state.kv[0].id);
-    expect(config.vectorize).toEqual([{ binding: "VECTORIZE", index_name: "acme-mail-memory" }]);
     expect(config.queues.consumers[0].dead_letter_queue).toBe("acme-mail-dead-letters");
     expect(config.analytics_engine_datasets[0].dataset).toBe("acme_mail_metrics");
     expect(text).not.toContain("zorli-staging");
@@ -220,9 +208,7 @@ describe("scripts/setup-cloudflare.mjs", () => {
       DEPLOY_STEPS.map(([c, a]) => [c, ...a].join(" ")),
     );
     expect(commands[0]?.env["CLOUDFLARE_ACCOUNT_ID"]).toBe(ACCOUNT);
-    expect(output).toContain(
-      "Durable Object namespaces: MailboxCoordinator, WorkspaceLive, PersonaBuilder",
-    );
+    expect(output).toContain("Durable Object namespaces: MailboxCoordinator, WorkspaceLive");
     expect(output).toContain("Workflows: zorli-sequence");
     expect(output).toContain("MASTER_KEY is not set yet");
   });

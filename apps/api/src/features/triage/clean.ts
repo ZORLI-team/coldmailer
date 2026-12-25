@@ -1,5 +1,5 @@
 /**
- * What the classifier reads of a reply (docs/REFERENCE.md, Triage step 2):
+ * What the rules and an agent read of a reply (docs/REFERENCE.md, Triage step 2):
  * the newest text only. Quoted history is cut at the first quote header
  * (Gmail's "On ... wrote:", Outlook's "From: ... Sent:" block or "Original
  * Message" line, and their common translations) and every `>` line is
@@ -77,7 +77,7 @@ export function cleanReply(text: string): string {
 /**
  * What the inbox shows of a message (CR-139): its own text without the
  * quoted history (the earlier messages are in the thread already), but with
- * its signature and at its full length, unlike what the classifier reads.
+ * its signature and at its full length, unlike what an agent reads.
  */
 export function readableReply(text: string): string {
   return ownLines(text, false);

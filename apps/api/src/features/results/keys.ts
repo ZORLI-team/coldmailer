@@ -67,7 +67,7 @@ export function subjectOf(
   };
 }
 
-/** A model's key: `<provider>/<model>`. */
+/** A writer's key: `<provider>/<model>`, such as `agent/<name>`. */
 export function modelKeyOf(provider: string, model: string): string {
   return `${provider}/${model}`;
 }

@@ -1,65 +1,23 @@
 /**
- * Commitments the fixed rules missed (CR-131): the workspace's model reads
- * a message we sent, through the model runner only (CL-AI-01), as task
- * `triage` (reading mail) with the prompt's version (CL-AI-02). Its answer
- * is a strict JSON object checked with `suggestionAnswerSchema`, asked
- * again once when invalid, then a failure (CL-AI-03). What it answers is
- * then narrowed (`narrowSuggestions`): only sentences the message really
- * contains, never a question, never what the rules already read in it, never what the
- * company's account already holds or was already suggested, each once,
- * at most COMMITMENT_SUGGESTIONS_PER_MESSAGE_MAX. A missing model, a spend
- * cap or an answer still invalid after the retry is no suggestion at all,
- * answered as `skipped` with the reason, never an error.
+ * Commitments the fixed rules missed (CR-131), as an agent names them when
+ * it reads the next reply (CR-186). They are narrowed here
+ * (`narrowSuggestions`): only sentences the message really contains, never
+ * a question, never what the rules already read in it, never what the
+ * company's account already holds or was already suggested, each once, at
+ * most COMMITMENT_SUGGESTIONS_PER_MESSAGE_MAX.
  */
-import {
-  COMMITMENT_SUGGESTION_MESSAGE_MAX_CHARACTERS,
-  COMMITMENT_SUGGESTIONS_PER_MESSAGE_MAX,
-  COMMITMENT_TEXT_MAX_CHARACTERS,
-} from "@ce/core/constants";
-import { isAppError } from "@ce/core/errors";
-import { MODEL_ERRORS } from "@ce/core/models";
+import { COMMITMENT_SUGGESTIONS_PER_MESSAGE_MAX } from "@ce/core/constants";
 import type { CommitmentKind, CommitmentValue } from "@ce/db";
-import { z } from "zod";
-import type { ModelCall, ModelRunner } from "../models/index.ts";
 import { commitmentKey, valueKey, type ParsedCommitment } from "./parse.ts";
-import {
-  SUGGEST_PROMPT_VERSION,
-  SUGGEST_SYSTEM,
-  suggestUserMessage,
-} from "./prompts/suggest-v1.ts";
 
-const KINDS = ["price", "discount", "term", "promise", "next_step"] as const;
-const TERMS = ["payment_days", "trial_days", "contract_months", "price_lock_months"] as const;
-
-/** A commitment's figure, as the model may state it. */
-export const suggestedValueSchema = z.discriminatedUnion("type", [
-  z.strictObject({
-    type: z.literal("price"),
-    currency: z
-      .string()
-      .regex(/^[A-Z]{3}$/)
-      .describe("An ISO 4217 code such as USD."),
-    amount: z.number().positive(),
-    period: z.string().min(1).nullable(),
-  }),
-  z.strictObject({ type: z.literal("discount"), percent: z.number().positive().max(100) }),
-  z.strictObject({
-    type: z.literal("term"),
-    term: z.enum(TERMS),
-    amount: z.number().int().positive(),
-  }),
-]) satisfies z.ZodType<CommitmentValue>;
-
-export const suggestionAnswerSchema = z.strictObject({
-  commitments: z.array(
-    z.strictObject({
-      kind: z.enum(KINDS),
-      text: z.string().trim().min(1).max(COMMITMENT_TEXT_MAX_CHARACTERS),
-      value: suggestedValueSchema.nullable(),
-    }),
-  ),
-});
-export type SuggestionAnswer = z.output<typeof suggestionAnswerSchema>;
+/** The commitments an agent named, as it wrote them. */
+export interface SuggestionAnswer {
+  readonly commitments: readonly {
+    readonly kind: CommitmentKind;
+    readonly text: string;
+    readonly value: CommitmentValue | null;
+  }[];
+}
 
 /** One commitment worth a person's look. */
 export interface Suggestion {
@@ -76,14 +34,7 @@ export interface Known {
   readonly value: CommitmentValue | null;
 }
 
-export type SuggestOutcome =
-  | { readonly kind: "suggested"; readonly suggestions: readonly Suggestion[] }
-  | { readonly kind: "skipped"; readonly reason: "no_model" | "spend_cap" | "invalid_output" };
-
-export type SuggestCall = Omit<ModelCall, "task" | "promptVersion">;
-
 export interface SuggestInput {
-  readonly subject: string;
   readonly text: string;
   /** What the fixed rules read in this message (`commitmentsIn`). */
   readonly ruled: readonly ParsedCommitment[];
@@ -142,48 +93,3 @@ export function narrowSuggestions(answer: SuggestionAnswer, input: SuggestInput)
   }
   return kept.slice(0, COMMITMENT_SUGGESTIONS_PER_MESSAGE_MAX);
 }
-
-/** What the prompt lists as already recorded: the rules' reading, then the account's. */
-function recordedOf(input: SuggestInput): string[] {
-  return [...input.ruled.map((each) => each.text), ...input.known.map((each) => each.text)];
-}
-
-/** Asks the model; a permanent model failure is `skipped`, a retryable one thrown. */
-export async function suggestCommitments(
-  runner: ModelRunner,
-  call: SuggestCall,
-  input: SuggestInput,
-): Promise<SuggestOutcome> {
-  const text = input.text.slice(0, COMMITMENT_SUGGESTION_MESSAGE_MAX_CHARACTERS);
-  try {
-    const answer = await runner.structured(
-      { ...call, task: "triage", promptVersion: SUGGEST_PROMPT_VERSION },
-      {
-        messages: [
-          { role: "system", content: SUGGEST_SYSTEM },
-          {
-            role: "user",
-            content: suggestUserMessage({
-              subject: input.subject,
-              text,
-              recorded: recordedOf(input),
-            }),
-          },
-        ],
-        schemaName: "commitment_suggestions",
-        schema: suggestionAnswerSchema,
-        temperature: 0,
-      },
-    );
-    return { kind: "suggested", suggestions: narrowSuggestions(answer.value, { ...input, text }) };
-  } catch (error) {
-    if (!isAppError(error) || error.kind !== "permanent") throw error;
-    if (error.code === MODEL_ERRORS.invalidOutput.code)
-      return { kind: "skipped", reason: "invalid_output" };
-    if (error.code === MODEL_ERRORS.spendCapReached.code)
-      return { kind: "skipped", reason: "spend_cap" };
-    return { kind: "skipped", reason: "no_model" };
-  }
-}
-
-export { SUGGEST_PROMPT_VERSION };

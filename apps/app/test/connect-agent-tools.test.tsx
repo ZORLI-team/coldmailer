@@ -29,7 +29,6 @@ describe("Connect an agent and the MCP tools", () => {
       // CR-125: every update that neither sends nor takes a secret.
       "can.settings": [
         "update_workspace_setting",
-        "choose_model",
         "change_item_scope",
         "manage_tracking_domain",
         "reject_angle",

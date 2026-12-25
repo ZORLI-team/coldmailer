@@ -1,13 +1,11 @@
 /**
- * Header rules (docs/REFERENCE.md, Triage step 1; AC-F027-1), run before any
- * model call: a delivery status report is a bounce and never reaches a
- * model; `Auto-Submitted` (other than `no`), `X-Autoreply`, `X-Autorespond`
- * and `Precedence: auto_reply, bulk or junk` mark an automatic reply; mail
- * to the mailto form of List-Unsubscribe (subject "unsubscribe") is an
- * unsubscribe. An automatic reply may still be an absence notice: the
- * classifier is then asked only whether it is one, and when it says the
- * person is back (AC-F027-1 keeps the label to `auto_reply` or
- * `out_of_office`).
+ * Header rules (docs/REFERENCE.md, Triage step 1; AC-F027-1), run before
+ * anyone reads a reply: a delivery status report is a bounce;
+ * `Auto-Submitted` (other than `no`), `X-Autoreply`, `X-Autorespond` and
+ * `Precedence: auto_reply, bulk or junk` mark an automatic reply; mail to
+ * the mailto form of List-Unsubscribe (subject "unsubscribe") is an
+ * unsubscribe. An automatic reply may still be an absence notice, which its
+ * words tell (`away-words.ts`).
  */
 import { isMailtoUnsubscribe } from "../suppression/index.ts";
 
@@ -37,7 +35,7 @@ export interface RuleInput {
   readonly subject: string;
 }
 
-/** What the headers alone say, or null when the classifier must read the text. */
+/** What the headers alone say, or null when someone must read the text. */
 export function headerVerdict(input: RuleInput): HeaderVerdict | null {
   if (input.bounce) return "bounce";
   // Mail clients send the mailto unsubscribe themselves, often marked

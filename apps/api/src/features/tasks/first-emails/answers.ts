@@ -1,7 +1,7 @@
 /** An agent's fields (CR-185) as the answer the first email's checks read. */
 import { ANGLE_CLAIMS_MAX } from "@ce/core/constants";
 import { FIRST_EMAIL_SLOTS, type TaskAnswers, type TaskCell } from "@ce/core/tasks";
-import type { AngleAnswer } from "../../angles/index.ts";
+import type { AngleAnswer, AngleAnswerClaim } from "../../angles/index.ts";
 
 const said = (cell: TaskCell | undefined): string => (typeof cell === "string" ? cell.trim() : "");
 
@@ -10,13 +10,11 @@ const textIn = (answers: TaskAnswers, name: string): string => {
   return typeof value === "string" ? value.trim() : "";
 };
 
-type Claim = AngleAnswer["claims"][number];
-
 /** The stated facts, a statement with several sources as one claim. */
-function claimsIn(answers: TaskAnswers): Claim[] {
+function claimsIn(answers: TaskAnswers): AngleAnswerClaim[] {
   const rows = answers["facts"]?.value;
   if (!Array.isArray(rows)) return [];
-  const claims = new Map<string, Claim>();
+  const claims = new Map<string, AngleAnswerClaim>();
   for (const row of rows) {
     if (typeof row === "string") continue;
     const text = said(row["claim"]);

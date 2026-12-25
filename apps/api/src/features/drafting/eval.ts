@@ -12,7 +12,18 @@ import { DRAFT_CHECK_EVAL_ACCURACY_MIN, DRAFT_CHECK_EVAL_MIN_CASES } from "@ce/c
 import { parseWith } from "@ce/core/validation";
 import { z } from "zod";
 import { DRAFT_CHECKS, type DraftCheck } from "./events.ts";
-import { draftAnswerSchema } from "./schema.ts";
+
+/** A draft as a case writes it (`DraftAnswer`). */
+const answerSchema = z.object({
+  body: z.string().min(1),
+  claims: z.array(
+    z.object({
+      text: z.string().min(1),
+      about: z.enum(["prospect", "product"]),
+      sources: z.array(z.string()),
+    }),
+  ),
+});
 
 const triageOverride = z.object({
   intent: z.string(),
@@ -27,7 +38,7 @@ export const evalCaseSchema = z.object({
   kind: z.string().min(1),
   note: z.string().optional(),
   /** The draft, over a clean draft's fields. */
-  answer: draftAnswerSchema.partial(),
+  answer: answerSchema.partial(),
   /** The checks it should fail; empty for a clean draft. */
   expect: z.array(z.enum(DRAFT_CHECKS)),
   /** Changes to the base context, layer by layer. */

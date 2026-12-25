@@ -18,7 +18,6 @@ type SettingsPath =
   | "/settings/task-types"
   | "/settings/task-rules"
   | "/settings/developers"
-  | "/settings/models"
   | "/settings/deployment";
 
 const PAGES: readonly { to: SettingsPath; label: ShellKey; admin?: boolean }[] = [
@@ -31,7 +30,6 @@ const PAGES: readonly { to: SettingsPath; label: ShellKey; admin?: boolean }[] =
   { to: "/settings/task-types", label: "settingsNav.taskTypes" },
   { to: "/settings/task-rules", label: "settingsNav.taskRules" },
   { to: "/settings/developers", label: "settingsNav.developers" },
-  { to: "/settings/models", label: "settingsNav.models" },
   { to: "/settings/deployment", label: "settingsNav.deployment", admin: true },
 ];
 

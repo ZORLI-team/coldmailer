@@ -1,7 +1,7 @@
 /**
  * Reading a draft's text for the code checks: its words, the figures it
  * names, the prices and the links in it. Plain functions over strings; the
- * draft is model output and is only read, never run.
+ * draft is an agent's output and is only read, never run.
  */
 
 /** Figures such as 40, 1,200, 3.5 or 25%: leading zeros and thousands separators dropped. */

@@ -1,8 +1,9 @@
 // CR-180: signals a workspace defines for its own product, through the API
 // and research. Each case runs for two unlike products (a tool for
 // developers, software for dentists) where the product matters. Fake values
-// only: the fake web, the fake model server, local D1 and R2.
+// only: the fake web, local D1 and R2.
 import {
+  FIT_SIGNAL_POINTS,
   FIT_THRESHOLD_DEFAULT,
   OWN_SIGNAL_TERMS_MAX,
   OWN_SIGNALS_MAX,
@@ -20,17 +21,16 @@ import {
   web,
 } from "../../angles/fixtures/angles.ts";
 import { fitRecordOf } from "../../fit/fixtures/fit.ts";
-import { member, provisionedWorkspace } from "../../models/fixtures/models.ts";
+import { member, provisionedWorkspace } from "../../mailboxes/fixtures/mailboxes-api.ts";
 import { CONTENT } from "../../personas/fixtures/personas.ts";
+import { takeEmail, writeEmail } from "../../tasks/fixtures/first-emails.ts";
 import {
-  anglePrompt,
   BASE,
   codeOf,
   define,
   DENTISTS,
   DEVELOPERS,
   listedIds,
-  modelAnswers,
   PRODUCTS,
   seenAt,
   siteWith,
@@ -131,7 +131,6 @@ describe("own site signals in research", () => {
       const other = await define(as, { name: "Another", words: ["never there"] });
       const setUp = await withRules(before, as, { boosted: [signal.id] });
       siteWith(setUp.domain, html);
-      modelAnswers(FIT_THRESHOLD_DEFAULT - 5);
       await researched(setUp);
       expect(web.pathsAsked(setUp.domain)).toEqual(["/robots.txt", "/", "/careers", "/services"]);
 
@@ -140,16 +139,17 @@ describe("own site signals in research", () => {
       const { row } = await fitRecordOf(setUp.workspaceId, setUp.companyId);
       expect(row).toMatchObject({
         status: "accepted",
-        score: FIT_THRESHOLD_DEFAULT - 5 + SITE_SIGNAL_BOOST_POINTS,
+        score: FIT_THRESHOLD_DEFAULT + FIT_SIGNAL_POINTS + SITE_SIGNAL_BOOST_POINTS,
       });
       expect(row?.reason).toContain(`for ${input.name}.`);
       expect(await listedIds(as, `?signal=${signal.id}`)).toEqual([setUp.companyId]);
       expect(await listedIds(as, `?withoutSignal=${signal.id}`)).toEqual([]);
       expect(await listedIds(as, `?withoutSignal=${other.id}`)).toEqual([setUp.companyId]);
       // Not turned on: the first email never hears of it.
-      expect(anglePrompt()).not.toBe("");
-      expect(anglePrompt()).not.toContain(input.name);
-      expect(anglePrompt()).not.toContain(quote);
+      const { material } = (await takeEmail(as)).work;
+      expect(material).toContain("InvoiceBot");
+      expect(material).not.toContain(input.name);
+      expect(material).not.toContain(quote);
     },
   );
 
@@ -163,7 +163,6 @@ describe("own site signals in research", () => {
       const signal = await define(as, DEVELOPERS.signal);
       const setUp = await withRules(before, as, { [kind]: [signal.id] });
       siteWith(setUp.domain, kind === "excluded" ? DEVELOPERS.html : "");
-      modelAnswers();
       await researched(setUp);
       const { row } = await fitRecordOf(setUp.workspaceId, setUp.companyId);
       expect(row).toMatchObject({ status: "rejected", rule: "signal", reason });
@@ -174,9 +173,9 @@ describe("own site signals in research", () => {
     const setUp = await angleSetUp();
     await define(member(setUp.workspaceId), { ...DENTISTS.signal, inFirstEmails: true });
     siteWith(setUp.domain, DENTISTS.html);
-    modelAnswers();
     await researched(setUp);
-    expect(anglePrompt()).toContain(
+    const as = { workspaceId: setUp.workspaceId, userId: setUp.persona.actor };
+    expect((await writeEmail(as, setUp)).material).toContain(
       `(a signal we look for: "Offers implants"): Dental implants and whitening`,
     );
     expect((await anglesOf(setUp)).rows).toHaveLength(1);

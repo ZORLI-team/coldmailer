@@ -1,7 +1,7 @@
 // CR-163: improving a first email before approval. The new text is checked
-// as the model's is, shown in review with who changed it, and still waits
+// as the agent's is, shown in review with who changed it, and still waits
 // for a person, who cannot approve an email edited since they read it. The
-// model's own text is kept, so the approval records an edit, and a flagged
+// agent's own text is kept, so the approval records an edit, and a flagged
 // angle put right this way can be approved.
 import { angleReviews, angles, enrollments, eq } from "@ce/db";
 import { describe, expect, it } from "vitest";

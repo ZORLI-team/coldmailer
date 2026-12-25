@@ -2,12 +2,12 @@
  * Triage (F-027, built by T-033): one row per message from outside, saying
  * what it is and what was done about it.
  *
- * - `status` is `completed` when the header rules, the classifier (at or
- *   above TRIAGE_CONFIDENCE_MIN) or a person labelled it, and `needs_review`
- *   while the thread is labelled Needs a look and a person must pick.
- * - `intent` and `confidence` are the label (for `needs_review`, the
- *   classifier's best guess, if any); `source` says who labelled it.
- * - `summary` and `details` are the classifier's short reading of the reply
+ * - `status` is `completed` when the header rules, an agent or a person
+ *   labelled it, and `needs_review` while the thread is labelled Needs a
+ *   look and a person must pick.
+ * - `intent` is the label; `source` says who labelled it. `confidence`, and
+ *   the source `model`, are only on rows from before CR-186.
+ * - `summary` and `details` are the agent's short reading of the reply
  *   (questions, proposed times, return date, referral, follow-up date,
  *   language), for the inbox and drafting. The reply's text stays in R2.
  */
@@ -50,13 +50,13 @@ export const triageResults = sqliteTable(
     intent: text("intent"),
     confidence: real("confidence"),
     source: text("source", { enum: SOURCES }),
-    /** Why a person must pick (`low_confidence`, `invalid_output`, `no_model`, `spend_cap`), or that an agent is to (`agent`). */
+    /** Who is to pick: an agent (`agent`) or a person (`person`). Earlier rows hold `low_confidence`, `invalid_output`, `no_model` or `spend_cap`, from before CR-186. */
     reviewReason: text("review_reason"),
     summary: text("summary"),
     details: text("details", { mode: "json" }).$type<TriageDetails>(),
     /** The actions the intent asked for, as `triage.completed` carried them. */
     actions: text("actions", { mode: "json" }).$type<string[]>().notNull(),
-    /** The classifier prompt's version, when the classifier was asked. */
+    /** Only on rows from before CR-186: the version of the prompt that labelled them. */
     promptVersion: text("prompt_version"),
   },
   (table) => [

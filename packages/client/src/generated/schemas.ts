@@ -318,11 +318,6 @@ export type Deployment = {
     mode: "self_host" | "hosted";
     version: number;
   };
-  /** The AI Gateway named on Settings: models; null ids when none. */
-  modelGateway: {
-    accountId: string | null;
-    gatewayId: string | null;
-  };
   /** The BuildBase auth client AI agents sign in with (CR-111), its secret only masked; null id when none is saved. */
   agentClient: {
     clientId: string | null;
@@ -346,7 +341,6 @@ export type DeploymentCheckResult = {
     | "api_token"
     | "app_origins"
     | "webhook_secret"
-    | "model_gateway"
     | "tracking"
     | "billing"
     | "mcp";
@@ -710,110 +704,6 @@ export type GmailPushReceipt = {
   outcome: "woken" | "ignored" | "replayed";
 };
 
-export type ModelsOverview = {
-  providers: ModelProvider[];
-  transport: {
-    gateway: boolean;
-    binding: boolean;
-  };
-  profiles: ModelProfile[];
-  tasks: ModelTaskUse[];
-  usage: {
-    period: string;
-    spentMicros: number;
-    capMicros: number | null;
-    ratio: number | null;
-    alert: boolean;
-    reached: boolean;
-  };
-};
-
-export type ModelProvider = {
-  id: string;
-  name: string;
-  capabilities: ("chat" | "structured" | "embed" | "tools")[];
-  key: "none" | "optional" | "required";
-  models: {
-    id: string;
-    label: string;
-    capabilities: ("chat" | "structured" | "embed" | "tools")[];
-    pricing: ModelPricing;
-  }[];
-  keys: {
-    workspace: string | null;
-    instance: string | null;
-  };
-};
-
-/** Estimated US dollars per million tokens. */
-export type ModelPricing = {
-  inputUsdPerMillion: number;
-  outputUsdPerMillion: number;
-} | null;
-
-export type ModelProfile = {
-  level: "request" | "campaign" | "mailbox" | "member" | "workspace" | "instance";
-  scopeId: string | null;
-  task: "triage" | "drafting" | "research" | "chat" | "embedding" | null;
-  provider: string;
-  model: string;
-  capabilities: ("chat" | "structured" | "embed" | "tools")[];
-  keySource: "platform" | "workspace" | "instance";
-  temperature: number | null;
-  maxTokens: number | null;
-  pricing: ModelPricing;
-};
-
-export type ModelTaskUse = {
-  task: "triage" | "drafting" | "research" | "chat" | "embedding";
-  needs: ("chat" | "structured" | "embed" | "tools")[];
-  /** The model the workspace uses for the task; null when none can do it. */
-  uses:
-    | (ModelProfile & {
-        source: "workspace" | "instance" | "default";
-      })
-    | null;
-  calls: number;
-  costMicros: number;
-};
-
-export type NewModelProfile = {
-  level: "campaign" | "mailbox" | "member" | "workspace";
-  /** The campaign, mailbox or member id; null at the workspace level. */
-  scopeId: string | null;
-  /** The task it is for; null for every task. */
-  task: "triage" | "drafting" | "research" | "chat" | "embedding" | null;
-  provider: string;
-  model: string;
-  capabilities: ("chat" | "structured" | "embed" | "tools")[];
-  /** `platform`: Workers AI on this Cloudflare account; `workspace` or `instance`: the key saved for the provider there. */
-  keySource: "platform" | "workspace" | "instance";
-  temperature?: number | null;
-  maxTokens?: number | null;
-  pricing?: ModelPricing;
-};
-
-export type ModelProviderKeyState = {
-  provider: string;
-  masked: string | null;
-};
-
-export type ModelProviderKey = {
-  key: string;
-};
-
-export type NewInstanceModelProfile = {
-  task: "triage" | "drafting" | "research" | "chat" | "embedding" | null;
-  provider: string;
-  model: string;
-  capabilities: ("chat" | "structured" | "embed" | "tools")[];
-  /** `platform`: Workers AI on this Cloudflare account; `workspace` or `instance`: the key saved for the provider there. */
-  keySource: "platform" | "workspace" | "instance";
-  temperature?: number | null;
-  maxTokens?: number | null;
-  pricing?: ModelPricing;
-};
-
 export type InboxThreadPage = {
   items: InboxThread[];
   next: string | null;
@@ -1090,9 +980,7 @@ export type DraftRewrite = {
 
 export type DraftStart = {
   /** The reply's text. It passes the checks an edited text does and is ready for approval. */
-  body?: string;
-  /** Without `body`: what the drafting model should do. It writes the reply with the same context and checks as any draft. */
-  instruction?: string;
+  body: string;
 };
 
 export type SequencePage = {
@@ -1461,29 +1349,6 @@ export type OfferInput = {
   };
 };
 
-export type OfferDraft = {
-  /** The drafted content; not saved. */
-  offer: {
-    name: string;
-    oneLiner: string;
-    productUrl: string | null;
-    valueProps: string[];
-    proofPoints: string[];
-    pricing: {
-      text: string | null;
-      published: boolean;
-    };
-  };
-  page: {
-    url: string;
-    title: string | null;
-  };
-};
-
-export type OfferDraftInput = {
-  productUrl: string;
-};
-
 export type OfferVersionInput = OfferInput & {
   /** The version you edited; a newer one answers 409 `offer.version_changed`. */
   version: number;
@@ -1745,250 +1610,9 @@ export type PersonaInput = {
   };
 };
 
-export type PersonaDraft = {
-  persona: PersonaInput;
-};
-
-export type PersonaDraftInput = {
-  /** What the offer says, saved or still a draft. */
-  offer: {
-    name: string;
-    oneLiner: string;
-    valueProps?: string[];
-    proofPoints?: string[];
-  };
-};
-
 export type PersonaVersionInput = PersonaInput & {
   /** The version you edited; a newer one answers 409 `persona.version_changed`. */
   version: number;
-};
-
-export type PersonaAgentConversation = {
-  messages: PersonaAgentChatMessage[];
-  draft: PersonaAgentDraft;
-};
-
-export type PersonaAgentChatMessage = {
-  number: number;
-  from: "person" | "agent";
-  text: string;
-  at: number;
-  /** The pages the agent read for this answer. */
-  pages: {
-    url: string;
-    title: string | null;
-  }[];
-  /** The parts of the draft this answer changed. */
-  changed: (
-    | "name"
-    | "titles"
-    | "seniority"
-    | "companies"
-    | "signals"
-    | "keywords"
-    | "negatives"
-    | "pains"
-    | "disqualifiers"
-    | "research"
-  )[];
-};
-
-/** The persona draft as the agent left it; a person saves it as a version. */
-export type PersonaAgentDraft = {
-  name: string;
-  offerId: string | null;
-  titles: {
-    values: string[];
-    why: string | null;
-  };
-  seniority: {
-    values: (
-      "founder" | "c_level" | "vice_president" | "head" | "director" | "manager" | "individual"
-    )[];
-    why: string | null;
-  };
-  companies: {
-    industries: string[];
-    employeesMin: number | null;
-    employeesMax: number | null;
-    locations: string[];
-    why: string | null;
-  };
-  signals: {
-    values: string[];
-    why: string | null;
-  };
-  keywords: {
-    values: string[];
-    why: string | null;
-  };
-  negatives: {
-    values: string[];
-    why: string | null;
-  };
-  pains: {
-    values: string[];
-    why: string | null;
-  };
-  disqualifiers: {
-    values: string[];
-    why: string | null;
-  };
-  research: {
-    pages: string[];
-    maxPages: number;
-    fitThreshold: number;
-    why: string | null;
-  };
-} | null;
-
-export type PersonaAgentMessage = {
-  text: string;
-  draft?: PersonaAgentDraftInput;
-};
-
-/** The persona as the editor holds it now, saved or not (its name may still be blank); the agent works on it. Left out, the agent works on the draft it last wrote, else the persona's current version, else an empty persona. */
-export type PersonaAgentDraftInput = {
-  name: string;
-  /** The offer this persona is for (an offer in the workspace), or null. */
-  offerId: string | null;
-  /** Job titles to write to. */
-  titles: {
-    values: string[];
-    /** Why this part is what it is, in a sentence or two. */
-    why: string | null;
-  };
-  /** Seniority levels to write to. */
-  seniority: {
-    values: (
-      "founder" | "c_level" | "vice_president" | "head" | "director" | "manager" | "individual"
-    )[];
-    /** Why this part is what it is, in a sentence or two. */
-    why: string | null;
-  };
-  /** Which companies fit. */
-  companies: {
-    industries: string[];
-    /** Fewest staff; null for no floor. */
-    employeesMin: number | null;
-    /** Most staff; null for no ceiling. */
-    employeesMax: number | null;
-    /** Countries or regions. */
-    locations: string[];
-    /** Why this part is what it is, in a sentence or two. */
-    why: string | null;
-  };
-  /** Buying signals: what suggests a company needs the offer now. */
-  signals: {
-    values: string[];
-    /** Why this part is what it is, in a sentence or two. */
-    why: string | null;
-  };
-  /** Words that mark a fitting company on its own pages. */
-  keywords: {
-    values: string[];
-    /** Why this part is what it is, in a sentence or two. */
-    why: string | null;
-  };
-  /** Negative keywords: words that mark a company that does not fit. */
-  negatives: {
-    values: string[];
-    /** Why this part is what it is, in a sentence or two. */
-    why: string | null;
-  };
-  /** The problems the offer solves for these people. */
-  pains: {
-    values: string[];
-    /** Why this part is what it is, in a sentence or two. */
-    why: string | null;
-  };
-  /** Skip when: what rules a company out. */
-  disqualifiers: {
-    values: string[];
-    /** Why this part is what it is, in a sentence or two. */
-    why: string | null;
-  };
-  /** How research reads each company, and the fit score that qualifies it. */
-  research: {
-    /** The pages research looks for, such as the careers page. */
-    pages: string[];
-    maxPages?: number;
-    fitThreshold?: number;
-    /** Why this part is what it is, in a sentence or two. */
-    why: string | null;
-  };
-  /** How fit scoring uses site signals (CR-141), by code from the catalog or by the id of a signal the workspace defined (CR-180). Left out of a new version, the previous version's rules are kept. */
-  siteSignals?: {
-    /** Codes a company's pages must show; one whose pages were read and lacked it is turned away. */
-    required?: (
-      | (
-          | "google_ads"
-          | "meta_pixel"
-          | "linkedin_insight"
-          | "tiktok_pixel"
-          | "online_booking"
-          | "live_chat"
-          | "hiring_board"
-          | "wordpress"
-          | "shopify"
-          | "wix"
-          | "squarespace"
-          | "webflow"
-          | "hubspot"
-          | "tag_manager"
-        )
-      | string
-    )[];
-    /** Codes a company's pages must not show; one that shows it is turned away. */
-    excluded?: (
-      | (
-          | "google_ads"
-          | "meta_pixel"
-          | "linkedin_insight"
-          | "tiktok_pixel"
-          | "online_booking"
-          | "live_chat"
-          | "hiring_board"
-          | "wordpress"
-          | "shopify"
-          | "wix"
-          | "squarespace"
-          | "webflow"
-          | "hubspot"
-          | "tag_manager"
-        )
-      | string
-    )[];
-    /** Codes that add SITE_SIGNAL_BOOST_POINTS each to the fit score when shown. */
-    boosted?: (
-      | (
-          | "google_ads"
-          | "meta_pixel"
-          | "linkedin_insight"
-          | "tiktok_pixel"
-          | "online_booking"
-          | "live_chat"
-          | "hiring_board"
-          | "wordpress"
-          | "shopify"
-          | "wix"
-          | "squarespace"
-          | "webflow"
-          | "hubspot"
-          | "tag_manager"
-        )
-      | string
-    )[];
-    /** Why this part is what it is, in a sentence or two. */
-    why: string | null;
-  };
-  /** What a company must have, each as a short statement a page could show, such as `Sells online`. Left out of a new version, the previous version's are kept. */
-  mustHaves?: {
-    values: string[];
-    /** Why this part is what it is, in a sentence or two. */
-    why: string | null;
-  };
 };
 
 export type PersonaTemplateList = {
@@ -3569,7 +3193,7 @@ export type FitScore = {
   /** The research run that scored it. */
   runId: string;
   status: "accepted" | "rejected" | "unscored";
-  /** Who decided: a hard rule (`rule` names it), the model's score, or a person who moved it back. */
+  /** Who decided: a hard rule (`rule` names it), the checked answers of the research (`answers`), or a person who moved it back; `model` on old scores. */
   source: "rules" | "model" | "person" | "answers";
   score: number | null;
   threshold: number;
@@ -3810,7 +3434,7 @@ export type EmailGroups = {
   possible: {
     campaignId: string;
     campaignName: string;
-    /** What the emails were written with: `write_first_email.v3` for version 3 of the agents' task type, or a prompt of the built-in AI. */
+    /** What the emails were written with: `write_first_email.v3` for version 3 of the agents' task type. */
     writtenWith: string;
     emails: number;
   }[];
@@ -3821,7 +3445,7 @@ export type EmailGroups = {
     status: "reading" | "approving" | "approved" | "stopped" | "sent_back" | "undoing" | "undone";
     campaignId: string;
     campaignName: string;
-    /** What the emails were written with: `write_first_email.v3` for version 3 of the agents' task type, or a prompt of the built-in AI. */
+    /** What the emails were written with: `write_first_email.v3` for version 3 of the agents' task type. */
     writtenWith: string;
     emails: number;
     startedAt: number;
@@ -3834,7 +3458,7 @@ export type EmailGroup = {
   status: "reading" | "approving" | "approved" | "stopped" | "sent_back" | "undoing" | "undone";
   campaignId: string;
   campaignName: string;
-  /** What the emails were written with: `write_first_email.v3` for version 3 of the agents' task type, or a prompt of the built-in AI. */
+  /** What the emails were written with: `write_first_email.v3` for version 3 of the agents' task type. */
   writtenWith: string;
   emails: number;
   startedAt: number;
@@ -3973,7 +3597,13 @@ export type ResearchBatch = {
   personaVersion: number;
   /** `running` until every queued company is researched; `stopped` early, with `stopReason`. */
   status: "running" | "finished" | "stopped";
-  stopReason: "no_credits" | "workspace_archived" | "stopped_by_person" | "persona_gone" | null;
+  stopReason:
+    | "no_credits"
+    | "workspace_archived"
+    | "stopped_by_person"
+    | "persona_gone"
+    | "switched_off"
+    | null;
   requestedAt: number;
   finishedAt: number | null;
   counts: {
@@ -4096,11 +3726,6 @@ export type Campaign = {
   mailboxIds: string[];
   subjects: string[];
   footer: CampaignFooter;
-  models: {
-    task: string | null;
-    provider: string;
-    model: string;
-  }[];
   checks: CampaignLaunchCheck[];
   /** True when every launch check passes. */
   ready: boolean;
@@ -4287,7 +3912,7 @@ export type ResultModelGroup = {
   kind: "reply" | "first_email";
   /** `<provider>/<model>`. */
   model: string;
-  /** The model's name for people, such as `Workers AI, large`. */
+  /** Who wrote them, for people: the agent's name, `A person`, or the model of old drafts. */
   label: string;
   drafts: number;
   unedited: number;
@@ -4634,7 +4259,6 @@ export type DeletedPerson = {
   enrollments: number;
   trackingEvents: number;
   webhookDeliveries: number;
-  personaConversations: number;
   pages: number;
 };
 
@@ -4642,8 +4266,6 @@ export type DeletePerson = {
   /** One of the person's addresses; every address of their contact goes too. */
   email?: string;
   contactId?: string;
-  /** A member (BuildBase user id) whose persona agent conversations are deleted. */
-  userId?: string;
   /** Also delete the stored pages of the person's companies' sites. */
   researchPages?: boolean;
 };

@@ -35,16 +35,4 @@ export const OFFER_ERRORS = Object.freeze({
     description:
       "The product address must be a public https address with a domain name, such as https://example.com.",
   }),
-  pageUnreachable: defineErrorCode("offer.page_unreachable", {
-    kind: "permanent",
-    status: 422,
-    description:
-      "The product page could not be read: it did not answer in time, answered with an error, or is not a web page. Check the address, or write the offer by hand.",
-  }),
-  draftFailed: defineErrorCode("offer.draft_failed", {
-    kind: "permanent",
-    status: 422,
-    description:
-      "The agent could not write an offer from this page (no model could answer, or the monthly AI spend cap is reached). Write the offer by hand, or try again later.",
-  }),
 });

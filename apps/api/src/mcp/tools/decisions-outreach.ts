@@ -6,16 +6,7 @@
  * rejecting and undoing a rejection, settling a stuck message and taking a
  * domain off do-not-contact are an agent's too (CR-125).
  */
-import {
-  action,
-  link,
-  never,
-  read,
-  tool,
-  write,
-  WHY,
-  type AgentDecision,
-} from "./decision-kinds.ts";
+import { action, link, read, tool, write, WHY, type AgentDecision } from "./decision-kinds.ts";
 import { TASKS } from "./decisions-tasks.ts";
 
 const PERSONA = "/personas/{id}";
@@ -58,7 +49,6 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   // Offers (T-043).
   listOffers: tool("read", "list_offers"),
   createOffer: tool("write", "create_offer"),
-  draftOffer: never(WHY.writes),
   getOffer: tool("read", "get_offer"),
   saveOfferVersion: tool("write", "update_offer"),
   addApprovedAnswer: write("/offers/{id}", { group: action(ANSWERS, "add") }),
@@ -72,15 +62,11 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   restoreSequence: archiving("/sequences/{id}", "restore_sequence"),
   archiveCompany: archiving("/companies/{id}", "archive_company"),
   restoreCompany: archiving("/companies/{id}", "restore_company"),
-  // Personas (T-044); an agent has no use for another one that writes them (CR-186).
+  // Personas (T-044).
   listPersonas: tool("read", "list_personas"),
   createPersona: tool("write", "create_persona"),
-  draftPersona: never(WHY.writes),
   getPersona: tool("read", "get_persona"),
   savePersonaVersion: tool("write", "update_persona"),
-  getPersonaAgent: never(WHY.writes),
-  resetPersonaAgent: never(WHY.writes),
-  sendPersonaAgentMessage: never(WHY.writes),
   // The template library (T-046).
   listLibraryPersonas: tool("read", "list_persona_templates"),
   startLibraryPersona: tool("write", "start_persona_from_template"),

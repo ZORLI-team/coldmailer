@@ -40,6 +40,9 @@ const workerDeps: BatchHandlerDeps = Object.freeze({
   runs: workerResearchRuns,
 });
 
+/** Why one run ended that would end every other one of the batch too. */
+const ENDS_ALL = ["no_credits", "switched_off"] as const;
+
 function reasonOf(event: EventEnvelope): unknown {
   return event.type === "research.failed" ? event.payload["reason"] : null;
 }
@@ -66,8 +69,8 @@ export function researchBatchAdvancer(deps: BatchHandlerDeps = workerDeps): Even
         logger: handlerContext.logger,
         runs: await deps.runs(handlerContext.logger),
       };
-      if (reasonOf(event) === "no_credits")
-        await endBatch(context, workspaceId, batchId, "no_credits");
+      const ended = ENDS_ALL.find((each) => each === reasonOf(event));
+      if (ended !== undefined) await endBatch(context, workspaceId, batchId, ended);
       else await advanceBatch(context, workspaceId, batchId);
     },
   } satisfies EventHandler);

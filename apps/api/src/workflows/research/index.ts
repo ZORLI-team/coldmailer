@@ -2,9 +2,9 @@
  * ResearchWorkflow (F-037): one instance per research run, its id the run's
  * `cor_` id, started by `startResearch` (`start.ts`). It reads the
  * company's pages for the persona version (robots.txt honoured, the R2 page
- * cache, the Worker's `fetch`, Browser Run as the fallback), has the model
- * extract the brief and its fields from the stored pages, keeps only the
- * quotes that appear in them, and saves the brief and evidence with
+ * cache, the Worker's `fetch`, Browser Run as the fallback), hands the
+ * research to an agent of the workspace (CR-185), keeps only the quotes
+ * that appear in the pages, and saves the brief and evidence with
  * `research.completed`; thin research is flagged for review. The steps are
  * in `steps.ts`. Exported from `src/index.ts` and bound as
  * RESEARCH_WORKFLOW in wrangler.jsonc.
@@ -30,7 +30,7 @@ export { workflowResearchRuns, type ResearchRuns } from "./runs.ts";
 const MS_PER_SECOND = 1000;
 const [FIRST_RETRY_SECONDS = 1] = RETRY_DELAYS_SECONDS;
 
-/** A step that throws (D1, R2, a model or a binding unavailable) is retried by the Workflow. */
+/** A step that throws (D1, R2 or a binding unavailable) is retried by the Workflow. */
 const STEP_CONFIG = {
   retries: {
     limit: RETRY_DELAYS_SECONDS.length,

@@ -8,8 +8,7 @@ This guide is for the person who runs a Zorli instance: what is backed up, how t
 | --- | --- | --- | --- |
 | Everything the app knows: workspaces, mailboxes, contacts, threads and messages, drafts, sequences, settings, the suppression list, the audit and event logs, encrypted secrets | D1 database `<prefix>` | D1 **Time Travel**: always on, nothing to set up, any minute of the last 30 days (Workers Paid; 7 days on Free) | Restore the database to a minute (below) |
 | Raw email (`raw/<workspace>/<message>.eml`), data exports (`exports/…`), stored pages of company sites (`pages/…`) | R2 bucket `<prefix>` | None: Cloudflare R2 has no object versioning to turn on (the setup script says so) | Not needed in normal use: see "R2" below |
-| Each mailbox's sign-in tokens, sync position and send pacing; live inbox connections; persona agent conversations | Durable Objects of `<prefix>-api` | None | Not touched by a database restore |
-| Memory for drafting and semantic search | Vectorize index `<prefix>-memory` | None | Not touched by a database restore |
+| Each mailbox's sign-in tokens, sync position and send pacing; live inbox connections | Durable Objects of `<prefix>-api` | None | Not touched by a database restore |
 | Cache | KV namespace `<prefix>-cache` | None needed | Refills by itself |
 | `MASTER_KEY` | Secret on `<prefix>-api` | Your own copy (self-hosting step 5) | Only the same key reads the secrets in a restored database |
 

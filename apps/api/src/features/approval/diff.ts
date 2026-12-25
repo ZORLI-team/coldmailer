@@ -1,6 +1,6 @@
 /**
  * The edited-versus-drafted difference (AC-F030-3): the words the person
- * kept, added and removed between the model's newest version and the
+ * kept, added and removed between the newest drafted version and the
  * version sent, as runs of whitespace-separated tokens (whitespace kept with
  * the word before it). A longest-common-subsequence over tokens: bodies are
  * at most DRAFT_BODY_MAX_CHARACTERS, so the table stays small.

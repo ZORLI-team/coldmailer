@@ -1,7 +1,7 @@
 /**
  * `/results/threads` (AC-F043-3): the threads behind one number on the
  * results screen (a persona's replies, an angle's positive replies, a
- * step's sends, a model's drafts), newest first, each opening in the inbox.
+ * step's sends, an agent's drafts), newest first, each opening in the inbox.
  * Threads of members' private mailboxes are counted but never listed; an
  * email not threaded yet is listed without a link.
  */

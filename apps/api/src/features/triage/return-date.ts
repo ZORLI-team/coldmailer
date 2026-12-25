@@ -1,5 +1,5 @@
 /**
- * The day an absence notice says its sender is back, read without a model
+ * The day an absence notice says its sender is back, read by rules
  * (CR-186). Only a date that stands right after words of returning, or of
  * being away until then, and that nobody can read two ways: a month by its
  * name, `2027-01-04`, or `4.1.2027` with dots, which is always day first.

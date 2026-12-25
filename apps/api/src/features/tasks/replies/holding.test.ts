@@ -1,7 +1,7 @@
 // CR-185: the short reply that goes out first when an answer takes long, in
 // the workspace's own words: put up once, approved like any reply, and never
 // in the way of the answer itself.
-import { and, eq, settings, tasks } from "@ce/db";
+import { and, eq, tasks } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import { clock, sentReplies } from "../../approval/fixtures/approval.ts";
 import { draftRows } from "../../drafting/fixtures/drafting.ts";
@@ -29,16 +29,10 @@ const HOLDING =
 const QUESTION = "Does it work with QuickBooks Online?";
 
 async function writeOnce(talk: Conversation, holdingReply: string | null): Promise<void> {
-  const data = db();
-  await data.batch([
-    data
-      .forWorkspace(talk.workspaceId)
-      .update(
-        settings,
-        { value: { replies: true, holdingReply } },
-        eq(settings.section, "agent_work"),
-      ),
-  ]);
+  const read = send("GET", "/v1/settings/agent_work", talk.owner);
+  const { version } = (await answerOf<{ setting: { version: number } }>(read)).setting;
+  const body = { value: { holdingReply }, version };
+  await answerOf(send("PUT", "/v1/settings/agent_work", talk.owner, body));
 }
 
 const answerTask = async ({ workspaceId }: Conversation) => {
@@ -159,16 +153,16 @@ describe("a holding reply", () => {
     expect(await draftRows(talk.workspaceId)).toEqual([]);
   });
 
-  it("CR-185 its text is plain and short, and old settings read as having none", async () => {
+  it("CR-185 its text is plain and short, and a workspace starts with none", async () => {
     const { owner } = await conversation();
     const read = await answerOf<{ setting: { value: object; version: number } }>(
       send("GET", "/v1/settings/agent_work", owner),
     );
-    expect(read.setting.value).toEqual({ replies: true, research: false, holdingReply: null });
+    expect(read.setting.value).toEqual({ holdingReply: null });
     const { version } = read.setting;
     const save = (holdingReply: string) =>
       send("PUT", "/v1/settings/agent_work", owner, {
-        value: { replies: true, holdingReply },
+        value: { holdingReply },
         version,
       });
     for (const text of ["", "Hi {{first_name}}", "x".repeat(501)])

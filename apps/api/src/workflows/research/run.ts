@@ -1,16 +1,15 @@
 /**
  * The loop of one research run's Workflow (F-037): each step of
  * `steps.ts` runs as a durable step (its answer is kept, so a replay never
- * reads a site or asks a model twice) and hands the next one its state,
- * until a step ends the run. A step that still throws after the Workflow's
+ * reads a site twice) and hands the next one its state, until a step ends
+ * the run. A step that still throws after the Workflow's
  * retries ends the run as failed (`error`) in one more step. The loop
  * knows nothing of Workflows: tests drive it with a fake runner.
  */
 import type { ResearchPage } from "@ce/db";
 import type { NamedPerson } from "../../features/tasks/research/people.ts";
-import type { Extraction } from "./extract/extract.ts";
+import type { Extraction } from "./extract/pages.ts";
 import type { SiteThinReason } from "./fetch/fetcher.ts";
-import type { ExtractFocus } from "./prompts/extract-v3.ts";
 import type { ResearchSignals } from "./signals.ts";
 
 /** What an agent's result says beside the extraction. */
@@ -28,8 +27,6 @@ export interface ResearchState {
   readonly pages: readonly ResearchPage[];
   /** Why the site could not be read, or null. */
   readonly siteThin: SiteThinReason | null;
-  /** What the persona looks for, from the version the run reads for. */
-  readonly focus: ExtractFocus | null;
   readonly extraction: Extraction | null;
   /** The site signals the stored pages show (CR-141); null or missing before `detect signals`, or when no page was read. */
   readonly signals?: ResearchSignals | null;
@@ -40,7 +37,6 @@ export interface ResearchState {
 export const EMPTY_STATE: ResearchState = Object.freeze({
   pages: [],
   siteThin: null,
-  focus: null,
   extraction: null,
 });
 

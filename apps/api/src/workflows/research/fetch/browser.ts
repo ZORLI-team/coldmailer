@@ -7,13 +7,17 @@
  */
 import { RESEARCH_PAGE_MAX_BYTES, RESEARCH_PAGE_TIMEOUT_SECONDS } from "@ce/core/constants";
 import { z } from "zod";
-import type { BrowserQuickActions } from "../../../agents/persona-builder/tools/read-pages.ts";
 import type { PageRead } from "./read.ts";
 import type { Robots } from "./robots.ts";
 import { onSite, pageAddress, robotsPath } from "./site.ts";
 
 const MS_PER_SECOND = 1000;
 const REFUSALS = new Set([401, 403, 429, 451]);
+
+/** The part of the `BROWSER` binding research uses (Browser Run quick actions). */
+export interface BrowserQuickActions {
+  quickAction(action: "content", options: BrowserRunContentOptions): Promise<Response>;
+}
 
 const contentAnswer = z.object({
   success: z.literal(true),

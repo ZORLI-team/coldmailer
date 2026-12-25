@@ -76,7 +76,7 @@ Why: Avoid a Google Cloud dependency by default.
 
 ## D-010 Default model
 
-**Status:** decided
+**Status:** superseded by D-027
 
 Workers AI by default through AI Gateway; other providers opt-in with keys.
 
@@ -128,7 +128,7 @@ Why: Protect the hosted product while letting others build adapters.
 
 ## D-016 Hosted AI keys
 
-**Status:** default, pending review
+**Status:** superseded by D-027
 
 Hosted workspaces use Workers AI on credits by default and may add their own keys.
 
@@ -257,3 +257,11 @@ Recorded 2026-12-22 by CR-158; it takes effect when that change is merged. A wor
 - No runtime dependency is added: the adapters are in `packages/adapters/src/scheduling/`.
 
 Why: a booking is the clearest sign that outreach worked, and an email that keeps chasing someone who has just booked is the most visible way to get it wrong. The two tools cover most of what users book with, and both push bookings, so nothing is polled.
+
+## D-027 No AI of its own
+
+**Status:** decided by the owner (2026-12-24, CR-186)
+
+The product runs no AI model and holds no AI key. Research, first emails, reading replies and answering them are tasks for the agents people connect over MCP, on their own plan with the agent's provider. The product prepares the material, gives each task to one agent, checks the result in code, and keeps what a prospect would see behind a person. A task type that is switched off is a person's work. This supersedes D-010 and the hosted AI keys above.
+
+Why: people already pay for a capable agent; one path is simpler to test, explain and run than two, and no customer's key or prompt has to be kept.

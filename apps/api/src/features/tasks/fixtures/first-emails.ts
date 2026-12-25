@@ -1,6 +1,7 @@
 /** First emails as tasks (CR-185), over research's harness: a company that fits, with people to write to. */
 import type { Id } from "@ce/core/ids";
 import { angles, asc } from "@ce/db";
+import { expect } from "vitest";
 import { offerIn } from "../../angles/fixtures/angles.ts";
 import { knownPerson } from "../../contacts/fixtures/contacts.ts";
 import {
@@ -8,11 +9,13 @@ import {
   ASKING,
   research,
   researchedAs,
+  settle,
   study,
   taskRows,
   type Study,
 } from "./research.ts";
-import { db } from "./tasks-api.ts";
+import { takeWork } from "./replies.ts";
+import { db, typesFor, type As } from "./tasks-api.ts";
 
 export const DANIEL = { name: "Daniel Okafor", email: null, title: "Operations Director" };
 
@@ -61,5 +64,29 @@ export const anglesIn = async (workspaceId: Id<"ws">) =>
     .forWorkspace(workspaceId)
     .select(angles, { orderBy: [asc(angles.contactId)] });
 
-export const emailTasks = async ({ workspaceId }: Study) =>
+export const emailTasks = async ({ workspaceId }: Pick<Study, "workspaceId">) =>
   (await taskRows(workspaceId)).filter(({ contactId }) => contactId !== null);
+
+/** The person's agent takes the next first email to write. */
+export async function takeEmail(person: As) {
+  const type = (await typesFor(person)).find(({ key }) => key === "write_first_email");
+  return await takeWork(person, [type?.id ?? ""]);
+}
+
+/** Takes the next first email and writes it, citing the billing job wherever it is listed. */
+export async function writeEmail(
+  person: As,
+  company: Pick<Study, "workspaceId" | "companyId">,
+  over: Record<string, unknown> = {},
+) {
+  const { worker, task, work } = await takeEmail(person);
+  const label = /(E\d+): Now hiring: Billing Coordinator/.exec(work.material ?? "")?.[1];
+  const claim = { claim: "you are hiring a Billing Coordinator", about: "prospect" };
+  const facts = [{ ...claim, label, quote: "Billing Coordinator" }];
+  const outcome = await worker.result(task, written({ facts, ...over }));
+  expect(outcome.code, `${outcome.message} ${JSON.stringify(outcome.fields)}`).toBe(
+    "task.accepted",
+  );
+  await settle(company);
+  return work;
+}

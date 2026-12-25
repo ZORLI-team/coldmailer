@@ -16,10 +16,9 @@ import {
   RESEARCH_PAGE_TEXT_MIN_CHARACTERS,
 } from "@ce/core/constants";
 import type { ResearchPage } from "@ce/db";
-import type { BrowserQuickActions } from "../../../agents/persona-builder/tools/read-pages.ts";
 import type { PageFetch } from "../../../features/offers/index.ts";
 import { pageText } from "../../../features/offers/page/text.ts";
-import { browserPage } from "./browser.ts";
+import { browserPage, type BrowserQuickActions } from "./browser.ts";
 import type { PageCache, StoredPage } from "./cache.ts";
 import { linksOf, pagesToRead } from "./pick.ts";
 import { fetchPage, getRobotsTxt, readCapped, type PageRead } from "./read.ts";

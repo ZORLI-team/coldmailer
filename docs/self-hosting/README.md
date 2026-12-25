@@ -60,8 +60,6 @@ The token lets the setup script create things in your account. In the Cloudflare
 | Workers R2 Storage: Edit | Create the storage bucket                                                                 |
 | Workers KV Storage: Edit | Create the cache namespace                                                                |
 | Queues: Edit             | Create the eight queues and attach the API as their consumer                              |
-| Vectorize: Edit          | Create the memory index                                                                   |
-| AI Gateway: Edit         | Create the AI Gateway                                                                     |
 | Workers Scripts: Edit    | Deploy the Workers, set `MASTER_KEY`, read the Durable Objects and Workflows they created |
 | Workers Tail: Read       | Read the API's logs for the setup code                                                    |
 
@@ -168,8 +166,7 @@ You can also set it in the dashboard: **Workers & Pages** > `<prefix>-api` > **S
 6. **Webhook.** Add the webhook the wizard shows in the BuildBase console and save its signing secret. The wizard sets up the workspaces BuildBase already has and shows when BuildBase's last event reached the instance.
 7. **AI agents (optional).** Save the BuildBase agent client ([buildbase.md](buildbase.md), section 4), or skip it for now.
 8. The finished page tests everything again (**Test all again**) and lists what to do next. It also reminds you to check, in Cloudflare, that `MASTER_KEY` is a secret: the instance cannot see that itself.
-9. **AI Gateway.** Open **Settings** > **AI models** > **AI Gateway** and enter your Cloudflare account id and the gateway id `<prefix>` (the script printed both). The built-in AI models work without it; outside model providers need it. Leave the gateway's logging off ([why](reference.md#ai-gateway-logging)).
-10. Add the provider apps your team signs in with: [google.md](google.md).
+9. Add the provider apps your team signs in with: [google.md](google.md).
 
 To check that the API is running at any time, open `https://<prefix>-api.<your subdomain>.workers.dev/health`.
 
@@ -182,7 +179,7 @@ To check that the API is running at any time, open `https://<prefix>-api.<your s
 | [automatic-deploys.md](automatic-deploys.md) | To have Cloudflare put every change online for you |
 | [upgrades.md](upgrades.md) | Every time you take a new version |
 | [Backups and restore](../operations/restore.md) | To know what is backed up, and to undo a mistake |
-| [connect-an-agent.md](connect-an-agent.md) | To let people connect Claude, ChatGPT or Cursor |
+| [connect-an-agent.md](connect-an-agent.md) | Before anything is researched or written: your own agent, such as Claude, ChatGPT or Cursor, does that work |
 | [tracking-domains.md](tracking-domains.md) | To put tracking and unsubscribe links on your customers' own domains |
 | [branding.md](branding.md) | To use your own name, logo and colours |
 | [remove.md](remove.md) | To delete an instance, or start again from nothing |

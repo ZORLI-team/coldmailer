@@ -20,8 +20,6 @@ export function fakeCloudflare({ accounts = 1, workerDeployed = false } = {}) {
     r2: /** @type {any[]} */ ([]),
     kv: /** @type {any[]} */ ([]),
     queues: /** @type {any[]} */ ([]),
-    vectorize: /** @type {any[]} */ ([]),
-    gateways: /** @type {any[]} */ ([]),
     deployed: workerDeployed,
   };
   let next = 0;
@@ -85,25 +83,11 @@ export function fakeCloudflare({ accounts = 1, workerDeployed = false } = {}) {
       }
       return ok(state.queues);
     }
-    if (path === `${a}/vectorize/v2/indexes`) {
-      if (method === "POST") {
-        state.vectorize.push({ name: body.name, config: body.config });
-        return ok({ name: body.name });
-      }
-      return ok(state.vectorize);
-    }
-    if (path === `${a}/ai-gateway/gateways`) {
-      if (method === "POST") {
-        state.gateways.push({ id: body.id });
-        return ok({ id: body.id });
-      }
-      return ok(state.gateways);
-    }
     if (path === `${a}/workers/subdomain`) return ok({ subdomain: "example" });
     if (path === `${a}/workers/durable_objects/namespaces`) {
       return ok(
         state.deployed
-          ? ["MailboxCoordinator", "WorkspaceLive", "PersonaBuilder"].map((c) => ({
+          ? ["MailboxCoordinator", "WorkspaceLive"].map((c) => ({
               class: c,
               script: "zorli-api",
             }))

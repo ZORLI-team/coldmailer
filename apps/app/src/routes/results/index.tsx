@@ -3,7 +3,7 @@
  * campaign (or every one) got over the last 30 or 90 days, measured by
  * replies, never opens: the totals, the reply rate by persona, then by
  * angle, by subject line (CR-163), by step (which step got the reply), by mailbox, and the share of
- * drafts each model wrote that people sent without edits. Every number
+ * drafts each agent wrote that people sent without edits. Every number
  * opens the threads it counts (AC-F043-3). The address bar holds the
  * campaign and the period, so a view can be linked.
  */
@@ -113,9 +113,9 @@ function Breakdown({ results, period }: { results: Results; period: Period }) {
         )}
       </div>
       {results.byModel.length === 0 ? null : (
-        <Section id="results-model" title={rsw("results.model.title")}>
+        <Section id="results-model" title={rsw("results.writer.title")}>
           <ModelTable groups={results.byModel} period={period} />
-          <p className="ce-results__muted ui-small">{rsw("results.model.note")}</p>
+          <p className="ce-results__muted ui-small">{rsw("results.writer.note")}</p>
         </Section>
       )}
     </>

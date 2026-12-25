@@ -14,7 +14,7 @@ import { createDraftingSources } from "./context/sources.ts";
 import { fitContext } from "./context/trim.ts";
 import { contextFixture } from "./fixtures/context.ts";
 import { clock, db, triagedReply, useDrafting } from "./fixtures/drafting.ts";
-import { renderContext } from "./prompts/context-v3.ts";
+import { renderContext } from "./context/render.ts";
 
 useDrafting();
 
@@ -170,7 +170,8 @@ describe("building the context", () => {
     const { context } = built;
     expect(context.rules).toMatchObject({
       senderAddress: mailbox.address,
-      language: "en",
+      // Whoever writes answers in the language they wrote in.
+      language: null,
       mode: "full",
     });
     expect(context.voice.signature).toBe("Sam Rivera\nInvoiceBot");

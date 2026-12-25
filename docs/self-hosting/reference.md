@@ -12,10 +12,8 @@ An instance is two Workers: `<prefix>-api` (the API and its background jobs) and
 | R2 bucket       | `<prefix>`                                                                                         | `BLOBS`                                  |
 | KV namespace    | `<prefix>-cache`                                                                                   | `CACHE`                                  |
 | Queues          | `<prefix>-mail`, `-ai`, `-send`, `-research`, `-tracking`, `-delivery`, `-system`, `-dead-letters` | `QUEUE_*`                                |
-| Vectorize index | `<prefix>-memory` (768 dimensions, cosine: Workers AI's default embedding model)                   | `VECTORIZE`                              |
-| AI Gateway      | `<prefix>`                                                                                         | entered in the app (Settings, AI models) |
 
-Cloudflare itself creates the rest when the API Worker is first deployed: the Durable Object namespaces `MailboxCoordinator`, `WorkspaceLive` and `PersonaBuilder`, the Workflows `<prefix>-sequence` and `<prefix>-research-workflow`, the queue consumers, the every-minute Cron Trigger, and the Analytics Engine dataset `<prefix>_metrics` (on its first write). Workers AI and Browser Run are bindings with nothing to create. The rate limiters (`MCP_RATE_LIMITER` for MCP, since CR-144 `API_RATE_LIMITER` and `PUBLIC_RATE_LIMITER` for the REST API, and since CR-185 `TASK_AGENT_RATE_LIMITER` for one agent's calls about tasks) also need nothing created, but Cloudflare keeps their counters per `namespace_id` across the whole account, so the script gives each prefix and limiter its own six-digit id, derived from the prefix (the same on every run): two instances in one account never share rate limits, and neither shares staging's.
+Cloudflare itself creates the rest when the API Worker is first deployed: the Durable Object namespaces `MailboxCoordinator` and `WorkspaceLive`, the Workflows `<prefix>-sequence` and `<prefix>-research-workflow`, the queue consumers, the every-minute Cron Trigger, and the Analytics Engine dataset `<prefix>_metrics` (on its first write). Browser Run is a binding with nothing to create. The rate limiters (`MCP_RATE_LIMITER` for MCP, since CR-144 `API_RATE_LIMITER` and `PUBLIC_RATE_LIMITER` for the REST API, and since CR-185 `TASK_AGENT_RATE_LIMITER` for one agent's calls about tasks) also need nothing created, but Cloudflare keeps their counters per `namespace_id` across the whole account, so the script gives each prefix and limiter its own six-digit id, derived from the prefix (the same on every run): two instances in one account never share rate limits, and neither shares staging's.
 
 `MASTER_KEY` is the only secret set by hand. Everything else is worked out by the Workers or entered on the setup page ([configuration.md](../configuration.md)).
 
@@ -26,9 +24,17 @@ Cloudflare itself creates the rest when the API Worker is first deployed: the Du
 
 It then lists the Durable Object namespaces and Workflows the deploy created and says whether `MASTER_KEY` is set.
 
-## AI Gateway logging
+## No AI of its own
 
-The gateway carries calls to any outside model provider a workspace adds. The script creates it with logging off, because prompts carry email bodies and a data-rights erase cannot reach the gateway's logs. A gateway made by an earlier version of the script has logging on: turn it off in that gateway's settings in the Cloudflare dashboard.
+Zorli runs no AI model and needs no AI key, AI Gateway or Vectorize index (CR-186). Each person connects their own agent ([connect-an-agent.md](connect-an-agent.md)), which does the research and the writing.
+
+An instance made by an earlier version still has a Vectorize index `<prefix>-memory` and an AI Gateway `<prefix>`. Nothing uses them any more. Delete them after the upgrade if you like:
+
+```bash
+pnpm exec wrangler vectorize delete "<prefix>-memory"
+```
+
+The gateway goes in the Cloudflare dashboard: **AI** > **AI Gateway** > the gateway `<prefix>` > **Settings** > delete it.
 
 ## Why there is no "Deploy to Cloudflare" button
 

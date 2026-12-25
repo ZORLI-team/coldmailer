@@ -6,11 +6,12 @@
 import type { Id } from "@ce/core/ids";
 import { drafts, eq, type ScopedQuery } from "@ce/db";
 import { describe, expect, it } from "vitest";
-import { contextFixture } from "../drafting/fixtures/context.ts";
+import { cleanAnswer, contextFixture } from "../drafting/fixtures/context.ts";
 import { labelAs } from "../drafting/fixtures/drafting.ts";
 import { later } from "../inbound/fixtures/inbound.ts";
 import { writeRun } from "../drafting/store.ts";
 import { approveDraft } from "./approve.ts";
+import { AGENT_TEXT, AGENT_WRITER } from "./written.ts";
 import {
   approvalContext,
   approvalRows,
@@ -59,7 +60,12 @@ describe("an approved reply", () => {
           mode: stale.replyMode,
         },
         context: contextFixture(),
-        generation: { attempts: [], failure: "no_model" },
+        written: {
+          answer: cleanAnswer(),
+          failures: [],
+          writer: AGENT_WRITER,
+          promptVersion: AGENT_TEXT,
+        },
         cause: "redraft",
         requestedBy: "system",
         instruction: null,
@@ -95,7 +101,7 @@ describe("an approved reply", () => {
     await approve(replied);
     later();
     await replyTo(replied.mailbox, replied.cold, "I am away until Monday.", { quote: "" });
-    labelAs({ intent: "out_of_office", questions: [], return_date: "2100-01-11" });
+    labelAs({ intent: "out_of_office", questions: [], date: "2100-01-11" });
     await runHandlers(replied.workspaceId, ["message.stored"]);
     expect(await untilSent(replied)).toBe("sent");
     expect(await sentReplies(replied.workspaceId)).toHaveLength(1);

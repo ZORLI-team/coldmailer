@@ -39,8 +39,6 @@ describe("offers", () => {
     expect((await send("POST", `/v1/offers/${offer.id}/answers`, reviewer, answer)).status).toBe(
       403,
     );
-    const draft = { productUrl: CONTENT.productUrl };
-    expect((await send("POST", "/v1/offers/draft", reviewer, draft)).status).toBe(403);
     const outsider = { ...member(workspaceId), deny: "resources.read" as const };
     expect((await send("GET", `/v1/offers/${offer.id}`, outsider)).status).toBe(403);
   });

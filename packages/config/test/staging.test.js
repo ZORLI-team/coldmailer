@@ -4,7 +4,7 @@
 // migrations before the new version goes live, the App Worker finds the API
 // by name, and docs/staging.md names every variable and secret, never values.
 // The API deploys its `staging` environment: the top level's bindings plus
-// Workers AI, which nothing local may reach (CR-051, CR-062).
+// Browser Run, which nothing local may reach (CR-051, CR-062).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -114,12 +114,11 @@ describe("the staging deploy", () => {
     );
   });
 
-  it("T-072 the deployed API Worker keeps its name and every top-level binding, and adds Workers AI", () => {
+  it("T-072 the deployed API Worker keeps its name and every top-level binding, and no Worker binds Workers AI (CR-186)", () => {
     expect(deployedApi["name"]).toBe(api["name"]);
     for (const key of BINDINGS) expect(deployedApi[key], key).toEqual(api[key]);
-    expect(deployedApi["ai"]).toEqual({ binding: "AI" });
+    expect(deployedApi["ai"]).toBeUndefined();
     expect(deployedApi["vars"]).toBeUndefined();
-    // Only the deployed Worker reaches Workers AI: never the tests or `wrangler dev`.
     expect(api["ai"]).toBeUndefined();
     expect(api["env"]?.["dev"]?.["ai"]).toBeUndefined();
   });

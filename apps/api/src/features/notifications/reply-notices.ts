@@ -80,9 +80,10 @@ export async function interestedReply(
 
 const INPUT_REASONS: Readonly<Record<string, string>> = {
   check_failed: "it did not pass its checks",
-  invalid_output: "the model could not write it",
-  no_model: "no model is set up for drafting",
-  spend_cap: "the workspace reached its AI spend cap",
+  // From before the built-in AI was removed (CR-186).
+  invalid_output: "it could not be written",
+  no_model: "it could not be written",
+  spend_cap: "it could not be written",
 };
 
 export async function draftCreated(

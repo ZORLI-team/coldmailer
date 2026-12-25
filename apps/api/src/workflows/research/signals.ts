@@ -3,7 +3,7 @@
  * the HTML of the pages `read pages` stored in R2 (no new request), checks
  * every catalog signal (`@ce/core/site-signals`), and puts the quotable
  * ones that are present (at most SITE_SIGNAL_EVIDENCE_MAX) after the
- * model's evidence (CR-170), so the first email can cite one. Each
+ * agent's evidence (CR-170), so the first email can cite one. Each
  * such snippet `supports` `signal:<code>`. `save` stores every observation,
  * present or absent, in `site_signals` with the brief.
  *
@@ -33,7 +33,7 @@ import {
 } from "@ce/db";
 import { pageText, visibleText } from "../../features/offers/page/text.ts";
 import type { KeptEvidence } from "./extract/evidence.ts";
-import type { Extraction } from "./extract/extract.ts";
+import type { Extraction } from "./extract/pages.ts";
 import type { PageCache, StoredPage } from "./fetch/cache.ts";
 
 const SIGNAL_PREFIX = "signal:";
@@ -118,7 +118,7 @@ export function signalEvidence(reading: ResearchSignals): Omit<KeptEvidence, "ra
   return [...own, ...catalog].slice(0, SITE_SIGNAL_EVIDENCE_MAX);
 }
 
-/** The extraction with the model's snippets first, then the signals', ranked again; signals keep their places. */
+/** The extraction with the agent's snippets first, then the signals', ranked again; signals keep their places. */
 export function withSignalEvidence(extraction: Extraction, reading: ResearchSignals): Extraction {
   const signals = signalEvidence(reading);
   if (signals.length === 0) return extraction;

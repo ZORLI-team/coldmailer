@@ -100,7 +100,7 @@ export function approvedSlots(angle: AngleRow, changes: Readonly<Record<string, 
     (name) => !names.includes(name) && changes[name] !== angle.slots[name],
   );
   if (unknown.length > 0) throw new AppError(REVIEW_ERRORS.slotUnknown, { details: { unknown } });
-  // An edit saved before the decision (CR-163) stands in for the model's text.
+  // An edit saved before the decision (CR-163) stands in for the written text.
   const current = slotTextsOf(angle);
   const slots: Record<string, string> = {};
   for (const name of names) {

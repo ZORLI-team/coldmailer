@@ -1,9 +1,9 @@
 /**
  * What the first emails of one research run are written from (F-040): the
  * persona, the offer, the run's evidence that may be cited, and for each
- * person the template with its data values and attributes. The model and an
- * agent of the workspace (CR-185) write from the same plan, and what they
- * write is checked against it. When a campaign targets the persona (the one
+ * person the template with its data values and attributes. An
+ * agent of the workspace writes from the plan (CR-185), and what it writes
+ * is checked against it. When a campaign targets the persona (the one
  * an approval would enrol into), the plan takes its persona version and its
  * offer, so the first email sells what the campaign's replies will (CR-139).
  */

@@ -4,7 +4,7 @@
  * `triage.completed`, `unsubscribe.received`, `bounce.detected`), never from open tracking.
  *
  * - `result_enrollments`: one row per enrolment, with what its rates are
- *   grouped by (campaign, persona, the approved angle and the model that
+ *   grouped by (campaign, persona, the approved angle and the agent that
  *   wrote it) and how it ended up: replied, positive, unsubscribed,
  *   bounced, the step and mailbox the reply answered, and the thread.
  * - `result_sends`: one row per cold email sent by a sequence step (the
@@ -12,7 +12,7 @@
  *   sending domain and the enrolment's groups.
  * - `result_drafts`: one row per draft a person approved: a reply draft
  *   sent (`reply`, keyed `<draft>:<version>`) or a researched first email
- *   (`first_email`, keyed `<contact>:<run>`), with the model that wrote it
+ *   (`first_email`, keyed `<contact>:<run>`), with the agent that wrote it
  *   and whether a person edited it.
  * - `result_counts`: counters per UTC day, campaign (`*` for all, `none`
  *   for sends outside campaigns), dimension (`total`, `persona`, `angle`,

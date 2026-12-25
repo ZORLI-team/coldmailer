@@ -4,18 +4,13 @@ import { newId } from "@ce/core/ids";
 import { campaigns, sequences } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import { member } from "../fit/fixtures/fit.ts";
+import { writeEmail } from "../tasks/fixtures/first-emails.ts";
 import {
-  ANGLE_PROMPT,
-  angleExtraction,
   anglesOf,
   angleSetUp,
-  cleanAngle,
   db,
-  FIT_PROMPT,
-  fitAnswer,
   offerIn,
   researched,
-  server,
   useContacts,
   useResearch,
 } from "./fixtures/angles.ts";
@@ -51,10 +46,8 @@ describe("the offer an angle sells", () => {
         updatedBy: "usr_owner",
       }),
     ]);
-    server.reply({ content: angleExtraction() });
-    server.reply({ match: FIT_PROMPT, content: fitAnswer(82) });
-    server.reply({ match: ANGLE_PROMPT, content: cleanAngle() });
     await researched(setUp);
+    await writeEmail({ workspaceId: setUp.workspaceId, userId: setUp.persona.actor }, setUp);
     const { rows } = await anglesOf(setUp);
     expect(rows.map((row) => row.offerId)).toEqual([campaignOffer]);
     expect(campaignOffer).not.toBe(setUp.offerId);

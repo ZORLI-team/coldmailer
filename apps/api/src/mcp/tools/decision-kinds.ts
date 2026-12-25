@@ -39,7 +39,7 @@ export interface RouteToolDecision {
   readonly destructive?: boolean;
   /** Reaches an outside service (the domain's DNS host). */
   readonly openWorld?: boolean;
-  /** Runs a model or research that costs credits in hosted mode. */
+  /** Runs research that costs credits in hosted mode. */
   readonly credits?: boolean;
   /** What the tool says of its effect in place of "changes the workspace; sends no email" (CR-163). */
   readonly note?: string;

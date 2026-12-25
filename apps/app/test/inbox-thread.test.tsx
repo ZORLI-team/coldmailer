@@ -61,7 +61,7 @@ describe("an open thread", () => {
     expect(within(pane).getByText(/Asks whether it works with QuickBooks Online/)).toBeTruthy();
     expect(within(pane).getByText("Why Interested?")).toBeTruthy();
     expect(
-      within(pane).getByText("Confidence 0.92, above the 0.7 needed to label a reply without you."),
+      within(pane).getByText("An AI agent acting for someone on your team picked this label."),
     ).toBeTruthy();
     expect(within(pane).getByText("“Does InvoiceBot work with QuickBooks Online?”")).toBeTruthy();
     const newest = within(pane).getByRole("article", {
@@ -119,7 +119,7 @@ describe("an open thread", () => {
           json(
             200,
             threadView({
-              triage: triage({ status: "needs_review", intent: null, confidence: 0.41 }),
+              triage: triage({ status: "needs_review", intent: null, source: null }),
             }),
           ),
         [intent]: () => json(200, { triage: triage({ source: "person", intent: "question" }) }),
@@ -127,7 +127,7 @@ describe("an open thread", () => {
     );
     const pane = await openThread();
     expect(within(pane).getByText("Needs a look.")).toBeTruthy();
-    expect(within(pane).getByText(/below the 0.7 needed/)).toBeTruthy();
+    expect(within(pane).getByText("Nobody has picked its label yet.")).toBeTruthy();
     within(pane).getByRole("combobox", { name: "Label" }).focus();
     await userEvent.keyboard("{Enter}");
     await userEvent.click(await screen.findByRole("option", { name: "Question" }));
@@ -145,7 +145,7 @@ describe("an open thread", () => {
           json(
             200,
             threadView({
-              triage: triage({ status: "needs_review", intent: null, confidence: 0.41 }),
+              triage: triage({ status: "needs_review", intent: null, source: null }),
             }),
           ),
         [intent]: () => json(200, { triage: triage({ source: "person", intent: "unsubscribe" }) }),

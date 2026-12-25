@@ -2,14 +2,13 @@
  * Replies as tasks (CR-185), over drafting's harness (a real sync of the
  * fake mail servers, triage and drafting) and the task API's: a prospect
  * writes, the events run, and agents work under the mailbox owner's
- * sign-in. Model calls are recorded, and there must be none.
+ * sign-in.
  */
 import type { Id } from "@ce/core/ids";
-import { asc, deadLetters, eq, outboxEvents, settings, tasks, type Row } from "@ce/db";
-import { afterAll, beforeAll, expect } from "vitest";
+import { asc, deadLetters, outboxEvents, tasks, type Row } from "@ce/db";
+import { expect } from "vitest";
 import { deliver } from "../../../events/fixtures/messages.ts";
-import { consumer } from "../../inbound/fixtures/inbound.ts";
-import { setInboxClock } from "../../inbox/http/context.ts";
+import { consumer, eventOf } from "../../inbound/fixtures/inbound.ts";
 import {
   clock,
   connectedSmtp,
@@ -25,29 +24,13 @@ import {
   companyFacts,
   defineSource,
   offerFacts,
+  OWNER,
   useDrafting,
 } from "../../drafting/fixtures/drafting.ts";
-import { useMailboxesApi } from "../../mailboxes/fixtures/mailboxes-api.ts";
 import type { TaskOutcome } from "../work/answer.ts";
-import { setTasksClock } from "../index.ts";
-import { db, minute, useTasksOnly, Worker, type As } from "./tasks-api.ts";
+import { db, minute, Worker, type As } from "./tasks-api.ts";
 
-export function useReplyTasks(): void {
-  useMailboxesApi();
-  // After the API's, so that the mail servers and the model network are drafting's.
-  useDrafting();
-  useTasksOnly();
-  // The mail harness has a clock of its own, which everything here goes by.
-  const previous: { tasks?: () => number; inbox?: () => number } = {};
-  beforeAll(() => {
-    previous.tasks = setTasksClock(() => clock.now());
-    previous.inbox = setInboxClock(() => clock.now());
-  });
-  afterAll(() => {
-    if (previous.tasks !== undefined) setTasksClock(previous.tasks);
-    if (previous.inbox !== undefined) setInboxClock(previous.inbox);
-  });
-}
+export const useReplyTasks = useDrafting;
 
 /** Lets time pass, then runs the every-minute job. */
 export async function pass(ms: number): Promise<void> {
@@ -55,8 +38,8 @@ export async function pass(ms: number): Promise<void> {
   await minute(clock);
 }
 
-/** The owner of the harness's mailboxes. */
-export const OWNER = "usr_owner";
+export { OWNER };
+
 const RELEVANT = new Set([
   "message.stored",
   "message.sent",
@@ -93,23 +76,7 @@ export async function settle(workspaceId: Id<"ws">): Promise<void> {
   throw new Error("the events never came to an end");
 }
 
-/** An outbox row as its queue carries it. */
-export function eventOf(row: Row<typeof outboxEvents>) {
-  const { id, type, version, occurredAt, workspaceId, subject, actor } = row;
-  const { correlationId, causationId, payload } = row;
-  return {
-    id,
-    type,
-    version,
-    occurredAt,
-    workspaceId,
-    subject,
-    actor,
-    correlationId,
-    causationId,
-    payload,
-  };
-}
+export { eventOf };
 
 export interface Conversation {
   readonly workspaceId: Id<"ws">;
@@ -118,24 +85,12 @@ export interface Conversation {
   readonly cold: SentCold;
 }
 
-export async function letAgentsReply(workspaceId: Id<"ws">, replies = true): Promise<void> {
-  const repository = db().forWorkspace(workspaceId);
-  await repository.delete(settings, eq(settings.section, "agent_work"));
-  await repository.insert(settings, {
-    section: "agent_work",
-    value: { replies, research: false },
-    version: 1,
-    updatedBy: OWNER,
-  });
-}
-
 /** A cold email sent from a workspace whose agents read and answer replies. */
 export async function conversation(): Promise<Conversation> {
   defineSource("offer", offerFacts());
   defineSource("company", companyFacts());
   defineSource("scheduling", { bookingLink: "https://cal.example/sam" });
   const { workspaceId } = await provisionedWorkspace();
-  await letAgentsReply(workspaceId);
   const mailbox = await connectedSmtp(workspaceId);
   const cold = await sendCold(mailbox);
   return { workspaceId, owner: { workspaceId, userId: OWNER }, mailbox, cold };
@@ -185,10 +140,10 @@ export interface Taken {
   readonly work: NonNullable<TaskOutcome["work"]>;
 }
 
-/** The owner's agent takes the next task. */
-export async function takeWork(owner: As): Promise<Taken> {
+/** The owner's agent takes the next task, of these types when some are given. */
+export async function takeWork(owner: As, types?: readonly string[]): Promise<Taken> {
   const worker = new Worker(owner);
-  const outcome = await worker.ask();
+  const outcome = await worker.ask({ type_ids: types });
   expect(outcome.code, outcome.message).toBe("task.taken");
   if (outcome.task === undefined || outcome.work === undefined) throw new Error("no task came");
   return { worker, task: outcome.task, work: outcome.work };

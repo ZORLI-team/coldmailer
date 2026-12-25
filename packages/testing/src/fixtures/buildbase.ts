@@ -21,4 +21,3 @@ export const FAKE_EPOCH = Date.UTC(2026, 0, 1);
 
 /** Local ports `pnpm dev` serves the fakes on (override with the variables in docs). */
 export const FAKE_BUILDBASE_PORT = 8790;
-export const FAKE_MODELS_PORT = 8791;

@@ -8,7 +8,7 @@
  *   send's code), or `undone` (by whom, when) or `cancelled` (the prospect
  *   wrote again first). A draft has at most one live (`pending` or
  *   `released`) approval. Every sent reply keeps the approver, the times,
- *   the version sent, the newest version the model wrote (`drafted_version`)
+ *   the version sent, the newest version that was drafted (`drafted_version`)
  *   and the edited-versus-drafted difference (`diff`, words kept, added and
  *   removed; the bodies are in `draft_versions`, at most
  *   DRAFT_BODY_MAX_CHARACTERS each).
@@ -42,7 +42,7 @@ export const draftApprovals = sqliteTable(
     mailboxId: text("mailbox_id").notNull(),
     /** The draft version approved, which is the one sent. */
     version: integer("version").notNull(),
-    /** The newest version the model wrote at or before it, or null when none. */
+    /** The newest version nobody of the team wrote, at or before it, or null when none. */
     draftedVersion: integer("drafted_version"),
     /** True when a person's edit is in the version sent. */
     edited: integer("edited", { mode: "boolean" }).notNull(),

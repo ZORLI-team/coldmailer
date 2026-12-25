@@ -1,6 +1,6 @@
 /**
- * What the product asks of a first email an agent wrote (CR-185): the same
- * checks as for its own AI's, each problem on the field that can put it
+ * What the product asks of a first email an agent wrote (CR-185): the
+ * checks of every first email, each problem on the field that can put it
  * right, in words an agent can act on.
  */
 import { ANGLE_SLOT_MAX_CHARACTERS, ANGLE_TEXT_MAX_CHARACTERS } from "@ce/core/constants";

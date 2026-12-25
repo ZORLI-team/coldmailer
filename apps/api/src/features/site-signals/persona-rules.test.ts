@@ -1,16 +1,17 @@
-// CR-141: personas use site signals. A persona lists signal codes it
-// requires, excludes or boosts. Fit scoring turns away a company whose
-// pages were read and lacked a required signal, or showed an excluded one,
-// before any model call; each boosted signal the pages show adds
-// SITE_SIGNAL_BOOST_POINTS to the model's score. A new version that leaves
-// the rules out keeps the previous version's. Fake values only.
-import { FIT_THRESHOLD_DEFAULT, SITE_SIGNAL_BOOST_POINTS } from "@ce/core/constants";
+// CR-141: personas use site signals. A persona names the signals it needs,
+// rules out or boosts. Fit scoring turns away a company whose pages were
+// read and lacked one it needs, or showed one it rules out, and each boosted
+// one adds SITE_SIGNAL_BOOST_POINTS to the score. A new version saved with no
+// rules keeps the previous version's. Fake values only.
+import {
+  FIT_SIGNAL_POINTS,
+  FIT_THRESHOLD_DEFAULT,
+  SITE_SIGNAL_BOOST_POINTS,
+} from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
 import { describe, expect, it } from "vitest";
 import { CONTENT } from "../personas/fixtures/personas.ts";
 import {
-  extraction,
-  fitAnswer,
   fitRecordOf,
   importedCompany,
   member,
@@ -19,7 +20,6 @@ import {
   provisionedWorkspace,
   researched,
   send,
-  server,
   useResearch,
   web,
 } from "../fit/fixtures/fit.ts";
@@ -27,7 +27,6 @@ import { CAREERS, HOME, SERVICES } from "../../workflows/research/fixtures/resea
 
 useResearch();
 
-const FIT_PROMPT = /^The persona:/;
 const PAGES = ["Careers page", "Services page"];
 
 interface Rules {
@@ -67,12 +66,9 @@ async function setUp(rules: Rules, site: "plain" | "hiring" = "plain") {
   return { domain, workspaceId, companyId, persona, as };
 }
 
-const fitCalls = () => server.calls.filter((call) => FIT_PROMPT.test(call.prompt));
-
 describe("persona site signal rules", () => {
-  it("CR-141 a company whose pages lacked a required signal is turned away before the model", async () => {
+  it("CR-141 a company whose pages lacked a required signal is turned away", async () => {
     const run = await setUp({ required: ["google_ads"] });
-    server.reply({ content: extraction() });
     await researched(run);
     const { row } = await fitRecordOf(run.workspaceId, run.companyId);
     expect(row).toMatchObject({
@@ -82,12 +78,10 @@ describe("persona site signal rules", () => {
       score: null,
       reason: "No Google Ads tag seen on the 3 pages read, and the persona requires it.",
     });
-    expect(fitCalls()).toHaveLength(0);
   });
 
   it("CR-141 a company whose pages showed an excluded signal is turned away", async () => {
     const run = await setUp({ excluded: ["hiring_board"] }, "hiring");
-    server.reply({ content: extraction() });
     await researched(run);
     const { row } = await fitRecordOf(run.workspaceId, run.companyId);
     expect(row).toMatchObject({
@@ -97,20 +91,18 @@ describe("persona site signal rules", () => {
     });
   });
 
-  it("CR-141 each boosted signal the pages show adds points to the model's score, and the reason says why", async () => {
+  it("CR-141 each boosted signal the pages show adds points to the score, and the reason says why", async () => {
     const run = await setUp({ boosted: ["hiring_board", "google_ads"] }, "hiring");
-    server.reply({ content: extraction() });
-    server.reply({ match: FIT_PROMPT, content: fitAnswer(FIT_THRESHOLD_DEFAULT - 5) });
     await researched(run);
     const { row } = await fitRecordOf(run.workspaceId, run.companyId);
     expect(row).toMatchObject({
       status: "accepted",
-      source: "model",
-      score: FIT_THRESHOLD_DEFAULT - 5 + SITE_SIGNAL_BOOST_POINTS,
-      reason: `Agency on monthly retainers, hiring billing. +${String(SITE_SIGNAL_BOOST_POINTS)} for Hiring (links a job board).`,
+      source: "answers",
+      score: FIT_THRESHOLD_DEFAULT + FIT_SIGNAL_POINTS + SITE_SIGNAL_BOOST_POINTS,
+      reason: expect.stringContaining(
+        `+${String(SITE_SIGNAL_BOOST_POINTS)} for Hiring (links a job board).`,
+      ) as unknown,
     });
-    // The rules are not shown to the model.
-    expect(fitCalls()[0]?.prompt).not.toContain("hiring_board");
   });
 
   it("CR-141 the persona answers its rules; a new version that leaves them out keeps them; a signal listed twice is refused", async () => {

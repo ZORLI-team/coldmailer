@@ -6,7 +6,6 @@
  * the token is sent to the API address only and never printed, logged or
  * written. An error names Cloudflare's message and code, never the token.
  */
-import { VECTORIZE_DIMENSIONS, VECTORIZE_METRIC } from "./config.mjs";
 
 export const CLOUDFLARE_API = "https://api.cloudflare.com/client/v4";
 /** Items asked for per page when listing. */
@@ -162,43 +161,6 @@ export const KINDS = {
     },
     create: async (api, account, name) =>
       (await api.post(`/accounts/${account}/queues`, { queue_name: name })).queue_id,
-  },
-  vectorize: {
-    label: "Vectorize index",
-    find: async (api, account, name) => {
-      const found = await api.get(`/accounts/${account}/vectorize/v2/indexes`);
-      return (Array.isArray(found) ? found : []).some((index) => index.name === name) ? name : null;
-    },
-    create: async (api, account, name) => {
-      await api.post(`/accounts/${account}/vectorize/v2/indexes`, {
-        name,
-        description: "Memory and semantic search",
-        config: { dimensions: VECTORIZE_DIMENSIONS, metric: VECTORIZE_METRIC },
-      });
-      return name;
-    },
-  },
-  ai_gateway: {
-    label: "AI Gateway",
-    find: async (api, account, name) => {
-      const found = await listAll(api, `/accounts/${account}/ai-gateway/gateways`);
-      return found.some((gateway) => gateway.id === name) ? name : null;
-    },
-    create: async (api, account, name) => {
-      // Logs off: prompts carry email bodies, and the gateway's log store is
-      // out of reach of a data-rights erase (CR-139). No cache and no rate
-      // limit: the API applies its own limits.
-      await api.post(`/accounts/${account}/ai-gateway/gateways`, {
-        id: name,
-        cache_ttl: 0,
-        cache_invalidate_on_update: false,
-        collect_logs: false,
-        rate_limiting_interval: 0,
-        rate_limiting_limit: 0,
-        rate_limiting_technique: "fixed",
-      });
-      return name;
-    },
   },
 };
 

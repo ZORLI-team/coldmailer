@@ -1,6 +1,6 @@
 /**
  * The fit worked out from a research form's checked answers (CR-185), with
- * no model: anything that rules the company out rejects it, everything it
+ * no judgement of its own: anything that rules the company out rejects it, everything it
  * must have needs a yes, and each buying signal adds points. The same
  * answers always give the same result, whoever did the research.
  */

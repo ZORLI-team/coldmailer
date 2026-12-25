@@ -7,10 +7,7 @@ import { policy } from "./define.ts";
 
 export const INPUT_LIMITS = Object.freeze({
   NAME_MAX_CHARACTERS: policy(200, "characters", "fixed"),
-  MODEL_NAME_MAX_CHARACTERS: policy(200, "characters", "fixed"),
-  MODEL_SCOPE_ID_MAX_CHARACTERS: policy(64, "characters", "fixed"),
   SAVED_VIEW_NAME_MAX_CHARACTERS: policy(80, "characters", "fixed"),
-  PROVIDER_KEY_MAX_CHARACTERS: policy(500, "characters", "fixed"),
   PERSONA_PROPOSAL_KEY_MAX_CHARACTERS: policy(300, "characters", "fixed"),
   EMAIL_ADDRESS_MAX_CHARACTERS: policy(254, "characters", "fixed"),
   MEMBER_ID_MAX_CHARACTERS: policy(200, "characters", "fixed"),

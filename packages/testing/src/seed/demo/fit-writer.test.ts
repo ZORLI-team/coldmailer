@@ -25,7 +25,7 @@ describe("the demo fit scores", () => {
     if (northwind === undefined) throw new Error("no Northwind in the demo");
     expect(rows.find((row) => row.companyId === northwind.id)).toMatchObject({
       status: "accepted",
-      source: "model",
+      source: "answers",
       score: northwind.fit,
       threshold: FIT_THRESHOLD_DEFAULT,
       runId: demoResearchRunId(index),

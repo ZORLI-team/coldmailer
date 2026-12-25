@@ -6,13 +6,13 @@
  *   persona no longer replaces the first one's fit), rewritten by each of that
  *   persona's research runs that scores it: `accepted` or `rejected` against the persona's threshold, or
  *   `unscored` when no score could be given (thin research waits for a
- *   person, or the model could not answer). `source` says who decided: a
- *   hard rule (`rule` names it; no score), the model (its 0 to 100 score and
- *   one-line reason), or a person who moved a rejected company back
+ *   person). `source` says who decided: a
+ *   hard rule (`rule` names it; no score), the
+ *   checked answers of an agent's research (`answers`, CR-185; a score orders
+ *   the companies that fit), or a person who moved a rejected company back
  *   (AC-F038-3): it is then `accepted` with `source` `person`, and keeps the
- *   reason and score it was rejected with, plus who moved it and when. An
- *   agent's research (CR-185) has `source` `answers`: its checked answers
- *   decided, and a score orders the companies that fit.
+ *   reason and score it was rejected with, plus who moved it and when.
+ *   Rows from before the built-in AI was removed (CR-186) may say `model`.
  */
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { scopeColumns } from "./columns.ts";
@@ -29,18 +29,18 @@ export const fitScores = sqliteTable(
     runId: text("run_id").notNull(),
     status: text("status", { enum: ["accepted", "rejected", "unscored"] }).notNull(),
     source: text("source", { enum: ["rules", "model", "person", "answers"] }).notNull(),
-    /** The model's 0 to 100 score, or null when a rule decided or none was given. */
+    /** The 0 to 100 score, or null when a rule decided or none was given. */
     score: integer("score"),
     /** The persona version's threshold when it was scored. */
     threshold: integer("threshold").notNull(),
     /** The hard rule that rejected it (`size`, `region`, `disqualifier`, `signal`, `must_have`), or null. */
     rule: text("rule"),
-    /** One plain line: the rule's or the model's reason, or why it is unscored. */
+    /** One plain line: the rule's or the answers' reason, or why it is unscored. */
     reason: text("reason").notNull(),
     model: text("model"),
     provider: text("provider"),
     promptVersion: text("prompt_version"),
-    /** SHA-256 of what decided a model score (CR-178); a run with the same one keeps the score. */
+    /** SHA-256 of what decided the score (CR-178); a run with the same one keeps the score. */
     inputsHash: text("inputs_hash"),
     scoredAt: integer("scored_at").notNull(),
     /** BuildBase user id of the person who moved it back, and when; null otherwise. */

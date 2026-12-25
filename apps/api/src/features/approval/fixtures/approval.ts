@@ -1,10 +1,9 @@
 /**
  * Approval's Workers test harness, on drafting's (local D1 and R2, a fake
- * clock, recording queues, the fake SMTP and IMAP servers and the fake model
- * server): a prospect's reply drafted and waiting for approval, an approver
+ * clock, recording queues, the fake SMTP and IMAP servers): a prospect's reply drafted and waiting for approval, an approver
  * acting as the mailbox's owner (the harness's mailboxes are shared and
  * owned by `usr_owner`), and the mailbox's coordinator run by
- * `runDurableObjectAlarm`. No test reaches a real mail host or model.
+ * `runDurableObjectAlarm`. No test reaches a real mail host.
  */
 import { createLogger } from "@ce/core/logger";
 import { newId, type Id } from "@ce/core/ids";

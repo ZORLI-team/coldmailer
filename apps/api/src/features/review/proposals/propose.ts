@@ -2,7 +2,7 @@
  * Proposed persona changes (AC-F041-2), worked out by code from what
  * people said: calibration marks (fit or not on a sample company, beside
  * what fit scoring decided) and review rejections (not a fit, wrong
- * person). No model is asked; each proposal is one change a person can
+ * person). Each proposal is one change a person can
  * apply as the persona's next version, or dismiss.
  *
  * - A company marked not a fit that scoring accepted: raise the fit

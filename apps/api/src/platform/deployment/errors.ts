@@ -26,10 +26,4 @@ export const DEPLOYMENT_ERRORS = Object.freeze({
     description:
       "A delivery signed with the saved secret did not pass the webhook's signature check. Save the secret again.",
   }),
-  gatewayNotSet: defineErrorCode("deployment.gateway_not_set", {
-    kind: "permanent",
-    status: 409,
-    description:
-      "No AI Gateway is named, so calls to outside model providers are not carried or logged by it. Name it on Settings: models.",
-  }),
 });

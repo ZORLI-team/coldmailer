@@ -13,7 +13,7 @@ import {
   provisionedWorkspace,
   replyFrom,
   settle,
-  suggestWith,
+  suggestFrom,
   writeTo,
 } from "./accounts.ts";
 
@@ -36,15 +36,13 @@ export async function busyAccount() {
   const domain = `acme-${crypto.randomUUID().slice(0, 8)}.example`;
   const raj = { name: "Raj Patel", address: `raj@${domain}` };
   const ana = { name: "Ana Lee", address: `ana@${domain}` };
-  suggestWith([
+  const body =
+    "Hi Raj,\n\nThe Team plan is $49 per user per month. As agreed, the usual discount applies to your first order. Setup is on us.";
+  const sent = await writeTo(mailbox, raj, body);
+  await suggestFrom(mailbox, sent, body, [
     { kind: "discount", text: "the usual discount applies to your first order", value: null },
     { kind: "promise", text: "Setup is on us", value: null },
   ]);
-  const sent = await writeTo(
-    mailbox,
-    raj,
-    "Hi Raj,\n\nThe Team plan is $49 per user per month. As agreed, the usual discount applies to your first order. Setup is on us.",
-  );
   await replyFrom(mailbox, sent, raj, "Looks fair. Copying Ana, who decides.", [ana]);
   await settle(workspaceId);
   const owner = { workspaceId, userId: OWNER };

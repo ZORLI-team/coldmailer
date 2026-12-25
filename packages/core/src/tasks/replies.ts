@@ -1,7 +1,7 @@
 /**
  * The task types about a prospect's reply (CR-185): reading it and writing
  * the answer. The product adds these tasks when a reply arrives, and acts
- * on the result as it does on its own model's: a label stops, pauses or
+ * on the result: a label stops, pauses or
  * goes on, and an answer waits in the inbox for a person's approval.
  */
 import { TASK_HOLD_MINUTES, TASK_SUMMARY_MAX_WORDS } from "../constants/index.ts";

@@ -28,7 +28,6 @@ export const CHECKS: readonly Check[] = [
   "app_origins",
   "webhook_secret",
   "api_token",
-  "model_gateway",
   "tracking",
   "billing",
   "mcp",

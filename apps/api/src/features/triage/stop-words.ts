@@ -1,7 +1,7 @@
 /**
- * A plain request to stop, read without a model (CR-164). Someone who
+ * A plain request to stop, read by rules alone (CR-164). Someone who
  * writes "unsubscribe" or "please don't email me again" must be honoured
- * when no model is set up, the spend cap is reached or the model is down.
+ * whether or not an agent is running.
  * The rule is narrow on purpose: a whole sentence must say it, so "stop by
  * our office" and "don't email me, call me instead" go on to whoever
  * reads replies. Plain requests in the languages of `ELSEWHERE` count too

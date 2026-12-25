@@ -1,10 +1,10 @@
 /**
  * The threads behind a result (AC-F043-3): for one group (a persona, an
- * angle, a subject line, a step, a mailbox, a model, or every send) and one
+ * angle, a subject line, a step, a mailbox, a writer, or every send) and one
  * measure, the enrolments counted, newest first, each with its thread when it
  * has one. Sends are listed once per enrolment; replies, positive replies,
  * unsubscribes, bounces and booked meetings by the enrolment's outcome; drafts
- * by the model that wrote them. Only threads of the mailboxes the caller passes (those the member
+ * by who wrote them. Only threads of the mailboxes the caller passes (those the member
  * may open) are answered; one not threaded yet is listed without a link.
  */
 import { RESULTS_THREADS_PAGE_SIZE } from "@ce/core/constants";

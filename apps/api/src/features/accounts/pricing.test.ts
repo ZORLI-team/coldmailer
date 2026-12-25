@@ -6,10 +6,10 @@
 // local D1 and R2, the fake mail servers and the fake model server.
 import { getEvent } from "@ce/core/events";
 import { describe, expect, it } from "vitest";
+import { OWNER, takeWork } from "../tasks/fixtures/replies.ts";
 import {
   connectedSmtp,
   defineSource,
-  draftingCalls,
   draftRows,
   draftWith,
   labelAs,
@@ -27,16 +27,7 @@ useAccounts();
 
 const QUESTION = "What would it cost for our team of 20?";
 
-function quiet(body: string) {
-  return {
-    body,
-    language: "en",
-    next_step: "Book a short call",
-    questions: [],
-    claims: [],
-    unanswerable: [],
-  };
-}
+const quiet = (body: string) => ({ body, facts: [] });
 
 /** The manager quoted, the CEO copied in and written to, and the CEO's question triaged. */
 async function managerThenCeo() {
@@ -84,38 +75,45 @@ async function anaDraft(workspaceId: Parameters<typeof draftRows>[0]) {
 }
 
 describe("the manager-then-CEO pricing scenario", () => {
-  it("CR-124 the CEO's draft reads the manager's price and needs a look when it quotes another", async () => {
+  it("CR-124 whoever answers the CEO reads the manager's price, and one that quotes another is sent back", async () => {
     const { workspaceId } = await managerThenCeo();
-    const different = {
-      ...quiet("Hi Ana,\n\nFor 20 people the Team plan is $59 per user per month."),
-      questions: [{ id: "Q1", answered: true, source_layer: "account" }],
-    };
-    draftWith(different, different);
     await runHandlers(workspaceId, ["triage.completed"]);
-
-    const { anaThread, threads, draft } = await anaDraft(workspaceId);
+    const { anaThread, threads } = await anaDraft(workspaceId);
     expect(new Set(threads.map((thread) => thread.companyId)).size).toBe(1);
     expect(anaThread?.companyId).not.toBeNull();
-    expect(draft).toMatchObject({ status: "needs_input", statusReason: "check_failed" });
-    expect(draft?.failedChecks).toContain("commitment_conflict");
 
-    const calls = draftingCalls();
-    const prompt = calls.at(-2)?.prompt ?? "";
-    expect(prompt).toContain("## 11 Account");
-    expect(prompt).toMatch(/A1 \[price\] [^\n]*, to <untrusted label="to">\nRaj Patel/);
-    expect(prompt).toContain("The Team plan is $49 per user per month, billed monthly.");
-    expect(prompt).toContain("Raj Patel introduced Ana Lee");
-    expect(prompt).toContain("Last we sent:");
-    expect(prompt).toContain("Never quote a different price");
-    expect(calls.at(-1)?.prompt).toContain("commitment_conflict: USD 59 per user/month");
+    // The answer to Raj was the only other one, and it is done.
+    const { worker, task, work } = await takeWork({ workspaceId, userId: OWNER });
+    expect(work.material).toContain("## 11 Account");
+    expect(work.material).toMatch(/A1 \[price\] [^\n]*, to <untrusted label="to">\nRaj Patel/);
+    expect(work.material).toContain("The Team plan is $49 per user per month, billed monthly.");
+    expect(work.material).toContain("Raj Patel introduced Ana Lee");
+    expect(work.material).toContain("Last we sent:");
+    expect(work.material).toContain("Never quote a different price");
+    const outcome = await worker.result(task, [
+      {
+        name: "answer",
+        value: "Hi Ana,\n\nFor 20 people the Team plan is $59 per user per month.",
+      },
+    ]);
+    expect(outcome).toMatchObject({
+      code: "task.result_needs_fixing",
+      fields: [
+        // An amount with no source, and a price that is not the one the company was given.
+        { name: "answer", code: "breaks_rule", sent: "59" },
+        {
+          name: "answer",
+          code: "breaks_rule",
+          sent: "USD 59 per user/month; already said: USD 49 per user/month",
+        },
+      ],
+    });
+    expect((await anaDraft(workspaceId)).draft).toBeUndefined();
   });
 
   it("CR-124 a CEO draft that keeps the manager's price passes and waits for approval", async () => {
     const { workspaceId } = await managerThenCeo();
-    draftWith({
-      ...quiet("Hi Ana,\n\nAs I mentioned to Raj, the Team plan is $49 per user per month."),
-      questions: [{ id: "Q1", answered: true, source_layer: "account" }],
-    });
+    draftWith(quiet("Hi Ana,\n\nAs I mentioned to Raj, the Team plan is $49 per user per month."));
     const handled = await runHandlers(workspaceId, ["triage.completed"]);
     expect(handled.map((event) => event.type)).toContain(getEvent("triage.completed").type);
     const { draft } = await anaDraft(workspaceId);

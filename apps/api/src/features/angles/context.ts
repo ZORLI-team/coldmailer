@@ -5,7 +5,7 @@
  * from the company's pages, so quoted as untrusted data when rendered),
  * the first-email template, its data values and the workspace's first-email
  * lint limits, and the attributes set on the company, the contact and the
- * sending member (CR-128). Each fact carries the label the model cites: `E1` for
+ * sending member (CR-128). Each fact carries the label a claim cites: `E1` for
  * evidence, `F1` for an offer fact. The checker reads the same labels, so
  * a citation is either in the context or it is not.
  */

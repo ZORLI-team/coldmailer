@@ -1,5 +1,5 @@
 // T-054: the results screens (F-043). Totals, the reply rate by persona,
-// and the tables by angle, step, mailbox and model, measured by replies and
+// and the tables by angle, step, mailbox and writer, measured by replies and
 // never opens (AC-F043-1, AC-F043-2); every number opens the threads it
 // counts, and each thread opens in the inbox (AC-F043-3). From a scripted
 // network.
@@ -29,7 +29,7 @@ async function violations(): Promise<string[]> {
 }
 
 describe("results", () => {
-  it("AC-F043-1 shows sends, replies and rates by persona, angle, step, mailbox and model, never opens", async () => {
+  it("AC-F043-1 shows sends, replies and rates by persona, angle, step, mailbox and writer, never opens", async () => {
     installNetwork(resultRoutes());
     renderAppAt("/results");
     await screen.findByRole("heading", { level: 1, name: "Results" });
@@ -53,14 +53,14 @@ describe("results", () => {
     expect(within(steps).getByText("1, first email")).toBeTruthy();
     expect(within(steps).getByText("53.1%")).toBeTruthy();
     expect(screen.getByRole("table", { name: "Sends and replies by mailbox" })).toBeTruthy();
-    const models = screen.getByRole("table", {
-      name: "Drafts and the share sent without edits, by drafting model",
+    const writers = screen.getByRole("table", {
+      name: "Drafts and the share sent without edits, by who wrote them",
     });
-    expect(within(models).getByText(/\(replies\)$/)).toBeTruthy();
-    // Named for people from the provider's manifest, never the raw model id.
-    expect(within(models).getAllByText(/Workers AI, large/)).toHaveLength(2);
-    expect(within(models).queryByText(/@cf\//)).toBeNull();
-    expect(within(models).getByText("52.1%")).toBeTruthy();
+    expect(within(writers).getByText(/\(replies\)$/)).toBeTruthy();
+    // Named for people by the agent, never by its key.
+    expect(within(writers).getAllByText(/^Claude \((replies|first emails)\)$/)).toHaveLength(2);
+    expect(within(writers).queryByText(/agent\//)).toBeNull();
+    expect(within(writers).getByText("52.1%")).toBeTruthy();
     expect(screen.queryByText(/open rate|opened/i)).toBeNull();
     expect(screen.getByText("Measured by replies. Opens are never counted.")).toBeTruthy();
     expect(await violations()).toEqual([]);
@@ -96,7 +96,7 @@ describe("results", () => {
     renderAppAt("/results");
     await screen.findByRole("table", { name: "Sends and replies by step" });
     const links = screen.getAllByRole("link", { name: /show the threads$/i });
-    // 6 totals, 2 per persona, 3 for each angle and step row, 4 per subject and mailbox, 2 per model.
+    // 6 totals, 2 per persona, 3 for each angle and step row, 4 per subject and mailbox, 2 per writer.
     expect(links).toHaveLength(6 + 2 + 3 * 4 + 4 * 2 + 2 * 2);
     await userEvent.click(
       screen.getByRole("link", { name: "Agency finance lead: 5% positive. Show the threads" }),

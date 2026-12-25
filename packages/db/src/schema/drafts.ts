@@ -4,16 +4,16 @@
  * - `drafts`: one reply being prepared in a thread, answering the prospect's
  *   newest message (`message_id`, received at `basis_at`; one answer and one
  *   holding reply for each). `status` follows docs/REFERENCE.md, Approval: `drafting`
- *   while a draft is (re)written, `needs_input` when its checks failed twice
- *   or no model could write it (`status_reason`), `needs_approval` when every
+ *   while a draft is (re)written, `needs_input` when its checks failed
+ *   (`status_reason`), `needs_approval` when every
  *   check passed; approval (T-036) moves it on to `approved`, `sending`,
  *   `sent` or `discarded`. `version` is the current `draft_versions` row (0
  *   while there is none). A new message from the prospect moves a waiting
  *   draft back to `drafting` (`outdated_at`) until it is redrafted.
  * - `draft_versions`: every version written, kept for the audit and the
- *   edited-versus-drafted difference: the body, what the model said it
- *   answered and claimed with which sources, the checks that failed, the
- *   instruction of a rewrite, the model and the prompt version. A draft body
+ *   edited-versus-drafted difference: the body, what it
+ *   states with which sources, the checks that failed, the
+ *   instruction of a rewrite, who wrote it and how. A draft body
  *   is at most DRAFT_BODY_MAX_CHARACTERS; the prospect's mail stays in R2.
  */
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
@@ -49,7 +49,7 @@ export interface DraftQuestion {
   sourceLayer: string | null;
 }
 
-/** What the model said about its draft, beside the body. */
+/** What a draft states and cites, beside the body. */
 export interface DraftAnswerDetails {
   language: string | null;
   nextStep: string;
@@ -77,7 +77,7 @@ export const drafts = sqliteTable(
     intent: text("intent").notNull(),
     replyMode: text("reply_mode", { enum: REPLY_MODES }).notNull(),
     status: text("status", { enum: STATUSES }).notNull(),
-    /** Why it needs input (`check_failed`, `invalid_output`, `no_model`, `spend_cap`) or was discarded. */
+    /** Why it needs input (`check_failed`; earlier rows also `invalid_output`, `no_model`, `spend_cap`) or was discarded. */
     statusReason: text("status_reason"),
     version: integer("version").notNull(),
     /** The check codes the current version failed. */

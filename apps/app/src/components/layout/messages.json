@@ -29,7 +29,6 @@
   "settingsNav.taskTypes": "Task types",
   "settingsNav.taskRules": "Rules",
   "settingsNav.developers": "Webhooks and API keys",
-  "settingsNav.models": "AI models",
   "settingsNav.deployment": "Deployment",
   "navCount.inbox": "{count} to answer",
   "navCount.review": "{count} to review",

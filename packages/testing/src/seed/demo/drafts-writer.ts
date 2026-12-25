@@ -12,8 +12,9 @@ import { DEMO_EPOCH } from "./build.ts";
 import type { DemoIntent, DemoThread } from "./types.ts";
 import { demoMailboxId, type DemoWriteContext, type DemoWriter } from "./writers.ts";
 
-const PROMPT_VERSION = "drafting.reply.v1";
-const MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+const PROMPT_VERSION = "agent_text";
+/** The demo agent that wrote them. */
+const AGENT = "Claude";
 
 interface DemoDraftVersion {
   body: (first: string) => string;
@@ -134,8 +135,8 @@ function rowsOf(thread: DemoThread, index: number, offerId: string) {
       failedChecks: version.failedChecks,
       trims: [],
       instruction: null,
-      provider: "workers-ai",
-      model: MODEL,
+      provider: "agent",
+      model: AGENT,
       promptVersion: PROMPT_VERSION,
       requestedBy: "system",
     })),

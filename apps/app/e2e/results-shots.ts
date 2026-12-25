@@ -16,7 +16,7 @@ export async function openResults(stack: Stack, page: Page): Promise<void> {
   await page.goto(`${stack.appOrigin}/results`);
   await page.getByRole("heading", { level: 1, name: "Results" }).waitFor();
   await page
-    .getByRole("table", { name: "Drafts and the share sent without edits, by drafting model" })
+    .getByRole("table", { name: "Drafts and the share sent without edits, by who wrote them" })
     .waitFor();
 }
 

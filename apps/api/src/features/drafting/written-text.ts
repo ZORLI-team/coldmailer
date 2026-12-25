@@ -1,7 +1,7 @@
 /**
  * Checking a reply a person's agent wrote (CR-139): an agent's text is not a
  * person's edit, so it is held to the code checks that do not need the
- * model's listed claims (`writtenTextFailures`), against the same context a
+ * claims listed with the text (`writtenTextFailures`), against the same context a
  * draft for that message is built from. Answers the checks that failed.
  */
 import type { Id } from "@ce/core/ids";

@@ -7,7 +7,7 @@
  * rate. For the features that follow:
  *
  * - triage (T-033) handles `message.stored` (`bounce` says a delivery
- *   report, which never reaches a model);
+ *   report, which never reaches an agent);
  * - the inbox (T-034, T-037) lists `threads` and their `messages` rows, and
  *   reads `thread_participants` for who takes part;
  * - prospects and companies (T-047, T-053) add their lookups to

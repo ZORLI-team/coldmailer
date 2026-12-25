@@ -75,7 +75,7 @@ export function checkValue(rule: ValueRule, value: unknown): CheckedValue {
   }
 }
 
-/** How a value reads to people and to the model: yes and no in words. */
+/** How a value reads to people and to agents: yes and no in words. */
 export function valueText(value: AttributeValue): string {
   if (typeof value === "boolean") return value ? "yes" : "no";
   return String(value);

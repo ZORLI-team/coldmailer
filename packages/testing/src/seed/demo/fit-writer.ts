@@ -29,7 +29,7 @@ export const fitWriter: DemoWriter = {
       personaVersion: data.persona.version,
       runId: demoResearchRunId(index),
       status: company.fit >= FIT_THRESHOLD_DEFAULT ? ("accepted" as const) : ("rejected" as const),
-      source: "model" as const,
+      source: "answers" as const,
       score: company.fit,
       threshold: FIT_THRESHOLD_DEFAULT,
       rule: null,

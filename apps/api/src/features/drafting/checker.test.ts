@@ -3,10 +3,10 @@
 // problem into an otherwise clean draft and expects exactly its check.
 import { DRAFT_SHORT_REPLY_MAX_WORDS } from "@ce/core/constants";
 import { describe, expect, it } from "vitest";
+import type { DraftAnswer } from "./answer.ts";
 import { checkDraft, failedChecks } from "./check/checker.ts";
 import { figuresOf, linksOf, namesPrice } from "./check/text.ts";
 import { cleanAnswer, contextFixture, SIGNATURE } from "./fixtures/context.ts";
-import type { DraftAnswer } from "./schema.ts";
 
 const context = contextFixture();
 
@@ -127,35 +127,17 @@ describe("the draft checker", () => {
     ]);
   });
 
-  it("AC-F029-2 every question is answered or listed as one the context cannot answer", () => {
-    expect(checks(cleanAnswer({ questions: [] }))).toEqual(["question_unanswered"]);
-    expect(
-      checks(cleanAnswer({ questions: [{ id: "Q1", answered: false, source_layer: null }] })),
-    ).toEqual(["question_unanswered"]);
-    expect(checks(cleanAnswer({ questions: [], unanswerable: ["Q1: QuickBooks Online"] }))).toEqual(
-      [],
-    );
-    expect(checks(cleanAnswer({ questions: [], unanswerable: ["Q12"] }))).toEqual([
-      "question_unanswered",
-    ]);
-  });
-
-  it("AC-F029-2 length, language, signature and one next step are checked", () => {
+  it("AC-F029-2 length and signature are checked", () => {
     const short = contextFixture({
       rules: { ...context.rules, mode: "short", maxWords: DRAFT_SHORT_REPLY_MAX_WORDS },
     });
     const long = cleanAnswer({ body: "Thanks again. ".repeat(DRAFT_SHORT_REPLY_MAX_WORDS) });
     expect(checks(long, short)).toEqual(["too_long"]);
-    expect(checks(cleanAnswer({ language: "de" }))).toEqual(["wrong_language"]);
-    expect(checks(cleanAnswer({ language: "en-GB" }))).toEqual([]);
-    expect(checks(cleanAnswer({ language: null }))).toEqual(["wrong_language"]);
     const signed = cleanAnswer({ body: `${cleanAnswer().body}\n\nBest,\n${SIGNATURE}` });
     expect(checks(signed)).toEqual(["signature_in_body"]);
     expect(checks(cleanAnswer({ body: `${cleanAnswer().body}\n\nBest,\nSam Rivera` }))).toEqual([
       "signature_in_body",
     ]);
-    expect(checks(cleanAnswer({ next_step: "" }))).toEqual(["no_next_step"]);
-    expect(checks(cleanAnswer({ next_step: "" }), short)).toEqual([]);
   });
 
   it("reads figures, prices and links the way the checks need", () => {

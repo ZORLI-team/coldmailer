@@ -594,24 +594,6 @@ export interface Operations {
     output: undefined;
     errorStatus: 401 | 403 | 404 | 409;
   };
-  /** Have the agent draft an offer from the product page at an address; nothing is saved: `POST /v1/offers/draft`, needs `offers.update`. */
-  draftOffer: {
-    input: {
-      body: Schemas.OfferDraftInput;
-    };
-    inputRequired: true;
-    output: Schemas.OfferDraft;
-    errorStatus: 400 | 401 | 403 | 422 | 503;
-  };
-  /** Have the agent draft a first persona from what an offer says; nothing is saved: `POST /v1/personas/draft`, needs `offers.update`. */
-  draftPersona: {
-    input: {
-      body: Schemas.PersonaDraftInput;
-    };
-    inputRequired: true;
-    output: Schemas.PersonaDraft;
-    errorStatus: 400 | 401 | 403 | 422 | 503;
-  };
   /** Replace a draft's text with your own; it is ready for approval: `PUT /v1/drafts/{id}/body`, needs `drafts.approve`. */
   editDraft: {
     input: {
@@ -683,28 +665,6 @@ export interface Operations {
     output: Schemas.CloudflareConnection;
     errorStatus: 401 | 403;
   };
-  /** Forget the instance's key for a model provider: `DELETE /v1/models/instance/keys/{provider}`, needs `instance_settings.update`, and a recent sign-in. */
-  forgetInstanceModelProviderKey: {
-    input: {
-      path: {
-        provider: string;
-      };
-    };
-    inputRequired: true;
-    output: Schemas.ModelProviderKeyState;
-    errorStatus: 401 | 403 | 422;
-  };
-  /** Forget this workspace's key for a model provider: `DELETE /v1/models/keys/{provider}`, needs `settings.update`, and a recent sign-in. */
-  forgetModelProviderKey: {
-    input: {
-      path: {
-        provider: string;
-      };
-    };
-    inputRequired: true;
-    output: Schemas.ModelProviderKeyState;
-    errorStatus: 401 | 403 | 422;
-  };
   /** Disconnect Cloudflare for SaaS: forget the token and the zone: `DELETE /v1/tracking-domains/setup`, needs `instance_settings.update`, and a recent sign-in. */
   forgetTrackingDomainsSetup: {
     input: Record<string, never>;
@@ -755,7 +715,7 @@ export interface Operations {
     output: Schemas.Calibration;
     errorStatus: 401 | 403 | 404;
   };
-  /** A campaign with its pool, A/B subjects, footer, models and launch checks: `GET /v1/campaigns/{id}`, needs `resources.read`. */
+  /** A campaign with its pool, A/B subjects, footer and launch checks: `GET /v1/campaigns/{id}`, needs `resources.read`. */
   getCampaign: {
     input: {
       path: {
@@ -887,7 +847,7 @@ export interface Operations {
   getInstanceSetting: {
     input: {
       path: {
-        /** The settings section. A workspace's sections: `agent_work`, `company_details`, `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`. */
+        /** The settings section. A workspace's sections: `agent_work`, `company_details`, `compliance_footer`, `contact_finding`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`. */
         section: string;
       };
     };
@@ -924,13 +884,6 @@ export interface Operations {
     output: Schemas.TrackingActivity;
     errorStatus: 400 | 401 | 403 | 404;
   };
-  /** What models this workspace uses, the providers it may use, and this month's spend: `GET /v1/models`, needs `settings.read`. */
-  getModels: {
-    input: Record<string, never>;
-    inputRequired: false;
-    output: Schemas.ModelsOverview;
-    errorStatus: 401 | 403;
-  };
   /** An offer at its current (or a named) version, with its approved answers: `GET /v1/offers/{id}`, needs `resources.read`. */
   getOffer: {
     input: {
@@ -966,18 +919,6 @@ export interface Operations {
     };
     inputRequired: true;
     output: Schemas.Persona;
-    errorStatus: 401 | 403 | 404;
-  };
-  /** Your conversation with the persona agent about a persona, and its draft: `GET /v1/personas/{id}/agent`, needs `resources.read`. */
-  getPersonaAgent: {
-    input: {
-      path: {
-        /** The persona's id, or `new` for a persona not saved yet. */
-        id: string;
-      };
-    };
-    inputRequired: true;
-    output: Schemas.PersonaAgentConversation;
     errorStatus: 401 | 403 | 404;
   };
   /** How many companies wait for research for the persona, and its latest research request: `GET /v1/personas/{id}/research`, needs `resources.read`. */
@@ -1053,7 +994,7 @@ export interface Operations {
   getSetting: {
     input: {
       path: {
-        /** The settings section. A workspace's sections: `agent_work`, `company_details`, `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`. */
+        /** The settings section. A workspace's sections: `agent_work`, `company_details`, `compliance_footer`, `contact_finding`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`. */
         section: string;
       };
     };
@@ -2009,19 +1950,6 @@ export interface Operations {
     };
     errorStatus: 401 | 403;
   };
-  /** Remove the instance's model for a task, so the built-in default applies: `DELETE /v1/models/instance/profiles`, needs `instance_settings.update`. */
-  removeInstanceModelProfile: {
-    input: {
-      query?: {
-        task?: "triage" | "drafting" | "research" | "chat" | "embedding";
-      };
-    };
-    inputRequired: false;
-    output: {
-      removed: boolean;
-    };
-    errorStatus: 401 | 403;
-  };
   /** Remove a mailbox you connected: `DELETE /v1/mailboxes/{id}`, needs `mailboxes.connect`, and a recent sign-in. */
   removeMailbox: {
     input: {
@@ -2032,21 +1960,6 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.RemovedMailbox;
     errorStatus: 401 | 403 | 404;
-  };
-  /** Remove the model chosen for one slot, so the next level applies: `DELETE /v1/models/profiles`, needs `settings.update`. */
-  removeModelProfile: {
-    input: {
-      query: {
-        level: "campaign" | "mailbox" | "member" | "workspace";
-        scopeId?: string;
-        task?: "triage" | "drafting" | "research" | "chat" | "embedding";
-      };
-    };
-    inputRequired: true;
-    output: {
-      removed: boolean;
-    };
-    errorStatus: 400 | 401 | 403;
   };
   /** Remove one of your saved inbox views: `DELETE /v1/saved-views/{name}`, needs `threads.read_shared`. */
   removeSavedView: {
@@ -2147,18 +2060,6 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.PersonaResearch;
     errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
-  };
-  /** Start the conversation with the persona agent over; saved versions stay: `DELETE /v1/personas/{id}/agent`, needs `offers.update`. */
-  resetPersonaAgent: {
-    input: {
-      path: {
-        /** The persona's id, or `new` for a persona not saved yet. */
-        id: string;
-      };
-    };
-    inputRequired: true;
-    output: Schemas.PersonaAgentConversation;
-    errorStatus: 401 | 403 | 404;
   };
   /** Restore an archived attribute, with the values it had: `POST /v1/attributes/{attributeId}/restore`, needs `settings.update`. */
   restoreAttribute: {
@@ -2272,7 +2173,6 @@ export interface Operations {
           | "api_token"
           | "app_origins"
           | "webhook_secret"
-          | "model_gateway"
           | "tracking"
           | "billing"
           | "mcp";
@@ -2342,52 +2242,6 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.Deployment;
     errorStatus: 400 | 401 | 403 | 409 | 422 | 503;
-  };
-  /** Choose the instance's model, the default of every workspace: `PUT /v1/models/instance/profiles`, needs `instance_settings.update`. */
-  saveInstanceModelProfile: {
-    input: {
-      body: Schemas.NewInstanceModelProfile;
-    };
-    inputRequired: true;
-    output: {
-      profile: Schemas.ModelProfile;
-    };
-    errorStatus: 400 | 401 | 403 | 422;
-  };
-  /** Save the instance's key for a model provider: `PUT /v1/models/instance/keys/{provider}`, needs `instance_settings.update`, and a recent sign-in. */
-  saveInstanceModelProviderKey: {
-    input: {
-      path: {
-        provider: string;
-      };
-      body: Schemas.ModelProviderKey;
-    };
-    inputRequired: true;
-    output: Schemas.ModelProviderKeyState;
-    errorStatus: 400 | 401 | 403 | 422 | 503;
-  };
-  /** Choose the model for the workspace, a campaign, a mailbox or a member: `PUT /v1/models/profiles`, needs `settings.update`. */
-  saveModelProfile: {
-    input: {
-      body: Schemas.NewModelProfile;
-    };
-    inputRequired: true;
-    output: {
-      profile: Schemas.ModelProfile;
-    };
-    errorStatus: 400 | 401 | 403 | 404 | 422;
-  };
-  /** Save this workspace's key for a model provider: `PUT /v1/models/keys/{provider}`, needs `settings.update`, and a recent sign-in. */
-  saveModelProviderKey: {
-    input: {
-      path: {
-        provider: string;
-      };
-      body: Schemas.ModelProviderKey;
-    };
-    inputRequired: true;
-    output: Schemas.ModelProviderKeyState;
-    errorStatus: 400 | 401 | 403 | 422 | 503;
   };
   /** Save a new version of an offer; earlier versions stay readable: `PUT /v1/offers/{id}`, needs `offers.update`. */
   saveOfferVersion: {
@@ -2537,19 +2391,6 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.EmailGroup;
     errorStatus: 400 | 401 | 403 | 404 | 409;
-  };
-  /** Tell the persona agent something; it may read pages and changes the draft: `POST /v1/personas/{id}/agent/messages`, needs `offers.update`. */
-  sendPersonaAgentMessage: {
-    input: {
-      path: {
-        /** The persona's id, or `new` for a persona not saved yet. */
-        id: string;
-      };
-      body: Schemas.PersonaAgentMessage;
-    };
-    inputRequired: true;
-    output: Schemas.PersonaAgentConversation;
-    errorStatus: 400 | 401 | 402 | 403 | 404 | 409 | 422 | 503;
   };
   /** Send a task's result, or save a part of it: `POST /v1/tasks/{taskId}/result`, needs `offers.update`. */
   sendTaskResult: {
@@ -2701,7 +2542,7 @@ export interface Operations {
     };
     inputRequired: true;
     output: Schemas.DraftAnswer;
-    errorStatus: 400 | 401 | 402 | 403 | 404 | 409;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
   };
   /** Stop a group being read; what was approved stays approved: `POST /v1/email-groups/{id}/stop`, needs `drafts.approve`. */
   stopEmailGroup: {
@@ -2919,7 +2760,7 @@ export interface Operations {
   updateInstanceSetting: {
     input: {
       path: {
-        /** The settings section. A workspace's sections: `agent_work`, `company_details`, `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`. */
+        /** The settings section. A workspace's sections: `agent_work`, `company_details`, `compliance_footer`, `contact_finding`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`. */
         section: string;
       };
       body: Schemas.SettingChange;
@@ -2956,7 +2797,7 @@ export interface Operations {
   updateSetting: {
     input: {
       path: {
-        /** The settings section. A workspace's sections: `agent_work`, `company_details`, `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`. */
+        /** The settings section. A workspace's sections: `agent_work`, `company_details`, `compliance_footer`, `contact_finding`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`. */
         section: string;
       };
       body: Schemas.SettingChange;
@@ -3600,28 +3441,6 @@ export const operations = {
     permission: "data.export",
     recentSignIn: true,
   },
-  draftOffer: {
-    method: "POST",
-    path: "/v1/offers/draft",
-    pathParams: [],
-    queryParams: [],
-    headerParams: [],
-    body: true,
-    successStatus: 200,
-    permission: "offers.update",
-    recentSignIn: false,
-  },
-  draftPersona: {
-    method: "POST",
-    path: "/v1/personas/draft",
-    pathParams: [],
-    queryParams: [],
-    headerParams: [],
-    body: true,
-    successStatus: 200,
-    permission: "offers.update",
-    recentSignIn: false,
-  },
   editDraft: {
     method: "PUT",
     path: "/v1/drafts/{id}/body",
@@ -3681,28 +3500,6 @@ export const operations = {
     method: "DELETE",
     path: "/v1/domains/cloudflare-token",
     pathParams: [],
-    queryParams: [],
-    headerParams: [],
-    body: false,
-    successStatus: 200,
-    permission: "settings.update",
-    recentSignIn: true,
-  },
-  forgetInstanceModelProviderKey: {
-    method: "DELETE",
-    path: "/v1/models/instance/keys/{provider}",
-    pathParams: ["provider"],
-    queryParams: [],
-    headerParams: [],
-    body: false,
-    successStatus: 200,
-    permission: "instance_settings.update",
-    recentSignIn: true,
-  },
-  forgetModelProviderKey: {
-    method: "DELETE",
-    path: "/v1/models/keys/{provider}",
-    pathParams: ["provider"],
     queryParams: [],
     headerParams: [],
     body: false,
@@ -3941,17 +3738,6 @@ export const operations = {
     permission: "resources.read",
     recentSignIn: false,
   },
-  getModels: {
-    method: "GET",
-    path: "/v1/models",
-    pathParams: [],
-    queryParams: [],
-    headerParams: [],
-    body: false,
-    successStatus: 200,
-    permission: "settings.read",
-    recentSignIn: false,
-  },
   getOffer: {
     method: "GET",
     path: "/v1/offers/{id}",
@@ -3979,17 +3765,6 @@ export const operations = {
     path: "/v1/personas/{id}",
     pathParams: ["id"],
     queryParams: ["version"],
-    headerParams: [],
-    body: false,
-    successStatus: 200,
-    permission: "resources.read",
-    recentSignIn: false,
-  },
-  getPersonaAgent: {
-    method: "GET",
-    path: "/v1/personas/{id}/agent",
-    pathParams: ["id"],
-    queryParams: [],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4942,17 +4717,6 @@ export const operations = {
     permission: "campaigns.launch",
     recentSignIn: false,
   },
-  removeInstanceModelProfile: {
-    method: "DELETE",
-    path: "/v1/models/instance/profiles",
-    pathParams: [],
-    queryParams: ["task"],
-    headerParams: [],
-    body: false,
-    successStatus: 200,
-    permission: "instance_settings.update",
-    recentSignIn: false,
-  },
   removeMailbox: {
     method: "DELETE",
     path: "/v1/mailboxes/{id}",
@@ -4963,17 +4727,6 @@ export const operations = {
     successStatus: 200,
     permission: "mailboxes.connect",
     recentSignIn: true,
-  },
-  removeModelProfile: {
-    method: "DELETE",
-    path: "/v1/models/profiles",
-    pathParams: [],
-    queryParams: ["level", "scopeId", "task"],
-    headerParams: [],
-    body: false,
-    successStatus: 200,
-    permission: "settings.update",
-    recentSignIn: false,
   },
   removeSavedView: {
     method: "DELETE",
@@ -5071,17 +4824,6 @@ export const operations = {
     headerParams: [],
     body: true,
     successStatus: 202,
-    permission: "offers.update",
-    recentSignIn: false,
-  },
-  resetPersonaAgent: {
-    method: "DELETE",
-    path: "/v1/personas/{id}/agent",
-    pathParams: ["id"],
-    queryParams: [],
-    headerParams: [],
-    body: false,
-    successStatus: 200,
     permission: "offers.update",
     recentSignIn: false,
   },
@@ -5261,50 +5003,6 @@ export const operations = {
     permission: "instance_settings.update",
     recentSignIn: true,
   },
-  saveInstanceModelProfile: {
-    method: "PUT",
-    path: "/v1/models/instance/profiles",
-    pathParams: [],
-    queryParams: [],
-    headerParams: [],
-    body: true,
-    successStatus: 200,
-    permission: "instance_settings.update",
-    recentSignIn: false,
-  },
-  saveInstanceModelProviderKey: {
-    method: "PUT",
-    path: "/v1/models/instance/keys/{provider}",
-    pathParams: ["provider"],
-    queryParams: [],
-    headerParams: [],
-    body: true,
-    successStatus: 200,
-    permission: "instance_settings.update",
-    recentSignIn: true,
-  },
-  saveModelProfile: {
-    method: "PUT",
-    path: "/v1/models/profiles",
-    pathParams: [],
-    queryParams: [],
-    headerParams: [],
-    body: true,
-    successStatus: 200,
-    permission: "settings.update",
-    recentSignIn: false,
-  },
-  saveModelProviderKey: {
-    method: "PUT",
-    path: "/v1/models/keys/{provider}",
-    pathParams: ["provider"],
-    queryParams: [],
-    headerParams: [],
-    body: true,
-    successStatus: 200,
-    permission: "settings.update",
-    recentSignIn: true,
-  },
   saveOfferVersion: {
     method: "PUT",
     path: "/v1/offers/{id}",
@@ -5424,17 +5122,6 @@ export const operations = {
     body: true,
     successStatus: 200,
     permission: "drafts.approve",
-    recentSignIn: false,
-  },
-  sendPersonaAgentMessage: {
-    method: "POST",
-    path: "/v1/personas/{id}/agent/messages",
-    pathParams: ["id"],
-    queryParams: [],
-    headerParams: [],
-    body: true,
-    successStatus: 200,
-    permission: "offers.update",
     recentSignIn: false,
   },
   sendTaskResult: {

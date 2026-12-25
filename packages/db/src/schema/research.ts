@@ -11,7 +11,7 @@
  *   `waiting` for an agent (CR-185), `completed`, `thin`, `failed`, `stopped`), the brief and the extracted
  *   fields (`ResearchFacts`), the pages it read (each stored in R2 under
  *   `pages/<domain>/<hash>.html`), whether it waits for a person's review
- *   (thin research, AC-F037-4), and the model and prompt version used.
+ *   (thin research, AC-F037-4), and who answered and how.
  * - `evidence`: the snippets a run kept (AC-F037-3), best first: the page's
  *   address and title, the exact snippet (it appears in the stored page),
  *   when the page was captured and the SHA-256 of the stored page. Rows of

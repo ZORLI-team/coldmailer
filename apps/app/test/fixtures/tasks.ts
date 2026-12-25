@@ -211,10 +211,10 @@ export const PAUSE = `POST ${API}/v1/task-agents/pause`;
 export const access = (...permissions: string[]) =>
   json(200, { access: { role: "Member", isOwner: false, permissions } });
 
-/** Who does the replies, as the settings route answers it. */
-export const agentWork = (replies: boolean, version = 1) => ({
+/** The short reply of a slow answer, as the settings route answers it. */
+export const agentWork = (holdingReply: string | null = null, version = 1) => ({
   setting: {
-    ...{ section: "agent_work", value: { replies }, version },
+    ...{ section: "agent_work", value: { holdingReply }, version },
     ...{ updatedAt: null, updatedBy: null },
   },
 });
@@ -235,7 +235,7 @@ export function taskRoutes(extra: Routes = {}): Routes {
     [versionsOf(LOOK_UP)]: () => json(200, { items: [], next: null }),
     [versionsOf(MAKE)]: () => json(200, { items: [], next: null }),
     [AGENTS]: () => json(200, agents()),
-    [AGENT_WORK]: () => json(200, agentWork(false)),
+    [AGENT_WORK]: () => json(200, agentWork()),
     ...extra,
   };
 }

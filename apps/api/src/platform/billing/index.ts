@@ -1,9 +1,8 @@
 /**
  * Hosted mode (F-050): whether the instance bills (`billing` instance
  * section; self-host turns it off, AC-F050-4), BuildBase credits held and
- * settled around research, drafting and the persona agent (AC-F050-1; their
- * Workers AI tokens and Browser Run time, CR-051, CR-069, CR-072), plan
- * features for autopilot, MCP write tools and tracking (AC-F050-3), and
+ * settled around reading a company's pages (AC-F050-1; the Browser Run time
+ * it took, CR-051, CR-072), plan features for autopilot, MCP write tools and tracking (AC-F050-3), and
  * mailboxes and tracking domains counted against the plan's limits
  * (AC-F050-2). Call `workerBilling()` for each unit of work.
  *
@@ -14,15 +13,7 @@
  */
 export { createBilling, forgetPlans, type Billing, type Charge, type Work } from "./billing.ts";
 export { BILLING_ERRORS } from "./errors.ts";
-export {
-  creditsOf,
-  creditsRefusedRunner,
-  HOSTED_MODEL_PROVIDER,
-  meteredBrowser,
-  meteredRunner,
-  newMeter,
-  type Meter,
-} from "./meter.ts";
+export { creditsOf, meteredBrowser, newMeter, type Meter } from "./meter.ts";
 export {
   BILLING_MODES,
   BILLING_SECTION_KEY,

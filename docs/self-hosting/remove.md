@@ -67,14 +67,14 @@ If anything is worth keeping, make a copy first ([Keeping a copy for longer than
    pnpm exec wrangler kv namespace delete "$P-cache"
    ```
 
-5. The memory index:
+5. The memory index, if an earlier version made one (`vectorize list` shows it):
 
    ```bash
    pnpm exec wrangler vectorize delete "$P-memory"
    ```
 
 6. The bucket. Only an empty bucket can be deleted, and Wrangler cannot empty one, so use the dashboard: **R2 Object Storage** > the bucket `<prefix>` > **Settings** > **Empty Bucket**, then **Delete Bucket**.
-7. The AI Gateway, also in the dashboard: **AI** > **AI Gateway** > the gateway `<prefix>` > **Settings** > delete it.
+7. The AI Gateway, if an earlier version made one, also in the dashboard: **AI** > **AI Gateway** > the gateway `<prefix>` > **Settings** > delete it.
 
 The Analytics Engine dataset cannot be deleted; its data expires by itself.
 

@@ -3,7 +3,7 @@
  * campaign: the offer and persona version it targets and its state, the one
  * primary action (launch, pause or resume) beside archiving it (T-080),
  * its launch checks, its sequence's steps (written on the sequence's own
- * screen), its sending rules (pool, A/B subjects, footer, model) and its
+ * screen), its sending rules (pool, A/B subjects, footer) and its
  * enrolments, and its own open and click tracking (CR-145). An archived campaign says so instead of its checks, and its
  * rules are read only. A campaign made before its persona was edited says
  * so and offers the current version (CR-123, FLOW-5). A draft opens the new campaign wizard at its first

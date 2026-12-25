@@ -1,7 +1,6 @@
 /**
  * Account memory's Workers test harness, on drafting's (local D1 and R2, a
- * fake clock, recording queues, the fake SMTP and IMAP servers and the fake
- * model server): emails written to people at a company, their replies (with
+ * fake clock, recording queues, the fake SMTP and IMAP servers): emails written to people at a company, their replies (with
  * colleagues copied in) delivered and read, the queued events run through
  * the Worker's handlers, and the API called as a member through guards that
  * let every workspace key through but `ownership.manage`. Every address is
@@ -9,22 +8,15 @@
  */
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
-import { asc, eq, threads, type Row } from "@ce/db";
+import { asc, eq, messages, threads, type Row } from "@ce/db";
 import { gmailReply, type MimeParty } from "@ce/testing/fixtures/mime";
-import type { ChatRequest } from "@ce/testing/models";
 import { env } from "cloudflare:workers";
 import { afterAll, beforeAll } from "vitest";
 import { API_ORIGIN, APP_ORIGIN, CONFIGURED, testApp } from "../../../http/fixtures/http.ts";
 import { setPermissionGuard, type PermissionGuard } from "../../../http/registry.ts";
 import { setCallerResolver, type CallerResolver } from "../../../http/routes/events/caller.ts";
-import { useDrafting } from "../../drafting/fixtures/drafting.ts";
-import {
-  clock,
-  db,
-  runHandlers,
-  server,
-  type ReadableMailbox,
-} from "../../triage/fixtures/triage.ts";
+import { runHandlers, useDrafting } from "../../drafting/fixtures/drafting.ts";
+import { clock, db, type ReadableMailbox } from "../../triage/fixtures/triage.ts";
 import {
   coldEmail,
   masterKey,
@@ -33,22 +25,19 @@ import {
   servers,
 } from "../../send/fixtures/send.ts";
 import { send } from "../../send/index.ts";
+import { commitmentsIn } from "../parse.ts";
+import { knownOf, suggestionWrites } from "../suggest-message.ts";
+import { narrowSuggestions, type SuggestionAnswer } from "../suggest.ts";
 
-export {
-  connectedSmtp,
-  logs,
-  provisionedWorkspace,
-  runHandlers,
-  server,
-} from "../../triage/fixtures/triage.ts";
+export { connectedSmtp, logs, provisionedWorkspace } from "../../triage/fixtures/triage.ts";
 export {
   defineSource,
   draftAnswer,
-  draftingCalls,
   draftRows,
   draftWith,
   labelAs,
   offerFacts,
+  runHandlers,
 } from "../../drafting/fixtures/drafting.ts";
 export { clock, db };
 
@@ -185,19 +174,32 @@ export async function threadOf(workspaceId: Id<"ws">, threadId: string) {
   return row;
 }
 
-/** Whether a model request is the suggested-commitments reader (CR-131). */
-export function isSuggesting(request: ChatRequest): boolean {
-  return JSON.stringify(request.messages).includes("what it commits their company to");
-}
-
-/** Scripts the suggested-commitments reader's next answer (CR-131). */
-export function suggestWith(commitments: readonly Record<string, unknown>[]): void {
-  server.reply({ match: isSuggesting, content: { commitments: [...commitments] } });
-}
-
-/** The suggested-commitments model calls this test made. */
-export function suggestingCalls() {
-  return server.calls.filter((call) =>
-    JSON.stringify(call.body).includes("what it commits their company to"),
+/** Keeps what an agent named in the message we sent as suggestions, as the reading of the next reply does. */
+export async function suggestFrom(
+  { workspaceId }: ReadableMailbox,
+  sent: Sent,
+  text: string,
+  commitments: SuggestionAnswer["commitments"],
+): Promise<void> {
+  const data = db();
+  const repository = data.forWorkspace(workspaceId);
+  const [message] = await repository.select(messages, {
+    where: eq(messages.id, sent.messageId),
+    limit: 1,
+  });
+  const thread = await threadOf(workspaceId, message?.threadId ?? "");
+  if (message === undefined || thread?.companyId == null) throw new Error("no such message");
+  const known = await knownOf(repository, thread.companyId, message.mailboxId);
+  const suggestions = narrowSuggestions(
+    { commitments },
+    { text, ruled: commitmentsIn(text), known },
+  );
+  await data.batch(
+    await suggestionWrites(repository, {
+      message,
+      companyId: thread.companyId,
+      suggestions,
+      origin: "agent",
+    }),
   );
 }

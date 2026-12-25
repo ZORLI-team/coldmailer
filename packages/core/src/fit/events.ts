@@ -2,7 +2,7 @@
  * Fit scoring's event (F-038, built by T-049), spread into
  * `MAIL_EVENT_CATALOG` by `catalog.ts`. `company.scored` says where a
  * company landed for a persona version: accepted or rejected, by a hard
- * rule (no score), the model's score against the persona's threshold, or a
+ * rule (no score), the answers' score against the persona's threshold, or a
  * person moving a rejected company back. The reason stays in the fit row,
  * never in the event. Subject: `company:<id>`. Topic: `research`.
  */
@@ -28,7 +28,7 @@ export const FIT_EVENTS = Object.freeze({
       runId: idSchema("cor").nullable(),
       status: z.enum(["accepted", "rejected"]),
       source: z.enum(FIT_SOURCES),
-      /** The model's score, or null when a hard rule decided. */
+      /** The score, or null when a hard rule decided. */
       score: score.nullable(),
       threshold: score,
       rule: z.enum(FIT_TURN_AWAY_RULES).nullable(),

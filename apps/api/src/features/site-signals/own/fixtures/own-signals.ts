@@ -1,22 +1,12 @@
 /**
- * What the own site signal tests share (CR-180), on the angle writer's
+ * What the own site signal tests share (CR-180), on the first emails'
  * harness: the two unlike products, defining a signal, Northwind's site
  * showing one, and what the companies API then says. Fake values only.
  */
 import { expect } from "vitest";
 import { CAREERS, HOME, SERVICES } from "../../../../workflows/research/fixtures/research.ts";
-import {
-  ANGLE_PROMPT,
-  angleExtraction,
-  cleanAngle,
-  FIT_PROMPT,
-  fitAnswer,
-  send,
-  server,
-  web,
-  type AngleSetUp,
-} from "../../../angles/fixtures/angles.ts";
-import { member } from "../../../models/fixtures/models.ts";
+import { send, web, type AngleSetUp } from "../../../angles/fixtures/angles.ts";
+import { member } from "../../../mailboxes/fixtures/mailboxes-api.ts";
 import { CONTENT } from "../../../personas/fixtures/personas.ts";
 
 export type Member = ReturnType<typeof member>;
@@ -85,15 +75,6 @@ export async function withRules(setUp: AngleSetUp, as: Member, rules: Record<str
   const { version } = await saved.json<{ version: number }>();
   return { ...setUp, persona: { ...setUp.persona, version } };
 }
-
-export function modelAnswers(score = 82) {
-  server.reply({ content: angleExtraction() });
-  server.reply({ match: FIT_PROMPT, content: fitAnswer(score) });
-  server.reply({ match: ANGLE_PROMPT, content: cleanAngle() });
-}
-
-export const anglePrompt = () =>
-  server.calls.find((call) => ANGLE_PROMPT.test(call.prompt))?.prompt ?? "";
 
 export async function seenAt(setUp: AngleSetUp, id: string): Promise<Seen | undefined> {
   const response = await send("GET", `/v1/companies/${setUp.companyId}`, member(setUp.workspaceId));

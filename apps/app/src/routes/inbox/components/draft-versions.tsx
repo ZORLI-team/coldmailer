@@ -1,6 +1,6 @@
 /**
  * A draft's earlier versions (CR-145, audit finding R7; F-012): each one the
- * model wrote, with its model, a rewrite with the instruction asked, and the
+ * agent wrote, a rewrite with the instruction asked, and the
  * checks a version did not pass. Newest first, a page at a time, read only
  * once opened. Before this it was reachable only over the API and MCP
  * (`GET /v1/drafts/{id}/versions`).
@@ -38,9 +38,9 @@ export function DraftVersions({ draftId }: { draftId: string }) {
               </p>
               <p className="ui-small">
                 {version.instruction === null
-                  ? iw("inbox.versions.model", { model: version.model })
+                  ? iw("inbox.versions.writer", { writer: version.model })
                   : iw("inbox.versions.rewrite", {
-                      model: version.model,
+                      writer: version.model,
                       instruction: version.instruction,
                     })}
               </p>

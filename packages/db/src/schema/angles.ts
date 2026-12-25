@@ -12,10 +12,10 @@
  *   exact snippets behind them (`<company>/research/<run>/evidence/<rank>`
  *   for evidence, the offer's fact ids for the product). `ready` angles
  *   passed every code check; `flagged` ones wait for a person, with the
- *   checks the last try failed or why no model answered.
+ *   checks they fail.
  *
- * `edited_*` (CR-163): the slot texts someone put in place of the model's
- * before a decision, who did and when. `slots` stays what the model wrote,
+ * `edited_*` (CR-163): the slot texts someone put in place of the writer's
+ * before a decision, who did and when. `slots` stays what the writer wrote,
  * so an approval still records whether the email was edited.
  */
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
@@ -63,9 +63,9 @@ export const angles = sqliteTable(
     offerId: text("offer_id"),
     offerVersion: integer("offer_version"),
     status: text("status", { enum: ["ready", "flagged"] }).notNull(),
-    /** Why it is flagged (`check_failed`, `invalid_output`, `spend_cap`, `no_model`), or null. */
+    /** Why it is flagged (`check_failed`; earlier rows also `invalid_output`, `spend_cap`, `no_model`), or null. */
     reason: text("reason"),
-    /** The use case and the pain hypothesis; null when no model answered. */
+    /** The use case and the pain hypothesis; null when nobody wrote it. */
     useCase: text("use_case"),
     pain: text("pain"),
     template: text("template", { mode: "json" }).$type<AngleTemplate>().notNull(),
@@ -79,7 +79,7 @@ export const angles = sqliteTable(
     failedChecks: text("failed_checks", { mode: "json" }).$type<AngleCheckFailure[]>().notNull(),
     /** What each try failed, in order (CR-173); null for an angle from before. */
     attemptChecks: text("attempt_checks", { mode: "json" }).$type<AngleCheckFailure[][]>(),
-    /** 1, or 2 after the regeneration; 0 when no model answered. */
+    /** 1; earlier rows also 2 (a second try) or 0 (nothing was written). */
     attempts: integer("attempts").notNull(),
     model: text("model"),
     provider: text("provider"),

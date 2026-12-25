@@ -20,7 +20,7 @@ import {
 
 useDrafting();
 
-const AWAY = { intent: "out_of_office", questions: [], return_date: "2026-11-23" };
+const AWAY = { intent: "out_of_office", questions: [], date: "2026-11-23" };
 
 function withLayers() {
   defineSource("offer", offerFacts());
@@ -69,17 +69,23 @@ describe("owed replies", () => {
     const replied = await triagedReply();
     draftWith(draftAnswer());
     await draftNow(replied.workspaceId);
-    // A new question; its redraft gets no valid answer, so version 1 now waits for input.
+    // A new question; the offer changes while it is written, so its answer waits for input.
     later();
     await replyTo(replied.mailbox, replied.cold, "Does it work with Xero too?", {
       quote: "Hi Priya, thanks.",
     });
     labelAs({ intent: "question", questions: ["Does it work with Xero?"] });
     await runHandlers(replied.workspaceId, ["message.stored"]);
-    draftWith({ body: "" }, { body: "" });
+    draftWith(draftAnswer(), () => {
+      defineSource("offer", { ...offerFacts(), facts: [] });
+    });
     await draftNow(replied.workspaceId);
     const [waiting] = await draftRows(replied.workspaceId);
-    expect(waiting).toMatchObject({ status: "needs_input", version: 1, failedChecks: [] });
+    expect(waiting).toMatchObject({
+      status: "needs_input",
+      version: 2,
+      statusReason: "check_failed",
+    });
     later();
     await replyTo(replied.mailbox, replied.cold, "I am out of the office until Monday.", {
       quote: "Hi Priya, thanks.",

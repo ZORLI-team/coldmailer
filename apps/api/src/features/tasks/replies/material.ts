@@ -1,18 +1,18 @@
 /**
- * What an agent gets to read or answer a reply with (CR-185): the same
- * material the built-in AI would get, with the prospect's words marked as
- * someone else's, and the results of the tasks before it, each with a
+ * What an agent gets to read or answer a reply with (CR-185): the
+ * conversation, the rules and the facts it may use, with the prospect's
+ * words marked as someone else's, and the results of the tasks before it, each with a
  * label (R1) that a fact in the answer can name.
  */
 import { toAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
-import { quoteUntrusted, UNTRUSTED_TEXT_RULE } from "@ce/core/models";
+import { quoteUntrusted, UNTRUSTED_TEXT_RULE } from "@ce/core/untrusted";
 import { ANSWER_REPLY, READ_REPLY } from "@ce/core/tasks";
 import { eq, messages, taskTypes, triageResults } from "@ce/db";
 import { arrivedAt } from "../../drafting/draft.ts";
 import { buildContext } from "../../drafting/context/build.ts";
 import type { DraftingContext, ResultItem } from "../../drafting/context/layers.ts";
-import { renderContext } from "../../drafting/prompts/context-v3.ts";
+import { renderContext } from "../../drafting/context/render.ts";
 import type { DraftBasis } from "../../drafting/store.ts";
 import { INTENT_TABLE, type TriageIntent } from "../../triage/intents.ts";
 import { readStored, type BlobReader } from "../../triage/read.ts";

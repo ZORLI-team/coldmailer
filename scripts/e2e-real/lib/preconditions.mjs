@@ -3,8 +3,9 @@
  * What must be true before anything is sent (T-073 step 2): staging is set
  * up, the test person is signed in, the sender mailbox is connected and may
  * send, test mode is on for it, the workspace has its compliance footer
- * (an enrolment outside a campaign is refused without one), triage and
- * drafting have a model that can run, and the prospect's Gmail is the test
+ * (an enrolment outside a campaign is refused without one), an
+ * agent of the workspace is at work to read and answer the reply (CR-186),
+ * and the prospect's Gmail is the test
  * account named. A failure here
  * stops the run before the first email.
  */
@@ -164,31 +165,17 @@ export async function checkPreconditions(ctx) {
     () =>
       checked(
         ctx,
-        { id: "precondition.models", label: "Triage and drafting have a model that can run" },
+        { id: "precondition.agent", label: "An agent is at work to read and answer the reply" },
         async () => {
-          const overview = await client.call("getModels");
-          const problems = [];
-          for (const task of /** @type {const} */ (["triage", "drafting"])) {
-            const uses = overview.tasks.find((entry) => entry.task === task)?.uses ?? null;
-            if (uses === null) problems.push(`${task} has no model`);
-            else if (
-              uses.provider === "workers-ai" &&
-              !overview.transport.binding &&
-              !overview.transport.gateway
-            )
-              problems.push(
-                `${task} uses Workers AI, but the Worker has no AI binding or AI Gateway`,
-              );
-          }
-          const names = overview.tasks
-            .filter((entry) => entry.task === "triage" || entry.task === "drafting")
-            .map(
-              (entry) =>
-                `${entry.task}: ${entry.uses ? `${entry.uses.provider}/${entry.uses.model}` : "none"}`,
-            );
+          const { items, pauses } = await client.call("listTaskAgents");
+          const atWork = items.filter((agent) => agent.state !== "paused");
           return {
-            ok: problems.length === 0,
-            detail: problems.length > 0 ? problems.join("; ") : names.join(", "),
+            ok: atWork.length > 0 && !pauses.workspace,
+            detail: pauses.workspace
+              ? "agents are paused in this workspace"
+              : atWork.length > 0
+                ? atWork.map((agent) => agent.name).join(", ")
+                : "no agent has asked for work: connect one and let it run",
           };
         },
       ),

@@ -2,7 +2,7 @@
 import { CheckboxField, Notice } from "@ce/ui";
 import { useCampaigns } from "../../../campaigns/queries.ts";
 import { usePersonas } from "../../../personas/queries.ts";
-import { useAgentWork } from "../../task-types/queries.ts";
+import { useTaskTypes } from "../../../tasks/queries.ts";
 import { RULE_LABELS, type RuleDraft } from "./draft.ts";
 import { trw } from "./messages.ts";
 import { Picks } from "./picks.tsx";
@@ -58,9 +58,12 @@ function About({ draft, change }: OnlyIfProps) {
 }
 
 export function OnlyIf({ draft, change }: OnlyIfProps) {
-  const agents = useAgentWork().replies;
+  const types = useTaskTypes().data?.items ?? [];
+  const off = types.some(
+    (type) => (type.key === "read_reply" || type.key === "answer_reply") && !type.on,
+  );
   const reply = draft.start === "reply_labelled";
-  const needsAgents = reply && (draft.wantsToSee || draft.answerWaits) && agents === false;
+  const needsAgents = reply && (draft.wantsToSee || draft.answerWaits) && off;
   return (
     <section className="ce-task-type__part" aria-label={trw("group.onlyIf")}>
       <h2 className="ui-title">{trw("group.onlyIf")}</h2>

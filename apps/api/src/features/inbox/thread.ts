@@ -55,7 +55,7 @@ export async function readableThread(
 /** How a message's text is read from its raw bytes. */
 type TextReader = (raw: ArrayBuffer) => Promise<string>;
 
-/** The classifier's reading (`cleanReply`): signature cut, clipped. */
+/** What reads a reply (`cleanReply`): signature cut, clipped. */
 const cleanedText: TextReader = async (raw) => (await readRaw(raw)).text;
 
 async function textOf(
@@ -76,7 +76,7 @@ async function textOf(
 
 /**
  * Each key's text, THREAD_READ_CONCURRENCY reads at a time, in order: as the
- * classifier reads it unless `read` says otherwise (the reading pane shows
+ * agent reads it unless `read` says otherwise (the reading pane shows
  * more, `readShown`).
  */
 export async function textsOf(

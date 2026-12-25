@@ -21,7 +21,7 @@ import {
   EVIDENCE_TOP_K,
   THREAD_FULL_MESSAGES,
 } from "@ce/core/constants";
-import { renderContext } from "../prompts/context-v3.ts";
+import { renderContext } from "./render.ts";
 import { TRIM_STEPS, type DraftingContext, type TrimStep } from "./layers.ts";
 
 function wordsOf(text: string): Set<string> {

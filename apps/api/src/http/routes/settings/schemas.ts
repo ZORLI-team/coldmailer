@@ -12,7 +12,6 @@ export const WORKSPACE_SECTIONS = Object.freeze([
   "company_details",
   "compliance_footer",
   "contact_finding",
-  "models",
   "private_mailboxes",
   "reply_voice",
   "send_window",

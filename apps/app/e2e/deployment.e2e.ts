@@ -89,7 +89,6 @@ describe("Settings: deployment in the browser", () => {
     expect(await testSection(page, "provisioning")).toContain(
       "The org API token reads the organisation's workspaces",
     );
-    expect(await testSection(page, "gateway")).toContain("Not set up");
     expect(await testSection(page, "tracking")).toContain("Not set up");
     expect(await testSection(page, "billing")).toContain("Billing mode reads as Self-host");
     // T-088: the MCP endpoint answers its server card and metadata, naming BuildBase.

@@ -1,13 +1,13 @@
 /**
  * The short reply that goes out first when an answer takes long (CR-185):
- * the workspace's own words, written once in its settings, so no AI is
- * needed. It is a draft of its own that a person approves like any other,
+ * the workspace's own words, written once in its settings. It is a draft of its own that a person approves like any other,
  * and the task to answer goes on. It is made once for a message, and given
  * up when the answer itself is there or the prospect writes again.
  */
 import { newId, type Id } from "@ce/core/ids";
 import { ANSWER_REPLY, isUnfinished } from "@ce/core/tasks";
 import { draftVersions, drafts, eq, type ScopedRepository } from "@ce/db";
+import { detailsOf } from "../../drafting/answer.ts";
 import { emitCreated } from "../../drafting/events.ts";
 import { newerTakesOver } from "../../drafting/owed.ts";
 import { PERSON_WRITER } from "../../approval/store.ts";
@@ -16,7 +16,7 @@ import type { HandlerBatch } from "./apply.ts";
 import { basisOf, typeKeyOf, type WorkContext } from "./material.ts";
 import { agentWorkOf } from "./setting.ts";
 
-/** `prompt_version` of a holding reply: a person's text that no model saw. */
+/** `prompt_version` of a holding reply: a person's own text. */
 const HOLDING_REPLY = "holding_reply";
 const FIRST_VERSION = 1;
 
@@ -59,14 +59,7 @@ export async function holdReply(
       attempt: 1,
       status: "passed",
       body: holdingReply,
-      details: {
-        language: null,
-        nextStep: "",
-        questions: [],
-        claims: [],
-        unanswerable: [],
-        sources: {},
-      },
+      details: detailsOf(),
       failedChecks: [],
       trims: [],
       instruction: null,

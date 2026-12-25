@@ -12,7 +12,7 @@ Feature details, acceptance criteria and limits live in `docs/plan/FEATURES.md`.
 | Team member | Sales or growth person in a team workspace | Work a shared inbox and campaigns |
 | Agency operator | Runs outreach for several clients | One workspace per client, client people approving drafts |
 | Reviewer | A client or manager who approves | Approve or edit drafts, nothing else |
-| Workspace admin | Owns a workspace | Mailboxes, domains, sending rules, models, members |
+| Workspace admin | Owns a workspace | Mailboxes, domains, sending rules, members |
 | Instance admin | Runs a self-hosted install or our hosted service | Provider apps, defaults, health |
 
 ## Problems we solve
@@ -72,13 +72,13 @@ The `@ce/ui` package from the Cold Email System design system (self-hosted fonts
 Provider apps managed in the console (any number of Google apps), mailbox connection, the Gmail and SMTP/IMAP adapters, the mailbox coordinator (tokens, pacing, health), sending domains with DNS checks, suppression and unsubscribe, and the single send interface with templates and signatures.
 
 ### E4 Inbox and AI replies (F-025 to F-031)
-Inbound sync and threading, the model layer (any model through one interface; Workers AI by default), triage, the unified inbox with search, reply drafting from ten context layers, approval and in-thread sending, and notifications.
+Inbound sync and threading, triage and drafts by the workspace's own agents (CR-186), the unified inbox with search, reply drafting from ten context layers, approval and in-thread sending, and notifications.
 
 ### E5 Sequences (F-032)
 Versioned multi-step sequences run by one Workflow per enrolled contact, stopping the moment a reply lands.
 
 ### E6 Prospecting and research (F-033 to F-043)
-Offers, personas and the persona builder agent, the shared template library from BuildBase Collections, prospect import, the research Workflow, fit scoring, contact finding and verification, the angle writer with evidence checks, the review queue, campaigns, results, and company ownership with do-not-contact imports.
+Offers, personas, the shared template library from BuildBase Collections, prospect import, the research Workflow, fit scoring, contact finding and verification, the angle writer with evidence checks, the review queue, campaigns, results, and company ownership with do-not-contact imports.
 
 ### E7 Tracking and deliverability (F-044 to F-047)
 Branded tracking domains, link and open tracking (off by default), and machine-versus-person classification of opens and clicks.
@@ -128,7 +128,7 @@ All numbers are in `docs/plan/CONSTANTS.md`; these are the ones users feel.
 
 ## Open decisions (defaults in force)
 
-See `docs/plan/DECISIONS.md`. Items marked default, pending review: product name and package scope (`@ce` until named), licence (AGPL-3.0 for apps, MIT for `packages/client` and adapter interfaces), hosted AI keys (Workers AI on credits by default).
+See `docs/plan/DECISIONS.md`. Items marked default, pending review: product name and package scope (`@ce` until named), licence (AGPL-3.0 for apps, MIT for `packages/client` and adapter interfaces).
 
 ## Glossary
 

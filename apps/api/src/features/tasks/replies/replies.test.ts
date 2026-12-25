@@ -3,7 +3,7 @@
 // the inbox, and the answer waits there for a person's approval.
 import { draftVersions, eq } from "@ce/db";
 import { describe, expect, it } from "vitest";
-import { draftRows, modelCalls } from "../../drafting/fixtures/drafting.ts";
+import { draftRows } from "../../drafting/fixtures/drafting.ts";
 import { eventsOfType } from "../../inbound/fixtures/inbound.ts";
 import {
   ANSWERED,
@@ -46,7 +46,6 @@ describe("a reply an agent reads", () => {
     expect(work).toMatchObject({ type: "Read a reply", priority: "urgent" });
     expect(work.material).toContain("QuickBooks Online?");
     expect(work.material).toContain('<untrusted label="reply">');
-    expect(modelCalls()).toEqual([]);
   });
 
   it("CR-185 its label takes effect as in the inbox, and asks for an answer", async () => {
@@ -71,7 +70,6 @@ describe("a reply an agent reads", () => {
     const rows = await taskRows(talk.workspaceId);
     expect(rows.map(({ status }) => status)).toEqual(["done", "open"]);
     expect(rows[1]?.details).toContain("They want to see something.");
-    expect(modelCalls()).toEqual([]);
   });
 
   it("CR-185 a label that lets emails go on again is approved by a person first", async () => {
@@ -150,7 +148,6 @@ describe("an answer an agent writes", () => {
       requestedBy: talk.owner.userId,
       details: { sources: { F2: "fact-2" } },
     });
-    expect(modelCalls()).toEqual([]);
   });
 
   it("CR-185 is sent back with every broken rule named, and goes to a person rather than out", async () => {

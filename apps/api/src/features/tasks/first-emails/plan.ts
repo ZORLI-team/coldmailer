@@ -1,15 +1,14 @@
 /**
- * What an agent writes a first email from (CR-185): the same plan the
- * built-in AI writes from, read again whenever it is needed, so an offer
- * changed meanwhile is the one the result is checked against.
+ * What an agent writes a first email from (CR-185): the plan, read again
+ * whenever it is needed, so an offer changed meanwhile is the one the
+ * result is checked against.
  */
 import type { Id } from "@ce/core/ids";
 import { contacts, eq } from "@ce/db";
 import { evidenceOf } from "../../../workflows/research/store.ts";
 import {
   anglePlanFor,
-  ANGLE_RULES,
-  angleUserMessage,
+  angleMaterial,
   type AngleContext,
   type AnglePlan,
 } from "../../angles/index.ts";
@@ -67,9 +66,6 @@ export async function emailOf(context: TaskContext, task: TaskRow) {
   return { brief, base: plan.baseFor(person), context: await plan.contextFor(person) };
 }
 
-const material = (context: AngleContext): string =>
-  [ANGLE_RULES.join("\n"), angleUserMessage(context)].join("\n\n");
-
 /** The email the texts go into, when the campaign that sends it words its own around them (CR-186). */
 async function campaignWording(
   { runtime, workspaceId }: TaskContext,
@@ -94,5 +90,5 @@ export async function toWrite(context: TaskContext, task: TaskRow): Promise<stri
   const email = await emailOf(context, task);
   if (email === null) return null;
   const sentAs = await campaignWording(context, email.brief, email.context);
-  return [material(email.context), ...sentAs].join("\n\n");
+  return [angleMaterial(email.context), ...sentAs].join("\n\n");
 }

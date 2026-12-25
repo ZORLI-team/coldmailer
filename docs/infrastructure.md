@@ -48,10 +48,8 @@ Nobody creates these by hand: Cloudflare makes them when the API Worker is first
 | `MailboxCoordinator` | Durable Object namespace (SQLite, migration `v1`) | `zorli-api`, binding `MAILBOX_COORDINATOR` |
 | `WorkspaceLive` | Durable Object namespace (SQLite, migration `v2`) | `zorli-api`, binding `WORKSPACE_LIVE` |
 | `zorli-staging-sequence` | Workflow (class `SequenceWorkflow`) | `zorli-api`, binding `SEQUENCE_WORKFLOW` |
-| `PersonaBuilder` | Durable Object namespace (SQLite, migration `v3`) | `zorli-api`, binding `PERSONA_BUILDER` |
 | `zorli-staging-research-workflow` | Workflow (class `ResearchWorkflow`) | `zorli-api`, binding `RESEARCH_WORKFLOW` |
 | `BROWSER` | Browser Run binding (no resource of its own; billed to the account, Workers Paid) | `zorli-api` |
-| `AI` | Workers AI binding (no resource of its own; billed to the account) | `zorli-api` |
 | Consumers of the eight `zorli-staging-*` queues | Queue consumers (worker `zorli-api`) | the queues above |
 | `* * * * *` | Cron Trigger | `zorli-api` |
 

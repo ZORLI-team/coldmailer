@@ -19,7 +19,7 @@ import {
   ruleRoutes,
   RULES,
 } from "./fixtures/task-rules.ts";
-import { access, LOOK_UP, MAKE } from "./fixtures/tasks.ts";
+import { access, LOOK_UP, MAKE, taskType, TYPES } from "./fixtures/tasks.ts";
 
 vi.mock("@buildbase/sdk/react", async () => (await import("./fixtures/sdk.ts")).sdkModule);
 
@@ -178,7 +178,10 @@ describe("writing a rule", () => {
   });
 
   it("CR-185 says when a rule needs agents to read the replies", async () => {
-    installNetwork(ruleRoutes());
+    const off = taskType({ key: "read_reply", name: "Read a reply", on: false });
+    installNetwork(
+      ruleRoutes({ [TYPES]: () => json(200, { items: [taskType(), off], next: null }) }),
+    );
     renderAppAt(`/settings/task-rules/${RULE}`);
     await screen.findByText("This works only while agents read and answer replies.");
     await userEvent.click(screen.getByRole("checkbox", { name: /They ask to see something/ }));

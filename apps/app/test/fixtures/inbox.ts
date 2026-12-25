@@ -58,7 +58,7 @@ export function triage(overrides: Record<string, unknown> = {}) {
     status: "completed",
     intent: "interested",
     confidence: 0.92,
-    source: "model",
+    source: "agent",
     reviewReason: null,
     summary: "Asks whether it works with QuickBooks Online and offers a call next week.",
     questions: ["Does InvoiceBot work with QuickBooks Online?"],

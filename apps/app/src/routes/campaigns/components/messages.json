@@ -105,8 +105,6 @@
   "campaigns.rules.footerShared": "Every email ends with your company's footer:",
   "campaigns.rules.footerOwn": "Use a different footer for this campaign",
   "campaigns.rules.footerOnce": "Write it once for every campaign in Settings",
-  "campaigns.rules.model": "Model",
-  "campaigns.rules.modelDefault": "The workspace's default. Set one for this campaign in Settings, Models.",
   "campaigns.rules.save": "Save sending rules",
   "campaigns.rules.archived": "An archived campaign keeps its sending rules as they were.",
   "campaigns.rules.saved": "Sending rules saved",

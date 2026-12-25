@@ -1,10 +1,9 @@
 /**
  * The agent's read of the newest reply: its label and one-line summary, or
- * that an agent reads it next, or "Needs a look" when it was not sure, and on demand why: the rule, the
- * person (or their agent) who picked it, or the model's confidence against
- * TRIAGE_CONFIDENCE_MIN, with the questions the reply asked.
+ * whose turn it is to say what it means (an agent's, or a person's when
+ * agents do not read replies), and on demand why: the rule, or the person or
+ * agent who picked it, with the questions the reply asked.
  */
-import { TRIAGE_CONFIDENCE_MIN } from "@ce/core/constants";
 import { Notice, WhyDisclosure } from "@ce/ui";
 import { iw } from "./messages.ts";
 import type { Triage } from "../queries.ts";
@@ -14,11 +13,7 @@ function reason(triage: Triage): string {
   if (triage.source === "rules") return iw("inbox.why.rules");
   if (triage.source === "person") return iw("inbox.why.person");
   if (triage.source === "agent") return iw("inbox.why.agent");
-  if (triage.confidence === null) return iw("inbox.why.model");
-  const values = { confidence: triage.confidence.toFixed(2), min: TRIAGE_CONFIDENCE_MIN };
-  return triage.confidence >= TRIAGE_CONFIDENCE_MIN
-    ? iw("inbox.why.confident", values)
-    : iw("inbox.why.unsure", values);
+  return iw(triage.source === "model" ? "inbox.why.model" : "inbox.why.nobody");
 }
 
 export function TriageSummary({ triage }: { triage: Triage | null }) {
@@ -29,6 +24,14 @@ export function TriageSummary({ triage }: { triage: Triage | null }) {
       <div className="ce-inbox__triage">
         <Notice tone="agent" title={iw("inbox.triage.waitingTitle")}>
           {iw("inbox.triage.waitingText")}
+        </Notice>
+      </div>
+    );
+  if (triage.status === "needs_review" && triage.reviewReason === "person")
+    return (
+      <div className="ce-inbox__triage">
+        <Notice tone="caution" title={iw("inbox.triage.personTitle")}>
+          {iw("inbox.triage.personText")}
         </Notice>
       </div>
     );

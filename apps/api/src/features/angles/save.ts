@@ -1,11 +1,11 @@
 /**
  * Saving a written first email (F-040): its row and `angle.drafted` in one
- * batch, whether the model or an agent of the workspace wrote it (CR-185).
+ * batch.
  */
 import type { Id } from "@ce/core/ids";
 import type { ScopedQuery, ScopedRepository } from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
-import { failedChecks } from "./check/checker.ts";
+import type { WrittenAnswer } from "./answer.ts";
 import { angleDrafted } from "./events.ts";
 import type { PlanContext } from "./plan.ts";
 import {
@@ -16,7 +16,6 @@ import {
   type AngleFields,
   type AngleOutcome,
 } from "./store.ts";
-import type { AngleWriting } from "./write.ts";
 
 export interface SavedFor {
   readonly workspaceId: Id<"ws">;
@@ -26,9 +25,7 @@ export interface SavedFor {
 
 export interface WrittenAngle {
   readonly base: AngleBase;
-  readonly writing: AngleWriting;
-  /** What wrote it, when that is not the built-in AI's prompt. */
-  readonly promptVersion?: string | undefined;
+  readonly written: WrittenAnswer;
 }
 
 type Write = (workspace: ScopedRepository, fields: AngleFields) => ScopedQuery<unknown>;
@@ -37,13 +34,12 @@ type Write = (workspace: ScopedRepository, fields: AngleFields) => ScopedQuery<u
 export async function saveAngle(
   { runtime, logger }: PlanContext,
   { workspaceId, actor, correlationId }: SavedFor,
-  { base, writing, promptVersion }: WrittenAngle,
+  { base, written }: WrittenAngle,
   write: Write = insertAngleQuery,
 ): Promise<AngleOutcome> {
   const workspace = runtime.db.forWorkspace(workspaceId);
-  const fields = angleFieldsOf(base, writing, runtime.now(), promptVersion);
-  const outcome = outcomeOf(writing);
-  const attemptChecks = writing.attempts.map(({ reading }) => failedChecks(reading.failures));
+  const fields = angleFieldsOf(base, written, runtime.now());
+  const outcome = outcomeOf(written.reading);
   await commitAndDispatch(
     runtime,
     workspace.unitOfWork().add(write(workspace, fields)),
@@ -53,7 +49,7 @@ export async function saveAngle(
         ...outcome,
         attempts: fields.attempts,
         failedChecks: outcome.checks,
-        attemptChecks,
+        attemptChecks: [outcome.checks],
       }),
     ],
     logger,
@@ -62,8 +58,7 @@ export async function saveAngle(
     runId: base.runId,
     contactId: base.contactId,
     status: outcome.status,
-    attempts: fields.attempts,
-    attemptChecks,
+    failedChecks: outcome.checks,
   });
   return outcome;
 }

@@ -85,10 +85,6 @@ export const answerInputSchema = z
   })
   .openapi("ApprovedAnswerInput");
 
-export const draftInputSchema = z
-  .strictObject({ productUrl: address.openapi({ example: "https://invoicebot.example" }) })
-  .openapi("OfferDraftInput");
-
 const contentShape = {
   name: z.string(),
   oneLiner: z.string(),
@@ -151,10 +147,3 @@ export const offerSummarySchema = z
 export const offerPageSchema = z
   .object({ items: z.array(offerSummarySchema), next: z.string().nullable() })
   .openapi("OfferPage");
-
-export const offerDraftSchema = z
-  .object({
-    offer: z.object(contentShape).openapi({ description: "The drafted content; not saved." }),
-    page: z.object({ url: z.string(), title: z.string().nullable() }),
-  })
-  .openapi("OfferDraft");

@@ -15,7 +15,6 @@ export const DEPLOYMENT_CHECKS = [
   "api_token",
   "app_origins",
   "webhook_secret",
-  "model_gateway",
   "tracking",
   "billing",
   "mcp",
@@ -39,7 +38,6 @@ export interface CheckResult {
 const OFF_CODES: ReadonlySet<string> = new Set([
   SETUP_ERRORS.required.code,
   DEPLOYMENT_ERRORS.webhookSecretMissing.code,
-  DEPLOYMENT_ERRORS.gatewayNotSet.code,
 ]);
 
 /** Runs `probe`; its failure becomes the result's problem, logged by code only. */

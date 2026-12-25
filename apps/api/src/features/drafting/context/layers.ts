@@ -1,8 +1,8 @@
 /**
  * The layers of drafting context (docs/REFERENCE.md, Drafting context), in
  * their order: the ten of the plan, then the company's account (CR-124) and
- * the attributes of the company, contact and sender (CR-127). Each layer's facts carry a label the model cites: `E1`
- * for the company's evidence, `M1` for the thread's messages, `F1` for offer
+ * the attributes of the company, contact and sender (CR-127). Each layer's facts
+ * carry a label the writer cites: `E1` for the company's evidence, `M1` for the thread's messages, `F1` for offer
  * facts and approved answers, `Q1` for the prospect's questions. The checker
  * reads the same labels, so a citation is either in the context or it is
  * not. Memory and evidence come from pages and mail: they are quoted as

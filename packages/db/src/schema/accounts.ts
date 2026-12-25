@@ -11,7 +11,7 @@
  *   account, every saved version kept with who saved it and when.
  * - `account_relationships`: who introduced whom, or who reports to whom,
  *   between two people at the company.
- * - `account_commitment_suggestions` (CR-131): commitments a model read in
+ * - `account_commitment_suggestions` (CR-131): commitments an agent read in
  *   a message we sent that the fixed rules missed, or that re-reading old
  *   mail found; kept apart, so drafts and the checker never read them,
  *   until a person keeps one (it becomes an `account_commitments` row) or
@@ -31,7 +31,7 @@ export type AccountSource = (typeof ACCOUNT_SOURCES)[number];
 export type RelationshipKind = (typeof RELATIONSHIP_KINDS)[number];
 /** A suggestion waits (`suggested`) until a person keeps or dismisses it (CR-131). */
 export type SuggestionStatus = (typeof SUGGESTION_STATUSES)[number];
-/** Who found it: the workspace's model, re-reading old mail with today's rules, or an agent (CR-186). */
+/** Who found it: re-reading old mail with today's rules, an agent (CR-186), or `model` for the built-in AI of before. */
 export type SuggestionOrigin = (typeof SUGGESTION_ORIGINS)[number];
 
 /** A term's measure: payment days (net 30), trial days, or contract length in months. */
@@ -177,7 +177,7 @@ export const accountIntroductions = sqliteTable(
 );
 
 /**
- * Suggested commitments (CR-131): what a model read in a message we sent
+ * Suggested commitments (CR-131): what an agent read in a message we sent
  * that the fixed rules did not ("the usual discount"), or what re-reading
  * old sent mail found. Drafting and the checker read `account_commitments`
  * only, so a suggestion counts once a person keeps it. A dismissed one is
@@ -203,7 +203,7 @@ export const accountCommitmentSuggestions = sqliteTable(
     /** The mailbox it was sent from: only its readers see the suggestion. */
     mailboxId: text("mailbox_id").notNull(),
     origin: text("origin", { enum: SUGGESTION_ORIGINS }).notNull(),
-    /** The prompt version that read it, for `model`; null for `reread`. */
+    /** How it was read, for `agent` and `model`; null for `reread`. */
     promptVersion: text("prompt_version"),
     status: text("status", { enum: SUGGESTION_STATUSES }).notNull(),
     /** Who kept or dismissed it, and when; null while it waits. */

@@ -106,7 +106,7 @@ export const getCampaignRoute = defineRoute({
     path: "/{id}",
     operationId: "getCampaign",
     tags: TAGS,
-    summary: "A campaign with its pool, A/B subjects, footer, models and launch checks",
+    summary: "A campaign with its pool, A/B subjects, footer and launch checks",
     request: { params: campaignParamsSchema },
     responses: {
       200: json("The campaign.", campaignSchema),

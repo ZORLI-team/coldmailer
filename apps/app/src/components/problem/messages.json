@@ -19,7 +19,6 @@
   "setup.problem.originNotAllowed": "The API does not answer browsers on this app address. Add it to the app addresses, or leave the list empty to use the default.",
   "setup.problem.webhookSecretMissing": "No webhook signing secret is saved, so BuildBase's changes are refused. Copy it from the BuildBase console and save it.",
   "setup.problem.webhookSignatureFailed": "A delivery signed with the saved secret did not pass the signature check. Save the secret again.",
-  "setup.problem.gatewayNotSet": "No AI Gateway is named, so calls to outside model providers are not carried or logged by it. Name it on Settings: models.",
   "companies.find.notEnabled": "This provider is turned off for the workspace. An admin can turn it on in Settings.",
   "mailboxConnect.problem.credentials_refused": "The mail server refused this address and password. Check them; many hosts need an app password.",
   "mailboxConnect.problem.server_unreachable": "The mail server could not be reached at this host and port. Check the server name and port.",

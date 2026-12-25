@@ -31,12 +31,12 @@ import {
   mentions,
   provisionedWorkspace,
   send,
-  useAgent,
+  useDataRights,
 } from "./fixtures/data-rights.ts";
 import { claimedBy, seededCompany, seededPeople, type SeededPerson } from "./fixtures/people.ts";
 import { db } from "../mailboxes/fixtures/mailboxes-api.ts";
 
-useAgent();
+useDataRights();
 
 const DELETE = "/v1/people/delete";
 
@@ -114,12 +114,13 @@ describe("deleting a person", () => {
         });
       expect(row).toMatchObject({ reason: "deleted", sourceWorkspaceId: workspaceId });
     }
-    // CR-185: Lee's two tasks stay, with their history; nothing is left of the other two. A task
-    // that waited for one of them stays too, without the link, and is due to go on.
+    // CR-185: Lee's three tasks stay (one asks an agent for the answer to them), with their
+    // history; nothing is left of the others. A task that waited for one of them stays too,
+    // without the link, and is due to go on.
     const rowsLeft = async (table: ScopedTable) =>
       (await db().forWorkspace(workspaceId).select(table)).length;
     expect([await rowsLeft(tasks), await rowsLeft(taskHistory), await rowsLeft(taskSkips)]).toEqual(
-      [4, 2, 1],
+      [5, 3, 1],
     );
     expect(await rowsLeft(taskLinks)).toBe(1);
     const waiting = await db()

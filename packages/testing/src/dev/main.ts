@@ -1,12 +1,12 @@
 /**
  * `pnpm dev` entry for @ce/testing: serves the fake BuildBase (seeded with
- * demo people and workspaces) and the fake model server on local ports, so
- * the app and the API run with no outside account. Ports come from
- * FAKE_BUILDBASE_PORT and FAKE_MODELS_PORT, defaulting to the fixtures. It
+ * demo people and workspaces) on a local port, so the app and the API run
+ * with no outside account. The port comes from FAKE_BUILDBASE_PORT,
+ * defaulting to the fixtures. It
  * prints the fake BuildBase details to paste on the app's setup page (all
  * fake values, T-077), so a person can finish setup in a browser.
  */
-import { FAKE_BUILDBASE_PORT, FAKE_MODELS_PORT } from "../fixtures/buildbase.ts";
+import { FAKE_BUILDBASE_PORT } from "../fixtures/buildbase.ts";
 import { seedDemo } from "../seed/index.ts";
 import { serveFakes } from "../serve/index.ts";
 
@@ -23,7 +23,6 @@ function port(name: string, fallback: number): number {
 
 const fakes = await serveFakes({
   buildbasePort: port("FAKE_BUILDBASE_PORT", FAKE_BUILDBASE_PORT),
-  modelsPort: port("FAKE_MODELS_PORT", FAKE_MODELS_PORT),
   seed: (buildbase) => {
     seedDemo(buildbase);
   },
@@ -33,7 +32,6 @@ const { config } = fakes.buildbase;
 process.stdout.write(
   [
     `fake BuildBase ready at ${fakes.urls.buildbase} (org ${config.orgId})`,
-    `fake models ready at ${fakes.urls.models}`,
     "",
     "On the app's setup page (http://localhost:5173/setup), enter these fake BuildBase details:",
     `  BuildBase API address  ${fakes.urls.buildbase}`,

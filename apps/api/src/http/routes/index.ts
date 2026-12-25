@@ -43,7 +43,6 @@ import {
   searchRoutes,
   threadRoutes,
 } from "../../features/inbox/index.ts";
-import { modelGatewaySection, modelRoutes, modelsSection } from "../../features/models/index.ts";
 import { agentWorkSection } from "../../features/tasks/replies/setting.ts";
 import { draftingSources, replyVoiceSection } from "../../features/drafting/index.ts";
 import {
@@ -96,7 +95,6 @@ import {
 import { exportRoutes, peopleRoutes } from "../../features/data-rights/index.ts";
 import { billingSection } from "../../platform/billing/index.ts";
 import { templateLibraryRoutes } from "../../features/templates-library/index.ts";
-import { personaAgentRoutes } from "../../agents/persona-builder/http/index.ts";
 import { providerAppMailboxes, providerAppRoutes } from "../../features/provider-apps/index.ts";
 import { sendingSection } from "../../features/send/index.ts";
 import { sendRoutes } from "../../features/send/http/index.ts";
@@ -162,8 +160,6 @@ mailServerTesters.define(smtpImapTester((address, options) => connect(address, o
 settingsSections.define(sendingDomainsSection).define(dnsResolverSection);
 // Send interface (T-030): sending values (pacing, first-email lint); reply voice (CR-139).
 settingsSections.define(sendingSection).define(replyVoiceSection).define(agentWorkSection);
-// AI model layer (T-032): the workspace's rules for members and spend cap, and the instance's AI Gateway.
-settingsSections.define(modelsSection).define(modelGatewaySection);
 // AI agents (CR-111): the BuildBase auth client agents sign in with; its secret is in the vault.
 settingsSections.define(agentClientSection);
 // Sequence engine (T-039; CR-123): send window, footer, pause all, and test mode (staging, instance).
@@ -223,8 +219,6 @@ export function registerRoutes(api: Api): void {
   register(api, GMAIL_PUSH_PREFIX, gmailWebhookRoutes);
   // Suppression and unsubscribe (T-029): the one-click link of every cold email.
   register(api, UNSUBSCRIBE_PATH, unsubscribeRoutes);
-  // AI model layer (T-032): Settings: models.
-  register(api, "/v1/models", modelRoutes);
   // Unified inbox (T-034): threads, counts, search, saved views and live updates.
   register(api, "/v1/threads", threadRoutes);
   register(api, "/v1/search", searchRoutes);
@@ -243,12 +237,10 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/mailboxes", mailboxToolRoutes);
   // Merge tags (CR-164): what {{sender_...}} says for each mailbox.
   register(api, "/v1/mailboxes", senderDetailsRoutes);
-  // Offers (T-043): offers and their versions, approved answers, and the agent's draft.
+  // Offers (T-043): offers and their versions, and approved answers.
   register(api, "/v1/offers", offerRoutes);
   // Personas (T-044): personas and their versions, personal or shared.
   register(api, "/v1/personas", personaRoutes);
-  // The persona agent (T-045): a conversation per person and persona, and its draft.
-  register(api, "/v1/personas", personaAgentRoutes);
   // The shared template library (T-046): templates from BuildBase Collections, copied on start.
   register(api, "/v1/template-library", templateLibraryRoutes);
   // Prospect import (T-047): companies, CSV and domain-list imports.

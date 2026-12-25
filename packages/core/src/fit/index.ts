@@ -1,6 +1,6 @@
 /**
- * `@ce/core/fit` (F-038): the persona's hard rules, run before any model
- * call, the places a region rule can be sure of, the threshold decision and
+ * `@ce/core/fit` (F-038): the persona's hard rules, run before the
+ * answers, the places a region rule can be sure of, the threshold decision and
  * the `company.scored` event.
  */
 export { fitFromAnswers, unknownMustHaves } from "./answers.ts";

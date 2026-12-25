@@ -1,9 +1,9 @@
 /**
- * A product page's words for the offer agent: its title, its description
+ * A web page's words for whoever reads it: its title, its description
  * and its visible text, with scripts, styles, markup and comments removed,
  * the common entities decoded and the whitespace folded, cut to
  * OFFER_PAGE_TEXT_MAX_CHARACTERS. The text stays untrusted: it is quoted
- * to the model, never followed.
+ * to an agent, never followed.
  */
 import { OFFER_PAGE_TEXT_MAX_CHARACTERS } from "@ce/core/constants";
 

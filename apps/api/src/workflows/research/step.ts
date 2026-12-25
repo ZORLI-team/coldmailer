@@ -1,7 +1,7 @@
 /**
  * What every step of a research run stands on (F-037): it runs only while
  * the workspace is active and the company's brief still names the run, and
- * one that uses a model or Browser Run is charged in hosted mode (F-050).
+ * one that uses Browser Run is charged in hosted mode (F-050).
  */
 import { BILLING_RESEARCH_STEP_CREDITS } from "@ce/core/constants";
 import { isAppError } from "@ce/core/errors";
@@ -67,26 +67,17 @@ export function guarded(name: string, run: StepWork): ResearchStep<StepContext> 
   };
 }
 
-/** The research context with its model runner and Browser Run metered for the charge. */
+/** The research context with its Browser Run metered for the charge. */
 function metered(research: ResearchContext, charge: Charge): ResearchContext {
   const { site } = research;
   const browser = site.browser === null ? null : charge.browser(site.browser);
-  return { ...research, runner: charge.runner(research.runner), site: { ...site, browser } };
+  return { ...research, site: { ...site, browser } };
 }
 
-/**
- * A guarded step whose work is charged to the workspace's credits (hosted
- * mode). After an agent did the research (CR-185) only a step that still
- * asks a model needs credits (`always`).
- */
-export function charged(
-  name: string,
-  run: StepWork,
-  needed: "always" | "without_agent" = "without_agent",
-): ResearchStep<StepContext> {
+/** A guarded step whose Browser Run time is charged to the workspace's credits (hosted mode). */
+export function charged(name: string, run: StepWork): ResearchStep<StepContext> {
   return guarded(name, async (context, state, brief) => {
     const { params } = context;
-    if (needed === "without_agent" && state.agent != null) return await run(context, state, brief);
     const work = {
       key: `research:${params.runId}:${name}`,
       credits: BILLING_RESEARCH_STEP_CREDITS,

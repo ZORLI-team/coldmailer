@@ -57,7 +57,7 @@ describe("pnpm e2e:real --dry-run", () => {
         "precondition.mailbox_health",
         "precondition.test_mode",
         "precondition.footer",
-        "precondition.models",
+        "precondition.agent",
         "precondition.prospect",
       ],
     );

@@ -1,6 +1,6 @@
 /**
  * Reading a draft for review (F-030): its current version, the newest
- * version the model wrote (for the difference), its newest approval and
+ * version that was drafted (for the difference), its newest approval and
  * whether the reader may approve it. Content follows the inbox's rules:
  * `authorizeContentRead` on its mailbox (404 when the reader may not know
  * the mailbox exists, 403 for an admin who may see only that, an audited

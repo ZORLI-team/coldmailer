@@ -4,7 +4,7 @@
  * (D-024: a setting entered in the app, not a variable). `self_host`, the
  * default, turns billing off: no credits are held, every plan feature is on
  * and the instance's own limits (MAILBOXES_MAX, TRACKING_DOMAINS_MAX) apply.
- * `hosted` reserves and settles BuildBase credits around AI work, gates
+ * `hosted` reserves and settles BuildBase credits around Browser Run, gates
  * features by the workspace's plan and counts mailboxes and tracking domains
  * against its limits. No code changes either way.
  */
@@ -19,7 +19,7 @@ export const billingSection = defineSettingsSection({
   key: BILLING_SECTION_KEY,
   scope: "instance",
   description:
-    "Whether this instance bills its workspaces: self_host (the default) turns billing off; hosted holds BuildBase credits for AI work and gates features and counts by each workspace's plan.",
+    "Whether this instance bills its workspaces: self_host (the default) turns billing off; hosted holds BuildBase credits for reading company sites and gates features and counts by each workspace's plan.",
   schema: z.strictObject({ mode: z.enum(BILLING_MODES) }),
   defaults: { mode: "self_host" },
 });

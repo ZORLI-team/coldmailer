@@ -1,25 +1,17 @@
 // T-064: hosted mode's rules (F-050) over the fake BuildBase. Work is charged
-// by holding credits first and settling at its Workers AI tokens and Browser
-// Run time, and refused before it starts without credits. Plans gate features
-// and count limits. In self-host mode nothing reaches BuildBase.
+// by holding credits first and settling at its Browser Run time, and refused
+// before it starts without credits. Plans gate features and count limits. In self-host mode nothing reaches BuildBase.
 import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
-import type { ModelKeySource } from "@ce/core/models";
 import { fakeBrowserRun } from "@ce/testing/browser";
 import { createFakeBuildBase } from "@ce/testing/buildbase";
 import { FakeClock } from "@ce/testing/clock";
 import { seedWorkspace } from "@ce/testing/seed";
 import { describe, expect, it } from "vitest";
-import type { ModelRunner } from "../../features/models/index.ts";
+import type { BrowserQuickActions } from "../../workflows/research/fetch/browser.ts";
 import { createBilling, forgetPlans } from "./billing.ts";
 import { FULL_PLAN, hostedOn } from "./fixtures/hosted.ts";
-import {
-  creditsOf,
-  creditsRefusedRunner,
-  meteredBrowser,
-  meteredRunner,
-  newMeter,
-} from "./meter.ts";
+import { creditsOf, meteredBrowser, newMeter } from "./meter.ts";
 import type { BillingMode } from "./mode.ts";
 
 const WORKSPACE = "ws_01JBILLING0000000000000000" as Id<"ws">;
@@ -40,32 +32,21 @@ function billed(mode: BillingMode = "hosted") {
   return { ...hosted, billing };
 }
 
-/** A runner whose every answer used `tokens` on `provider`. */
-function runnerOn(
-  provider: string,
-  tokens = { input: 1500, output: 600 },
-  keySource?: ModelKeySource,
-): ModelRunner {
-  const answer = {
-    tokens,
-    model: "m",
-    provider,
-    ...(keySource === undefined ? {} : { keySource }),
-  };
+const PAGE = "https://northwind.example/";
+
+/** Browser Run, each read taking `ms`. */
+function browserTaking(clock: FakeClock, ms: number): BrowserQuickActions {
+  const browser = fakeBrowserRun();
+  browser.page(PAGE, { html: "<p>Hi</p>" });
   return {
-    chat: () => Promise.resolve({ ...answer, text: "hi" }),
-    structured: () => Promise.resolve({ ...answer, value: {} as never }),
-    embed: () => Promise.resolve({ ...answer, vectors: [] }),
+    quickAction: async (action, options) => {
+      clock.advance(ms);
+      return await browser.binding.quickAction(action, options);
+    },
   };
 }
 
-const call = {
-  workspaceId: WORKSPACE,
-  task: "research",
-  promptVersion: "v1",
-  correlationId: "cor",
-} as const;
-const work = { key: "research:run:extract", credits: 10, description: "Research: extract" };
+const work = { key: "research:run:pages", credits: 10, description: "Research: read pages" };
 
 async function codeOf(promise: Promise<unknown>): Promise<string | null> {
   return await promise.then(
@@ -75,36 +56,30 @@ async function codeOf(promise: Promise<unknown>): Promise<string | null> {
 }
 
 describe("charging work to credits", () => {
-  it("AC-F050-1 holds credits before the work and settles at the Workers AI tokens it used", async () => {
+  it("AC-F050-1 CR-072 holds credits before the work and settles at the Browser Run time it used", async () => {
     const t = billed();
     t.credits(100);
     const seen: unknown[] = [];
     const answer = await t.billing.charge(WORKSPACE, work, async (charge) => {
       seen.push(t.fake.state.credits.get(t.buildBaseId)?.held);
-      const runner = charge.runner(runnerOn("workers-ai"));
-      await runner.structured(call, {
-        messages: [],
-        schemaName: "x",
-        schema: undefined as never,
-      });
-      await runner.chat(call, { messages: [] });
+      const browser = charge.browser(browserTaking(t.clock, 12_500));
+      await browser.quickAction("content", { url: PAGE });
+      await browser.quickAction("content", { url: PAGE });
       return "done";
     });
     expect(answer).toBe("done");
     expect(seen).toEqual([10]);
-    // 4200 tokens at 1000 a credit, rounded up.
+    // 25 seconds at 10 a credit, rounded up.
     expect(t.holds()).toEqual([
-      { key: "research:run:extract", amount: 10, status: "settled", settled: 5 },
+      { key: "research:run:pages", amount: 10, status: "settled", settled: 3 },
     ]);
-    expect(t.fake.state.credits.get(t.buildBaseId)).toMatchObject({ available: 95, held: 0 });
+    expect(t.fake.state.credits.get(t.buildBaseId)).toMatchObject({ available: 97, held: 0 });
   });
 
-  it("AC-F050-1 calls on a workspace's own provider key are not charged; unused holds are released", async () => {
+  it("AC-F050-1 work that used no browser gives its hold back whole", async () => {
     const t = billed();
     t.credits(100);
-    await t.billing.charge(WORKSPACE, work, async (charge) => {
-      await charge.runner(runnerOn("openai")).chat(call, { messages: [] });
-    });
+    await t.billing.charge(WORKSPACE, work, () => Promise.resolve());
     expect(t.holds()).toEqual([
       { key: work.key, amount: 10, status: "released", settled: undefined },
     ]);
@@ -134,64 +109,19 @@ describe("charging work to credits", () => {
     const t = billed();
     t.credits(100);
     const failed = t.billing.charge(WORKSPACE, work, async (charge) => {
-      await charge.runner(runnerOn("workers-ai", { input: 900, output: 0 })).chat(call, {
-        messages: [],
-      });
+      await charge.browser(browserTaking(t.clock, 4000)).quickAction("content", { url: PAGE });
       throw new Error("boom");
     });
     await expect(failed).rejects.toThrow("boom");
     expect(t.holds()).toEqual([{ key: work.key, amount: 10, status: "settled", settled: 1 }]);
   });
-
-  it("CR-069 CR-072 Browser Run time is charged, answered or not", async () => {
-    const t = billed();
-    t.credits(100);
-    const browser = fakeBrowserRun();
-    browser.page("https://northwind.example/", { html: "<p>Hi</p>" });
-    await t.billing.charge(WORKSPACE, work, async (charge) => {
-      const slow = {
-        quickAction: async (...args: Parameters<typeof browser.binding.quickAction>) => {
-          t.clock.advance(25_000);
-          return await browser.binding.quickAction(...args);
-        },
-      };
-      await charge.browser(slow).quickAction("content", { url: "https://northwind.example/" });
-    });
-    expect(t.holds()).toEqual([{ key: work.key, amount: 10, status: "settled", settled: 3 }]);
-  });
 });
 
 describe("meters", () => {
-  it("CR-051 counts Workers AI tokens only, and rounds each part up", async () => {
-    const meter = newMeter();
-    await meteredRunner(runnerOn("workers-ai", { input: 10, output: 5 }), meter).embed(call, {
-      texts: [],
-    });
-    await meteredRunner(runnerOn("anthropic"), meter).chat(call, { messages: [] });
-    expect(meter).toEqual({ tokens: 15, browserMs: 0 });
-    expect(creditsOf(meter)).toBe(1);
-    expect(creditsOf({ tokens: 0, browserMs: 0 })).toBe(0);
-    expect(creditsOf({ tokens: 2001, browserMs: 10_001 })).toBe(5);
-  });
-
-  it("CR-139 counts by whose key paid: the instance's key counts on any provider, the workspace's never", async () => {
-    const meter = newMeter();
-    const tokens = { input: 100, output: 20 };
-    await meteredRunner(runnerOn("anthropic", tokens, "instance"), meter).chat(call, {
-      messages: [],
-    });
-    expect(meter.tokens).toBe(120);
-    await meteredRunner(runnerOn("workers-ai", tokens, "workspace"), meter).chat(call, {
-      messages: [],
-    });
-    await meteredRunner(runnerOn("openai", tokens, "workspace"), meter).chat(call, {
-      messages: [],
-    });
-    expect(meter.tokens).toBe(120);
-    await meteredRunner(runnerOn("workers-ai", tokens, "platform"), meter).chat(call, {
-      messages: [],
-    });
-    expect(meter.tokens).toBe(240);
+  it("CR-051 rounds the time up to whole credits", () => {
+    expect(creditsOf({ browserMs: 0 })).toBe(0);
+    expect(creditsOf({ browserMs: 1 })).toBe(1);
+    expect(creditsOf({ browserMs: 10_001 })).toBe(2);
   });
 
   it("CR-069 times a failed Browser Run read too", async () => {
@@ -209,12 +139,6 @@ describe("meters", () => {
     );
     await expect(failing.quickAction("content", { url: "https://a.example/" })).rejects.toThrow();
     expect(meter.browserMs).toBe(4000);
-  });
-
-  it("AC-F050-1 a workspace out of credits gets the spend cap refusal from every model call", async () => {
-    expect(await codeOf(creditsRefusedRunner().chat(call, { messages: [] }))).toBe(
-      "model.spend_cap_reached",
-    );
   });
 });
 
@@ -268,7 +192,7 @@ describe("self-host mode", () => {
     t.credits(0);
     t.fake.setPlan(t.buildBaseId, { planSlug: null, features: {}, limits: {} });
     const ran = await t.billing.charge(WORKSPACE, work, async (charge) => {
-      await charge.runner(runnerOn("workers-ai")).chat(call, { messages: [] });
+      await charge.browser(browserTaking(t.clock, 1000)).quickAction("content", { url: PAGE });
       return "ran";
     });
     expect(ran).toBe("ran");

@@ -1,7 +1,7 @@
 /**
- * Drafts sent without edits, by the model that wrote them: reply drafts
+ * Drafts sent without edits, by who wrote them: reply drafts
  * approved and sent, and researched first emails approved in Review. The
- * share people approve unchanged is how models are compared; each count
+ * share people approve unchanged is how writers are compared; each count
  * opens the threads it counts (AC-F043-3).
  */
 import {
@@ -19,18 +19,18 @@ import { countOf, shareOf } from "./format.ts";
 import { ThreadLink } from "./thread-link.tsx";
 
 export function modelName(group: ResultModelGroup): string {
-  return rsw(group.kind === "reply" ? "results.model.reply" : "results.model.firstEmail", {
-    model: group.label,
+  return rsw(group.kind === "reply" ? "results.writer.reply" : "results.writer.firstEmail", {
+    writer: group.label,
   });
 }
 
 export function ModelTable({ groups, period }: { groups: ResultModelGroup[]; period: Period }) {
   return (
     <Table className="ce-results__table">
-      <TableCaption>{rsw("results.model.caption")}</TableCaption>
+      <TableCaption>{rsw("results.writer.caption")}</TableCaption>
       <TableHeader>
         <TableRow>
-          <TableHead>{rsw("results.column.model")}</TableHead>
+          <TableHead>{rsw("results.column.writer")}</TableHead>
           <TableHead>{rsw("results.column.drafts")}</TableHead>
           <TableHead>{rsw("results.column.unedited")}</TableHead>
         </TableRow>

@@ -8,11 +8,10 @@ import { checked } from "../mailboxes/fixtures/mailboxes-api.ts";
 import {
   clock,
   contactSetUp,
-  extraction,
+  LITTLE_SAID,
   member,
   researched,
   send,
-  server,
   useContacts,
   useResearch,
 } from "./fixtures/contacts.ts";
@@ -49,8 +48,8 @@ describe("/v1/contacts", () => {
 
   it("AC-F039-4 answers each address with its source, check date and whether it may be enrolled", async () => {
     const setUp = await contactSetUp();
-    server.reply({ content: extraction({ evidence: [] }) });
-    await researched(setUp);
+
+    await researched(setUp, LITTLE_SAID);
     const as = member(setUp.workspaceId);
     const path = `/v1/contacts/emails?companyId=${setUp.companyId}`;
     const list = await send("GET", path, as);

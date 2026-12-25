@@ -4,7 +4,7 @@
 import { EMAIL_GROUP_BATCH_SIZE, EMAIL_GROUP_SAMPLE } from "@ce/core/constants";
 import { and, angles, eq, tasks } from "@ce/db";
 import { describe, expect, it } from "vitest";
-import { letAgentsResearch } from "../../tasks/fixtures/research.ts";
+import { switchOff, switchOn } from "../../tasks/fixtures/tasks-api.ts";
 import { handlerDeps } from "../../sequences/fixtures/sequences.ts";
 import {
   approve,
@@ -56,11 +56,12 @@ describe("a stopped group", () => {
     if (read === undefined) throw new Error("no sample");
     await approve(each, read);
     expect((await doTo(each.as, group.id, "stop", { note: NOTE })).status).toBe(200);
-    // Nobody would write them: agents do not do first emails here.
+    // Nobody would write them with the task type switched off.
+    await switchOff(each.as, "write_first_email");
     expect(await codeOf(await doTo(each.as, group.id, "send-back", { note: NOTE }))).toBe(
       "email_group.no_agents",
     );
-    await letAgentsResearch(each.workspaceId);
+    await switchOn(each.as, "write_first_email");
     expect((await readGroup(each.as, group.id)).maySendBack).toBe(true);
     const sent = await doTo(each.as, group.id, "send-back", { note: NOTE });
     expect(await sent.json()).toMatchObject({ status: "sent_back", note: NOTE });

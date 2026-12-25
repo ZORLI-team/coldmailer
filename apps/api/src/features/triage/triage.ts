@@ -1,11 +1,11 @@
 /**
  * Triage of one stored message (F-027): header rules first (AC-F027-1), then
- * a plain request to stop (CR-164), then the classifier on the reply's newest text (AC-F027-2), Needs a look below
- * TRIAGE_CONFIDENCE_MIN or when no model could answer (AC-F027-3) or when
- * the workspace's agents read its replies (CR-185), and the
- * intent table's actions (AC-F027-4): an unsubscribe is suppressed here,
- * everything else travels in `triage.completed`. The triage row and its
- * event are added to the handler's batch, with its processed mark.
+ * a plain request to stop (CR-164). What the rules cannot label is left to
+ * the workspace's agents (CR-185), or to a person where agents do not read
+ * replies. The intent table's actions follow (AC-F027-4): an unsubscribe is
+ * suppressed here, everything else travels in `triage.completed`. The triage
+ * row and its event are added to the handler's batch, with its processed
+ * mark.
  */
 import type { EventEnvelope, EventInput } from "@ce/core/events";
 import { AppError } from "@ce/core/errors";
@@ -24,21 +24,11 @@ import {
   type TriageDetails,
 } from "@ce/db";
 import type { HandlerContext } from "../../events/registry.ts";
-import type { ModelRunner } from "../models/index.ts";
 import type { SuppressContext } from "../suppression/index.ts";
 import { agentsDo } from "../tasks/replies/setting.ts";
-import {
-  classifyReply,
-  decide,
-  decideAutomatic,
-  leftToAgent,
-  ruled,
-  type ClassifierCall,
-  type Decision,
-} from "./classify.ts";
+import { leftTo, ruled, type Decision } from "./decision.ts";
 import { TRIAGE_ERRORS } from "./errors.ts";
 import { planFor, type IntentPlan } from "./intents.ts";
-import { CLASSIFY_PROMPT_VERSION } from "./prompts/classify-v1.ts";
 import { readStored, type BlobReader } from "./read.ts";
 import { headerVerdict } from "./rules.ts";
 import { returnDateIn } from "./return-date.ts";
@@ -55,7 +45,6 @@ export interface TriageTarget {
 }
 
 export interface TriageDeps {
-  readonly runner: ModelRunner;
   readonly blobs: BlobReader;
   /** Suppresses an unsubscribe's address (the instance-wide list). */
   readonly suppression: () => Promise<SuppressContext>;
@@ -92,7 +81,7 @@ export async function lastSentText(
   return rawKey === null ? null : (await readStored(blobs, rawKey)).text;
 }
 
-/** What an absence notice says when only rules read it; null when it names no day (CR-186). */
+/** What an absence notice says, as rules read it; null when it names no day (CR-186). */
 const awayUntil = (returnDate: string | null): TriageDetails | null =>
   returnDate === null
     ? null
@@ -106,41 +95,23 @@ async function decideFor(
   repository: ScopedRepository,
   target: TriageTarget,
   row: MessageRow,
-  call: ClassifierCall,
-): Promise<{ decision: Decision; asked: boolean }> {
-  if (target.bounce) return { decision: ruled("bounce"), asked: false };
+): Promise<Decision> {
+  if (target.bounce) return ruled("bounce");
   if (row.rawKey === null)
     throw new AppError(TRIAGE_ERRORS.rawMissing, { details: { messageId: row.id } });
   const read = await readStored(deps.blobs, row.rawKey);
-  const arrivedOn = new Date(row.sentAt ?? row.createdAt).toISOString().slice(0, 10);
   const verdict = headerVerdict({ bounce: false, headers: read.headers, subject: read.subject });
-  if (verdict === "unsubscribe") return { decision: ruled("unsubscribe"), asked: false };
-  // CR-164: a person's plain "stop" never waits for a model.
-  if (verdict === null && asksToStop(read.text))
-    return { decision: ruled("unsubscribe"), asked: false };
-  // An automatic reply nobody reads is an absence notice when its words say so (CR-185).
-  const unread = () =>
-    saysAway(read.subject, read.text)
-      ? ruled("out_of_office", awayUntil(returnDateIn(read.text, arrivedOn)))
-      : ruled("auto_reply");
-  if (await agentsDo(repository, READ_REPLY))
-    return {
-      decision: verdict === "auto_reply" ? unread() : leftToAgent(mayAskToStop(read.text)),
-      asked: false,
-    };
-  const classification = await classifyReply(deps.runner, call, {
-    arrivedOn,
-    automatic: verdict === "auto_reply",
-    subject: read.subject,
-    reply: read.text,
-    attachments: read.attachments,
-    lastSent: await lastSentText(repository, deps.blobs, row),
-  });
-  if (verdict !== "auto_reply") return { decision: decide(classification), asked: true };
-  return {
-    decision: classification.kind === "failed" ? unread() : decideAutomatic(classification),
-    asked: true,
-  };
+  if (verdict === "unsubscribe") return ruled("unsubscribe");
+  if (verdict === "auto_reply") {
+    // Nobody reads an automatic reply: it is an absence notice when its words say so (CR-185).
+    if (!saysAway(read.subject, read.text)) return ruled("auto_reply");
+    const arrivedOn = new Date(row.sentAt ?? row.createdAt).toISOString().slice(0, 10);
+    return ruled("out_of_office", awayUntil(returnDateIn(read.text, arrivedOn)));
+  }
+  // CR-164: a person's plain "stop" never waits for anyone.
+  if (asksToStop(read.text)) return ruled("unsubscribe");
+  const reader = (await agentsDo(repository, READ_REPLY)) ? "agent" : "person";
+  return leftTo(reader, mayAskToStop(read.text));
 }
 
 const NO_PLAN: IntentPlan = { actions: [], reply: "none", resumeOn: null, followUpOn: null };
@@ -170,13 +141,7 @@ export async function triageMessage(
   });
   const contactId = (thread?.contactId ?? null) as Id<"ct"> | null;
   const companyId = (thread?.companyId ?? null) as Id<"co"> | null;
-  const call: ClassifierCall = {
-    workspaceId: target.workspaceId,
-    scope: { mailboxId: target.mailboxId },
-    actor: null,
-    correlationId: event.correlationId,
-  };
-  const { decision, asked } = await decideFor(deps, repository, target, row, call);
+  const decision = await decideFor(deps, repository, target, row);
   const plan =
     decision.status === "completed" ? planFor(decision.intent, decision.details) : NO_PLAN;
 
@@ -203,21 +168,20 @@ export async function triageMessage(
       mailboxId: target.mailboxId,
       status: decision.status,
       intent: decision.intent,
-      confidence: decision.confidence,
-      source: decision.status === "completed" ? decision.source : null,
+      confidence: null,
+      source: decision.status === "completed" ? "rules" : null,
       reviewReason: decision.status === "needs_review" ? decision.reason : null,
-      summary: decision.summary,
+      summary: null,
       details: decision.details,
       actions: [...plan.actions],
-      promptVersion: asked ? CLASSIFY_PROMPT_VERSION : null,
+      promptVersion: null,
     }),
   );
   context.emit(eventFor(context, target, { contactId, companyId }, decision, plan));
   deps.logger.info("triage.decided", {
     status: decision.status,
     intent: decision.intent,
-    source: decision.status === "completed" ? decision.source : null,
-    asked,
+    leftTo: decision.status === "needs_review" ? decision.reason : null,
   });
   return decision;
 }
@@ -243,7 +207,7 @@ function eventFor(
         ...ids,
         reason: decision.reason,
         intent: decision.intent,
-        confidence: decision.confidence,
+        confidence: null,
       },
     });
   return context.followUp("triage.completed", {
@@ -251,8 +215,8 @@ function eventFor(
     payload: {
       ...ids,
       intent: decision.intent,
-      confidence: decision.confidence,
-      source: decision.source,
+      confidence: null,
+      source: "rules",
       actions: [...plan.actions],
       reply: plan.reply,
       resumeOn: plan.resumeOn,

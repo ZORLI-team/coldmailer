@@ -1,10 +1,9 @@
 // CR-185: research by agents that is cancelled, done again, switched off or has nothing to read.
 import { describe, expect, it } from "vitest";
-import { researchOf, server, web } from "../../../workflows/research/fixtures/research.ts";
+import { researchOf, web } from "../../../workflows/research/fixtures/research.ts";
 import {
   answers,
   fitFor,
-  letAgentsResearch,
   research,
   researchedAs,
   settle,
@@ -12,7 +11,15 @@ import {
   taskRows,
   useResearchTasks,
 } from "../fixtures/research.ts";
-import { answerOf, decide, field, readTask, send, typesFor } from "../fixtures/tasks-api.ts";
+import {
+  answerOf,
+  decide,
+  field,
+  readTask,
+  send,
+  switchOff,
+  typesFor,
+} from "../fixtures/tasks-api.ts";
 
 useResearchTasks();
 
@@ -87,11 +94,17 @@ describe("research that takes another way", () => {
     await expect(research(each)).rejects.toMatchObject({ code: "research.already_running" });
   });
 
-  it("CR-185 with the switch off the product's model researches as before", async () => {
+  it("CR-186 with the task type switched off no page is read, and the run says why", async () => {
     const each = await study();
-    await letAgentsResearch(each.workspaceId, false);
+    await switchOff(each.person, "research_company");
     await research(each);
-    expect(server.calls.length).toBeGreaterThan(0);
+    const { brief, events } = await researchOf(each.workspaceId, each.companyId);
+    expect(brief).toMatchObject({ status: "stopped", failureReason: "switched_off" });
+    expect(events.at(-1)).toMatchObject({
+      type: "research.failed",
+      payload: { reason: "switched_off" },
+    });
+    expect(web.requested).toEqual([]);
     expect(await taskRows(each.workspaceId)).toEqual([]);
   });
 

@@ -4,7 +4,7 @@
 import { getEvent, type EventEnvelope } from "@ce/core/events";
 import { autoReply } from "@ce/testing/fixtures/mime";
 import { describe, expect, it } from "vitest";
-import { draftRows, labelAs, modelCalls } from "../../drafting/fixtures/drafting.ts";
+import { draftRows } from "../../drafting/fixtures/drafting.ts";
 import { clock, later, servers } from "../../triage/fixtures/triage.ts";
 import { eventsOfType } from "../../inbound/fixtures/inbound.ts";
 import type { HandlerContext } from "../../../events/registry.ts";
@@ -15,7 +15,6 @@ import {
   conversation,
   eventOf,
   labelOf,
-  letAgentsReply,
   pass,
   readAs,
   settle,
@@ -25,7 +24,17 @@ import {
   useReplyTasks,
   type Conversation,
 } from "../fixtures/replies.ts";
-import { addTask, db, field, MINUTE, refusedWith, send, typesFor } from "../fixtures/tasks-api.ts";
+import {
+  addTask,
+  answerOf,
+  db,
+  field,
+  MINUTE,
+  refusedWith,
+  send,
+  switchOff,
+  typesFor,
+} from "../fixtures/tasks-api.ts";
 
 useReplyTasks();
 
@@ -59,7 +68,6 @@ describe("mail that needs no agent", () => {
     await awayMail(talk, "Your ticket has been received.");
     expect(await labelOf(talk.workspaceId)).toMatchObject({ intent: "auto_reply" });
     expect(await taskRows(talk.workspaceId)).toEqual([]);
-    expect(modelCalls()).toEqual([]);
   });
 
   it("CR-186 an absence notice that names the day pauses them until then", async () => {
@@ -166,24 +174,20 @@ describe("work that ends by itself", () => {
 });
 
 describe("the switch and the types", () => {
-  it("CR-185 the built-in AI reads replies until the workspace says otherwise", async () => {
+  it("CR-186 with reading switched off a person picks the label, and an agent still answers", async () => {
     const talk = await conversation();
-    await letAgentsReply(talk.workspaceId, false);
-    labelAs({ intent: "not_interested" });
-    await theyWrite(talk, "No thanks, we are happy with what we have.");
-    expect(await labelOf(talk.workspaceId)).toMatchObject({ source: "model" });
-    expect(await taskRows(talk.workspaceId)).toEqual([]);
-  });
-
-  it("CR-185 switching off one type gives that step back to the built-in AI", async () => {
-    const talk = await conversation();
-    const type = (await typesFor(talk.owner)).find(({ key }) => key === "read_reply");
-    const off = { version: type?.version, on: false };
-    const changed = await send("PATCH", `/v1/task-types/${type?.id ?? ""}`, talk.owner, off);
-    expect(changed.status).toBe(200);
-    labelAs({ intent: "question" });
+    await switchOff(talk.owner, "read_reply");
     await theyWrite(talk, QUESTION);
-    expect(await labelOf(talk.workspaceId)).toMatchObject({ source: "model" });
+    expect(await labelOf(talk.workspaceId)).toMatchObject({
+      status: "needs_review",
+      reviewReason: "person",
+    });
+    expect(await taskRows(talk.workspaceId)).toEqual([]);
+    const { threadId } = await labelOf(talk.workspaceId);
+    await answerOf(
+      send("PUT", `/v1/threads/${threadId}/intent`, talk.owner, { intent: "question" }),
+    );
+    await settle(talk.workspaceId);
     expect((await takeWork(talk.owner)).work.type).toBe("Answer a reply");
   });
 

@@ -81,8 +81,8 @@ async function ourEmail(context: WorkContext, task: TaskRow) {
   const reply = await replyOf(context, task);
   const message = reply === null ? null : await ourAnswerBefore(context, reply.message);
   if (message?.rawKey == null) return null;
-  const { subject, text } = await readStored(context.blobs, message.rawKey);
-  return { message, subject, text };
+  const { text } = await readStored(context.blobs, message.rawKey);
+  return { message, text };
 }
 
 /** What is wrong with the promises named: each is a sentence of our email, with a known kind. */
@@ -120,7 +120,7 @@ export async function applyPromises(
   if (said.length === 0) return;
   const email = await ourEmail(context, task);
   if (email?.message.threadId == null) return;
-  const { message, subject, text } = email;
+  const { message, text } = email;
   const [thread] = await repository.select(threads, {
     where: eq(threads.id, message.threadId ?? ""),
     limit: 1,
@@ -134,7 +134,6 @@ export async function applyPromises(
       ),
     },
     {
-      subject,
       text,
       ruled: commitmentsIn(text),
       known: await knownOf(repository, companyId, message.mailboxId),

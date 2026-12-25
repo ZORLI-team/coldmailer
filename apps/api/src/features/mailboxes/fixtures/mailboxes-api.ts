@@ -46,7 +46,6 @@ import {
 import { OAUTH_PROVIDERS } from "../../../objects/mailbox-coordinator/state.ts";
 import { BUILDBASE_ERRORS } from "../../../platform/buildbase/index.ts";
 import { activeWorkspaceId, applyAction } from "../../../platform/provisioning/index.ts";
-import { keepBuiltInAi } from "../../../platform/provisioning/fixtures/built-in-ai.ts";
 import { randomMasterKey } from "../../../platform/vault/fixtures/vault.ts";
 import { createVault } from "../../../platform/vault/index.ts";
 import { addApp } from "../../provider-apps/add.ts";
@@ -225,7 +224,6 @@ export async function provisionedWorkspace() {
   );
   const workspaceId = await activeWorkspaceId(db(), buildBaseWorkspaceId);
   if (workspaceId === null) throw new Error("the workspace was not provisioned");
-  await keepBuiltInAi(db(), workspaceId);
   return {
     workspaceId,
     archive: () =>

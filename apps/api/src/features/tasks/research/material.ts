@@ -4,9 +4,9 @@
  * else's words. All pages come at once, so one call is enough.
  */
 import { RESEARCH_PAGE_TEXT_MAX_CHARACTERS } from "@ce/core/constants";
-import { quoteUntrusted, UNTRUSTED_TEXT_RULE } from "@ce/core/models";
+import { quoteUntrusted, UNTRUSTED_TEXT_RULE } from "@ce/core/untrusted";
 import { storedPages } from "../../../workflows/research/fetch/cache.ts";
-import { sourcePages } from "../../../workflows/research/extract/extract.ts";
+import { sourcePages } from "../../../workflows/research/extract/pages.ts";
 import type { TaskRow } from "../context.ts";
 import type { WorkContext } from "../replies/material.ts";
 import { briefOfTask, personaOf, type Persona } from "./asks.ts";

@@ -126,7 +126,6 @@ describe("central configuration", () => {
           ),
         ),
       "FAKE_BUILDBASE_PORT",
-      "FAKE_MODELS_PORT",
     ].filter((name) => name !== "" && !OUTSIDE_VARIABLES.has(name));
     expect(names).toContain("CLOUDFLARE_API_TOKEN");
     expect(names).toContain("TEST_SENDER_EMAIL");

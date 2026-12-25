@@ -9,7 +9,7 @@ import { checkDraft } from "./check/checker.ts";
 import type { AccountLayer, DraftingContext } from "./context/layers.ts";
 import { fitContext } from "./context/trim.ts";
 import { cleanAnswer, contextFixture } from "./fixtures/context.ts";
-import { renderContext } from "./prompts/context-v3.ts";
+import { renderContext } from "./context/render.ts";
 
 const ACCOUNT: AccountLayer = {
   commitments: [

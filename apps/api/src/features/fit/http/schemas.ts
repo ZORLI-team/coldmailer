@@ -33,7 +33,7 @@ export const fitSchema = z
     status: z.enum(FIT_STATUSES),
     source: z.enum(FIT_SOURCES).openapi({
       description:
-        "Who decided: a hard rule (`rule` names it), the model's score, or a person who moved it back.",
+        "Who decided: a hard rule (`rule` names it), the checked answers of the research (`answers`), or a person who moved it back; `model` on old scores.",
     }),
     score: z.number().int().min(0).max(FIT_SCORE_MAX).nullable(),
     threshold: z.number().int().min(0).max(FIT_SCORE_MAX),

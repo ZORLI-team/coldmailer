@@ -2,7 +2,7 @@
 
 > **Not created yet (CR-152).** The project's first staging, named `coldmailer-*`, is being retired by the owner. The repository no longer points at it, so no deploy from `main` can reach its database. This page describes a new staging: create the resources in docs/infrastructure.md, then put the D1 and KV ids there and in `apps/api/wrangler.jsonc`, in place of the zeros. Until then the API's deploy stops at its first step.
 
-Staging runs on workers.dev under the account subdomain `zorli` (decision D-019): the app and the API are two Workers on the same subdomain, so they are one site for cookies. It is bound to the resources in docs/infrastructure.md. The API Worker is deployed from the `staging` environment of `apps/api/wrangler.jsonc`, which adds the Workers AI binding `AI` and the Browser Run binding `BROWSER` to the top level's bindings (docs/deploy.md), so the built-in default models run with no key and the persona agent and research read pages with a headless browser. Browser Run needs no variable, secret or dashboard step on the Workers Paid plan; the redeploy of 2026-11-19 (CR-081) attached it with no extra action. No real prospect is ever emailed from staging.
+Staging runs on workers.dev under the account subdomain `zorli` (decision D-019): the app and the API are two Workers on the same subdomain, so they are one site for cookies. It is bound to the resources in docs/infrastructure.md. The API Worker is deployed from the `staging` environment of `apps/api/wrangler.jsonc`, which adds the Browser Run binding `BROWSER` to the top level's bindings (docs/deploy.md), so research can read pages with a headless browser. Browser Run needs no variable, secret or dashboard step on the Workers Paid plan; the redeploy of 2026-11-19 (CR-081) attached it with no extra action. No real prospect is ever emailed from staging.
 
 | Worker           | Address                                    | Folder     |
 | ---------------- | ------------------------------------------ | ---------- |
@@ -77,7 +77,7 @@ These variables belong to the person's shell for this one command. They are not 
 Before the first run, once:
 
 1. Connect the sender's Gmail on staging and turn on test mode for it: as an instance admin, `PUT /v1/settings/test_mode/instance` with the mailbox's id, or run the harness once with `--enable-test-mode`. Test mode only skips the send window for the listed mailboxes.
-2. Check that triage and drafting have a model that can run on staging (Settings, Models): the staging API Worker has the Workers AI binding `AI`, so the built-in default runs there with no key; an instance model with a key works too. The harness checks this first.
+2. Connect an agent to the workspace and give it the prompt under **Tasks** > **Agents**: it reads the reply and writes the answer the run waits for (docs/self-hosting/connect-an-agent.md).
 
 Then, from the repository root:
 
@@ -103,7 +103,7 @@ pnpm --filter @ce/api run deploy
 pnpm --filter @ce/app build && pnpm --filter @ce/app run deploy
 ```
 
-Deploy the API first: its deploy applies pending D1 migrations to `zorli-staging` before the new version goes live, then deploys the `staging` environment (`--env staging`, the Worker `zorli-api` with the Workers AI and Browser Run bindings).
+Deploy the API first: its deploy applies pending D1 migrations to `zorli-staging` before the new version goes live, then deploys the `staging` environment (`--env staging`, the Worker `zorli-api` with the Browser Run binding).
 
 ## Status
 

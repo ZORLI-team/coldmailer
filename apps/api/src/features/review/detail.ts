@@ -45,7 +45,7 @@ export function aiSlotsOf(angle: Pick<AngleRow, "template">): string[] {
   return [...new Set(names)];
 }
 
-/** The text of each AI slot as it stands: the edit saved before a decision, else the model's. */
+/** The text of each AI slot as it stands: the edit saved before a decision, else as written. */
 export function slotTextsOf(
   angle: Pick<AngleRow, "slots" | "editedSlots">,
 ): Readonly<Record<string, string>> {

@@ -1,4 +1,4 @@
-// CR-127: the attributes layer of drafting context (prompt drafting.reply.v3).
+// CR-127: the attributes layer of drafting context.
 // Each attribute set on the company, the contact and the sender is rendered
 // with its title, key and what it means, then its value, quoted as untrusted
 // data; the rules say to use a value only as its meaning says. The layer
@@ -7,8 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { AttributesLayer, DraftingContext } from "./context/layers.ts";
 import { fitContext } from "./context/trim.ts";
 import { contextFixture } from "./fixtures/context.ts";
-import { DRAFT_PROMPT_VERSION, DRAFT_SYSTEM } from "./prompts/draft-v3.ts";
-import { renderContext } from "./prompts/context-v3.ts";
+import { renderContext } from "./context/render.ts";
 
 const ATTRIBUTES: AttributesLayer = {
   company: [
@@ -88,10 +87,5 @@ describe("the attributes layer", () => {
     const fitted = fitContext(context, renderContext(context).length - 1);
     expect(fitted.trims.length).toBeGreaterThan(0);
     expect(fitted.attributes).toEqual(ATTRIBUTES);
-  });
-
-  it("CR-127 the prompt is version 3 and names layer 12", () => {
-    expect(DRAFT_PROMPT_VERSION).toBe("drafting.reply.v3");
-    expect(DRAFT_SYSTEM).toContain("layer 12");
   });
 });

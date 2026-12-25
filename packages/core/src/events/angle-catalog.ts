@@ -46,13 +46,11 @@ export type AngleCheck = (typeof ANGLE_CHECKS_V2)[number];
 
 /** Why an angle waits for a person instead of reaching review ready. */
 export const ANGLE_FLAG_REASONS = Object.freeze([
-  /** A check still failed after the regeneration, or a data slot is empty. */
+  /** A check failed, or a data slot is empty. */
   "check_failed",
-  /** The model's answer failed validation twice. */
+  // The rest are only on rows from before the built-in AI was removed (CR-186).
   "invalid_output",
-  /** The workspace's monthly model spend reached its cap. */
   "spend_cap",
-  /** No model or key could be reached. */
   "no_model",
 ] as const);
 export type AngleFlagReason = (typeof ANGLE_FLAG_REASONS)[number];
@@ -64,7 +62,7 @@ const drafted = {
   personaVersion: z.number().int().positive(),
   runId: idSchema("cor"),
   status: z.enum(["ready", "flagged"]),
-  /** 1, or 2 after the regeneration; 0 when no model answered. */
+  /** 1; before CR-186 also 2 (a second try) or 0 (nothing was written). */
   attempts: z.number().int().nonnegative(),
   reason: z.enum(ANGLE_FLAG_REASONS).nullable(),
 };

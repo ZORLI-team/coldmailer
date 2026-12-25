@@ -10,13 +10,12 @@ import { suppressAddress } from "../../suppression/index.ts";
 import {
   clock,
   contactSetUp,
-  extraction,
+  LITTLE_SAID,
   knownPerson,
   member,
   peopleOf,
   researched,
   send,
-  server,
   useContacts,
   useResearch,
   web,
@@ -31,8 +30,7 @@ const FOUNDER = "<h3>Priya Shah</h3><p>Founder</p>";
 const filler = `<p>${"A digital agency that keeps brands on monthly retainers. ".repeat(12)}</p>`;
 
 async function run(setUp: ContactSetUp) {
-  server.reply({ content: extraction({ evidence: [] }) });
-  await researched(setUp);
+  await researched(setUp, LITTLE_SAID);
   return await peopleOf(setUp.workspaceId, setUp.companyId);
 }
 

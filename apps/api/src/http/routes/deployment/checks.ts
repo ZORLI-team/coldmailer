@@ -2,7 +2,7 @@
  * `POST /v1/deployment/checks/{check}`: runs one deployment check (T-087)
  * and answers pass, off (not set up yet) or fail with the reason. A check
  * changes nothing and never answers a secret. The platform's checks are in
- * `platform/deployment`; the app addresses, the AI Gateway, tracking domains,
+ * `platform/deployment`; the app addresses, tracking domains,
  * billing and the MCP endpoint (T-088) are checked here, where their
  * features are at hand.
  */
@@ -10,7 +10,6 @@ import { AppError } from "@ce/core/errors";
 import { createRoute } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { allowsOrigin } from "../../../config/index.ts";
-import { modelGatewaySection } from "../../../features/models/index.ts";
 import {
   checkSaasConnection,
   TRACKING_DOMAIN_ERRORS,
@@ -61,12 +60,6 @@ function checkAppOrigin(c: Context<AppEnv>): CheckDetails {
   return { origin, source: policy.source };
 }
 
-async function checkGateway(c: Context<AppEnv>): Promise<CheckDetails> {
-  const { accountId, gatewayId } = await instanceSettingsOf(c).value(modelGatewaySection);
-  if (accountId === null || gatewayId === null) throw new AppError(DEPLOYMENT_ERRORS.gatewayNotSet);
-  return { accountId, gatewayId };
-}
-
 /** The MCP endpoint answers and a BuildBase agent client is saved (CR-111); not set up without one. */
 async function checkAgent(c: Context<AppEnv>): Promise<CheckDetails> {
   const endpoint = await checkAgentEndpoint(c);
@@ -84,7 +77,6 @@ const probes: Record<DeploymentCheck, (c: Context<AppEnv>) => Promise<CheckDetai
   api_token: (c) => checkApiToken(c.env, c.get("logger")),
   app_origins: (c) => Promise.resolve().then(() => checkAppOrigin(c)),
   webhook_secret: (c) => checkWebhookSecret(c.env, () => clock()),
-  model_gateway: checkGateway,
   tracking: (c) => checkSaasConnection(trackingOf(c)),
   billing: async (c) => ({ mode: (await instanceSettingsOf(c).value(billingSection)).mode }),
   mcp: checkAgent,
@@ -104,8 +96,8 @@ export const runDeploymentCheckRoute = defineRoute({
       "saved details (first-run setup's credential test). `api_token`: the org API token reads " +
       "the organisation's workspaces (the provisioning backfill's read). `app_origins`: the " +
       "calling app address is allowed. `webhook_secret`: the signing secret is saved and a " +
-      "delivery signed with it passes the webhook's signature check. `model_gateway`: an AI " +
-      "Gateway is named. `tracking`: the saved Cloudflare token reads its zone. `billing`: the " +
+      "delivery signed with it passes the webhook's signature check. " +
+      "`tracking`: the saved Cloudflare token reads its zone. `billing`: the " +
       "billing mode reads. `mcp`: the MCP endpoint answers its server card and its " +
       "protected-resource metadata, which names it and BuildBase (T-088), and a BuildBase agent " +
       "client is saved (`agentClientId`; not set up without one, CR-111). Nothing is changed.",

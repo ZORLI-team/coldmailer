@@ -35,7 +35,7 @@ describe("preconditions stop the run before anything is sent", () => {
     ],
     ["test mode is off", { testMode: false }, "precondition.test_mode"],
     ["the workspace has no compliance footer", { footer: false }, "precondition.footer"],
-    ["no model can run triage and drafting", { modelRuns: false }, "precondition.models"],
+    ["no agent is at work", { agentAtWork: false }, "precondition.agent"],
     [
       "the refresh token is another account's",
       { prospectIsTestUser: false },
@@ -125,7 +125,7 @@ describe("a stage that does not happen fails the run and names itself", () => {
   it("T-073 triage leaves the reply for a person", async () => {
     const result = await outcome({ scenario: { triageStatus: "needs_review" } });
     assert.equal(result.status["flow.triage"], "fail");
-    assert.match(result.detail["flow.triage"] ?? "", /needs_review.*low_confidence/);
+    assert.match(result.detail["flow.triage"] ?? "", /needs_review.*person/);
   });
 
   it("AC-F032-3 an enrolment that keeps running after the reply fails the stop check once E2E_WAIT_MINUTES pass", async () => {
