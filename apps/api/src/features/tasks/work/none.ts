@@ -1,6 +1,5 @@
 /** Why no task is ready for an agent (CR-185), and when to come back, in a sentence it can pass on. */
 import {
-  TASK_EMAILS_AHEAD_DAYS,
   TASK_FOLLOW_SECONDS,
   TASK_NEXT_WAIT_SECONDS,
   TASK_PREPARE_MAX_SECONDS,
@@ -35,8 +34,8 @@ interface Nothing {
 
 /**
  * Whether tasks are on their way: research that was asked for has not begun,
- * or reads a company's pages before it asks an agent, and a finished task is often followed by the next one, such
- * as the first email after the research.
+ * or reads a company's pages before it asks an agent, and a finished task is
+ * often followed by the next one, such as the first email after the research.
  */
 async function onTheirWay({ repository, runtime }: TaskContext): Promise<boolean> {
   const since = (seconds: number) => runtime.now() - seconds * MS_PER_SECOND;
@@ -71,18 +70,11 @@ export async function whyNone(
   context: TaskContext,
   agent: AgentRow,
   viewer: TaskViewer,
-  {
-    typeIds,
-    notNow = [],
-  }: {
-    readonly typeIds?: readonly string[] | undefined;
-    /** Types held back while enough of their work is ready. */
-    readonly notNow?: readonly string[];
-  } = {},
+  { typeIds }: { readonly typeIds?: readonly string[] | undefined } = {},
 ): Promise<Nothing> {
   const { repository } = context;
   const open = await repository.select(tasks, {
-    where: suitable(context, agent, viewer, typeIds, notNow),
+    where: suitable(context, agent, viewer, typeIds),
     orderBy: [asc(tasks.priority)],
     limit: LOOKED_AT,
   });
@@ -103,11 +95,6 @@ export async function whyNone(
     );
     return row?.count ?? 0;
   };
-  if (notNow.length > 0 && (await count(openOf(notNow))) > 0)
-    return {
-      why: `Enough first emails are ready for the next ${String(TASK_EMAILS_AHEAD_DAYS)} days of sending. Research and writing go on once a person has approved some in Review and they have gone out.`,
-      readyAt: null,
-    };
   if (await onTheirWay(context))
     return {
       why: "The next tasks are being prepared. Ask again in a moment.",
@@ -143,9 +130,6 @@ export async function whyNone(
     return { why: "Other agents are doing the tasks that are left.", readyAt: null };
   return { why: "The list is empty. All tasks are done.", readyAt: null };
 }
-
-const openOf = (typeIds: readonly string[]): Condition | undefined =>
-  and(eq(tasks.status, "open"), inJsonList(tasks.typeId, typeIds));
 
 const inPaused = ({ repository }: TaskContext): Condition =>
   repository.exists(taskPauses, eq(taskPauses.scope, tasks.typeId));
