@@ -15,7 +15,7 @@
   "waiting.daily_cap": "The daily limit",
   "waiting.window": "The send window",
   "waiting.paused": "Sending is paused",
-  "waiting.unknown": "When sending is resumed",
+  "waiting.unknown": "When it can send again",
   "waiting.line.gap": "Next in turn, about {time}",
   "waiting.line.daily_cap": "Waits for the daily limit, about {time}",
   "waiting.line.window": "Waits for the send window, about {time}",
