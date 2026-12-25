@@ -99,7 +99,7 @@ describe("Settings: deployment in the browser", () => {
   it("T-087 Test all runs every check; tracking passes once Cloudflare for SaaS is connected", async () => {
     await connectTracking();
     const page = await opened();
-    expect(await testAll(page)).toBe("Passed: 7. Failed: 0. Not set up: 2.");
+    expect(await testAll(page)).toBe("Passed: 7. Failed: 0. Not set up: 1.");
     await sectionOf(page, "tracking")
       .getByText(`The saved Cloudflare token reads zone ${FAKE_ZONE.name}.`)
       .waitFor();

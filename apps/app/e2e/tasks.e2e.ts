@@ -174,9 +174,11 @@ describe("tasks", () => {
   it("CR-186 agents do the replies from the start, and the types they use can be edited", async () => {
     const page = await founder.newPage();
     await openTypes(stack, page);
-    const replies = page.getByRole("switch", { name: "On: Agents read and answer replies" });
-    await page.getByText(/Each reply becomes a task/).waitFor();
-    expect(await replies.getAttribute("aria-checked")).toBe("true");
+    for (const type of ["Read a reply", "Answer a reply"]) {
+      const works = page.getByRole("switch", { name: `On: ${type}` });
+      await works.waitFor();
+      expect(await works.getAttribute("aria-checked"), type).toBe("true");
+    }
     // Its own fields stay; what the workspace adds may go.
     await page.getByRole("link", { name: "Edit Read a reply" }).click();
     const label = page.getByRole("group", { name: "Field 1: Label" });

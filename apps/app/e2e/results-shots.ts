@@ -2,7 +2,7 @@
  * The results screenshots (F-043, D-024), with the demo seeded: three weeks
  * of the demo campaign measured by replies (totals, the reply rate by
  * persona, by angle, by step, by mailbox, and drafts sent without edits by
- * model), and the threads behind the persona's positive replies, which
+ * writer), and the threads behind the persona's positive replies, which
  * open in the inbox. Nothing is changed.
  */
 import type { Page } from "playwright";
