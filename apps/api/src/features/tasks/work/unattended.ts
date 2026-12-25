@@ -2,8 +2,7 @@
  * Work that waits while no agent is running (CR-186): the workspace's
  * admins are told once in TASK_UNATTENDED_AGAIN_HOURS. The product has nobody
  * else to do it, so silence would look like a product that stopped. Work
- * that a person paused, or that is held back because enough emails are
- * ready, waits on purpose and is not told.
+ * that a person paused waits on purpose and is not told.
  */
 import {
   TASK_SWEEP_BATCH,
@@ -33,7 +32,6 @@ import type { EventRuntime } from "../../../events/runtime.ts";
 import { isWorkspaceActive } from "../../../platform/provisioning/directory.ts";
 import { MS_PER_HOUR, MS_PER_MINUTE, type TaskContext } from "../context.ts";
 import { pausesOf } from "../list.ts";
-import { typesNotNow } from "./ahead.ts";
 
 const waitingSince = (now: number) => now - TASK_UNATTENDED_HOURS * MS_PER_HOUR;
 
@@ -42,7 +40,6 @@ async function waiting(context: TaskContext, since: number): Promise<number> {
   const { repository } = context;
   const paused = await pausesOf(context);
   if (paused.workspace) return 0;
-  const onPurpose = [...paused.types, ...(await typesNotNow(context))];
   const [row] = await repository.aggregate(
     tasks,
     { count: countAll },
@@ -50,7 +47,7 @@ async function waiting(context: TaskContext, since: number): Promise<number> {
       where: and(
         eq(tasks.status, "open"),
         lte(tasks.createdAt, since),
-        onPurpose.length === 0 ? undefined : notInArray(tasks.typeId, onPurpose),
+        paused.types.length === 0 ? undefined : notInArray(tasks.typeId, [...paused.types]),
       ),
       groupBy: [tasks.workspaceId],
     },

@@ -31,7 +31,6 @@ import type { AgentRow, Condition, TaskContext, TaskRow, TaskViewer } from "../c
 import { typeVersion } from "../types/store.ts";
 import { WORKSPACE_PAUSE } from "./agents.ts";
 import type { WorkContext } from "../replies/material.ts";
-import { typesNotNow } from "./ahead.ts";
 import { answer, type TaskOutcome } from "./answer.ts";
 import { briefOf } from "./brief.ts";
 import { whyNone } from "./none.ts";
@@ -58,7 +57,6 @@ async function claim(
   agent: AgentRow,
   viewer: TaskViewer,
   request: TakeRequest,
-  notNow: readonly string[],
 ): Promise<TaskRow | null> {
   const { repository, runtime } = context;
   const now = runtime.now();
@@ -75,7 +73,7 @@ async function claim(
   );
   const next = repository.first(tasks, tasks.id, {
     where: and(
-      suitable(context, agent, viewer, request.typeIds, notNow),
+      suitable(context, agent, viewer, request.typeIds),
       allAmong(tasks.tools, agent.tools),
       room,
     ),
@@ -194,13 +192,8 @@ async function nothing(
   agent: AgentRow,
   viewer: TaskViewer,
   request: TakeRequest,
-  notNow: readonly string[],
 ): Promise<TaskOutcome> {
-  const {
-    why,
-    readyAt,
-    soon = false,
-  } = await whyNone(context, agent, viewer, { ...request, notNow });
+  const { why, readyAt, soon = false } = await whyNone(context, agent, viewer, request);
   const now = context.runtime.now();
   const until = Math.ceil(((readyAt ?? now) - now) / MS_PER_SECOND);
   const wait = soon ? until : Math.max(waitOf(agent), until);
@@ -228,12 +221,11 @@ export async function takeNext(
   const before = await repeated(context, agent, request.requestId);
   if (before !== null) return before;
   if (await isPaused(context, agent)) return answer(context, "assistant.paused", { agent });
-  const notNow = await typesNotNow(context);
   try {
     const task =
-      (await claim(context, agent, viewer, request, notNow)) ??
+      (await claim(context, agent, viewer, request)) ??
       // The every-minute job puts due tasks back; an agent that waits does not have to wait for it.
-      ((await wakeDue(context)) > 0 ? await claim(context, agent, viewer, request, notNow) : null);
+      ((await wakeDue(context)) > 0 ? await claim(context, agent, viewer, request) : null);
     if (task !== null) return await given(context, agent, task);
   } catch (error) {
     // The same request arrived twice at once, and the other one took a task.
@@ -241,7 +233,5 @@ export async function takeNext(
     if (twin === null) throw error;
     return twin;
   }
-  return (
-    (await heldBack(context, agent)) ?? (await nothing(context, agent, viewer, request, notNow))
-  );
+  return (await heldBack(context, agent)) ?? (await nothing(context, agent, viewer, request));
 }

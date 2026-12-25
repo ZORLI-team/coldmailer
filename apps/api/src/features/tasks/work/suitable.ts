@@ -9,8 +9,6 @@ export function suitable(
   agent: AgentRow,
   viewer: TaskViewer,
   typeIds?: readonly string[],
-  /** Types not given out now, as enough of their work is ready (`ahead.ts`). */
-  notNow: readonly string[] = [],
 ): Condition | undefined {
   return and(
     eq(tasks.status, "open"),
@@ -21,7 +19,6 @@ export function suitable(
     ),
     notInArray(tasks.typeId, repository.values(taskPauses, taskPauses.scope)),
     agent.typeIds === null ? undefined : inJsonList(tasks.typeId, agent.typeIds),
-    notNow.length === 0 ? undefined : notInArray(tasks.typeId, [...notNow]),
     typeIds === undefined ? undefined : inJsonList(tasks.typeId, typeIds),
   );
 }
