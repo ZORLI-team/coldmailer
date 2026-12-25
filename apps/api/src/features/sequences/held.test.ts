@@ -1,9 +1,9 @@
 // CR-139: a held enrolment tries again without announcing a pause and a
 // resume each time; a mailbox removed during an out-of-office pause keeps
 // that pause, and when it ends the enrolment waits for another mailbox.
-import { SEQUENCE_BLOCKED_RETRY_HOURS } from "@ce/core/constants";
+import { INBOX_UNREAD_HOLD_MINUTES, SEQUENCE_BLOCKED_RETRY_HOURS } from "@ce/core/constants";
 import { newId } from "@ce/core/ids";
-import { enrollments, eq, mailboxes, sendingDomains } from "@ce/db";
+import { enrollments, eq, mailboxes, mailboxSyncs, sendingDomains } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import {
   check,
@@ -27,8 +27,11 @@ import {
   servers,
   smtpMailbox,
   useSend,
+  type TestMailbox,
 } from "./fixtures/sequences.ts";
 import { checkEnrollment } from "./engine.ts";
+import { inboxReadLately } from "./inbox-gate.ts";
+import type { EnrollmentRow } from "./store.ts";
 import { mailboxRemover } from "./stop-handlers.ts";
 import { pauseEnrollment } from "./transitions.ts";
 
@@ -36,6 +39,75 @@ useSend();
 
 const typesOf = async (workspaceId: Parameters<typeof enrollmentEvents>[0]) =>
   (await enrollmentEvents(workspaceId)).map((event) => event.type);
+
+/** The inbound sync's last good read of the mailbox. */
+async function readAt(mailbox: TestMailbox, lastReadAt: number) {
+  const database = db();
+  const workspace = database.forWorkspace(mailbox.workspaceId);
+  await database.batch([
+    workspace.delete(mailboxSyncs, eq(mailboxSyncs.mailboxId, mailbox.mailboxId)),
+    workspace.insert(mailboxSyncs, {
+      mailboxId: mailbox.mailboxId,
+      cursor: "1:1",
+      lastReadAt,
+      lastResyncAt: null,
+      watchExpiresAt: null,
+      watchRenewAt: null,
+    }),
+  ]);
+}
+
+describe("an inbox that cannot be read (CR-191)", () => {
+  const checkReally = async (row: EnrollmentRow, count: number) =>
+    await checkEnrollment({ ...engineContext(), inboxGate: inboxReadLately }, paramsOf(row), count);
+
+  it("CR-191 holds the follow-up, not the first email, and sends it once the inbox is read again", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const mailbox = await smtpMailbox(workspaceId);
+    const sequenceId = await sequenceIn(workspaceId);
+    moveToMonday(9);
+    const row = await enrolled(mailbox, sequenceId);
+    await checkReally(row, 1);
+    expect(servers.submissions(mailbox.address)).toHaveLength(1);
+
+    moveToMonday(9);
+    const retry = SEQUENCE_BLOCKED_RETRY_HOURS * MS_PER_HOUR;
+    // Never read at all.
+    expect(await checkReally(row, 2)).toEqual({ done: false, waitMs: retry });
+    expect(await enrollmentNow(row)).toMatchObject({
+      status: "paused",
+      pauseReason: "sending_blocked",
+      stepsSent: 1,
+    });
+    // Read, but too long ago.
+    clock.advance(retry);
+    await readAt(mailbox, clock.now() - INBOX_UNREAD_HOLD_MINUTES * 60_000 - 1);
+    expect((await checkReally(row, 3)).done).toBe(false);
+    expect(servers.submissions(mailbox.address)).toHaveLength(1);
+
+    moveToMonday(9);
+    await readAt(mailbox, clock.now() - INBOX_UNREAD_HOLD_MINUTES * 60_000);
+    expect(await checkReally(row, 4)).toMatchObject({ done: true, status: "completed" });
+    expect(servers.submissions(mailbox.address)).toHaveLength(2);
+  });
+
+  it("CR-191 a reply found when the inbox is read again keeps the follow-up from going out", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const mailbox = await smtpMailbox(workspaceId);
+    const sequenceId = await sequenceIn(workspaceId);
+    moveToMonday(9);
+    const row = await enrolled(mailbox, sequenceId);
+    await checkReally(row, 1);
+    moveToMonday(9);
+    await checkReally(row, 2);
+    await replyTo(await enrollmentNow(row));
+    clock.advance(SEQUENCE_BLOCKED_RETRY_HOURS * MS_PER_HOUR);
+    await readAt(mailbox, clock.now());
+    await checkReally(row, 3);
+    expect(await enrollmentNow(row)).toMatchObject({ status: "paused", pauseReason: "reply" });
+    expect(servers.submissions(mailbox.address)).toHaveLength(1);
+  });
+});
 
 describe("held enrolments", () => {
   it("CR-139 a held enrolment tries again quietly and resumes once its step goes out", async () => {
