@@ -30,9 +30,9 @@ import {
 } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
-import type { CampaignFooter } from "@ce/db";
 import type { EventRuntime } from "../../events/runtime.ts";
 import { isWorkspaceActive } from "../../platform/provisioning/index.ts";
+import type { Turn } from "../../objects/mailbox-coordinator/index.ts";
 import type { OutboundMessage, SendOutcome } from "../send/index.ts";
 import { findMessage } from "../send/index.ts";
 import { workerAddressGate, type AddressGate } from "./address-gate.ts";
@@ -47,7 +47,7 @@ import type { StopReason } from "./events.ts";
 import { BLOCK_STOPS, holdsRun } from "./blocks.ts";
 import { mailboxRemoved, messageOf } from "./outbound.ts";
 import { newReplyFor } from "./replies.ts";
-import { stepPolicy } from "./settings.ts";
+import { stepPolicy, type StepPolicy } from "./settings.ts";
 import {
   companyStopped,
   findEnrollment,
@@ -105,6 +105,17 @@ function dueAt(row: EnrollmentRow, step: StepRow): number {
   return (row.lastSentAt ?? row.createdAt) + delay;
 }
 
+/** Its turn at the mailbox (CR-201): follow-ups first, then who has waited longest. */
+function turnOf(row: EnrollmentRow, step: StepRow, policy: StepPolicy): Turn {
+  const followUp = row.stepsSent > 0;
+  return {
+    followUp,
+    since: followUp ? dueAt(row, step) : row.createdAt,
+    timeZone: row.timeZone,
+    window: policy.testMailbox ? null : policy.window,
+  };
+}
+
 async function retryLater(change: ChangeContext, row: EnrollmentRow, now: number) {
   const attempts = await countAttempt(change, row);
   const delay = RETRY_DELAYS_SECONDS[attempts - 1];
@@ -119,10 +130,12 @@ async function sendStep(
   steps: readonly StepRow[],
   step: StepRow,
   campaign: CampaignRow | null,
-  footer: CampaignFooter | null,
+  policy: StepPolicy,
 ): Promise<CheckResult> {
   const { runtime } = context;
-  const outcome = await context.send(await messageOf(context, row, step, campaign, footer));
+  const outcome = await context.send(
+    await messageOf(context, row, step, campaign, policy.footer, turnOf(row, step, policy)),
+  );
   const now = runtime.now();
   switch (outcome.outcome) {
     case "sent":
@@ -281,5 +294,5 @@ export async function checkEnrollment(
     logger.warn("sequence step held: no compliance footer", { enrollmentId: row.id });
     return await held(change, row, now);
   }
-  return await sendStep(context, change, row, steps, step, campaign, policy.footer);
+  return await sendStep(context, change, row, steps, step, campaign, policy);
 }

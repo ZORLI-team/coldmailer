@@ -10,7 +10,8 @@
  * 3. A slot from the mailbox's coordinator (pacing, the bounce pause): a
  *    slot later than now answers `deferred` (retry then, with the same key,
  *    which keeps the slot); a full day answers `deferred` until its 24 hours
- *    have room again.
+ *    have room again. Sequence emails come with their turn: follow-ups
+ *    first, then who has waited longest (CR-201).
  *    A reply asks with priority `reply`: it keeps the spacing, takes the
  *    next slot ahead of queued cold steps (CR-049), and counts toward the
  *    daily cap without ever waiting for it (CR-200).
@@ -155,9 +156,10 @@ export async function send(context: SendContext, input: OutboundMessage): Promis
     key,
     policy: prepared.policy.pacing,
     priority: message.purpose,
+    ...(message.turn === undefined ? {} : { turn: message.turn }),
   });
-  if (!slot.ok && slot.reason === "daily_cap")
-    return { outcome: "deferred", retryAt: slot.retryAt, reason: "daily_cap" };
+  if (!slot.ok && "retryAt" in slot)
+    return { outcome: "deferred", retryAt: slot.retryAt, reason: slot.reason };
   if (!slot.ok) {
     const reason = SLOT_REFUSALS[slot.reason];
     const uow = runtime.db.forWorkspace(message.workspaceId).unitOfWork();

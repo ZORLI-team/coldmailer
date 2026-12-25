@@ -13,6 +13,7 @@ import { idSchema, type Id } from "@ce/core/ids";
 import { SLOT_NAME_PATTERN } from "@ce/core/templates";
 import { messageIdSchema } from "@ce/adapters";
 import { z } from "zod";
+import { turnSchema } from "../../objects/mailbox-coordinator/pacing/state.ts";
 
 /** The reasons of `send.blocked`, as its catalog entry lists them. */
 export const SEND_BLOCK_REASONS = Object.freeze([
@@ -74,6 +75,8 @@ export const outboundMessageSchema = z
     idempotencyKey: z.string().min(1).max(SEND_IDEMPOTENCY_KEY_MAX_CHARACTERS),
     /** `cold`: a first email or sequence step; `reply`: an answer in a thread. */
     purpose: z.enum(["cold", "reply"]),
+    /** A sequence email's turn at its mailbox's slots (CR-201); absent for anything else. */
+    turn: turnSchema.optional(),
     /** A sequence's first email, which must pass the content lint (AC-F024-3). */
     firstEmail: z.boolean().default(false),
     to: z.array(recipientSchema).min(1).max(SEND_RECIPIENTS_MAX),
@@ -143,7 +146,7 @@ export type SendOutcome =
   | {
       readonly outcome: "deferred";
       readonly retryAt: number;
-      readonly reason: "slot" | "daily_cap";
+      readonly reason: "slot" | "daily_cap" | "window";
     }
   | {
       readonly outcome: "failed";

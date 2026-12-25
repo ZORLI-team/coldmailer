@@ -26,6 +26,7 @@ import {
   smtpMailbox,
   useSend,
 } from "./fixtures/sequences.ts";
+import { MS_PER_DAY } from "./timing.ts";
 import { stopEnrollment } from "./transitions.ts";
 
 useSend();
@@ -111,6 +112,25 @@ describe("sending the steps", () => {
     clock.advance(deferred.waitMs);
     expect(await check(second, 2)).toEqual({ done: false, waitMs: 0 });
     expect(servers.submissions(mailbox.address)).toHaveLength(2);
+  });
+
+  it("AC-F021-2 CR-201 a follow-up goes before a new first email that waits for its slot", async () => {
+    const { mailbox, sequenceId } = await setup();
+    moveToMonday(9);
+    const running = await enrolled(mailbox, sequenceId);
+    await check(running);
+    clock.advance(3 * MS_PER_DAY);
+    const [now, next] = [await enrolled(mailbox, sequenceId), await enrolled(mailbox, sequenceId)];
+    await check(now);
+    const before = await check(next);
+    const followUp = await check(running, 2);
+    if (before.done || followUp.done) throw new Error("expected both to wait");
+    clock.advance(followUp.waitMs);
+    expect(await check(running, 3)).toMatchObject({ done: true, status: "completed" });
+    clock.advance(Math.max(0, before.waitMs - followUp.waitMs));
+    const after = await check(next, 2);
+    expect(after.done).toBe(false);
+    if (!after.done) expect(after.waitMs).toBeGreaterThan(0);
   });
 
   it("retries a step the provider turned back for now; stops as send_failed after the last retry", async () => {

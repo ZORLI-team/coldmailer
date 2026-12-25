@@ -146,7 +146,7 @@ async function takeSlot(context: SendContext, member: Member, mailboxId: Id<"mbx
   });
   if (slot.ok && slot.at <= runtime.now()) return coordinator;
   if (slot.ok) await coordinator.releaseSlot({ key });
-  if (slot.ok || slot.reason === "daily_cap")
+  if (slot.ok || "retryAt" in slot)
     throw new AppError(MAILBOX_TOOL_ERRORS.wait, {
       details: { retryAt: new Date(slot.ok ? slot.at : slot.retryAt).toISOString() },
     });

@@ -273,17 +273,8 @@ export { ARCHIVED_HANDLER, coordinatorArchiver, workspaceMailboxes } from "./arc
 export type { MailboxLister, WorkspaceMailboxes } from "./archive.ts";
 export { coordinatorFor, type CoordinatorBindings } from "./client.ts";
 export { COORDINATOR_EVENTS } from "./events.ts";
-export {
-  catchUpSyncs,
-  type BounceInput,
-  type CatchUpRequest,
-  type CatchUpSync,
-  type PacingPolicyInput,
-  type PacingStatus,
-  type ReserveSlotAnswer,
-  type ReserveSlotInput,
-  type SlotAnswer,
-} from "./pacing/index.ts";
+export { catchUpSyncs } from "./pacing/index.ts";
+export type * from "./pacing/index.ts";
 export { setCoordinatorOverrides, type CoordinatorOverrides } from "./overrides.ts";
 export {
   tokenRefreshers,

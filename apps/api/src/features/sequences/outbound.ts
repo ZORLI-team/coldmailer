@@ -6,6 +6,7 @@
 import type { Id } from "@ce/core/ids";
 import { and, eq, isNull, mailboxes, threads, type CampaignFooter, type Database } from "@ce/db";
 import type { EventRuntime } from "../../events/runtime.ts";
+import type { Turn } from "../../objects/mailbox-coordinator/index.ts";
 import type { OutboundMessage } from "../send/index.ts";
 import { campaignSubject, type CampaignRow } from "./campaign.ts";
 import { workspaceOf, type EnrollmentRow, type StepRow } from "./store.ts";
@@ -34,6 +35,7 @@ export async function messageOf(
   step: StepRow,
   campaign: CampaignRow | null,
   workspaceFooter: CampaignFooter | null,
+  turn: Turn,
 ): Promise<OutboundMessage> {
   const first = row.stepsSent === 0;
   const lastRfcId = row.rfcMessageIds.at(-1) ?? null;
@@ -44,6 +46,7 @@ export async function messageOf(
     mailboxId: row.mailboxId,
     idempotencyKey: `${row.id}:${step.position}`,
     purpose: "cold",
+    turn,
     firstEmail: first,
     to: [{ address: row.address, name: row.name }],
     template: {

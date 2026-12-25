@@ -19,7 +19,10 @@ function cold(state: PacingState, key: string, now = START) {
 }
 
 function reply(state: PacingState, key: string, now = START) {
-  return reserve(state, key, DEFAULT_PACING_POLICY, now, lowest, "reply");
+  return reserve(state, key, DEFAULT_PACING_POLICY, now, lowest, {
+    priority: "reply",
+    turn: null,
+  });
 }
 
 /** One slot leaving now (`a`) and `queued` cold slots waiting behind it. */
