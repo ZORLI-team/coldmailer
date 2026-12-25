@@ -203,7 +203,7 @@ export async function simulate(
     runtime: runtime(),
     logger,
     correlationId: "cor_simulation",
-    // Replies are stored directly here: no sync runs that could note its reads (CR-190).
+    // Replies are stored directly here: no sync runs that could note its reads (CR-191).
     inboxGate: () => Promise.resolve(true),
     async send(message: Parameters<typeof send>[1]) {
       const outcome = await send(sendContext(), message);

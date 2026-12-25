@@ -189,7 +189,7 @@ describe("the intent table", () => {
     expect(dayAfter("2028-02-28")).toBe("2028-02-29");
   });
 
-  it("CR-190 not now without a day, or with one already past, follows up after NOT_NOW_FOLLOW_UP_DAYS", () => {
+  it("CR-191 not now without a day, or with one already past, follows up after NOT_NOW_FOLLOW_UP_DAYS", () => {
     const now = Date.parse("2026-12-01T10:00:00Z");
     const later = new Date(now + NOT_NOW_FOLLOW_UP_DAYS * 86_400_000).toISOString().slice(0, 10);
     const named = (followUpDate: string | null) =>

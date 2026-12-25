@@ -5,10 +5,10 @@
  * - `close_contact` (not interested): the contact's status becomes
  *   `closed`, and the enrolment guard refuses them from then on;
  * - `create_referral`: the person the reply named is saved at the same
- *   company, with or without an address (`./referral.ts`, CR-190);
+ *   company, with or without an address (`./referral.ts`, CR-191);
  * - `follow_up` (not now): the thread is scheduled in `follow_ups`, and the
  *   owner is told on the day (`./follow-ups.ts`). A later reply that means
- *   something else ends it (CR-190).
+ *   something else ends it (CR-191).
  *
  * Idempotent: a closed contact stays closed, a referred person already
  * known is left as they are, and a thread's follow-up is replaced.

@@ -57,11 +57,11 @@ async function readAt(mailbox: TestMailbox, lastReadAt: number) {
   ]);
 }
 
-describe("an inbox that cannot be read (CR-190)", () => {
+describe("an inbox that cannot be read (CR-191)", () => {
   const checkReally = async (row: EnrollmentRow, count: number) =>
     await checkEnrollment({ ...engineContext(), inboxGate: inboxReadLately }, paramsOf(row), count);
 
-  it("CR-190 holds the follow-up, not the first email, and sends it once the inbox is read again", async () => {
+  it("CR-191 holds the follow-up, not the first email, and sends it once the inbox is read again", async () => {
     const { workspaceId } = await provisionedWorkspace();
     const mailbox = await smtpMailbox(workspaceId);
     const sequenceId = await sequenceIn(workspaceId);
@@ -91,7 +91,7 @@ describe("an inbox that cannot be read (CR-190)", () => {
     expect(servers.submissions(mailbox.address)).toHaveLength(2);
   });
 
-  it("CR-190 a reply found when the inbox is read again keeps the follow-up from going out", async () => {
+  it("CR-191 a reply found when the inbox is read again keeps the follow-up from going out", async () => {
     const { workspaceId } = await provisionedWorkspace();
     const mailbox = await smtpMailbox(workspaceId);
     const sequenceId = await sequenceIn(workspaceId);

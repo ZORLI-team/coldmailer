@@ -89,7 +89,7 @@ describe("a reply an agent reads", () => {
     });
   });
 
-  it("CR-190 whom the reply names instead is saved at the company, without an address too", async () => {
+  it("CR-191 whom the reply names instead is saved at the company, without an address too", async () => {
     const talk = await conversation();
     await theyWrite(talk, "I left finance. Raj Patel runs this now, better ask him.");
     const workspace = db().forWorkspace(talk.workspaceId);
@@ -132,7 +132,7 @@ describe("a reply an agent reads", () => {
     ]);
   });
 
-  it("CR-190 not now without a day is followed up all the same", async () => {
+  it("CR-191 not now without a day is followed up all the same", async () => {
     const talk = await conversation();
     await theyWrite(talk, "Not a priority for us at the moment, maybe later.");
     await readAs(talk, "Not now");

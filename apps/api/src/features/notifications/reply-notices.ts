@@ -154,7 +154,7 @@ export async function approvalEscalated(
 
 const followUp = z.object({ ...thread, dueOn: z.iso.date() });
 
-/** Today is the day to write again after a not-now reply (CR-139, CR-190): its mailbox's owner is told. */
+/** Today is the day to write again after a not-now reply (CR-139, CR-191): its mailbox's owner is told. */
 export async function followUpDue(
   event: EventEnvelope,
   context: HandlerContext,

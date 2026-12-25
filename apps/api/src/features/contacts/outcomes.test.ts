@@ -171,7 +171,7 @@ describe("triage outcomes for prospects (CR-139)", () => {
     });
   });
 
-  it("CR-190 someone named without an address is saved once, with who named them, and never twice", async () => {
+  it("CR-191 someone named without an address is saved once, with who named them, and never twice", async () => {
     const { workspaceId, ids } = await setUp();
     await read(workspaceId, ids, { name: "Raj Patel", email: null });
     const payload = triaged(ids, "wrong_person", ["stop_contact", "create_referral"]);
@@ -205,7 +205,7 @@ describe("triage outcomes for prospects (CR-139)", () => {
     });
   });
 
-  it("CR-190 a person's label saves whom the fixed rules read in the same message", async () => {
+  it("CR-191 a person's label saves whom the fixed rules read in the same message", async () => {
     const { workspaceId, ids } = await setUp();
     const database = db();
     await database.batch([
@@ -225,7 +225,7 @@ describe("triage outcomes for prospects (CR-139)", () => {
     expect(await database.forWorkspace(workspaceId).select(accountIntroductions)).toEqual([]);
   });
 
-  it("CR-190 a later reply that means something else ends the reminder; an auto-reply does not", async () => {
+  it("CR-191 a later reply that means something else ends the reminder; an auto-reply does not", async () => {
     const { workspaceId, ids } = await setUp();
     const day = new Date(clock.now() + 3 * 86_400_000).toISOString().slice(0, 10);
     const payload = triaged(ids, "not_now", ["stop_contact", "follow_up"], day);

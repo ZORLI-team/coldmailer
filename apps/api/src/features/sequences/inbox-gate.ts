@@ -1,5 +1,5 @@
 /**
- * Whether a mailbox's inbox was read lately (CR-190), asked before each
+ * Whether a mailbox's inbox was read lately (CR-191), asked before each
  * follow-up: while it cannot be read, the prospect may have answered, or
  * asked to stop, without anyone knowing. The inbound sync notes the time of
  * every successful read, so a read that fails, a sign-in that no longer

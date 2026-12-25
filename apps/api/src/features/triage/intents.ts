@@ -82,7 +82,7 @@ export function dayAfter(date: string): string {
 
 const dayOf = (at: number): string => new Date(at).toISOString().slice(0, 10);
 
-/** The day to write again: the one named, unless it is past; else a default one, so nobody is forgotten (CR-190). */
+/** The day to write again: the one named, unless it is past; else a default one, so nobody is forgotten (CR-191). */
 function followUpDay(named: string | null, now: number): string {
   return named !== null && named >= dayOf(now)
     ? named

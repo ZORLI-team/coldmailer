@@ -10,7 +10,7 @@
  *    next step for triage; a company stopped by a reply stops it (AC-F032-3);
  * 4. the next step waits for its delay, then for the send window in the
  *    prospect's time zone, unless test mode lists the mailbox (AC-F032-1);
- *    a follow-up is held while the mailbox's inbox cannot be read (CR-190);
+ *    a follow-up is held while the mailbox's inbox cannot be read (CR-191);
  * 5. the step is sent with `send()` (which checks the mailbox, domain and
  *    suppression and takes a slot from the coordinator); follow-ups reply in
  *    the first email's thread (AC-F032-4). A refusal stops the enrolment
@@ -81,7 +81,7 @@ export interface EngineContext {
   readonly correlationId: string;
   /** Re-checks a found contact's address before each step; the Worker's by default. */
   readonly addressGate?: AddressGate;
-  /** Asked before each follow-up; the inbound sync's last read by default (CR-190). */
+  /** Asked before each follow-up; the inbound sync's last read by default (CR-191). */
   readonly inboxGate?: InboxGate;
 }
 
@@ -257,7 +257,7 @@ export async function checkEnrollment(
     const opens = nextWindowOpening(now, row.timeZone, policy.window);
     if (opens !== null && opens > now) return waitUntil(now, opens);
   }
-  // They may have answered in an inbox nobody could read (CR-190).
+  // They may have answered in an inbox nobody could read (CR-191).
   const inboxGate = context.inboxGate ?? inboxReadLately;
   if (row.stepsSent > 0 && !(await inboxGate(runtime.db, params.workspaceId, row.mailboxId, now))) {
     logger.warn("follow-up held: the mailbox's inbox is not being read", {
