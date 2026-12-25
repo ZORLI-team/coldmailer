@@ -19,6 +19,7 @@ export function company(overrides: Record<string, unknown> = {}) {
     industry: null,
     location: null,
     status: "new",
+    place: { stage: "not_started", reason: null },
     source: "csv",
     importId: "cor_01JD0000000000000000000001",
     addedBy: "u1",

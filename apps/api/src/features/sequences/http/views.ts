@@ -6,6 +6,7 @@ import type { EventRuntime } from "../../../events/runtime.ts";
 import { stuckByKeys } from "../../send/stuck.ts";
 import type { SequenceDefinition } from "../definitions.ts";
 import { PAUSE_REASONS, STOP_REASONS, type PauseReason, type StopReason } from "../events.ts";
+import { nextDueOf } from "../next-due.ts";
 import type { EnrollmentRow, SequenceRow } from "../store.ts";
 import type { enrollmentSchema, sequenceSchema, sequenceSummarySchema } from "./schemas.ts";
 
@@ -48,6 +49,7 @@ const isPauseReason = (value: string | null): value is PauseReason =>
 export function enrollmentView(
   row: EnrollmentRow,
   needsALook = false,
+  nextAt: number | null = null,
 ): z.infer<typeof enrollmentSchema> {
   return {
     id: row.id,
@@ -66,6 +68,7 @@ export function enrollmentView(
     createdAt: row.createdAt,
     endedAt: row.endedAt,
     needsALook,
+    nextAt,
   };
 }
 
@@ -73,7 +76,7 @@ export function enrollmentView(
 const nextStepKey = (row: EnrollmentRow) => `${row.id}:${String(row.stepsSent + 1)}`;
 
 /**
- * The view of these enrolments, each marked Needs a look when the message
+ * The view of these enrolments, each with when its next email is due, and marked Needs a look when the message
  * of its next step has been stuck in `sending` longer than SEND_STUCK_MINUTES.
  */
 export async function enrollmentsWithLook(
@@ -81,9 +84,12 @@ export async function enrollmentsWithLook(
   workspaceId: Id<"ws">,
   rows: readonly EnrollmentRow[],
 ): Promise<(row: EnrollmentRow) => z.infer<typeof enrollmentSchema>> {
-  const stuck = await stuckByKeys(runtime.db, workspaceId, rows.map(nextStepKey), runtime.now());
+  const [stuck, dueOf] = await Promise.all([
+    stuckByKeys(runtime.db, workspaceId, rows.map(nextStepKey), runtime.now()),
+    nextDueOf(runtime.db, workspaceId, rows),
+  ]);
   const keys = new Set(stuck.map((message) => message.idempotencyKey));
-  return (row) => enrollmentView(row, keys.has(nextStepKey(row)));
+  return (row) => enrollmentView(row, keys.has(nextStepKey(row)), dueOf(row));
 }
 
 /** A page and the cursor of the next one (null on the last page). */

@@ -15,6 +15,7 @@ import {
   suppressPersonRoute,
 } from "./list-routes.ts";
 import {
+  countCampaignEnrollmentsRoute,
   launchCampaignRoute,
   listCampaignEnrollmentsRoute,
   pauseCampaignRoute,
@@ -36,4 +37,5 @@ export const campaignRoutes: readonly ApiRoute[] = [
   resumeCampaignRoute,
   archiveCampaignRoute,
   listCampaignEnrollmentsRoute,
+  countCampaignEnrollmentsRoute,
 ];

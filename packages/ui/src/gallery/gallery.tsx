@@ -16,6 +16,7 @@ import { NavigationSection } from "./sections/navigation.tsx";
 import { OverlaysSection } from "./sections/overlays.tsx";
 import { PatternsSection } from "./sections/patterns.tsx";
 import { StatusSection } from "./sections/status.tsx";
+import { ViewsSection } from "./sections/views.tsx";
 
 function ThemePanel({ theme }: { theme: Theme }) {
   return (
@@ -27,6 +28,7 @@ function ThemePanel({ theme }: { theme: Theme }) {
       <NavigationSection prefix={theme} />
       <ContentSection prefix={theme} />
       <DataSection prefix={theme} />
+      <ViewsSection prefix={theme} />
       <PatternsSection prefix={theme} />
       <OverlaysSection prefix={theme} />
     </div>

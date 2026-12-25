@@ -67,7 +67,8 @@
   "where.paused": "Paused",
   "where.completed": "Finished without a reply",
   "where.stopped": "Stopped",
-  "where.newest": "Counted from the newest {count} contacts.",
+  "enrolments.more": "Show more contacts",
+  "enrolments.shown": "{shown} of {total} shown",
   "progress.notYet.title": "Nothing sent yet",
   "progress.notYet.text": "Sent emails and replies show here once the campaign is launched.",
   "campaigns.back": "All campaigns",
@@ -194,5 +195,8 @@
   "campaigns.checks.runningFailingText": "Mail from a mailbox or domain named here waits until it is fixed, and the campaign could not resume after a pause.",
   "campaigns.column.sent": "Sent, {days} days",
   "campaigns.column.replies": "Replies, {days} days",
-  "list.numbers": "{sent} sent, {replies} {replies|reply|replies} in {days} days"
+  "list.numbers": "{sent} sent, {replies} {replies|reply|replies} in {days} days",
+  "progress.trend": "Emails sent each day",
+  "progress.trend.day": "Day",
+  "progress.trend.series": "Emails sent"
 }

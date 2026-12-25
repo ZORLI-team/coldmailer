@@ -106,7 +106,7 @@ function Body({ item, group }: { item: ReviewItem; group: EmailGroup | undefined
   const open = item.review === null;
   return (
     <>
-      <div className="ce-review__head">
+      <div className="ce-review__head ce-app-pane__head">
         <div className="ce-review__title">
           <h2 className="ui-title">{item.company.name}</h2>
           <p className="ce-review__muted">{fitLine(item)}</p>

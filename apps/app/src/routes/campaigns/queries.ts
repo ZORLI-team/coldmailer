@@ -7,12 +7,13 @@
  */
 import {
   useArchiveCampaign,
+  useApiClient,
+  useCountCampaignEnrollments,
   useCreateCampaign,
   useGetCampaign,
   useImportDoNotContact,
   useSuppressPerson,
   useLaunchCampaign,
-  useListCampaignEnrollments,
   useListDoNotContact,
   useListMailboxes,
   useListNewPeople,
@@ -27,6 +28,7 @@ import {
 } from "@ce/client";
 import { RESEARCH_PROGRESS_REFRESH_SECONDS } from "@ce/core/constants";
 import { useQueryClient } from "@tanstack/react-query";
+import { useNextPages } from "../../lib/next-pages.ts";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
 import {
   useEveryCampaign,
@@ -38,6 +40,7 @@ import {
 export type Campaign = Schemas.Campaign;
 export type CampaignSummary = Schemas.CampaignSummary;
 export type CampaignInput = Schemas.CampaignInput;
+export type CampaignEnrolment = Schemas.Enrolment;
 export type LaunchCheck = Schemas.CampaignLaunchCheck;
 export type StuckSend = Schemas.StuckSend;
 export type NewPerson = Schemas.NewPeople["items"][number];
@@ -56,7 +59,18 @@ export function useCampaign(id: string) {
 }
 
 export function useCampaignEnrolments(id: string) {
-  return useListCampaignEnrollments({ path: { id } }, { enabled: useWorkspaceChosen() });
+  const client = useApiClient();
+  return useNextPages<CampaignEnrolment>(["listCampaignEnrollments", id], (before) =>
+    client.call("listCampaignEnrollments", {
+      path: { id },
+      query: before === undefined ? {} : { before },
+    }),
+  );
+}
+
+/** All of a campaign's contacts, counted where they are, and its stuck sends (CR-204). */
+export function useContactCounts(id: string) {
+  return useCountCampaignEnrollments({ path: { id } }, { enabled: useWorkspaceChosen() });
 }
 
 const MS_PER_SECOND = 1000;
@@ -88,7 +102,12 @@ export function useCampaignParts() {
 }
 
 export function useCampaignChanges() {
-  const refresh = useRefresh("listCampaigns", "getCampaign", "listCampaignEnrollments");
+  const refresh = useRefresh(
+    "listCampaigns",
+    "getCampaign",
+    "listCampaignEnrollments",
+    "countCampaignEnrollments",
+  );
   return {
     create: useCreateCampaign({ onSuccess: refresh }),
     update: useUpdateCampaign({ onSuccess: refresh }),
@@ -127,6 +146,7 @@ export function useSettleStuck() {
   const refresh = useRefresh(
     "listStuckSends",
     "listCampaignEnrollments",
+    "countCampaignEnrollments",
     "listEnrollments",
     "getThread",
     "getDraft",

@@ -68,12 +68,12 @@ function Queue({ contact }: { contact: string | undefined }) {
     );
   else list = <QueueList items={first.data.items} next={first.data.next} current={shown} />;
   return (
-    <div className="ce-review" data-open={contact === undefined ? "false" : "true"}>
+    <div className="ce-review ce-app-panes" data-open={contact === undefined ? "false" : "true"}>
       <section className="ce-review__list" aria-label={rw("review.list.label")}>
-        <div className="ce-review__list-head">
+        <div className="ce-review__list-head ce-app-pane__head">
           <h1 className="ui-display">{rw("review.title")}</h1>
-          <p className="ce-review__muted">{rw("review.text")}</p>
         </div>
+        <p className="ce-review__why ui-small">{rw("review.text")}</p>
         <GroupOffers />
         {list}
         <p className="ce-review__note ui-small">{rw("review.note")}</p>

@@ -5,6 +5,7 @@
  */
 import { EmptyState, Loading } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ListPage } from "../../../components/layout/list-page.tsx";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { useCompaniesStyles } from "../../../styles/screens/companies.ts";
@@ -27,13 +28,13 @@ function RejectedScreen() {
     body = <EmptyState title={rjw("rejected.emptyTitle")} text={rjw("rejected.emptyText")} />;
   else body = <RejectedRows first={first.data} />;
   return (
-    <div className="ce-app-page">
+    <ListPage>
       <PageHeader
         title={rjw("rejected.title")}
         text={rjw("rejected.text")}
         back={<Link to="/companies">{cow("companies.back")}</Link>}
       />
       {body}
-    </div>
+    </ListPage>
   );
 }

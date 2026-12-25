@@ -44,6 +44,10 @@ const edgePairs: [Color, Color][] = [
   ["viz-strong", "surface-panel"],
   ["viz-medium", "surface-panel"],
   ["viz-muted", "surface-panel"],
+  ["viz-positive", "surface-panel"],
+  ["viz-waiting", "surface-panel"],
+  ["viz-caution", "surface-panel"],
+  ["viz-critical", "surface-panel"],
 ];
 
 describe("contrast", () => {

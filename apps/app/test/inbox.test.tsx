@@ -71,6 +71,23 @@ describe("the inbox list", () => {
     expect(await violations()).toEqual([]);
   });
 
+  it("CR-204 each thread says where its answer stands", async () => {
+    installSockets();
+    installNetwork(
+      inboxRoutes({
+        [LIST]: () =>
+          json(200, {
+            items: [thread({ reply: "with_agent" }), { ...DANIEL_THREAD, reply: "needs_approval" }],
+            next: null,
+          }),
+      }),
+    );
+    renderAppAt("/inbox");
+    const rows = await within(await list()).findAllByRole("link");
+    expect(rows[0]?.textContent).toContain("Agent is on it");
+    expect(rows[1]?.textContent).toContain("Reply to approve");
+  });
+
   it("AC-F028-2 shows each filter's count from the counters, and narrows the list by label and view", async () => {
     installSockets();
     const network = installNetwork(

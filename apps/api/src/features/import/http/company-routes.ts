@@ -5,6 +5,7 @@
  * holds `resources.read`.
  */
 import { SEARCH_QUERY_MAX_CHARACTERS } from "@ce/core/constants";
+import { COMPANY_STAGES } from "@ce/core/places";
 import { createRoute, z } from "@hono/zod-openapi";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
@@ -40,6 +41,13 @@ const searchQuery = {
   }),
 };
 
+/** `?stage=`: only companies at this stage (CR-204). */
+const stageQuery = {
+  stage: z.enum(COMPANY_STAGES).optional().openapi({
+    description: "Only companies at this stage, such as `researching` or `not_a_fit`.",
+  }),
+};
+
 export const listCompaniesRoute = defineRoute({
   permission: RESOURCES_READ,
   route: createRoute({
@@ -49,7 +57,11 @@ export const listCompaniesRoute = defineRoute({
     tags: TAGS,
     summary: "The workspace's companies, newest first, optionally by site signal",
     request: {
-      query: pageQuerySchema.extend(archivedQuery).extend(signalQuery).extend(searchQuery),
+      query: pageQuerySchema
+        .extend(archivedQuery)
+        .extend(signalQuery)
+        .extend(searchQuery)
+        .extend(stageQuery),
     },
     responses: {
       200: json("A page of companies, with the number of people known at each.", companyPageSchema),
@@ -71,6 +83,7 @@ export const listCompaniesRoute = defineRoute({
       wantsArchived(query),
       filter,
       query.q,
+      query.stage,
     );
     const own = await ownSignalsOf(repository);
     const items = page.items.map((row) => companySummary(row, own));

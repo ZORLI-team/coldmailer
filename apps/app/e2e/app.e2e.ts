@@ -1,8 +1,6 @@
 /**
- * The app in Chromium against the real API Worker and the fake BuildBase
- * (e2e/stack.ts): first-run setup, sign-in on BuildBase's hosted page (F-011),
- * switching workspace, reloading deep links, and the shell's accessibility
- * in both themes at 375 and 1280px (F-015's testing note).
+ * The app in Chromium against the real API Worker and the fake BuildBase: setup, sign-in (F-011),
+ * switching workspace, deep links, and the shell in both themes at 375 and 1280px (F-015).
  */
 import { BRAND } from "@ce/brand";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -191,8 +189,10 @@ describe("signed in", () => {
       "Review",
       "Tasks", // CR-185.
       "Campaigns",
+      "Schedule", // CR-206.
       "Results",
       "Companies",
+      "People",
       "Personas",
       "Offers",
       "Sequences",

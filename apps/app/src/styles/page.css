@@ -1,0 +1,243 @@
+/* A page and what stays in place on it (T-090, CR-135, CR-205). Tokens only.
+   The title bar stays at the top on a tablet and a desktop; tabs stay under
+   it. A page that is one long list fills the window and only its table
+   scrolls. On a phone the page scrolls under the top bar, and a row of tabs
+   or filters stays below that bar. --page-bar is the title bar's height,
+   measured by page-header.tsx. Breakpoints as in shell.css. */
+
+:root {
+  --page-x: var(--space-6);
+  --page-y: var(--space-4);
+  /* Where something that sticks under the page's own bar starts. */
+  --page-top: var(--page-bar, 0px);
+  scroll-padding-top: calc(var(--page-top) + var(--space-4));
+}
+
+/* Compact (CR-135): 24px at the sides on a desktop, 20px on a tablet, 16px
+   on a phone. The title bar runs the full width; the content tops out at
+   1440px and the bar's actions end where the content does. */
+.ce-app-page {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0 var(--page-x) var(--space-8);
+}
+:where(.ce-app-page > :not(.ce-app-page-head, .ce-tabs)) {
+  box-sizing: border-box;
+  max-width: var(--content-max);
+}
+
+/* The title bar: the way back, the title, the actions at the right. */
+.ce-app-page-head {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  box-sizing: border-box;
+  min-height: var(--space-12);
+  margin: 0 calc(-1 * var(--page-x));
+  padding: var(--space-2) max(var(--page-x), calc(100% - var(--content-max) - var(--page-x)))
+    var(--space-2) var(--page-x);
+  border-bottom: var(--border-width) solid var(--line);
+  background: var(--surface-panel);
+}
+.ce-app-page-head__text {
+  display: flex;
+  flex: 1 1 var(--pane-min);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+  min-width: 0;
+}
+.ce-app-page-head h1 {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ce-app-page-head__back {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.ce-app-page-head__back::after {
+  content: "/";
+  color: var(--ink-tertiary);
+}
+.ce-app-page-head__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* A state among the actions keeps its own width when they share a row (CR-176). */
+.ce-app-page-head__actions > .ce-chip {
+  flex: none;
+  align-self: center;
+}
+.ce-app-page-why {
+  color: var(--ink-secondary);
+  font: var(--type-ui-small);
+}
+/* The Show archived switch stands at the start, not across the page (CR-176). */
+.ce-app-show-archived {
+  align-self: flex-start;
+}
+
+/* A screen's tabs stay under its title. */
+.ce-app-page > .ce-tabs {
+  position: sticky;
+  top: var(--page-top);
+  z-index: calc(var(--z-sticky) - 1);
+  margin: 0 calc(-1 * var(--page-x));
+  padding: 0 var(--page-x);
+  background: var(--surface-panel);
+}
+
+/* The filters over a list and its search. */
+.ce-app-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+.ce-app-toolbar > .ce-pill-row {
+  flex: 999 1 var(--main-min);
+}
+
+/* Column names stay while the rows under them scroll. */
+.ce-app .ce-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border-bottom: 0;
+  background: var(--surface-panel);
+  box-shadow: inset 0 calc(-1 * var(--border-width)) 0 var(--line);
+}
+
+@media (min-width: 834px) {
+  .ce-app__main:has(> .ce-app-list-page) {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+  }
+  /* Too low a window for a useful list scrolls as a whole. */
+  .ce-app-list-page {
+    flex: 1 1 auto;
+    min-height: 480px;
+    padding-bottom: var(--space-4);
+  }
+  .ce-app-list-page > * {
+    flex: none;
+  }
+  .ce-app-list-page > .ce-table-wrap,
+  .ce-app-list-page > .ce-timeline,
+  .ce-app-list-page > .ce-screen-part,
+  .ce-app-list-page > .ce-screen-part > .ce-board {
+    flex: 0 1 auto;
+    min-height: 0;
+  }
+  .ce-app-list-page > .ce-table-wrap {
+    position: relative;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+/* Side by side panes (the inbox, Review): each scrolls on its own, and its
+   head stays (CR-205). On a phone one pane shows and the page scrolls. */
+.ce-app-pane__head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface-panel);
+}
+@media (min-width: 834px) {
+  .ce-app__main:has(> .ce-app-panes) {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+  }
+  .ce-app .ce-app-panes {
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    min-height: 480px;
+  }
+  .ce-app .ce-app-panes > * {
+    position: relative;
+    box-sizing: border-box;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .ce-app .ce-app-panes > * > * {
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 1199.98px) {
+  :root {
+    --page-x: var(--space-5);
+  }
+}
+
+@media (max-width: 833.98px) {
+  :root {
+    --page-x: var(--space-4);
+    /* The phone's top bar. */
+    --page-top: calc(var(--space-12) + var(--space-2) + var(--border-width));
+  }
+  .ce-app .ce-app-pane__head {
+    position: static;
+  }
+  .ce-app-page-head {
+    position: static;
+    padding: var(--space-4) var(--page-x) 0;
+    border-bottom: 0;
+  }
+  .ce-app-page-head__back {
+    flex: 0 0 100%;
+  }
+  .ce-app-page-head__back::after {
+    content: none;
+  }
+  .ce-app-page-head__actions {
+    width: 100%;
+  }
+  .ce-app-page-head__actions > * {
+    flex: 1 1 auto;
+  }
+  .ce-app-page-head + .ce-app-page-why {
+    margin-top: calc(-1 * var(--space-2));
+  }
+  /* Tabs and filters: one row that scrolls sideways, under the top bar. */
+  .ce-app-page > .ce-tabs,
+  .ce-app-page > .ce-pill-row,
+  .ce-app-toolbar > .ce-pill-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .ce-app-toolbar {
+    display: contents;
+  }
+  .ce-app-toolbar > .ce-pill-row {
+    position: sticky;
+    top: var(--page-top);
+    z-index: calc(var(--z-sticky) - 1);
+    flex: none;
+    margin: 0 calc(-1 * var(--page-x));
+    padding: var(--space-2) var(--page-x);
+    border-bottom: var(--border-width) solid var(--line);
+    background: var(--surface-panel);
+  }
+  .ce-app-page .ce-tab,
+  .ce-app-toolbar > .ce-pill-row > .ce-pill {
+    flex: none;
+  }
+}

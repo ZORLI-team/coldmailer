@@ -1,12 +1,13 @@
 /**
  * `/tasks` (CR-185): the work agents do. The first tab lists the tasks in
- * four groups, what needs a person first; the second shows who works on
+ * four groups, what needs a person first, or shows them as a board (CR-206); the second shows who works on
  * what, and pauses them. A task opens beside the list, at an address of its
  * own (`?task=`), where a person approves, sends back or takes over.
  */
 import { Button } from "@ce/ui";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { ListPage } from "../../components/layout/list-page.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { ScreenPart, ScreenTabs, type ScreenTab } from "../../components/layout/screen-tabs.tsx";
 import { OFFERS_UPDATE, useHolds } from "../../lib/access.ts";
@@ -17,6 +18,7 @@ import { Agents } from "./components/agents.tsx";
 import { tkw } from "./components/messages.ts";
 import { Nobody } from "./components/nobody.tsx";
 import { TaskList } from "./components/task-list.tsx";
+import { keptView } from "./components/task-view.ts";
 import { TaskSheet } from "./components/task-sheet.tsx";
 import { parseTasksSearch, type TasksTab } from "./components/search-params.ts";
 
@@ -38,8 +40,9 @@ function TasksScreen() {
   const nameOf = usePersonName({ you: tkw("you"), someone: tkw("someone") });
   const [adding, setAdding] = useState(false);
   const tab = search.tab ?? "list";
+  const view = search.view ?? keptView();
   return (
-    <div className="ce-app-page ce-tasks">
+    <ListPage className="ce-tasks" fill={tab === "list" && view === "board"}>
       <PageHeader
         title={tkw("title")}
         text={tkw("text")}
@@ -59,7 +62,11 @@ function TasksScreen() {
       <ScreenTabs label={tkw("parts")} tabs={TABS} open={tab} />
       <Nobody />
       <ScreenPart shown>
-        {tab === "list" ? <TaskList search={search} nameOf={nameOf} /> : <Agents nameOf={nameOf} />}
+        {tab === "list" ? (
+          <TaskList search={search} view={view} nameOf={nameOf} />
+        ) : (
+          <Agents nameOf={nameOf} />
+        )}
       </ScreenPart>
       {search.task === undefined ? null : (
         <TaskSheet
@@ -82,6 +89,6 @@ function TasksScreen() {
           }}
         />
       ) : null}
-    </div>
+    </ListPage>
   );
 }

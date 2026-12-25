@@ -16,6 +16,7 @@ import {
 } from "../queries.ts";
 import { EnrolForm } from "./enrol-form.tsx";
 import { EnrollmentsTable } from "./enrollments-table.tsx";
+import { NextPageButton } from "../../../components/next-page-button.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
 export interface EnrolmentsProps {
@@ -32,8 +33,9 @@ export function Enrolments({ sequence, changes }: EnrolmentsProps) {
   let body;
   if (enrolments.isPending)
     body = <Loading shape="list" label={sqw("sequences.enrolments.loading")} />;
-  else if (enrolments.isError) body = <ApiProblem area="sequences" error={enrolments.error} />;
-  else if (enrolments.data.items.length === 0)
+  else if (enrolments.data === undefined)
+    body = <ApiProblem area="sequences" error={enrolments.error} />;
+  else if (enrolments.items.length === 0)
     body = (
       <EmptyState
         title={sqw("sequences.enrolments.emptyTitle")}
@@ -43,7 +45,7 @@ export function Enrolments({ sequence, changes }: EnrolmentsProps) {
   else
     body = (
       <EnrollmentsTable
-        enrolments={enrolments.data.items}
+        enrolments={enrolments.items}
         mailboxes={known}
         stepsOf={(version) => (version === sequence.version ? sequence.steps.length : null)}
         busy={changes.stop.isPending}
@@ -55,6 +57,9 @@ export function Enrolments({ sequence, changes }: EnrolmentsProps) {
     <section className="ce-app-settings" aria-label={sqw("sequences.enrolments.heading")}>
       <h2 className="ui-title">{sqw("sequences.enrolments.heading")}</h2>
       {body}
+      <NextPageButton pages={enrolments} area="sequences">
+        {sqw("sequences.enrolments.more")}
+      </NextPageButton>
       <ApiProblem area="sequences" error={changes.stop.error} />
       <EnrolForm sequence={sequence} mailboxes={known} enrol={changes.enrol} />
       <ConfirmDialog

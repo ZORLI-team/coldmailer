@@ -1,16 +1,17 @@
 /**
  * `/companies` (F-036 screens: Companies; T-047): the workspace's
- * companies, newest first, each with its domain and team size, its status,
+ * companies, newest first, each with its domain and team size, where it stands and why (CR-204),
  * how many people are known there, where it came from and when it was
  * added (design/screens/Companies.dc.html), the way to import more, and a
  * link to the companies fit scoring rejected (CR-139), a filter by the site
  * signals their latest research saw or did not see (CR-141), and a search by
  * name or domain (CR-176).
- * Fit, research and campaigns join the table with the tasks that bring
- * them (T-048 to T-053).
+ * The stages are filters with their counts, in the address, so Home links
+ * to one.
  */
 import { Button, EmptyState, Loading } from "@ce/ui";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { ListPage, ListToolbar } from "../../components/layout/list-page.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { useState } from "react";
 import { ShowArchived } from "../../components/archive-control.tsx";
@@ -21,9 +22,14 @@ import { useCompaniesStyles } from "../../styles/screens/companies.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { CompanySearch } from "./components/company-search.tsx";
 import { SignalFilter } from "./components/signal-filter.tsx";
+import { usePlaceCounts } from "../../components/places/queries.ts";
+import { StagePills } from "../../components/places/stage-pills.tsx";
+import { COMPANY_STAGES, companyStage } from "../../components/places/stages.ts";
+import { parseCompaniesSearch } from "./components/search-params.ts";
 import { ANY_SIGNAL, useCompanyPage, type SignalChoice } from "./queries.ts";
 
 export const Route = createFileRoute("/companies/")({
+  validateSearch: parseCompaniesSearch,
   component: CompaniesScreen,
 });
 
@@ -53,11 +59,14 @@ function ImportButton() {
 
 function CompaniesScreen() {
   useCompaniesStyles();
+  const { stage } = Route.useSearch();
+  const navigate = useNavigate();
+  const counts = usePlaceCounts().data?.companies;
   const [archived, setArchived] = useState(false);
   const [signals, setSignals] = useState<SignalChoice>(ANY_SIGNAL);
   const [search, setSearch] = useState("");
   const filtered = signals.signal !== null || signals.withoutSignal !== null;
-  const first = useCompanyPage(null, true, archived, signals, search);
+  const first = useCompanyPage(null, true, archived, signals, search, stage);
   let body;
   if (first.isPending) body = <Loading shape="list" label={cow("companies.loading")} />;
   else if (first.isError) body = <ApiProblem area="companies" error={first.error} />;
@@ -66,6 +75,13 @@ function CompaniesScreen() {
       <EmptyState
         title={cow("companies.search.emptyTitle", { search })}
         text={cow("companies.search.emptyText")}
+      />
+    );
+  else if (first.data.items.length === 0 && stage !== undefined)
+    body = (
+      <EmptyState
+        title={cow("companies.stages.emptyTitle", { stage: companyStage(stage) })}
+        text={cow("companies.stages.emptyText")}
       />
     );
   else if (first.data.items.length === 0 && filtered)
@@ -91,15 +107,16 @@ function CompaniesScreen() {
   else
     body = (
       <CompanyRows
-        key={`${String(archived)}:${signals.signal ?? ""}:${signals.withoutSignal ?? ""}:${search}`}
+        key={`${String(archived)}:${signals.signal ?? ""}:${signals.withoutSignal ?? ""}:${search}:${stage ?? ""}`}
         first={first.data}
         archived={archived}
         signals={signals}
         search={search}
+        stage={stage}
       />
     );
   return (
-    <div className="ce-app-page">
+    <ListPage>
       <PageHeader
         title={cow("companies.title")}
         text={cow("companies.text")}
@@ -111,12 +128,27 @@ function CompaniesScreen() {
           </>
         }
       />
-      <div className="ce-companies__filters">
-        <CompanySearch onSearch={setSearch} />
-        <SignalFilter value={signals} onChange={setSignals} />
-        <ShowArchived archived={archived} onChange={setArchived} />
-      </div>
+      <ListToolbar>
+        {archived ? null : (
+          <StagePills
+            label={cow("companies.stages")}
+            all={cow("companies.stages.all")}
+            stages={COMPANY_STAGES}
+            nameOf={companyStage}
+            counts={counts}
+            chosen={stage}
+            onChoose={(chosen) => {
+              void navigate({ to: "/companies", search: { stage: chosen } });
+            }}
+          />
+        )}
+        <div className="ce-companies__filters">
+          <CompanySearch onSearch={setSearch} />
+          <SignalFilter value={signals} onChange={setSignals} />
+          <ShowArchived archived={archived} onChange={setArchived} />
+        </div>
+      </ListToolbar>
       {body}
-    </div>
+    </ListPage>
   );
 }

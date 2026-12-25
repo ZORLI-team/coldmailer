@@ -18,7 +18,7 @@ export function CompanySearch({ onSearch }: { onSearch: (search: string) => void
         onSearch(text.trim());
       }}
     >
-      <Field label={cow("companies.search.label")}>
+      <Field inline label={cow("companies.search.label")}>
         <Input
           type="search"
           value={text}

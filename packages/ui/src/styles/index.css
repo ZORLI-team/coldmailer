@@ -12,6 +12,7 @@
 @import "./components.css" layer(components);
 @import "./ui.css" layer(components);
 @import "./patterns.css" layer(components);
+@import "./views.css" layer(components);
 
 @source "../";
 

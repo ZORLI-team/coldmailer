@@ -21,7 +21,7 @@ function SignalSelect(props: {
 }) {
   const own = useOwnSignals().data?.items ?? [];
   return (
-    <Field label={props.label}>
+    <Field inline label={props.label}>
       {(wiring) => (
         <Select
           value={props.value ?? ANY}

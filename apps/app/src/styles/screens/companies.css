@@ -54,8 +54,10 @@
 .ce-companies__filters {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3) var(--space-4);
+  flex: 1 1 100%;
+  gap: var(--space-2) var(--space-4);
   align-items: flex-end;
+  min-width: 0;
 }
 .ce-companies__filters .ce-app-show-archived {
   align-self: flex-end;
@@ -71,8 +73,9 @@
   flex: 1 1 auto;
   min-width: 0;
 }
+/* The control takes the longest signal's name when it can, and is short beside "Any". */
 .ce-companies__signal-select {
-  min-width: var(--card-min);
+  min-width: calc(var(--space-24) + var(--space-10));
 }
 .ce-companies__chips {
   display: flex;
@@ -104,4 +107,21 @@
 .ce-find__source {
   margin: 0;
   color: var(--ink-secondary);
+}
+
+/* On a phone the two site filters share a row. */
+@media (max-width: 833.98px) {
+  .ce-companies__search,
+  .ce-companies__signals {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+  .ce-companies__signals .ce-field {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .ce-companies__signal-select {
+    width: 100%;
+    min-width: 0;
+  }
 }

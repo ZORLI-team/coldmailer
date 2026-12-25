@@ -175,6 +175,10 @@ export const enrollmentSchema = z
       description:
         "Its next step's message has been sending longer than SEND_STUCK_MINUTES: check the mailbox's Sent folder, then mark it sent or failed.",
     }),
+    nextAt: z.number().int().nullable().openapi({
+      description:
+        "In a list: when its next email is due, or its out-of-office pause ends (CR-204); null when nothing is due.",
+    }),
   })
   .openapi("Enrolment");
 

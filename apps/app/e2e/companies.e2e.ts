@@ -47,7 +47,7 @@ describe("the company screens", () => {
     await page.getByRole("heading", { level: 1, name: "Companies" }).waitFor();
     const row = page.getByRole("row").filter({ hasText: "Copperleaf Digital" });
     await row.getByText("copperleafdigital.example, about 40 people").waitFor();
-    await row.getByText("Ready for research").waitFor();
+    await row.getByText("Fits", { exact: true }).waitFor();
     expect(await row.getByRole("cell").nth(2).textContent()).toBe("3");
     expect(await page.getByRole("row").count()).toBe(8);
     await openCopperleaf(stack, page);

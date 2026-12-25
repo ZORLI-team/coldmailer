@@ -273,5 +273,15 @@
   "nobody": "No agent is running",
   "nobody.one": "1 task is waiting. Open your AI app and paste the prompt to start it.",
   "nobody.many": "{count} tasks are waiting. Open your AI app and paste the prompt to start them.",
-  "nobody.copy": "Copy prompt"
+  "nobody.copy": "Copy prompt",
+  "view": "How to show the tasks",
+  "view.list": "List",
+  "view.board": "Board",
+  "board": "Tasks by where they stand",
+  "board.rest": "See all in the list",
+  "board.empty.needs_you": "Nothing needs you.",
+  "board.empty.in_progress": "No agent is working right now.",
+  "board.empty.waiting": "No tasks are waiting.",
+  "board.empty.done": "Nothing is done yet.",
+  "overdue": "Overdue"
 }

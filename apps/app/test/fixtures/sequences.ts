@@ -58,6 +58,8 @@ export function enrolment(overrides: Record<string, unknown> = {}) {
     lastSentAt: NOW - 2 * DAY,
     createdAt: NOW - 2 * DAY,
     endedAt: null,
+    needsALook: false,
+    nextAt: NOW + 30 * 365 * DAY,
     ...overrides,
   };
 }

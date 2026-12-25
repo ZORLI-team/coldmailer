@@ -5,8 +5,8 @@
  * (CR-163), then its account (CR-124): what
  * anyone here has told the company, notes, who introduced whom and the
  * conversations, and its timeline (CR-131): who said what to whom, newest
- * first, and the site signals its latest research saw (CR-141). Research, fit and campaigns join it with the tasks that bring
- * them (T-048 to T-053).
+ * first, and the site signals its latest research saw (CR-141). It says where
+ * the company and each person there stands, and why (CR-204).
  */
 import {
   Button,
@@ -34,6 +34,11 @@ import { OwnSignalsSeen, SiteSignals } from "../components/site-signals.tsx";
 import { useCompaniesStyles } from "../../../styles/screens/companies.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { TimeZoneText } from "../../../components/time-zone/time-zone-text.tsx";
+import { CompanyPlaceChip } from "../../../components/places/company-place.tsx";
+import { PersonPlaceLine } from "../../../components/places/person-place.tsx";
+import { usePeopleAt } from "../../../components/places/queries.ts";
+import { whyCompany } from "../../../components/places/reasons.ts";
+import { useWaitingLine } from "../../../components/waiting/waiting.ts";
 import { AccountPanel } from "../../../components/account/account-panel.tsx";
 import { Timeline } from "../../../components/account/timeline.tsx";
 import { CAMPAIGNS_LAUNCH, useHolds } from "../../../lib/access.ts";
@@ -49,6 +54,7 @@ function facts(company: Company): string {
     company.employees === null ? null : cow("companies.size", { employees: company.employees }),
     company.industry,
     company.location,
+    whyCompany(company.place),
   ]
     .filter((part): part is string => part !== null)
     .join(", ");
@@ -91,6 +97,8 @@ function AddressNeeded({ person, onUse }: { person: Person; onUse?: (address: st
 
 function People({ company }: { company: Company }) {
   const mayEdit = useHolds(CAMPAIGNS_LAUNCH) === true;
+  const places = usePeopleAt(company.id);
+  const waitingLine = useWaitingLine();
   const [editing, setEditing] = useState<{ person: Person; address?: string } | null>(null);
   if (company.people.length === 0)
     return (
@@ -107,62 +115,71 @@ function People({ company }: { company: Company }) {
           <TableRow>
             <TableHead>{cow("companies.people.name")}</TableHead>
             <TableHead>{cow("companies.people.email")}</TableHead>
+            <TableHead>{cow("companies.people.place")}</TableHead>
             <TableHead>{cow("companies.people.timeZone")}</TableHead>
             {mayEdit ? <TableHead aria-label={cow("companies.people.actions")} /> : null}
           </TableRow>
         </TableHeader>
         <TableBody>
-          {company.people.map((person) => (
-            <TableRow key={person.id}>
-              <TableCell>
-                <span className="ui-label">{person.name ?? cow("companies.people.noName")}</span>
-                {person.title === null ? null : (
-                  <span className="ce-companies__secondary ui-small">{person.title}</span>
-                )}
-              </TableCell>
-              <TableCell>
-                {person.email === null ? (
-                  <AddressNeeded
-                    person={person}
-                    {...(mayEdit
-                      ? {
-                          onUse: (address: string) => {
-                            setEditing({ person, address });
-                          },
-                        }
-                      : {})}
-                  />
-                ) : (
-                  <TextLink href={`mailto:${person.email}`}>{person.email}</TextLink>
-                )}
-              </TableCell>
-              <TableCell>
-                {person.timeZone === null ? (
-                  cow("companies.people.noTimeZone")
-                ) : (
-                  <TimeZoneText
-                    zone={person.timeZone}
-                    className="ce-companies__secondary ui-small"
-                  />
-                )}
-              </TableCell>
-              {mayEdit ? (
+          {company.people.map((person) => {
+            const place = places.get(person.id);
+            return (
+              <TableRow key={person.id}>
                 <TableCell>
-                  <Button
-                    size="sm"
-                    aria-label={cow("companies.people.editNamed", {
-                      name: person.name ?? person.email ?? cow("companies.people.noName"),
-                    })}
-                    onClick={() => {
-                      setEditing({ person });
-                    }}
-                  >
-                    {cow("companies.people.edit")}
-                  </Button>
+                  <span className="ui-label">{person.name ?? cow("companies.people.noName")}</span>
+                  {person.title === null ? null : (
+                    <span className="ce-companies__secondary ui-small">{person.title}</span>
+                  )}
                 </TableCell>
-              ) : null}
-            </TableRow>
-          ))}
+                <TableCell>
+                  {person.email === null ? (
+                    <AddressNeeded
+                      person={person}
+                      {...(mayEdit
+                        ? {
+                            onUse: (address: string) => {
+                              setEditing({ person, address });
+                            },
+                          }
+                        : {})}
+                    />
+                  ) : (
+                    <TextLink href={`mailto:${person.email}`}>{person.email}</TextLink>
+                  )}
+                </TableCell>
+                <TableCell>
+                  {place === undefined ? null : (
+                    <PersonPlaceLine person={place} waitingLine={waitingLine} />
+                  )}
+                </TableCell>
+                <TableCell>
+                  {person.timeZone === null ? (
+                    cow("companies.people.noTimeZone")
+                  ) : (
+                    <TimeZoneText
+                      zone={person.timeZone}
+                      className="ce-companies__secondary ui-small"
+                    />
+                  )}
+                </TableCell>
+                {mayEdit ? (
+                  <TableCell>
+                    <Button
+                      size="sm"
+                      aria-label={cow("companies.people.editNamed", {
+                        name: person.name ?? person.email ?? cow("companies.people.noName"),
+                      })}
+                      onClick={() => {
+                        setEditing({ person });
+                      }}
+                    >
+                      {cow("companies.people.edit")}
+                    </Button>
+                  </TableCell>
+                ) : null}
+              </TableRow>
+            );
+          })}
         </TableBody>
       </Table>
       {editing === null ? null : (
@@ -209,9 +226,7 @@ function CompanyScreen() {
           actions={
             <>
               <MeetingChip meeting={company.data.meeting} />
-              <StatusChip>
-                {company.data.status === "new" ? cow("companies.status.new") : company.data.status}
-              </StatusChip>
+              <CompanyPlaceChip place={company.data.place} />
               <ArchiveControl
                 kind="company"
                 id={id}

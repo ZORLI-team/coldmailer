@@ -129,12 +129,13 @@ export async function upcoming(context: QueueContext): Promise<Upcoming> {
   return { byMailbox, campaigns: bySequence, complete: rows.length < SEND_QUEUE_MAX };
 }
 
-export async function waitingEmails(context: QueueContext): Promise<Waiting> {
+/** `known` saves reading the enrolments again when the caller has them (`schedule.ts`). */
+export async function waitingEmails(context: QueueContext, known?: Upcoming): Promise<Waiting> {
   const { runtime, logger, workspaceId } = context;
   const { db } = runtime;
   const now = runtime.now();
   const [next, policy, allPaused] = await Promise.all([
-    upcoming(context),
+    known ?? upcoming(context),
     sendingPolicy(runtime, logger, workspaceId),
     sendingPaused(runtime, logger, workspaceId),
   ]);

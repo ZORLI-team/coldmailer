@@ -84,5 +84,19 @@
   "results.threads.emptyTitle": "No threads to show",
   "results.threads.emptyText": "None of these threads is in a mailbox you can open. Threads of members' private mailboxes are counted but never listed.",
   "results.threads.someone": "Unknown contact",
-  "results.threads.more": "Show more"
+  "results.threads.more": "Show more",
+  "results.trend.title": "Day by day",
+  "results.trend.day": "Day",
+  "results.trend.sent": "Emails sent each day",
+  "results.trend.sentSeries": "Emails sent",
+  "results.trend.replies": "Replies, by the day people were first written to",
+  "results.trend.positiveSeries": "Positive replies",
+  "results.trend.otherSeries": "Other replies",
+  "results.funnel.title": "From first email to meeting",
+  "results.funnel.label": "People contacted, replied, positive and with a meeting",
+  "results.funnel.contacted": "Contacted",
+  "results.funnel.replied": "Replied",
+  "results.funnel.positive": "Positive",
+  "results.funnel.meetings": "Meeting booked",
+  "results.funnel.value": "{count} ({share})"
 }

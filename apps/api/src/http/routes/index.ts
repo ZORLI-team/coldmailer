@@ -23,6 +23,7 @@ import {
   bookingConnectionRoutes,
   upcomingMeetingGuard,
 } from "../../features/bookings/index.ts";
+import { placeRoutes } from "../../features/places/index.ts";
 import { sendQueueRoutes } from "../../features/send-queue/index.ts";
 import { mailboxHealthRoutes } from "../../features/mailbox-health/index.ts";
 import {
@@ -235,6 +236,8 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/enrollments", enrollmentRoutes);
   // What waits to be sent, and when it should go (CR-202).
   register(api, "/v1/send-queue", sendQueueRoutes);
+  // Everyone and where each stands (CR-204).
+  register(api, "/v1/places", placeRoutes);
   // Sequence and mailbox screens (T-040): each mailbox's health, and resuming a bounce pause.
   register(api, "/v1/mailboxes", mailboxHealthRoutes);
   // Signatures, a test email to yourself and reading a mailbox now (CR-163).

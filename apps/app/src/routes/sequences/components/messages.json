@@ -96,6 +96,7 @@
   "sequences.enrolments.loading": "Loading enrolled contacts",
   "sequences.enrolments.emptyTitle": "No one is enrolled yet",
   "sequences.enrolments.emptyText": "Enrol a contact below. Their first email waits for the send window.",
+  "sequences.enrolments.more": "Show more contacts",
   "sequences.enrolments.caption": "Contacts enrolled in this sequence",
   "sequences.enrolments.column.contact": "Contact",
   "sequences.enrolments.column.status": "Status",

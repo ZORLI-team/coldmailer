@@ -233,6 +233,11 @@ describe("tasks", () => {
     (page) => openLookUpType(stack, page),
     (page) => openRules(stack, page),
     (page) => openDemoRule(stack, page),
+    async (page) => {
+      // CR-206: the same tasks as a board.
+      await page.goto(`${stack.appOrigin}/tasks?view=board`);
+      await page.getByRole("region", { name: "Needs you" }).getByRole("link").first().waitFor();
+    },
   ];
   for (const width of [375, 1280])
     for (const theme of ["light", "dark"])

@@ -20,11 +20,13 @@ export interface FieldProps {
   hint?: ReactNode;
   /** What is wrong and how to fix it; marks the control invalid. */
   error?: ReactNode;
+  /** In a row of filters: the label beside the control instead of over it, except on a phone (CR-205). */
+  inline?: boolean;
   className?: string;
   children: ReactElement<FieldControlProps> | ((control: FieldControlProps) => ReactNode);
 }
 
-export function Field({ label, hint, error, className, children }: FieldProps) {
+export function Field({ label, hint, error, inline = false, className, children }: FieldProps) {
   const generated = useId();
   const own: FieldControlProps = typeof children === "function" ? {} : children.props;
   const id = own.id ?? generated;
@@ -39,7 +41,7 @@ export function Field({ label, hint, error, className, children }: FieldProps) {
   const control =
     typeof children === "function" ? children(wiring) : cloneElement(children, wiring);
   return (
-    <div data-slot="field" className={cn("ce-field", className)}>
+    <div data-slot="field" className={cn("ce-field", inline && "ce-field--inline", className)}>
       <label htmlFor={id}>{label}</label>
       {control}
       {hint === undefined ? null : (

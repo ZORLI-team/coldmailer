@@ -5,7 +5,7 @@ import type { Enrolment } from "../queries.ts";
 
 type Tone = "positive" | "accent" | "caution" | "waiting" | "neutral" | "critical";
 
-const STOP_REASON: Readonly<Record<NonNullable<Enrolment["stopReason"]>, SequencesWord>> = {
+export const STOP_REASON: Readonly<Record<NonNullable<Enrolment["stopReason"]>, SequencesWord>> = {
   replied: "sequences.stop.replied",
   company_replied: "sequences.stop.company_replied",
   meeting_booked: "sequences.stop.meeting_booked",
@@ -25,12 +25,13 @@ const STOP_REASON: Readonly<Record<NonNullable<Enrolment["stopReason"]>, Sequenc
   do_not_contact: "sequences.stop.do_not_contact",
 };
 
-const PAUSE_REASON: Readonly<Record<NonNullable<Enrolment["pauseReason"]>, SequencesWord>> = {
-  reply: "sequences.pause.reply",
-  out_of_office: "sequences.pause.out_of_office",
-  mailbox_removed: "sequences.pause.mailbox_removed",
-  sending_blocked: "sequences.pause.sending_blocked",
-};
+export const PAUSE_REASON: Readonly<Record<NonNullable<Enrolment["pauseReason"]>, SequencesWord>> =
+  {
+    reply: "sequences.pause.reply",
+    out_of_office: "sequences.pause.out_of_office",
+    mailbox_removed: "sequences.pause.mailbox_removed",
+    sending_blocked: "sequences.pause.sending_blocked",
+  };
 
 export interface EnrolmentState {
   readonly label: SequencesWord;

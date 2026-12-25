@@ -26,7 +26,13 @@ import {
   TAGS,
 } from "./campaign-routes.ts";
 import { campaignContextOf } from "./context.ts";
-import { campaignParamsSchema, campaignSchema, enrollmentPageQuerySchema } from "./schemas.ts";
+import { contactCounts } from "../contact-counts.ts";
+import {
+  campaignParamsSchema,
+  campaignSchema,
+  contactCountsSchema,
+  enrollmentPageQuerySchema,
+} from "./schemas.ts";
 
 type Action = "launch" | "pause" | "resume";
 
@@ -98,5 +104,32 @@ export const listCampaignEnrollmentsRoute = defineRoute({
       c.req.valid("query").before ?? null,
     );
     return c.json(pageOf(rows, await enrollmentsWithLook(runtime, member.workspaceId, rows)), 200);
+  },
+});
+
+export const countCampaignEnrollmentsRoute = defineRoute({
+  permission: RESOURCES_READ,
+  route: createRoute({
+    method: "get",
+    path: "/{id}/enrollments/counts",
+    operationId: "countCampaignEnrollments",
+    tags: TAGS,
+    summary: "How many of the campaign's contacts are where, and which sends are stuck",
+    request: { params: campaignParamsSchema },
+    responses: {
+      200: json("Every contact of the campaign, counted.", contactCountsSchema),
+      ...refusals(RESOURCES_READ),
+      404: notFound,
+    },
+  }),
+  handler: async (c) => {
+    const { runtime, member } = await campaignContextOf(c);
+    const campaign = await findCampaign(runtime.db, member.workspaceId, c.req.valid("param").id);
+    if (campaign === null) throw new AppError(CAMPAIGN_ERRORS.notFound);
+    const { sequenceId } = campaign;
+    return c.json(
+      await contactCounts(runtime.db, member.workspaceId, sequenceId, runtime.now()),
+      200,
+    );
   },
 });

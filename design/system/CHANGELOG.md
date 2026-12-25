@@ -2,6 +2,16 @@
 
 The system follows semantic versioning. **Major:** a class, token or component is renamed or removed (the old name stays as an alias for one minor version first). **Minor:** something is added. **Patch:** a value is corrected without changing its meaning.
 
+## 4.3 (25 December 2026)
+
+The right view for each kind of data, and a calmer layout (CR-205, CR-206).
+
+- Chart: columns over time, bars to compare, and one bar shared out among states, each with its numbers in words.
+- Board: work as cards in one column per state. Timeline: who gets what on which day, one row each.
+- Tokens: `viz-positive`, `viz-waiting`, `viz-caution` and `viz-critical` for marks that show a state. `viz-medium` is a little lighter in the light theme, so it stands further from `viz-strong`.
+- Field: `ce-field--inline` puts the label beside the control in a toolbar.
+- DataTable: a stacked row on a phone is one short block, the first cell as its heading.
+
 ## 4.2 (18 December 2026)
 
 Content loading that screen readers hear (CR-138).

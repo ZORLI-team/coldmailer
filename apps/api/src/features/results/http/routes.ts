@@ -13,7 +13,8 @@ import type { AppEnv } from "../../../http/types.ts";
 import { signedInUser } from "../../../platform/ownership/http/viewer.ts";
 import { visibleMailboxes } from "../../inbox/visible.ts";
 import { resultThreads } from "../threads.ts";
-import { periodStart, resultsView } from "../view.ts";
+import { periodStart } from "../days.ts";
+import { resultsView } from "../view.ts";
 import {
   resultsQuerySchema,
   resultsSchema,

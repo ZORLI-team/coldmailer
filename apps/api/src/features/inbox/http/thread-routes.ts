@@ -22,6 +22,7 @@ import {
   threadPageSchema,
   threadParamsSchema,
   threadQuerySchema,
+  threadPageRecord,
   threadRecord,
   threadViewSchema,
   triageRecord,
@@ -60,7 +61,10 @@ export const listThreadsRoute = defineRoute({
       before: query.before ?? null,
       assignedTo: query.assigned === "me" ? request.viewer.userId : null,
     });
-    return c.json({ items: page.items.map(threadRecord), next: page.next }, 200);
+    return c.json(
+      await threadPageRecord(request.db.forWorkspace(request.viewer.workspaceId), page),
+      200,
+    );
   },
 });
 

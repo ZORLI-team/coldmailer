@@ -98,6 +98,7 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `IMPORT_FIELD_MAX_CHARACTERS`            | `200`      | characters | fixed     | Longest value an import keeps for one field (a name, title, industry, location, address or domain); a row with a longer one is skipped with its reason. |
 | `IMPORT_COLUMNS_MAX`                     | `50`       | columns    | fixed     | Most columns a CSV import reads; a file with more is refused.                                                                                           |
 | `COMPANIES_PAGE_SIZE`                    | `50`       | rows       | fixed     | Most companies per page of the companies API, and most imports listed.                                                                                  |
+| `PEOPLE_PAGE_SIZE`                       | `50`       | rows       | fixed     | Most people per page of the list of everyone and where they stand (CR-204).                                                                             |
 | `DIRECTORY_PAGE_SIZE`                    | `50`       | rows       | fixed     | Most companies one search of the company directory answers (CR-195).                                                                                    |
 | `DIRECTORY_KINDS_MAX`                    | `10`       | kinds      | fixed     | Most kinds of business one search of the company directory takes.                                                                                       |
 | `DIRECTORY_KINDS_SHOWN_MAX`              | `40`       | kinds      | fixed     | Most kinds of business shown to an agent for the words it asked with, best match first.                                                                 |
@@ -142,6 +143,8 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `CAMPAIGN_MAILBOXES_MAX`                 | `20`       | mailboxes  | fixed     | Most mailboxes in one campaign's pool.                                                                                                                  |
 | `SEND_QUEUE_MAX` | `1000` | emails | fixed | Most running enrolments, oldest first, the list of waiting emails is worked out from. |
 | `SEND_QUEUE_SHOWN` | `20` | emails | fixed | Waiting emails **Mailboxes** shows before a person asks for all of them. |
+| `SCHEDULE_DAYS_SHOWN` | `14` | days | fixed | Days the **Schedule** screen shows at a time (CR-206). |
+| `SCHEDULE_DAYS_BEFORE` | `3` | days | fixed | Days before today that **Schedule** opens on, so what just left stands beside what comes next (CR-206). |
 | `CAMPAIGN_SUBJECTS_MAX`                  | `2`        | subjects   | fixed     | Most first-email subject lines one campaign tests against each other (A/B).                                                                             |
 | `CAMPAIGN_TEXT_MAX_CHARACTERS`           | `500`      | characters | fixed     | Longest campaign name, A/B subject line, postal address or opt-out line.                                                                                |
 | `RESULTS_PERIOD_DAYS_DEFAULT`            | `30`       | days       | fixed     | Days the results cover until a person picks another period (UTC days, today included).                                                                  |

@@ -7,7 +7,8 @@ import { RESULTS_REASON_DAYS, RESULTS_REASON_PEOPLE_MIN } from "@ce/core/constan
 import { FIRST_EMAIL_REASONS } from "@ce/core/tasks";
 import { and, eq, gte, resultCounts, sumOf, type ScopedRepository } from "@ce/db";
 import { ALL_CAMPAIGNS } from "./keys.ts";
-import { periodStart, whyNowLabel } from "./view.ts";
+import { periodStart } from "./days.ts";
+import { whyNowLabel } from "./view.ts";
 
 const share = (part: number, whole: number) => `${((100 * part) / whole).toFixed(1)}%`;
 

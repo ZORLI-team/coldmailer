@@ -725,6 +725,8 @@ export type InboxThread = {
   needsReply: boolean;
   /** The member who works the thread, in a shared mailbox; null for nobody. */
   assignedTo: string | null;
+  /** In a list: where the answer stands (CR-204): `with_agent`, `needs_approval`, `needs_input` or `sending`; null when there is none. */
+  reply: "needs_approval" | "needs_input" | "sending" | "with_agent" | null;
 };
 
 /** Threads per filter, from the inbox's counters. */
@@ -1072,6 +1074,8 @@ export type Enrolment = {
   endedAt: number | null;
   /** Its next step's message has been sending longer than SEND_STUCK_MINUTES: check the mailbox's Sent folder, then mark it sent or failed. */
   needsALook: boolean;
+  /** In a list: when its next email is due, or its out-of-office pause ends (CR-204); null when nothing is due. */
+  nextAt: number | null;
 };
 
 export type EnrolmentInput = {
@@ -1132,6 +1136,97 @@ export type SendEstimate = {
   lastAt: number | null;
   /** On how many days their first emails would go. */
   sendingDays: number;
+};
+
+export type SendSchedule = {
+  items: ScheduledPerson[];
+  /** Whether all sending of the workspace is paused. */
+  paused: boolean;
+  /** False when the workspace has more running enrolments than SEND_QUEUE_MAX, so some are missing. */
+  complete: boolean;
+};
+
+export type ScheduledPerson = {
+  enrollmentId: string;
+  campaignId: string | null;
+  campaignName: string | null;
+  sequenceId: string;
+  name: string | null;
+  email: string;
+  emails: {
+    /** Which email of the sequence, from 1. */
+    step: number;
+    /** `sent`: it left. `due`: it waits its turn. `planned`: not due yet. `held`: due, and its mailbox cannot send. */
+    state: "sent" | "due" | "planned" | "held";
+    /** When it left or should leave (ms since the epoch); null while it is held. */
+    at: number | null;
+  }[];
+};
+
+export type PeoplePage = {
+  items: PersonPlace[];
+  next: string | null;
+};
+
+export type PersonPlace = {
+  /** The contact's id, or the enrolment's for someone enrolled by address alone. */
+  id: string;
+  contactId: string | null;
+  name: string | null;
+  title: string | null;
+  email: string | null;
+  companyId: string | null;
+  companyName: string | null;
+  stage:
+    | "not_started"
+    | "researching"
+    | "writing"
+    | "in_review"
+    | "queued"
+    | "in_sequence"
+    | "paused"
+    | "replied"
+    | "finished"
+    | "stopped"
+    | "left_out";
+  /** Why, as a code, such as `bounced` or `campaign_paused`; null when the stage says it all. */
+  reason: string | null;
+  /** The reason in the words of whoever decided: the agent, or the rule. */
+  detail: string | null;
+  /** When their next email is due, or when an out-of-office pause ends (ms since the epoch). */
+  nextAt: number | null;
+  enrollmentId: string | null;
+  campaignId: string | null;
+  campaignName: string | null;
+  /** The task that writes their email. */
+  taskId: string | null;
+  /** Their next email got stuck while it was sent; a person says whether it went. */
+  needsALook: boolean;
+};
+
+export type PlaceCounts = {
+  people: {
+    not_started: number;
+    researching: number;
+    writing: number;
+    in_review: number;
+    queued: number;
+    in_sequence: number;
+    paused: number;
+    replied: number;
+    finished: number;
+    stopped: number;
+    left_out: number;
+  };
+  companies: {
+    not_started: number;
+    researching: number;
+    needs_look: number;
+    fits: number;
+    not_a_fit: number;
+    failed: number;
+    do_not_contact: number;
+  };
 };
 
 export type MailboxHealthList = {
@@ -1758,6 +1853,7 @@ export type CompanySummary = {
   industry: string | null;
   location: string | null;
   status: string;
+  place: CompanyPlace;
   /** `mail` when it was made from an address's domain as the first thread opened; `discovery` when it was found with a search (CR-195). */
   source: "csv" | "domains" | "discovery" | "mail";
   importId: string | null;
@@ -1775,6 +1871,19 @@ export type CompanySummary = {
   }[];
 };
 
+/** Where it stands (CR-204), and why as a code when the stage does not say it. */
+export type CompanyPlace = {
+  stage:
+    | "not_started"
+    | "researching"
+    | "needs_look"
+    | "fits"
+    | "not_a_fit"
+    | "failed"
+    | "do_not_contact";
+  reason: string | null;
+};
+
 export type Company = {
   id: string;
   name: string | null;
@@ -1783,6 +1892,7 @@ export type Company = {
   industry: string | null;
   location: string | null;
   status: string;
+  place: CompanyPlace;
   /** `mail` when it was made from an address's domain as the first thread opened; `discovery` when it was found with a search (CR-195). */
   source: "csv" | "domains" | "discovery" | "mail";
   importId: string | null;
@@ -3976,6 +4086,16 @@ export type CampaignChanges = {
   footer?: CampaignFooter;
 };
 
+export type CampaignContactCounts = {
+  items: {
+    status: "active" | "paused" | "stopped" | "completed";
+    stepsSent: number;
+    count: number;
+  }[];
+  /** The keys of its emails stuck while they were sent, for `/v1/sends/stuck`. */
+  stuck: string[];
+};
+
 export type StuckSends = {
   items: StuckSend[];
 };
@@ -4015,6 +4135,13 @@ export type Results = {
     /** People contacted in the period who have a meeting booked, by them or by a colleague of theirs. */
     meetings: number;
   };
+  /** Every UTC day of the period, oldest first. Replies count on the day of the person's first email. */
+  byDay: {
+    day: string;
+    sent: number;
+    replied: number;
+    positive: number;
+  }[];
   byPersona: ResultGroup[];
   byAngle: ResultGroup[];
   /** By why the first email was written when it was: `said_so`, `something_changed`, `seen_in_their_work`, `uses_a_tool` or `like_our_customers`. People whose email does not say are left out. */

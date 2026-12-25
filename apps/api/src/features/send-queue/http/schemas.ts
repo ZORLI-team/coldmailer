@@ -1,6 +1,7 @@
 /** What the waiting emails' route answers (CR-202). */
 import { SEND_QUEUE_MAX } from "@ce/core/constants";
 import { z } from "@hono/zod-openapi";
+import { SCHEDULED_STATES } from "../schedule.ts";
 import { isTimeZone } from "../../sequences/window.ts";
 
 export const WAITS_FOR = Object.freeze(["gap", "daily_cap", "window", "paused"] as const);
@@ -40,6 +41,42 @@ export const waitingEmailsSchema = z
     }),
   })
   .openapi("WaitingEmails");
+
+const scheduledPersonSchema = z
+  .object({
+    enrollmentId: z.string(),
+    campaignId: z.string().nullable(),
+    campaignName: z.string().nullable(),
+    sequenceId: z.string(),
+    name: z.string().nullable(),
+    email: z.string(),
+    emails: z.array(
+      z.object({
+        step: z.number().int().positive().openapi({
+          description: "Which email of the sequence, from 1.",
+        }),
+        state: z.enum(SCHEDULED_STATES).openapi({
+          description:
+            "`sent`: it left. `due`: it waits its turn. `planned`: not due yet. `held`: due, and its mailbox cannot send.",
+        }),
+        at: z.number().int().nullable().openapi({
+          description: "When it left or should leave (ms since the epoch); null while it is held.",
+        }),
+      }),
+    ),
+  })
+  .openapi("ScheduledPerson");
+
+export const sendScheduleSchema = z
+  .object({
+    items: z.array(scheduledPersonSchema),
+    paused: z.boolean().openapi({ description: "Whether all sending of the workspace is paused." }),
+    complete: z.boolean().openapi({
+      description:
+        "False when the workspace has more running enrolments than SEND_QUEUE_MAX, so some are missing.",
+    }),
+  })
+  .openapi("SendSchedule");
 
 export const estimateQuerySchema = z.object({
   campaignId: z.string().min(1).max(64),

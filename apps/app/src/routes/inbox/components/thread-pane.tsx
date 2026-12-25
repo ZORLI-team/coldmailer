@@ -53,7 +53,7 @@ export function ThreadPane({ search, threadId }: { search: InboxSearch; threadId
     <>
       <section className="ce-inbox__thread" aria-label={iw("inbox.thread.label", { subject })}>
         {back}
-        <div className="ce-inbox__thread-head">
+        <div className="ce-inbox__thread-head ce-app-pane__head">
           <div className="ce-inbox__title">
             <h2 className="ui-title">{subject}</h2>
             <p className="ce-inbox__muted">

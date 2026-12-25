@@ -15,7 +15,7 @@ interface Page<Item> {
   readonly next: string | null;
 }
 
-function useEveryPage<Item>(
+export function useEveryPage<Item>(
   key: readonly unknown[],
   enabled: boolean,
   page: (cursor: string | null) => Promise<Page<Item>>,

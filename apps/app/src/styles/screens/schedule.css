@@ -1,0 +1,102 @@
+/* The Schedule screen (CR-206): the toolbar, the chart over the timeline,
+   and the list by day on a phone. Tokens only. */
+.ce-schedule__moves,
+.ce-schedule__legend,
+.ce-schedule__more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.ce-schedule__campaign {
+  width: auto;
+  min-width: calc(var(--space-24) * 2);
+}
+.ce-schedule__legend {
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-secondary);
+  font: var(--type-ui-small);
+}
+.ce-schedule__legend li {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+.ce-schedule__load .ce-column-chart__plot {
+  height: calc(var(--space-24) + var(--space-3));
+}
+.ce-schedule__day h2 {
+  position: sticky;
+  top: var(--page-top);
+  z-index: 1;
+  display: flex;
+  gap: var(--space-2);
+  justify-content: space-between;
+  padding: var(--space-2) 0;
+  border-bottom: var(--border-width) solid var(--line);
+  background: var(--surface-panel);
+}
+.ce-schedule__day h2 > span {
+  color: var(--ink-secondary);
+  font-weight: 400;
+}
+.ce-schedule__day ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ce-schedule__day li {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-2) 0;
+  border-bottom: var(--border-width) solid var(--line);
+}
+.ce-schedule__day li > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 834px) {
+  /* The chart and enough of the timeline: a lower window scrolls as a whole. */
+  .ce-app .ce-schedule {
+    min-height: 600px;
+  }
+  .ce-schedule__legend {
+    margin-left: auto;
+  }
+}
+@media (min-width: 1200px) {
+  /* The chart's columns stand over the timeline's days: its legend takes the
+     width of the names, and the days are named once, by the timeline. */
+  .ce-schedule__load {
+    flex-direction: row;
+    gap: 0;
+  }
+  .ce-schedule__load .ce-column-chart__legend {
+    flex: none;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    width: 240px;
+    padding: 0 var(--space-3);
+    box-sizing: border-box;
+  }
+  .ce-schedule__load .ce-column-chart__plot {
+    position: relative;
+    flex: 1 1 auto;
+    margin-bottom: -18px;
+  }
+  .ce-schedule__load .ce-column-chart__scale {
+    position: absolute;
+    top: 0;
+    right: calc(100% + var(--space-2));
+    bottom: 0;
+  }
+  .ce-schedule__load .ce-column-chart__tick {
+    visibility: hidden;
+  }
+}

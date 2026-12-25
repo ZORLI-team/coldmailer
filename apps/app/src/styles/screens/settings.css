@@ -25,7 +25,8 @@
     gap: var(--space-5);
     align-items: start;
   }
-  .ce-settings--index > .ce-app-page-head {
+  .ce-settings--index > .ce-app-page-head,
+  .ce-settings--index > .ce-app-page-why {
     grid-column: 1 / -1;
   }
 }

@@ -24,11 +24,10 @@ import {
   type ScopedRepository,
 } from "@ce/db";
 import { PERSON_WRITER } from "../approval/store.ts";
+import { byDay, periodStart, type DayCounts } from "./days.ts";
 import { busyDomains } from "./domains.ts";
 import { ALL_CAMPAIGNS, NO_CAMPAIGN, dayOf, type ResultDimension } from "./keys.ts";
 import { topSubjects } from "./subjects.ts";
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export interface ResultsQuery {
   /** A `cmp_` id, or null for every campaign. */
@@ -72,6 +71,8 @@ export interface ResultsView {
   to: string;
   partial: boolean;
   totals: Rates;
+  /** Every day of the period, oldest first (CR-206). */
+  byDay: DayCounts[];
   byPersona: RateGroup[];
   byAngle: RateGroup[];
   /** By why each first email was written when it was (CR-189). */
@@ -84,11 +85,6 @@ export interface ResultsView {
   /** Each campaign's own totals, most sent first; empty when one campaign is asked for (CR-150). */
   byCampaign: RateGroup[];
   busyDomains: { domain: string; sent: number; limit: number }[];
-}
-
-/** The first day of a period of `days` UTC days ending today. */
-export function periodStart(now: number, days: number): string {
-  return dayOf(now - (days - 1) * MS_PER_DAY);
 }
 
 interface Summed extends Rates {
@@ -267,6 +263,7 @@ export async function resultsView(
             meetings: 0,
           }
         : rates(total),
+    byDay: await byDay(workspace, query),
     byPersona: named("persona", (group) => names.get(group.key) ?? group.key).sort(bySent),
     byAngle: named("angle", (group) => group.label ?? group.key).sort(bySent),
     byWhyNow: named("why_now", (group) => whyNowLabel(group.key)).sort(bySent),

@@ -8,7 +8,6 @@ import { installNetwork } from "./fixtures/fake-api.ts";
 import { PERSONA_ID, personaRoutes } from "./fixtures/personas.ts";
 import { currentPath, renderAppAt } from "./fixtures/render-app.tsx";
 import { resetSdk } from "./fixtures/sdk.ts";
-import { enrolment } from "./fixtures/sequences.ts";
 import { openTab } from "./fixtures/tabs.ts";
 
 vi.mock("@buildbase/sdk/react", async () => (await import("./fixtures/sdk.ts")).sdkModule);
@@ -55,15 +54,14 @@ describe("a screen's tabs", () => {
 
   it("CR-153 counts contacts where they are, leaving out the empty places", () => {
     const contacts = [
-      enrolment({ status: "active", stepsSent: 2 }),
-      enrolment({ status: "active", stepsSent: 0 }),
-      enrolment({ status: "active", stepsSent: 2 }),
-      enrolment({ status: "completed", stepsSent: 3 }),
-    ] as unknown as Parameters<typeof whereContactsAre>[0];
-    expect(whereContactsAre(contacts)).toEqual([
-      { label: "Waiting for the first email", count: 1 },
-      { label: "Email 2 sent, waiting for the next", count: 2 },
-      { label: "Finished without a reply", count: 1 },
+      { status: "active", stepsSent: 2, count: 2 },
+      { status: "active", stepsSent: 0, count: 1 },
+      { status: "completed", stepsSent: 3, count: 1 },
+    ] as const;
+    expect(whereContactsAre([...contacts])).toEqual([
+      { label: "Waiting for the first email", count: 1, tone: "waiting" },
+      { label: "Email 2 sent, waiting for the next", count: 2, tone: "accent" },
+      { label: "Finished without a reply", count: 1, tone: "neutral" },
     ]);
   });
 });

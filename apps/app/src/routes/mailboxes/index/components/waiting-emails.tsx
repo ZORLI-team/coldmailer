@@ -104,6 +104,9 @@ export function WaitingEmails() {
     <section className="ce-app-settings" aria-label={wtw("waiting.heading")}>
       <h2 className="ui-title">{wtw("waiting.heading")}</h2>
       {body}
+      <TextLink asChild standalone size="small">
+        <Link to="/schedule">{wtw("waiting.schedule")}</Link>
+      </TextLink>
     </section>
   );
 }

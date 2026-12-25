@@ -9,8 +9,10 @@
 import { useGetMailboxHealth, useGetResults, type Schemas } from "@ce/client";
 import { RESULTS_PERIOD_DAYS_DEFAULT } from "@ce/core/constants";
 import { Loading } from "@ce/ui";
+import { ColumnChart } from "@ce/ui/views";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { dayColumns } from "../../../components/trend/day-columns.ts";
 import { formatCount } from "../../../lib/format.ts";
 import { countWords, useWorkWaiting } from "../../../lib/work-waiting.ts";
 import { useWorkspaceChosen } from "../../../lib/workspace-chosen.ts";
@@ -99,6 +101,21 @@ export function Today({ launched }: { launched: boolean }) {
           </Tile>
         )}
       </ul>
+      {totals === undefined || totals.sent === 0 ? null : (
+        <ColumnChart
+          className="ce-home-now__trend"
+          label={ht("now.trend")}
+          columnsLabel={ht("now.trend.day")}
+          series={[
+            {
+              name: ht("now.trend.series", { days: RESULTS_PERIOD_DAYS_DEFAULT }),
+              tone: "strong",
+            },
+          ]}
+          columns={dayColumns(results.data?.byDay ?? [], (day) => [day.sent])}
+          format={formatCount}
+        />
+      )}
     </section>
   );
 }

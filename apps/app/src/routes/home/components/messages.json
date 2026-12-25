@@ -155,6 +155,9 @@
   "noWorkspace.step3": "It appears here within a few seconds, with its setup steps. Invited to someone else's? Accept the invitation in your email instead.",
   "title.held": "Sending is held",
   "text.held": "Every step is done, but something below stops emails going out. Fix it and sending carries on.",
+  "everyone.heading": "Where everyone is",
+  "everyone.people": "People: {count}",
+  "everyone.companies": "Companies: {count}",
   "now.heading": "Now",
   "now.loading": "Reading what waits for you",
   "now.replies": "{count|thread needs|threads need} a reply",
@@ -198,5 +201,8 @@
   "attention.agent.one": "1 task is waiting and no agent is running.",
   "attention.agent.many": "{count} tasks are waiting and no agent is running.",
   "attention.agent.open": "Start your agent",
-  "next.thenPaste": "Then paste this into your agent"
+  "next.thenPaste": "Then paste this into your agent",
+  "now.trend": "Emails sent each day",
+  "now.trend.day": "Day",
+  "now.trend.series": "Emails sent, last {days} days"
 }

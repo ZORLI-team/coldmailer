@@ -45,6 +45,7 @@ The design system for **Zorli** (decision D-014), an open-source, AI-native cold
 | Status | `positive`, `waiting`, `caution`, `critical`, each with `-tint` | Good; later; needs you; stopped |
 | Solid | `inverse`, `on-inverse` | Workspace initial, evidence numbers, code blocks, toasts, the website's dark band |
 | Charts | `viz-strong`, `viz-medium`, `viz-muted` | Positive replies, all replies, sent: differing in lightness as well as hue |
+| Chart states | `viz-positive`, `viz-waiting`, `viz-caution`, `viz-critical` | Shares and bars of states only, never a further series; the text beside them stays in ink |
 | Overlay | `scrim` | Behind dialogs |
 
 Both themes keep every text pair at 4.5:1 and every control edge and chart mark at 3:1.
@@ -67,7 +68,8 @@ Headlines never colour, italicise or bold a single word. Running text stays with
 - **App:** left nav (`nav-width`) on `surface-page`; working panes on `surface-panel`; list, then detail, then context panes as flex children that wrap. Below `bp-desktop` the context pane becomes a drawer; below `bp-tablet` panes stack.
 - **Website:** one column up to `content-max` (1200px), left-aligned text, sections padded `space-24` (`space-16` on phones), alternating `surface-page` and `surface-panel` bands with one `inverse` band for open source. No grids of identical cards: use lists, tables, steps and real product fragments.
 - **Spacing:** 4px base, from `space-1` to `space-24`.
-- **Lists, not cards.** Repeated items are rows split by `line`.
+- **Lists, not cards.** Repeated items are rows split by `line`. The one exception is a Board, where the column is what a person reads.
+- **What stays in view.** A page's title and actions, its tabs and a table's headings stay while the rest scrolls. A list or pane that fills the window scrolls on its own.
 
 ## Motion
 
@@ -75,7 +77,7 @@ Headlines never colour, italicise or bold a single word. Running text stays with
 
 ## Data visualisation
 
-Bars and lines use `viz-strong`, `viz-medium` and `viz-muted`; gridlines `line`; labels `ink-secondary` at `ui-small`. Label series directly rather than with a colour-only legend. Opens never appear in results charts.
+Bars and lines use `viz-strong`, `viz-medium` and `viz-muted`; shares of states use the chart state colours; gridlines `line`; labels `ink-secondary` at `ui-small`. Label series directly rather than with a colour-only legend. Opens never appear in results charts.
 
 ## AI interaction patterns
 
@@ -177,7 +179,7 @@ All components are CSS classes prefixed `ce-` in `components/bundle.css`, built 
 - **Status:** StatusChip, Notice, Toast, Banner, NotificationCenter, Skeleton, Spinner
 - **Navigation:** NavItem, Tabs, SiteHeader, Pagination
 - **Content:** Letter, Evidence, AnnotatedLetter, Avatar, StepList, EmptyState, ErrorPage, CodeBlock, ActivityLog, WhyDisclosure
-- **Data:** DataTable (with toolbar, sorting, selection and bulk actions), ListRow, PricingTable
+- **Data:** DataTable (with toolbar, sorting, selection and bulk actions), ListRow, PricingTable, Chart, Board, Timeline
 - **Email:** EmailTemplate
 - **Overlays:** Dialog, Drawer, Tooltip, CommandPalette
 - **Website and content:** SiteHeader, AnnotatedLetter, PricingTable, FAQ, CodeBlock, Prose, SocialCard, plus the section helpers `ce-site`, `ce-section`, `ce-section__inner`, `ce-section--panel`, `ce-section--inverse`

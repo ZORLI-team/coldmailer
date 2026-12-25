@@ -5,19 +5,11 @@
  * Rates are of the people contacted, not the emails sent (CR-139).
  * Each label opens the threads it counts (AC-F043-3).
  */
+import { ChartBar } from "@ce/ui/views";
 import { rsw } from "./messages.ts";
 import type { Period, ResultGroup } from "../queries.ts";
 import { ratioOf, shareOf } from "./format.ts";
 import { ThreadLink } from "./thread-link.tsx";
-
-function Bar({ ratio, top, tone }: { ratio: number; top: number; tone: "medium" | "strong" }) {
-  const width = top === 0 ? 0 : Math.max((ratio / top) * 100, ratio > 0 ? 1 : 0);
-  return (
-    <span className="ce-results__track" aria-hidden="true">
-      <span className={`ce-results__bar ce-results__bar--${tone}`} style={{ width: `${width}%` }} />
-    </span>
-  );
-}
 
 export function PersonaChart({ groups, period }: { groups: ResultGroup[]; period: Period }) {
   const top = Math.max(0, ...groups.map((group) => ratioOf(group.replied, group.contacted)));
@@ -32,7 +24,7 @@ export function PersonaChart({ groups, period }: { groups: ResultGroup[]; period
             <span className="ce-results__chart-name ui-label">{group.label}</span>
             <span className="ce-results__chart-bars">
               <span className="ce-results__chart-line">
-                <Bar ratio={ratioOf(group.replied, group.contacted)} top={top} tone="medium" />
+                <ChartBar value={ratioOf(group.replied, group.contacted)} max={top} tone="medium" />
                 <ThreadLink
                   period={period}
                   target={target}
@@ -43,7 +35,11 @@ export function PersonaChart({ groups, period }: { groups: ResultGroup[]; period
                 </ThreadLink>
               </span>
               <span className="ce-results__chart-line">
-                <Bar ratio={ratioOf(group.positive, group.contacted)} top={top} tone="strong" />
+                <ChartBar
+                  value={ratioOf(group.positive, group.contacted)}
+                  max={top}
+                  tone="strong"
+                />
                 <ThreadLink
                   period={period}
                   target={target}

@@ -5,6 +5,7 @@ import {
   IMPORT_FIELD_MAX_CHARACTERS,
   IMPORT_ROWS_MAX,
 } from "@ce/core/constants";
+import { COMPANY_STAGES } from "@ce/core/places";
 import { z } from "@hono/zod-openapi";
 import { ownSignalSeenSchema, siteSignalSchema } from "../../site-signals/index.ts";
 import { IMPORT_FIELDS } from "../fields.ts";
@@ -130,6 +131,11 @@ const companyFields = {
   industry: z.string().nullable(),
   location: z.string().nullable(),
   status: z.string(),
+  place: z
+    .object({ stage: z.enum(COMPANY_STAGES), reason: z.string().nullable() })
+    .openapi("CompanyPlace", {
+      description: "Where it stands (CR-204), and why as a code when the stage does not say it.",
+    }),
   source: z.enum(["csv", "domains", "discovery", "mail"]).openapi({
     description:
       "`mail` when it was made from an address's domain as the first thread opened; `discovery` when it was found with a search (CR-195).",
