@@ -53,7 +53,7 @@ describe("emails waiting to be sent (CR-202)", () => {
     const lena = within(within(table).getByRole("row", { name: /Lena Fischer/ }));
     expect(lena.getByText("Follow-up 2")).toBeTruthy();
     expect(lena.getByText("Sending is paused")).toBeTruthy();
-    expect(lena.getByText("When sending is resumed")).toBeTruthy();
+    expect(lena.getByText("When it can send again")).toBeTruthy();
     const { violations } = await axe.run(document.body, {
       rules: { "color-contrast": { enabled: false }, region: { enabled: false } },
     });
