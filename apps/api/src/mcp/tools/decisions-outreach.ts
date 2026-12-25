@@ -144,6 +144,7 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   suppressPerson: write(DNC, { name: "never_email_person", destructive: true }),
   // Emails waiting for their mailbox's next free time (CR-202).
   listWaitingEmails: read(),
+  estimateSending: link(REVIEW, "the approve dialog shows it to the person who approves"),
   // Stuck sends (Needs a look): settled either way, a message is never sent again automatically.
   listStuckSends: read({ name: "list_stuck_messages" }),
   settleStuckSend: write("/campaigns", { name: "settle_stuck_message" }),

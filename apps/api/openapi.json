@@ -2349,6 +2349,22 @@
           "expectedAt"
         ]
       },
+      "SendEstimate": {
+        "type": "object",
+        "properties": {
+          "firstAt": {
+            "type": ["integer", "null"],
+            "description": "About when the first of them should get their first email; null when no mailbox of the campaign can send."
+          },
+          "lastAt": { "type": ["integer", "null"] },
+          "sendingDays": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "On how many days their first emails would go."
+          }
+        },
+        "required": ["firstAt", "lastAt", "sendingDays"]
+      },
       "MailboxHealthList": {
         "type": "object",
         "properties": {
@@ -13849,6 +13865,78 @@
           },
           "403": {
             "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/send-queue/estimate": {
+      "get": {
+        "operationId": "estimateSending",
+        "tags": ["sequences"],
+        "summary": "How long the first emails of a batch would take",
+        "description": "For people about to be approved into a campaign: when the first and the last of their first emails should go, at its mailboxes' daily limits and behind the emails that wait already. A forecast; nothing is stored.",
+        "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "required": true,
+            "name": "campaignId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "description": "How many people would be approved into the campaign now."
+            },
+            "required": true,
+            "description": "How many people would be approved into the campaign now.",
+            "name": "count",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The time zone to reckon their send window in."
+            },
+            "required": true,
+            "description": "The time zone to reckon their send window in.",
+            "name": "timeZone",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The estimate.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/SendEstimate" } }
+            }
+          },
+          "400": {
+            "description": "The count or time zone is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such campaign in this workspace.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

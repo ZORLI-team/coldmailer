@@ -1,5 +1,7 @@
 /** What the waiting emails' route answers (CR-202). */
+import { SEND_QUEUE_MAX } from "@ce/core/constants";
 import { z } from "@hono/zod-openapi";
+import { isTimeZone } from "../../sequences/window.ts";
 
 export const WAITS_FOR = Object.freeze(["gap", "daily_cap", "window", "paused"] as const);
 
@@ -38,3 +40,26 @@ export const waitingEmailsSchema = z
     }),
   })
   .openapi("WaitingEmails");
+
+export const estimateQuerySchema = z.object({
+  campaignId: z.string().min(1).max(64),
+  count: z.coerce.number().int().min(1).max(SEND_QUEUE_MAX).openapi({
+    description: "How many people would be approved into the campaign now.",
+  }),
+  timeZone: z.string().refine(isTimeZone, "not an IANA time zone").openapi({
+    description: "The time zone to reckon their send window in.",
+  }),
+});
+
+export const estimateSchema = z
+  .object({
+    firstAt: z.number().int().nullable().openapi({
+      description:
+        "About when the first of them should get their first email; null when no mailbox of the campaign can send.",
+    }),
+    lastAt: z.number().int().nullable(),
+    sendingDays: z.number().int().nonnegative().openapi({
+      description: "On how many days their first emails would go.",
+    }),
+  })
+  .openapi("SendEstimate");

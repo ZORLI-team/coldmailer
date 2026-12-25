@@ -1,4 +1,4 @@
-/** The emails waiting to be sent, at `/v1/send-queue` (CR-202; `resources.read`). */
+/** The emails waiting to be sent, at `/v1/send-queue` (CR-202), and how long a batch would take (CR-203); `resources.read`. */
 import { createRoute } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { workerEnv } from "../../../config/index.ts";
@@ -7,7 +7,8 @@ import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import type { AppEnv } from "../../../http/types.ts";
 import { sequencesOf } from "../../sequences/http/context.ts";
 import { waitingEmails, type QueueContext } from "../waiting.ts";
-import { waitingEmailsSchema } from "./schemas.ts";
+import { estimate } from "../estimate.ts";
+import { estimateQuerySchema, estimateSchema, waitingEmailsSchema } from "./schemas.ts";
 
 const RESOURCES_READ = "resources.read";
 
@@ -38,4 +39,30 @@ export const listWaitingEmailsRoute = defineRoute({
     },
   }),
   handler: async (c) => c.json(await waitingEmails(await queueContextOf(c)), 200),
+});
+
+export const estimateSendRoute = defineRoute({
+  permission: RESOURCES_READ,
+  route: createRoute({
+    method: "get",
+    path: "/estimate",
+    operationId: "estimateSending",
+    tags: ["sequences"],
+    summary: "How long the first emails of a batch would take",
+    description:
+      "For people about to be approved into a campaign: when the first and the last of their first emails " +
+      "should go, at its mailboxes' daily limits and behind the emails that wait already. A forecast; nothing is stored.",
+    request: { query: estimateQuerySchema },
+    responses: {
+      200: {
+        description: "The estimate.",
+        content: { "application/json": { schema: estimateSchema } },
+      },
+      400: errorResponse("The count or time zone is not valid."),
+      401: errorResponse("Not signed in."),
+      403: errorResponse(`Missing \`${RESOURCES_READ}\`.`),
+      404: errorResponse("No such campaign in this workspace."),
+    },
+  }),
+  handler: async (c) => c.json(await estimate(await queueContextOf(c), c.req.valid("query")), 200),
 });

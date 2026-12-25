@@ -1126,6 +1126,14 @@ export type WaitingEmail = {
   expectedAt: number | null;
 };
 
+export type SendEstimate = {
+  /** About when the first of them should get their first email; null when no mailbox of the campaign can send. */
+  firstAt: number | null;
+  lastAt: number | null;
+  /** On how many days their first emails would go. */
+  sendingDays: number;
+};
+
 export type MailboxHealthList = {
   items: MailboxHealth[];
 };

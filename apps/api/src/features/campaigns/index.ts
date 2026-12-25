@@ -31,6 +31,7 @@ export { assertNotCoolingDown, cooldownOf } from "./cooldown/index.ts";
 export { CAMPAIGN_HANDLERS, enrollmentsStopper, enrollmentWaker } from "./handlers.ts";
 export { campaignRoutes } from "./http/index.ts";
 export { changeCampaignState } from "./lifecycle.ts";
+export { canSend } from "./pool.ts";
 export { campaignOfferSource } from "./offer-source.ts";
 export type { CampaignRow } from "./store.ts";
 export { campaignUsage } from "./usage.ts";

@@ -3,6 +3,8 @@ import { Button, Notice, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
+import { SendEstimate } from "../../../../components/waiting/send-estimate.tsx";
+import { ownTimeZone } from "../../../../lib/time-zones.ts";
 import { DRAFTS_APPROVE, useHolds } from "../../../../lib/access.ts";
 import { useGroupChanges, type EmailGroup, type GroupChanges } from "../../queries.ts";
 import { rw } from "../messages.ts";
@@ -22,6 +24,7 @@ function ApproveRest({ group, changes: { approve } }: PartProps) {
       ) : (
         <Notice title={rw("group.editedTitle", { count: edited })}>{rw("group.editedText")}</Notice>
       )}
+      <SendEstimate campaignId={group.campaignId} count={rest} timeZone={ownTimeZone()} />
       <Button
         variant="primary"
         busy={approve.isPending}
