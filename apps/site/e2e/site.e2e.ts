@@ -76,22 +76,10 @@ describe("the site in a browser", () => {
     await page.close();
   });
 
-  it("CL-UI-05 the phone menu opens from the keyboard and lists the docs", async () => {
-    const { page } = await open("/", "light", 375);
-    await page.locator("summary[aria-label='Open menu']").focus();
-    await page.keyboard.press("Enter");
-    const menu = page.getByRole("navigation", { name: "Menu" });
-    await expect(menu.getByRole("link", { name: "Docs" }).isVisible()).resolves.toBe(true);
-    await page.close();
-  });
-
-  it("keeps the theme a visitor picks in the docs when they go back to the landing page", async () => {
-    const { page } = await open("/docs/", "light", 1280);
-    await page.evaluate(() => {
-      localStorage.setItem("starlight-theme", "dark");
-    });
-    await page.goto(`${site.origin}/`);
-    expect(await page.getAttribute("html", "data-theme")).toBe("dark");
+  it("follows the visitor's system theme while the page is open", async () => {
+    const { page } = await open("/", "light", 1280);
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
     await page.close();
   });
 });

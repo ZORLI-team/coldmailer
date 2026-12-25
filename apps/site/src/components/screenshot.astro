@@ -1,19 +1,35 @@
 ---
-/* A screenshot of the app in the visitor's theme: both files are in the page
-   and CSS shows the one that matches data-theme (they come from
-   docs/screenshots/, saved by `pnpm screenshots`). */
+/* A screenshot of the app in the visitor's theme: both are in the page and CSS
+   shows the one that matches data-theme (they come from docs/screenshots/,
+   saved by `pnpm screenshots`). Phones get the phone's screen, cut to its
+   first view. */
 import type { ImageMetadata } from "astro";
 
+interface Shot {
+  wide: ImageMetadata;
+  phone: ImageMetadata;
+}
+
 interface Props {
-  light: ImageMetadata;
-  dark: ImageMetadata;
+  light: Shot;
+  dark: Shot;
   alt: string;
 }
 
 const { light, dark, alt } = Astro.props;
+const shots = [
+  { shot: light, name: "site-shot__light" },
+  { shot: dark, name: "site-shot__dark" },
+];
 ---
 
 <figure class="site-shot">
-  <img class="site-shot__light" src={light.src} width={light.width} height={light.height} alt={alt} loading="lazy" decoding="async" />
-  <img class="site-shot__dark" src={dark.src} width={dark.width} height={dark.height} alt={alt} loading="lazy" decoding="async" />
+  {
+    shots.map(({ shot, name }) => (
+      <picture class={name}>
+        <source media="(max-width: 768px)" srcset={shot.phone.src} width={shot.phone.width} height={shot.phone.height} />
+        <img src={shot.wide.src} width={shot.wide.width} height={shot.wide.height} alt={alt} loading="lazy" decoding="async" />
+      </picture>
+    ))
+  }
 </figure>

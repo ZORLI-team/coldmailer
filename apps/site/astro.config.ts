@@ -1,18 +1,14 @@
 /**
- * The project site: a static Astro build (AC-F054-1) with Starlight for the
- * docs, which are read from the repository's docs/ folder (AC-F054-2). No
- * outside scripts, fonts or analytics (AC-F054-3): fonts and styles come from
- * @ce/ui, syntax highlighting and Expressive Code (inline theme colours) are
- * off, and nothing is loaded from another host.
+ * The project site: a static Astro build (AC-F054-1) of one landing page and
+ * the legal pages from docs/legal/ (AC-F054-2). No outside scripts, fonts or
+ * analytics (AC-F054-3): fonts and styles come from @ce/ui.
  */
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import starlight from "@astrojs/starlight";
 import { BRAND } from "@ce/brand";
 import { brandAstro } from "@ce/brand/build";
 import { defineConfig } from "astro/config";
-import { DOC_GROUPS, DOCS_HOME_SLUG, PUBLISHED_DOCS } from "./src/lib/published-docs.ts";
-import { screenshotsIntegration } from "./src/lib/screenshots.ts";
+import { address } from "./src/lib/details.ts";
 
 /** @ce/ui's src/ folder, found from one of its exported files. */
 const UI_SRC = join(
@@ -20,38 +16,16 @@ const UI_SRC = join(
   "..",
   "src",
 );
-/** The repository's docs/ folder, for the app screenshots the landing page shows. */
+/** The repository's docs/ folder: policy numbers and the app screenshot. */
 const DOCS_DIR = fileURLToPath(new URL("../../docs", import.meta.url));
 
-const sidebar = DOC_GROUPS.map((group) => ({
-  label: group,
-  items:
-    group === "Start here"
-      ? [DOCS_HOME_SLUG]
-      : PUBLISHED_DOCS.filter((doc) => doc.group === group).map((doc) => doc.slug),
-}));
+const site = address("SITE_URL") ?? BRAND.siteUrl;
 
 export default defineConfig({
   output: "static",
-  ...(BRAND.siteUrl === null ? {} : { site: BRAND.siteUrl }),
+  ...(site === null ? {} : { site }),
   trailingSlash: "always",
   markdown: { syntaxHighlight: false },
   vite: { resolve: { alias: { "ce-ui-src": UI_SRC, "repo-docs": DOCS_DIR } } },
-  integrations: [
-    brandAstro(),
-    screenshotsIntegration(fileURLToPath(new URL("../../", import.meta.url))),
-    starlight({
-      title: BRAND.name,
-      description: BRAND.description,
-      favicon: "/favicon.svg",
-      expressiveCode: false,
-      pagefind: true,
-      customCss: ["./src/styles/theme.css", "./src/styles/starlight.css"],
-      components: {
-        SiteTitle: "./src/components/site-title.astro",
-        MarkdownContent: "./src/components/markdown-content.astro",
-      },
-      sidebar,
-    }),
-  ],
+  integrations: [brandAstro()],
 });

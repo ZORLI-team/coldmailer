@@ -34,7 +34,7 @@ export function guardrails(policy: Map<string, string>): Guardrail[] {
     },
     {
       what: "Domains",
-      rule: "Sending waits until SPF, DKIM and DMARC pass; your main company domain is never used",
+      rule: "Sending waits until SPF, DKIM and DMARC pass; once you name your main company domain, it is never used for cold email",
     },
     { what: "Unsubscribe", rule: "One click, honoured at once in every workspace" },
     {
