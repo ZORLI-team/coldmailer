@@ -2,7 +2,7 @@
 // the campaign's mailboxes, their daily limits and the emails already waiting.
 import { RAMP_START_PER_DAY } from "@ce/core/constants";
 import { newId } from "@ce/core/ids";
-import { mailboxes } from "@ce/db";
+import { mailboxes, sendingDomains } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import {
   clock,
@@ -54,6 +54,12 @@ describe("the estimate before approving (CR-203)", () => {
   it("CR-203 no time when none of the campaign's mailboxes can send", async () => {
     const each = await launchedCampaign();
     await db().forWorkspace(each.workspaceId).update(mailboxes, { removedAt: clock.now() });
+    expect(await estimateFor(each, 3)).toEqual({ firstAt: null, lastAt: null, sendingDays: 0 });
+  });
+
+  it("CR-203 no time while the domain of the campaign's mailboxes fails its checks", async () => {
+    const each = await launchedCampaign();
+    await db().forWorkspace(each.workspaceId).update(sendingDomains, { status: "failing" });
     expect(await estimateFor(each, 3)).toEqual({ firstAt: null, lastAt: null, sendingDays: 0 });
   });
 

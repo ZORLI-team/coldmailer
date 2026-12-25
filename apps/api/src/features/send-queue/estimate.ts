@@ -16,6 +16,7 @@ import { sendingPolicy } from "../send/index.ts";
 import { campaignPool } from "../sequences/campaign.ts";
 import { delayOf, sendWindowOf, stepsOf } from "../sequences/index.ts";
 import { findSequence } from "../sequences/store.ts";
+import { mailboxBlocked } from "./blocked.ts";
 import { upcoming, type QueueContext } from "./waiting.ts";
 
 type Coming = ForecastInput["coming"][number];
@@ -110,13 +111,16 @@ export async function estimate(context: QueueContext, request: EstimateRequest):
     then: later.map(delayOf),
   };
   const times = await Promise.all(
-    [...shared(load, Math.min(request.count, SEND_QUEUE_MAX))].map(async ([mailboxId, count]) => {
+    [...shared(load, Math.min(request.count, SEND_QUEUE_MAX))].map(async ([id, count]) => {
+      const mailboxId = id as Id<"mbx">;
+      // An approval may still pick it, and its people wait until it can send: no time to give.
+      if (await mailboxBlocked(runtime, logger, workspaceId, mailboxId)) return [];
       const added = Array.from({ length: count }, (_, index) => ({
         ...fresh,
         key: `new:${String(index)}`,
       }));
       const already = (running.byMailbox.get(mailboxId) ?? []).map((each) => each.coming);
-      const view = await coordinatorFor(context.coordinators, mailboxId as Id<"mbx">).forecast({
+      const view = await coordinatorFor(context.coordinators, mailboxId).forecast({
         policy: policy.pacing,
         coming: [...already, ...added],
       });
