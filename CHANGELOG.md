@@ -6,6 +6,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- See what is waiting to be sent (CR-202). **Mailboxes** has a **Waiting to send** list: each approved email that is due, what it waits for (its turn, the daily limit, the send window or a pause) and about when it should go. A campaign's and a sequence's contacts say the same. API: `GET /v1/send-queue`. Self-hosters: nothing to do.
 - Emails over a mailbox's daily limit now go out in order (CR-201): follow-ups first, then the emails you approved first. Before, the order was close to random, and new first emails could delay follow-ups. Self-hosters: nothing to do.
 - An approved reply is no longer held back by its mailbox's daily limit (CR-200). It still counts toward the limit and keeps the gap between emails; cold emails wait instead. A day with many replies can therefore show a few more emails than the limit. Self-hosters: nothing to do.
 - A nudge for people who showed interest and went quiet (CR-196). Four days after your answer, your agent writes one short message in the same conversation. It waits in the inbox until you approve it.

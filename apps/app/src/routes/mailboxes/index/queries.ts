@@ -36,19 +36,24 @@ export function useSendingDomains() {
   return useListSendingDomains({}, { enabled: useWorkspaceChosen() });
 }
 
+/** A pause changes the mailbox's health and what its waiting emails wait for (CR-202). */
+function useSendingRefresh() {
+  const queryClient = useQueryClient();
+  return () =>
+    Promise.all(
+      ["getMailboxHealth", "listWaitingEmails"].map((key) =>
+        queryClient.invalidateQueries({ queryKey: [key] }),
+      ),
+    );
+}
+
 /** Pauses a mailbox's sends (CR-168). */
 export function usePause() {
-  const queryClient = useQueryClient();
-  return usePauseMailboxSends({
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["getMailboxHealth"] }),
-  });
+  return usePauseMailboxSends({ onSuccess: useSendingRefresh() });
 }
 
 export function useResume() {
-  const queryClient = useQueryClient();
-  return useResumeMailboxSends({
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["getMailboxHealth"] }),
-  });
+  return useResumeMailboxSends({ onSuccess: useSendingRefresh() });
 }
 
 /** One mailbox's own bounce limits (CR-183). */

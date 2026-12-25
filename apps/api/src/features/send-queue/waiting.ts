@@ -1,0 +1,179 @@
+/**
+ * The emails waiting to be sent (CR-202): every running enrolment whose next
+ * step is due, with what it waits for and when it should go. The times come
+ * from each mailbox's coordinator, which lays the emails out in the turns the
+ * engine asks with; follow-ups that fall due later are laid out too, since
+ * they go first, but are not listed. People of a campaign that is not running
+ * wait for a person, not for a mailbox, so they are left out.
+ */
+import { SEND_QUEUE_MAX } from "@ce/core/constants";
+import type { Id } from "@ce/core/ids";
+import type { Logger } from "@ce/core/logger";
+import {
+  asc,
+  campaigns,
+  enrollments,
+  eq,
+  inJsonList,
+  mailboxes,
+  type Database,
+  type Row,
+} from "@ce/db";
+import type { EventRuntime } from "../../events/runtime.ts";
+import { coordinatorFor } from "../../objects/mailbox-coordinator/client.ts";
+import type { ForecastInput, MailboxCoordinator } from "../../objects/mailbox-coordinator/index.ts";
+import { sendingPolicy } from "../send/index.ts";
+import {
+  delayOf,
+  dueAt,
+  sendingPaused,
+  sendWindowOf,
+  stepsOf,
+  turnOf,
+} from "../sequences/index.ts";
+
+type EnrollmentRow = Row<typeof enrollments>;
+type Coming = ForecastInput["coming"][number];
+
+export interface QueueContext {
+  readonly runtime: EventRuntime;
+  readonly logger: Logger;
+  readonly coordinators: DurableObjectNamespace<MailboxCoordinator>;
+  readonly workspaceId: Id<"ws">;
+}
+
+export interface WaitingEmail {
+  readonly enrollmentId: string;
+  readonly sequenceId: string;
+  readonly campaignId: string | null;
+  readonly campaignName: string | null;
+  readonly name: string | null;
+  readonly email: string;
+  readonly mailboxId: string;
+  readonly mailboxAddress: string;
+  /** Which email of the sequence, from 1. */
+  readonly step: number;
+  /** `gap`: next, after the gap between emails. `paused`: until sending is resumed. */
+  readonly waitsFor: "gap" | "daily_cap" | "window" | "paused";
+  /** About when it should go; null while sending is paused. */
+  readonly expectedAt: number | null;
+}
+
+export interface Waiting {
+  readonly items: WaitingEmail[];
+  /** False when the workspace has more running enrolments than were read. */
+  readonly complete: boolean;
+}
+
+interface Next {
+  readonly row: EnrollmentRow;
+  readonly coming: Coming;
+}
+
+/** The step each enrolment sends next, by its mailbox. */
+export interface Upcoming {
+  readonly byMailbox: ReadonlyMap<string, readonly Next[]>;
+  readonly campaigns: ReadonlyMap<string, Row<typeof campaigns>>;
+  readonly complete: boolean;
+}
+
+async function stepsByVersion(db: Database, workspaceId: Id<"ws">, rows: readonly EnrollmentRow[]) {
+  const versions = new Map(
+    rows.map((row) => [`${row.sequenceId}:${String(row.sequenceVersion)}`, row] as const),
+  );
+  const steps = await Promise.all(
+    [...versions].map(
+      async ([key, row]) =>
+        [key, await stepsOf(db, workspaceId, row.sequenceId, row.sequenceVersion)] as const,
+    ),
+  );
+  return new Map(steps);
+}
+
+/** Every running enrolment's next email, as the engine will ask for it. */
+export async function upcoming(context: QueueContext): Promise<Upcoming> {
+  const { runtime, logger, workspaceId } = context;
+  const workspace = runtime.db.forWorkspace(workspaceId);
+  const [rows, window] = await Promise.all([
+    workspace.select(enrollments, {
+      where: eq(enrollments.status, "active"),
+      orderBy: [asc(enrollments.id)],
+      limit: SEND_QUEUE_MAX,
+    }),
+    sendWindowOf(runtime, logger, workspaceId),
+  ]);
+  const [steps, campaignRows] = await Promise.all([
+    stepsByVersion(runtime.db, workspaceId, rows),
+    workspace.select(campaigns, {
+      where: inJsonList(campaigns.sequenceId, [...new Set(rows.map((row) => row.sequenceId))]),
+    }),
+  ]);
+  const bySequence = new Map(campaignRows.map((row) => [row.sequenceId, row]));
+  const byMailbox = new Map<string, Next[]>();
+  for (const row of rows) {
+    const campaign = bySequence.get(row.sequenceId);
+    if (campaign !== undefined && campaign.status !== "active") continue;
+    const [step, ...later] = (
+      steps.get(`${row.sequenceId}:${String(row.sequenceVersion)}`) ?? []
+    ).slice(row.stepsSent);
+    if (step === undefined) continue;
+    const coming = {
+      key: `${row.id}:${String(step.position)}`,
+      turn: turnOf(row, step, window),
+      from: dueAt(row, step),
+      then: later.map(delayOf),
+    };
+    byMailbox.set(row.mailboxId, [...(byMailbox.get(row.mailboxId) ?? []), { row, coming }]);
+  }
+  return { byMailbox, campaigns: bySequence, complete: rows.length < SEND_QUEUE_MAX };
+}
+
+export async function waitingEmails(context: QueueContext): Promise<Waiting> {
+  const { runtime, logger, workspaceId } = context;
+  const { db } = runtime;
+  const now = runtime.now();
+  const [next, policy, allPaused] = await Promise.all([
+    upcoming(context),
+    sendingPolicy(runtime, logger, workspaceId),
+    sendingPaused(runtime, logger, workspaceId),
+  ]);
+  const ids = [...next.byMailbox.keys()];
+  const addresses = await db
+    .forWorkspace(workspaceId)
+    .select(mailboxes, { where: inJsonList(mailboxes.id, ids) });
+  const addressOf = new Map(addresses.map((row) => [row.id, row.address]));
+  const lists = await Promise.all(
+    [...next.byMailbox].map(async ([mailboxId, emails]): Promise<WaitingEmail[]> => {
+      const stub = coordinatorFor(context.coordinators, mailboxId as Id<"mbx">);
+      const coming = emails.map((each) => each.coming);
+      const view = await stub.forecast({ policy: policy.pacing, coming });
+      const expected = new Map(view.emails.map((each) => [each.key, each]));
+      const paused = allPaused || view.paused;
+      return emails.flatMap(({ row, coming: { key, from } }) => {
+        const answer = expected.get(key);
+        if (from > now || answer === undefined) return [];
+        const campaign = next.campaigns.get(row.sequenceId);
+        return [
+          {
+            enrollmentId: row.id,
+            sequenceId: row.sequenceId,
+            campaignId: campaign?.id ?? null,
+            campaignName: campaign?.name ?? null,
+            name: row.name,
+            email: row.address,
+            mailboxId,
+            mailboxAddress: addressOf.get(mailboxId) ?? "",
+            step: row.stepsSent + 1,
+            waitsFor: paused ? ("paused" as const) : answer.waitsFor,
+            expectedAt: paused ? null : answer.at,
+          },
+        ];
+      });
+    }),
+  );
+  const last = Number.POSITIVE_INFINITY;
+  const items = lists
+    .flat()
+    .sort((left, right) => (left.expectedAt ?? last) - (right.expectedAt ?? last));
+  return { items, complete: next.complete };
+}

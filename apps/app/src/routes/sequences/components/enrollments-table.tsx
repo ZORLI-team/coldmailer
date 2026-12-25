@@ -17,6 +17,7 @@ import {
   TableRow,
   TableStack,
 } from "@ce/ui";
+import { useWaitingLine } from "../../../components/waiting/waiting.ts";
 import { sqw } from "./messages.ts";
 import type { Enrolment, Mailbox } from "../queries.ts";
 import { dateOf, stateOf } from "./labels.ts";
@@ -30,9 +31,12 @@ export interface EnrollmentsTableProps {
   onStop: (enrolment: Enrolment) => void;
 }
 
-function stateText(enrolment: Enrolment): string | undefined {
+function stateText(
+  enrolment: Enrolment,
+  waitingLine: (id: string) => string | undefined,
+): string | undefined {
   const state = stateOf(enrolment);
-  if (state.reason === null) return undefined;
+  if (state.reason === null) return waitingLine(enrolment.id);
   if (enrolment.pauseReason === "out_of_office" && enrolment.resumeAt !== null)
     return sqw("sequences.pause.until", { date: dateOf(enrolment.resumeAt) });
   return sqw(state.reason);
@@ -45,6 +49,7 @@ export function EnrollmentsTable({
   busy,
   onStop,
 }: EnrollmentsTableProps) {
+  const waitingLine = useWaitingLine();
   const addressOf = (id: string) =>
     mailboxes.find((mailbox) => mailbox.id === id)?.address ??
     sqw("sequences.enrolments.mailboxGone");
@@ -78,7 +83,7 @@ export function EnrollmentsTable({
               <TableCell>
                 <TableStack
                   primary={<StatusChip tone={state.tone}>{sqw(state.label)}</StatusChip>}
-                  secondary={stateText(enrolment)}
+                  secondary={stateText(enrolment, waitingLine)}
                 />
               </TableCell>
               <TableCell>

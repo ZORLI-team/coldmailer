@@ -434,6 +434,9 @@ export const useListTrackingControls = createQueryHook("listTrackingControls");
 /** List the workspace's tracking domains and the CNAME record each needs: `GET /v1/tracking-domains`, needs `settings.read`. */
 export const useListTrackingDomains = createQueryHook("listTrackingDomains");
 
+/** Sequence emails that are due and not sent yet, soonest first: `GET /v1/send-queue`, needs `resources.read`. */
+export const useListWaitingEmails = createQueryHook("listWaitingEmails");
+
 /** List the drafts waiting for approval in shared mailboxes: `GET /v1/drafts/waiting`, needs `drafts.approve_shared`. */
 export const useListWaitingSharedDrafts = createQueryHook("listWaitingSharedDrafts");
 

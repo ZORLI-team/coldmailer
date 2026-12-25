@@ -25,14 +25,12 @@ import {
   RETRY_DELAYS_SECONDS,
   SEQUENCE_BLOCKED_RETRY_HOURS,
   SEQUENCE_CHECKS_MAX,
-  SEQUENCE_STEP_DELAY_MAX_DAYS,
   SEQUENCE_WAIT_MAX_DAYS,
 } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
 import type { EventRuntime } from "../../events/runtime.ts";
 import { isWorkspaceActive } from "../../platform/provisioning/index.ts";
-import type { Turn } from "../../objects/mailbox-coordinator/index.ts";
 import type { OutboundMessage, SendOutcome } from "../send/index.ts";
 import { findMessage } from "../send/index.ts";
 import { workerAddressGate, type AddressGate } from "./address-gate.ts";
@@ -67,6 +65,7 @@ import {
   type ChangeContext,
 } from "./transitions.ts";
 import { MS_PER_DAY, MS_PER_HOUR } from "./timing.ts";
+import { dueAt, turnOf } from "./turn.ts";
 import { nextWindowOpening } from "./window.ts";
 
 const MS_PER_SECOND = 1000;
@@ -99,23 +98,6 @@ function ended(row: EnrollmentRow | null): CheckResult {
   return { done: true, status: row?.status ?? "missing" };
 }
 
-/** When the next step is due: its delay after the step before (or after the enrolment). */
-function dueAt(row: EnrollmentRow, step: StepRow): number {
-  const delay = Math.min(step.delayDays, SEQUENCE_STEP_DELAY_MAX_DAYS) * MS_PER_DAY;
-  return (row.lastSentAt ?? row.createdAt) + delay;
-}
-
-/** Its turn at the mailbox (CR-201): follow-ups first, then who has waited longest. */
-function turnOf(row: EnrollmentRow, step: StepRow, policy: StepPolicy): Turn {
-  const followUp = row.stepsSent > 0;
-  return {
-    followUp,
-    since: followUp ? dueAt(row, step) : row.createdAt,
-    timeZone: row.timeZone,
-    window: policy.testMailbox ? null : policy.window,
-  };
-}
-
 async function retryLater(change: ChangeContext, row: EnrollmentRow, now: number) {
   const attempts = await countAttempt(change, row);
   const delay = RETRY_DELAYS_SECONDS[attempts - 1];
@@ -134,7 +116,14 @@ async function sendStep(
 ): Promise<CheckResult> {
   const { runtime } = context;
   const outcome = await context.send(
-    await messageOf(context, row, step, campaign, policy.footer, turnOf(row, step, policy)),
+    await messageOf(
+      context,
+      row,
+      step,
+      campaign,
+      policy.footer,
+      turnOf(row, step, policy.testMailbox ? null : policy.window),
+    ),
   );
   const now = runtime.now();
   switch (outcome.outcome) {

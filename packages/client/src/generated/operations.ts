@@ -1709,6 +1709,13 @@ export interface Operations {
     output: Schemas.TrackingDomainList;
     errorStatus: 401 | 403;
   };
+  /** Sequence emails that are due and not sent yet, soonest first: `GET /v1/send-queue`, needs `resources.read`. */
+  listWaitingEmails: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.WaitingEmails;
+    errorStatus: 401 | 403;
+  };
   /** List the drafts waiting for approval in shared mailboxes: `GET /v1/drafts/waiting`, needs `drafts.approve_shared`. */
   listWaitingSharedDrafts: {
     input: {
@@ -4521,6 +4528,17 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "settings.read",
+    recentSignIn: false,
+  },
+  listWaitingEmails: {
+    method: "GET",
+    path: "/v1/send-queue",
+    pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
     recentSignIn: false,
   },
   listWaitingSharedDrafts: {

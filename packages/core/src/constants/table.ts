@@ -136,6 +136,8 @@ export const POLICY_CONSTANTS = Object.freeze({
   PERSONA_PROPOSAL_MIN_SIGNALS: policy(2, "marks", "fixed"),
   CAMPAIGNS_PAGE_SIZE: policy(50, "rows", "fixed"),
   CAMPAIGN_MAILBOXES_MAX: policy(20, "mailboxes", "fixed"),
+  SEND_QUEUE_MAX: policy(1000, "emails", "fixed"),
+  SEND_QUEUE_SHOWN: policy(20, "emails", "fixed"),
   CAMPAIGN_SUBJECTS_MAX: policy(2, "subjects", "fixed"),
   CAMPAIGN_TEXT_MAX_CHARACTERS: policy(500, "characters", "fixed"),
   RESULTS_PERIOD_DAYS_DEFAULT: policy(30, "days", "fixed"),

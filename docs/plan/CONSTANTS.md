@@ -137,6 +137,8 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `PERSONA_PROPOSAL_MIN_SIGNALS`           | `2`        | marks      | fixed     | Fewest not-fit marks or wrong-person rejections that must agree before a keyword or title change is proposed for a persona.                             |
 | `CAMPAIGNS_PAGE_SIZE`                    | `50`       | rows       | fixed     | Most campaigns, enrolments or do-not-contact domains per page of the campaigns API.                                                                     |
 | `CAMPAIGN_MAILBOXES_MAX`                 | `20`       | mailboxes  | fixed     | Most mailboxes in one campaign's pool.                                                                                                                  |
+| `SEND_QUEUE_MAX` | `1000` | emails | fixed | Most running enrolments, oldest first, the list of waiting emails is worked out from. |
+| `SEND_QUEUE_SHOWN` | `20` | emails | fixed | Waiting emails **Mailboxes** shows before a person asks for all of them. |
 | `CAMPAIGN_SUBJECTS_MAX`                  | `2`        | subjects   | fixed     | Most first-email subject lines one campaign tests against each other (A/B).                                                                             |
 | `CAMPAIGN_TEXT_MAX_CHARACTERS`           | `500`      | characters | fixed     | Longest campaign name, A/B subject line, postal address or opt-out line.                                                                                |
 | `RESULTS_PERIOD_DAYS_DEFAULT`            | `30`       | days       | fixed     | Days the results cover until a person picks another period (UTC days, today included).                                                                  |
