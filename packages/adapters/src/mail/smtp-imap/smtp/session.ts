@@ -9,6 +9,7 @@
  * sender, recipient or message `mail.rejected`. A reply longer than
  * SMTP_REPLY_MAX_BYTES closes the connection as `mail.answer_too_large`.
  */
+import { toBase64 } from "@ce/core/base64";
 import { AppError } from "@ce/core/errors";
 import { MAIL_ERRORS } from "../../contract/errors.ts";
 import { handOver } from "../../contract/submission.ts";
@@ -55,9 +56,7 @@ function failure(reply: SmtpReply, during: string): AppError {
 }
 
 function base64(text: string): string {
-  let binary = "";
-  for (const byte of new TextEncoder().encode(text)) binary += String.fromCharCode(byte);
-  return btoa(binary);
+  return toBase64(new TextEncoder().encode(text));
 }
 
 /** Dot-stuffs a message (RFC 5321 section 4.5.2) and ends it with CRLF.CRLF. */

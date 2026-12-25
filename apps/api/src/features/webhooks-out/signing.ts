@@ -6,6 +6,7 @@
  * `<timestamp>.<body>` under the secret. Receivers recompute it and refuse
  * old timestamps.
  */
+import { toBase64Url } from "@ce/core/base64";
 import { MS_PER_SECOND } from "@ce/core/time";
 
 export const SECRET_PREFIX = "whsec_";
@@ -22,19 +23,13 @@ export const WEBHOOK_HEADERS = Object.freeze({
 
 export const SIGNATURE_VERSION = "v1";
 
-function base64Url(bytes: Uint8Array): string {
-  let text = "";
-  for (const byte of bytes) text += String.fromCharCode(byte);
-  return btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
 function hex(bytes: ArrayBuffer): string {
   return [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 /** A new signing secret. */
 export function newSigningSecret(): string {
-  return `${SECRET_PREFIX}${base64Url(crypto.getRandomValues(new Uint8Array(SECRET_BYTES)))}`;
+  return `${SECRET_PREFIX}${toBase64Url(crypto.getRandomValues(new Uint8Array(SECRET_BYTES)))}`;
 }
 
 /** The hex HMAC-SHA256 of `<timestamp>.<body>` under `secret`. */

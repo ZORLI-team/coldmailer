@@ -3,6 +3,7 @@
  * where it belongs with additional authenticated data, so a row copied to
  * another account or name fails to decrypt instead of answering the wrong secret.
  */
+import { toBase64 } from "@ce/core/base64";
 
 /** AES-256: 32-byte keys. A cryptographic parameter, not a policy. */
 export const KEY_BYTES = 32;
@@ -20,11 +21,7 @@ export interface Sealed {
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: false });
 
-export function toBase64(bytes: Uint8Array): string {
-  let text = "";
-  for (const byte of bytes) text += String.fromCharCode(byte);
-  return btoa(text);
-}
+export { toBase64 };
 
 /** Decodes standard base64, or answers null when `text` is not base64. */
 export function fromBase64(text: string): Uint8Array | null {

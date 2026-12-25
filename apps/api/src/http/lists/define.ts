@@ -1,0 +1,87 @@
+/**
+ * What a list offers, said in one place (CR-208): the orders it can be read
+ * in and its filters. `listQuery` turns that into the route's query fields
+ * (so the API document, the client and the agents' tools follow), and
+ * `listRead` turns a caller's query into what the database is asked.
+ *
+ * An order is offered only when an index answers it, and ends in a unique
+ * column, so that no page skips or repeats a row.
+ */
+import { z } from "@hono/zod-openapi";
+import { LIST_CURSOR_MAX_CHARACTERS, LIST_PAGE_SIZE, LIST_PAGE_SIZE_MAX } from "@ce/core/constants";
+import type { SQL, SQLiteColumn } from "@ce/db";
+
+/** One column of an order; `field` is its name in the rows the list reads. */
+export interface OrderKey {
+  readonly field: string;
+  readonly column: SQLiteColumn;
+  readonly descending?: boolean;
+  /** Where a row without a value stands: needed for a column that can be null. */
+  readonly emptyAs?: number | "";
+}
+
+/** A filter: its query field, and the rows a value of it keeps. */
+export interface ListFilter<Value = unknown> {
+  readonly schema: z.ZodType<Value | undefined>;
+  where(value: Value): SQL | undefined;
+}
+
+export type SortOf<Name extends string> = Name | `-${Name}`;
+
+export interface ListDefinition<
+  Name extends string = string,
+  Filters extends Record<string, ListFilter> = Record<string, ListFilter>,
+> {
+  /** Each order as it reads going up; `-<name>` reads it the other way round. */
+  readonly sorts: Readonly<Record<Name, readonly OrderKey[]>>;
+  readonly defaultSort: NoInfer<SortOf<Name>>;
+  readonly filters: Filters;
+  /** Rows a page holds when the caller does not say; LIST_PAGE_SIZE by default. */
+  readonly pageSize?: number;
+}
+
+export function defineList<
+  const Name extends string,
+  const Filters extends Record<string, ListFilter>,
+>(definition: ListDefinition<Name, Filters>): ListDefinition<Name, Filters> {
+  return Object.freeze(definition);
+}
+
+type FilterShape<Filters extends Record<string, ListFilter>> = {
+  [Key in keyof Filters]: Filters[Key]["schema"];
+};
+
+const sortsOf = <Name extends string>(names: readonly Name[]): SortOf<Name>[] =>
+  names.flatMap((name): SortOf<Name>[] => [name, `-${name}`]);
+
+/** Zod can't follow an enum whose values are a type parameter, so its type is named here. */
+function sortField<Name extends string>(names: readonly Name[], defaultSort: SortOf<Name>) {
+  const values: readonly string[] = sortsOf(names);
+  return z.enum(values).default(defaultSort).openapi({
+    description: "The order; a leading `-` reverses it, so `-createdAt` is newest first.",
+  }) as unknown as z.ZodDefault<z.ZodType<SortOf<Name>, SortOf<Name>>>;
+}
+
+/** The query fields of a list: `request: { query: z.object(listQuery(OFFERS)) }`. */
+export function listQuery<Name extends string, Filters extends Record<string, ListFilter>>(
+  definition: ListDefinition<Name, Filters>,
+) {
+  const names = Object.keys(definition.sorts) as Name[];
+  const filters = Object.fromEntries(
+    Object.entries(definition.filters).map(([name, { schema }]) => [name, schema]),
+  ) as FilterShape<Filters>;
+  return {
+    ...filters,
+    cursor: z.string().min(1).max(LIST_CURSOR_MAX_CHARACTERS).optional().openapi({
+      description: "The `nextCursor` of the page before, with the same `sort`.",
+    }),
+    limit: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(LIST_PAGE_SIZE_MAX)
+      .default(definition.pageSize ?? LIST_PAGE_SIZE)
+      .openapi({ description: "Rows on the page." }),
+    sort: sortField(names, definition.defaultSort),
+  };
+}

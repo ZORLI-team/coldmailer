@@ -70,6 +70,15 @@ A value two files need is written once, and both import it (CR-207):
 
 Tests may write a value out, so that a wrong change of the shared one fails.
 
+## Lists
+
+Every list of the API is described once with `defineList` (`apps/api/src/http/lists`, CR-208): the orders it can be read in and its filters. `listQuery` makes the route's query fields from it, so the API document, the client and the agents' tools follow, and `listRead` makes the database query.
+
+- `limit` (LIST_PAGE_SIZE, at most LIST_PAGE_SIZE_MAX) and `cursor`; the answer is `{ items, nextCursor }`, and `nextCursor` is null on the last page. Pages follow the last row's values, never a count of rows to skip, so a row added or removed meanwhile moves nothing.
+- `sort` names an order; a leading `-` reverses it. Offer an order only when an index answers it, and end it in a unique column. Its columns are never null.
+- Each filter is a field of its own. A repeated field means any of its values; different fields must all match. Times are `<field>Since` (this or later) and `<field>Until` (before this).
+- The list adds its own access filters: a cursor or filter never widens what a caller sees.
+
 ## Data
 
 - **D1 through Drizzle.** One schema file per feature in `packages/db/src/schema/`. Every workspace table has `workspace_id`, `created_at`, `updated_at`.

@@ -6,6 +6,7 @@
  * after consent or on a refresh, with a fresh session for the grant, as the
  * platform sends it. Fake values only.
  */
+import { toBase64Url } from "@ce/core/base64";
 import type { Id } from "@ce/core/ids";
 import type { FakeUser } from "@ce/testing/buildbase";
 import { seedWorkspace } from "@ce/testing/seed";
@@ -44,13 +45,7 @@ export async function ensureAgentClient(api: WebhooksApi): Promise<void> {
 }
 const GRANT_LIFETIME_SECONDS = 300;
 
-function base64Url(bytes: Uint8Array): string {
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-const text = (value: unknown) => base64Url(new TextEncoder().encode(JSON.stringify(value)));
+const text = (value: unknown) => toBase64Url(new TextEncoder().encode(JSON.stringify(value)));
 
 /** An HS256 JWT, as BuildBase signs its `applicationTokenUrl` requests with the client secret. */
 export async function platformJwt(
@@ -66,7 +61,7 @@ export async function platformJwt(
     ["sign"],
   );
   const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(signed));
-  return `${signed}.${base64Url(new Uint8Array(signature))}`;
+  return `${signed}.${toBase64Url(new Uint8Array(signature))}`;
 }
 
 export interface GrantOptions {

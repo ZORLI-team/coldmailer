@@ -16,4 +16,8 @@ export const INPUT_LIMITS = Object.freeze({
   API_KEY_SHOWN_CHARACTERS: policy(8, "characters", "fixed"),
   COMMITMENT_KEY_CHARACTERS: policy(80, "characters", "fixed"),
   SEND_IDEMPOTENCY_KEY_MAX_CHARACTERS: policy(200, "characters", "fixed"),
+  LIST_PAGE_SIZE: policy(50, "rows", "fixed"),
+  LIST_PAGE_SIZE_MAX: policy(100, "rows", "fixed"),
+  LIST_CURSOR_MAX_CHARACTERS: policy(2000, "characters", "fixed"),
+  LIST_FILTER_VALUES_MAX: policy(50, "values", "fixed"),
 });
