@@ -82,7 +82,7 @@ export async function labelMessage(
     where: eq(threads.id, label.threadId),
     limit: 1,
   });
-  const plan = planFor(intent, reading?.details ?? label.details);
+  const plan = planFor(intent, reading?.details ?? label.details, runtime.now());
   const contactId = (origin?.contactId ?? null) as Id<"ct"> | null;
   const companyId = (origin?.companyId ?? null) as Id<"co"> | null;
   const messageId = label.messageId as Id<"msg">;

@@ -18,7 +18,7 @@
   "when.wantsToSee": "When a reply asks to see something.",
   "when.wantsToSeeLabels": "When a reply asks to see something and is labelled {labels}.",
   "when.company_fits": "When a company fits a persona.",
-  "when.follow_up_due": "On the day someone asked to hear back.",
+  "when.follow_up_due": "On the day to write again after a \"not now\".",
   "when.meeting_booked": "When a meeting is booked.",
   "when.no_answer": "When nobody answered for {days} days after the last email.",
   "does.one": "Adds 1 task.",

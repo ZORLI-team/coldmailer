@@ -5,7 +5,14 @@
 import { createEvent, getEvent } from "@ce/core/events";
 import { createLogger } from "@ce/core/logger";
 import { newId, type Id } from "@ce/core/ids";
-import { followUps, outboxEvents, triageResults, type ScopedQuery } from "@ce/db";
+import {
+  accountIntroductions,
+  accountRelationships,
+  followUps,
+  outboxEvents,
+  triageResults,
+  type ScopedQuery,
+} from "@ce/db";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import type { HandlerContext } from "../../events/registry.ts";
@@ -91,6 +98,30 @@ const enrolment = (workspaceId: Id<"ws">, contactId: Id<"ct">) => ({
   correlationId: "cor",
 });
 
+type Named = { name: string | null; email: string | null };
+
+/** The stored reading of the reply, naming whom to write to instead. */
+async function read(workspaceId: Id<"ws">, { messageId }: { messageId: string }, referral: Named) {
+  await db()
+    .forWorkspace(workspaceId)
+    .insert(triageResults, {
+      messageId,
+      threadId: newId("thr"),
+      mailboxId: newId("mbx"),
+      status: "completed",
+      intent: "referral",
+      details: {
+        questions: [],
+        proposedTimes: [],
+        returnDate: null,
+        referral,
+        followUpDate: null,
+        language: "en",
+      },
+      actions: ["stop_contact", "create_referral"],
+    });
+}
+
 describe("triage outcomes for prospects (CR-139)", () => {
   it("CR-139 a not-interested reply closes the contact, and they cannot be enrolled again", async () => {
     const { workspaceId, ids } = await setUp();
@@ -138,6 +169,76 @@ describe("triage outcomes for prospects (CR-139)", () => {
       status: "unchecked",
       checkedAt: 0,
     });
+  });
+
+  it("CR-191 someone named without an address is saved once, with who named them, and never twice", async () => {
+    const { workspaceId, ids } = await setUp();
+    await read(workspaceId, ids, { name: "Raj Patel", email: null });
+    const payload = triaged(ids, "wrong_person", ["stop_contact", "create_referral"]);
+    await handle(workspaceId, payload);
+    await handle(workspaceId, payload);
+    // Somebody else calls them by their first name.
+    const second = { ...ids, messageId: newId("msg") };
+    await read(workspaceId, second, { name: "Raj", email: null });
+    await handle(workspaceId, { ...payload, ...second });
+    const named = async () =>
+      (await peopleOf(workspaceId, ids.companyId)).people.filter(
+        ({ name }) => name === "Raj Patel",
+      );
+    const [raj, ...others] = await named();
+    expect(others).toEqual([]);
+    expect(raj).toMatchObject({ email: null, firstName: "Raj", status: "new", addedBy: "triage" });
+    expect(await db().forWorkspace(workspaceId).select(accountRelationships)).toMatchObject([
+      { kind: "introduced_by", contactId: raj?.id, relatedContactId: ids.contactId },
+    ]);
+
+    // Their address comes later: it is theirs, not a second person's.
+    const third = { ...ids, messageId: newId("msg") };
+    await read(workspaceId, third, { name: "Raj Patel", email: "raj@copperleaf.example" });
+    await handle(workspaceId, { ...payload, ...third });
+    expect(await named()).toMatchObject([{ id: raj?.id, email: "raj@copperleaf.example" }]);
+    const { emails } = await peopleOf(workspaceId, ids.companyId);
+    expect(emails.find((row) => row.address === "raj@copperleaf.example")).toMatchObject({
+      contactId: raj?.id,
+      source: "referral",
+      status: "unchecked",
+    });
+  });
+
+  it("CR-191 a person's label saves whom the fixed rules read in the same message", async () => {
+    const { workspaceId, ids } = await setUp();
+    const database = db();
+    await database.batch([
+      database.forWorkspace(workspaceId).insert(accountIntroductions, {
+        companyId: ids.companyId,
+        name: "Raj",
+        nameKey: "raj",
+        introducedBy: ids.contactId,
+        threadId: null,
+        messageId: ids.messageId,
+        mailboxId: null,
+      }),
+    ]);
+    await handle(workspaceId, triaged(ids, "referral", ["stop_contact", "create_referral"]));
+    const { people } = await peopleOf(workspaceId, ids.companyId);
+    expect(people.map(({ name }) => name)).toContain("Raj");
+    expect(await database.forWorkspace(workspaceId).select(accountIntroductions)).toEqual([]);
+  });
+
+  it("CR-191 a later reply that means something else ends the reminder; an auto-reply does not", async () => {
+    const { workspaceId, ids } = await setUp();
+    const day = new Date(clock.now() + 3 * 86_400_000).toISOString().slice(0, 10);
+    const payload = triaged(ids, "not_now", ["stop_contact", "follow_up"], day);
+    const waiting = async () =>
+      (await db().forInstance().select(followUps)).filter(
+        ({ threadId }) => threadId === payload.threadId,
+      );
+    await handle(workspaceId, payload);
+    await handle(workspaceId, { ...payload, intent: "auto_reply", actions: [], followUpOn: null });
+    expect(await waiting()).toHaveLength(1);
+    const interested = { intent: "interested", actions: ["stop_company"], followUpOn: null };
+    await handle(workspaceId, { ...payload, ...interested });
+    expect(await waiting()).toEqual([]);
   });
 
   it("CR-139 a not-now reply with a day is followed up that morning, once", async () => {

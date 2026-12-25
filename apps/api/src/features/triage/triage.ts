@@ -143,7 +143,9 @@ export async function triageMessage(
   const companyId = (thread?.companyId ?? null) as Id<"co"> | null;
   const decision = await decideFor(deps, repository, target, row);
   const plan =
-    decision.status === "completed" ? planFor(decision.intent, decision.details) : NO_PLAN;
+    decision.status === "completed"
+      ? planFor(decision.intent, decision.details, context.now())
+      : NO_PLAN;
 
   if (plan.actions.includes("suppress")) {
     const { suppressAddress } = await import("../suppression/index.ts");

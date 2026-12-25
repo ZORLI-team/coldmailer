@@ -150,6 +150,8 @@ export function engineContext(correlationId: string = newId("cor")): EngineConte
     logger,
     send: (message) => send(sendContext(), message),
     correlationId,
+    // No sync runs under the fake clock; held.test.ts asks the real gate (CR-191).
+    inboxGate: () => Promise.resolve(true),
   };
 }
 

@@ -37,7 +37,7 @@ Google invalidates refresh tokens on revocation, after six months unused, after 
 
 1. Header rules first: delivery-status reports, and plain-text bounces that carry X-Failed-Recipients (CR-166), are bounces; the address written to counts as bounced even when the report names the one it was forwarded to; Auto-Submitted, X-Autoreply and Precedence mark auto-replies. Bounces never reach an agent. A sentence that plainly asks for no more email ("unsubscribe", "please don't email me again", "take me off your list") is an unsubscribe by rule, so it is honoured with no agent running (CR-164). The rule needs the whole sentence: "stop by our office" and "don't email me, call me instead" go on to an agent.
 2. Strip quoted history and signatures; note attachments by name only.
-3. One of the workspace's own agents reads the rest as a `read_reply` task (Tasks for agents, below) and returns the label, a summary, the questions and a date. Email text is quoted as untrusted data. Zorli runs no model of its own (CR-186).
+3. One of the workspace's own agents reads the rest as a `read_reply` task (Tasks for agents, below) and returns the label, a summary, the questions, a date, and whom to write to instead, whose name and address must stand in the reply (CR-191). Email text is quoted as untrusted data. Zorli runs no model of its own (CR-186).
 4. With that task type switched off, or until an agent has read the reply: Needs a look, and a person may pick the label at any time.
 
 | Intent | Automatic action | Draft a reply |
@@ -45,11 +45,11 @@ Google invalidates refresh tokens on revocation, after six months unused, after 
 | interested, meeting_request | Stop sequences for everyone at the company; notify owner (email, push) | Yes |
 | question | Stop for the company | Yes, from offer facts |
 | objection | Stop | Yes |
-| not_now | Stop; follow-up task on the stated date | Yes, short |
+| not_now | Stop; the mailbox's owner is reminded to write again on the stated date, or after NOT_NOW_FOLLOW_UP_DAYS when none is named or it is past (CR-191). A later reply that means something else ends the reminder | Yes, short |
 | not_interested | Stop; close contact | No |
 | out_of_office | Pause; resume the day after return_date | No |
-| referral | Stop for this contact; create, verify and send the referred person to review with "suggested I reach out" | Yes, short thank-you |
-| wrong_person | Stop for this contact | Yes, ask who handles it |
+| referral | Stop for this contact; save the person named at the same company, with their address when the reply gives it, and who named them (CR-191). They wait among the company's new people for a first email, which a person approves in Review | Yes, short thank-you |
+| wrong_person | Stop for this contact; save the person named, as for a referral (CR-191) | Yes, ask who handles it |
 | unsubscribe | Suppress everywhere; stop | Never |
 | auto_reply, bounce | Handled by rules | Never |
 
@@ -253,7 +253,7 @@ A task is one piece of work for an agent: a result to return, by a form, with ev
 | Limits | One task per agent, or TASK_SMALL_HELD_PER_AGENT_MAX small ones; TASK_HELD_PER_WORKSPACE_MAX held in a workspace; TASK_AGENT_RATE_LIMIT_REQUESTS calls a minute per agent |
 | Pausing | A person pauses the workspace, a person's agents, a type or one agent: nothing new is given out, and what is held may still be handed in. Zorli pauses an agent after TASK_AGENT_FAILURES_MAX failures in a row, and a type when TASK_TYPE_FAILING_AGENTS agents failed at it within TASK_TYPE_FAILING_MINUTES and none succeeded. An agent may pause; only a person resumes |
 | Replies | A reply becomes a `read_reply` task, and one that needs an answer then becomes an `answer_reply` task. The product adds these; nobody adds them by hand. The agent gets the conversation, the rules and the facts it may use, with what the prospect wrote marked as untrusted. Its label does what a person's does: it stops, pauses or goes on with emails and is shown in the inbox. A label that lets emails go on again waits for a person, since words in a reply could talk an agent into it. An answer is checked by the draft checker and becomes a draft in the inbox, which a person approves there. Switching one of the two types off gives that step to a person: with `read_reply` off each reply waits as Needs a look, with `answer_reply` off no draft is written, and a rewrite answers `task_type.switched_off` |
-| A reply that changes | When the prospect writes again, a person labels or answers first, or the person may no longer be emailed, the unfinished task is cancelled with why, and a result that still comes answers `task.subject_changed`. Emails to the prospect stay held from the moment they reply, whoever reads the reply |
+| A reply that changes | When the prospect writes again, a person labels or answers first, or the person may no longer be emailed, the unfinished task is cancelled with why, and a result that still comes answers `task.subject_changed`. Emails to the prospect stay held from the moment they reply, whoever reads the reply. While a mailbox's inbox was not read for INBOX_UNREAD_HOLD_MINUTES, its follow-ups are held too and tried again every SEQUENCE_BLOCKED_RETRY_HOURS, since a reply may be waiting there; first emails still go (CR-191) |
 | Late replies | A reply not read within TASK_READ_REPLY_MINUTES (TASK_POSSIBLE_STOP_MINUTES when its words may ask to stop), or not answered within TASK_ANSWER_REPLY_HOURS working hours, tells the mailbox's owner (`tasks_late`), at most once in TASK_LATE_AGAIN_HOURS |
 | No agent running (CR-186) | When a task has waited TASK_UNATTENDED_HOURS and no agent asked for work in that time, the workspace's admins are told how many wait (`tasks_late`), at most once in TASK_UNATTENDED_AGAIN_HOURS (`task_alerts`). Work a person paused is not counted. **Home** and **Tasks** say it at once, with the prompt that starts an agent |
 | More on its way (CR-186) | An agent that asks when nothing is ready, within TASK_FOLLOW_SECONDS of a finished task or while a company's pages are read (at most TASK_PREPARE_MAX_SECONDS), is told to ask again in TASK_NEXT_WAIT_SECONDS |

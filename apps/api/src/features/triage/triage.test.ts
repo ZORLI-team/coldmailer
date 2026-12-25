@@ -193,12 +193,12 @@ describe("actions of a label", () => {
     });
 
     const notYet = await repliedThread("Not now, try me in March.");
-    labelAs({ intent: "not_now", date: "2027-03-01", questions: [] });
+    labelAs({ intent: "not_now", date: "2101-03-01", questions: [] });
     await runHandlers(notYet.workspaceId, ["message.stored"]);
     const [notNow] = await eventsOfType(notYet.workspaceId, ["triage.completed"]);
     expect(notNow?.payload).toMatchObject({
       actions: ["stop_contact", "follow_up"],
-      followUpOn: "2027-03-01",
+      followUpOn: "2101-03-01",
       reply: "short",
     });
   });
