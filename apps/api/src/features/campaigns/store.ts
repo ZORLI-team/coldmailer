@@ -4,7 +4,11 @@
  * by time), CAMPAIGNS_PAGE_SIZE rows a page; every query names the
  * workspace and is served by an index led by `workspace_id`.
  */
-import { CAMPAIGN_MAILBOXES_MAX, CAMPAIGNS_PAGE_SIZE } from "@ce/core/constants";
+import {
+  CAMPAIGN_MAILBOXES_MAX,
+  CAMPAIGN_TEXT_MAX_CHARACTERS,
+  CAMPAIGNS_PAGE_SIZE,
+} from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
 import {
   asc,
@@ -14,14 +18,15 @@ import {
   desc,
   dncDomains,
   eq,
-  gt,
   inJsonList,
-  lt,
   type Database,
   type Row,
   type ScopedRepository,
 } from "@ce/db";
 import { dncCovered } from "../sequences/dnc-match.ts";
+import { afterValue, byCreation, defineList } from "../../http/lists/index.ts";
+import { idPattern } from "@ce/core/ids";
+import { z } from "@hono/zod-openapi";
 
 export type CampaignRow = Row<typeof campaigns>;
 export type PoolRow = Row<typeof campaignMailboxes>;
@@ -40,18 +45,23 @@ export async function findCampaign(
   return row ?? null;
 }
 
-/** A page of the workspace's campaigns, newest first, before the id `before`. */
-export async function campaignPage(
-  db: Database,
-  workspaceId: Id<"ws">,
-  before: string | null,
-): Promise<CampaignRow[]> {
-  return await db.forWorkspace(workspaceId).select(campaigns, {
-    ...(before === null ? {} : { where: lt(campaigns.id, before) }),
-    orderBy: [desc(campaigns.id)],
-    limit: CAMPAIGNS_PAGE_SIZE,
-  });
-}
+/** The workspace's campaigns, newest first. */
+export const CAMPAIGNS = defineList({
+  sorts: byCreation(campaigns.id),
+  defaultSort: "-createdAt",
+  filters: {},
+  pageSize: CAMPAIGNS_PAGE_SIZE,
+  legacy: afterValue("before", z.string().regex(idPattern("cmp"))),
+});
+
+/** The do-not-contact domains, by domain. */
+export const DNC_DOMAINS = defineList({
+  sorts: { domain: [{ field: "domain", column: dncDomains.domain }] },
+  defaultSort: "domain",
+  filters: {},
+  pageSize: CAMPAIGNS_PAGE_SIZE,
+  legacy: afterValue("after", z.string().max(CAMPAIGN_TEXT_MAX_CHARACTERS)),
+});
 
 /** The campaigns that target a persona, newest first. */
 export async function campaignsOfPersona(
@@ -109,18 +119,6 @@ export async function campaignsById(
 ): Promise<CampaignRow[]> {
   if (ids.length === 0) return [];
   return await workspace.select(campaigns, { where: inJsonList(campaigns.id, [...new Set(ids)]) });
-}
-
-/** A page of the do-not-contact domains, in domain order, after `after`. */
-export async function dncPage(
-  workspace: ScopedRepository,
-  after: string | null,
-): Promise<DncRow[]> {
-  return await workspace.select(dncDomains, {
-    ...(after === null ? {} : { where: gt(dncDomains.domain, after) }),
-    orderBy: [asc(dncDomains.domain)],
-    limit: CAMPAIGNS_PAGE_SIZE,
-  });
 }
 
 /** Which of these domains (lower case) the list covers, itself or by a parent domain (CR-139). */

@@ -193,13 +193,6 @@ describe("lists (CR-208)", () => {
     });
     const parameters = document.paths?.["/scores"]?.get?.parameters ?? [];
     expect(parameters).toEqual([
-      expect.objectContaining({
-        name: "status",
-        required: false,
-        schema: expect.objectContaining({ type: "array" }) as unknown,
-      }),
-      expect.objectContaining({ name: "scoredSince", required: false }),
-      expect.objectContaining({ name: "scoredUntil", required: false }),
       expect.objectContaining({ name: "cursor", required: false }),
       expect.objectContaining({
         name: "limit",
@@ -214,6 +207,13 @@ describe("lists (CR-208)", () => {
           default: "-score",
         }) as unknown,
       }),
+      expect.objectContaining({
+        name: "status",
+        required: false,
+        schema: expect.objectContaining({ type: "array" }) as unknown,
+      }),
+      expect.objectContaining({ name: "scoredSince", required: false }),
+      expect.objectContaining({ name: "scoredUntil", required: false }),
     ]);
   });
 });

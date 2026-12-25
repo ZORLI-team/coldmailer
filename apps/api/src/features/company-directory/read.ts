@@ -4,7 +4,7 @@
  * kinds in order, only those that may hold its region, until a page is full
  * or DIRECTORY_BLOCKS_PER_SEARCH are read; `next` goes on from there.
  */
-import { DIRECTORY_BLOCKS_PER_SEARCH, DIRECTORY_PAGE_SIZE } from "@ce/core/constants";
+import { DIRECTORY_BLOCKS_PER_SEARCH } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import { DIRECTORY_ERRORS } from "./errors.ts";
 import {
@@ -52,6 +52,7 @@ export interface DirectorySearch {
   /** Only companies known to have one of these sizes; any when empty. */
   readonly sizes: readonly CompanySize[];
   readonly cursor: string | null;
+  readonly limit: number;
 }
 
 export interface FoundRow extends DirectoryRow {
@@ -112,8 +113,7 @@ export async function searchDirectory(
       const found = rowOf(lines[row] ?? "");
       if (!matches(found)) continue;
       // One more than a page is there, so the next page starts with it and is never empty.
-      if (items.length === DIRECTORY_PAGE_SIZE)
-        return { items, next: `${String(at)}.${String(row)}` };
+      if (items.length === search.limit) return { items, next: `${String(at)}.${String(row)}` };
       items.push({ ...found, kind: each.kind });
     }
   }

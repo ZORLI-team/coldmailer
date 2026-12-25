@@ -8,9 +8,10 @@ import { DRAFTS_APPROVE_SHARED } from "@ce/core/permissions";
 import { jsonResponse, signInRefusals } from "../../../http/routes/platform/responses.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { defineRoute } from "../../../http/registry.ts";
-import { readWaitingShared } from "../read.ts";
+import { readWaitingShared, WAITING_DRAFTS } from "../read.ts";
 import { approvalOf } from "./context.ts";
 import { waitingPageSchema, waitingQuerySchema, waitingRecord } from "./schemas.ts";
+import { listRead } from "../../../http/lists/index.ts";
 
 export const waitingSharedRoute = defineRoute({
   permission: DRAFTS_APPROVE_SHARED,
@@ -22,16 +23,14 @@ export const waitingSharedRoute = defineRoute({
     summary: "List the drafts waiting for approval in shared mailboxes",
     request: { query: waitingQuerySchema },
     responses: {
-      200: jsonResponse(
-        "A page of drafts, most recently changed first, INBOX_PAGE_SIZE at most.",
-        waitingPageSchema,
-      ),
+      200: jsonResponse("A page of drafts, most recently changed first.", waitingPageSchema),
       400: errorResponse("The cursor is invalid."),
       ...signInRefusals(DRAFTS_APPROVE_SHARED),
     },
   }),
   handler: async (c) => {
-    const page = await readWaitingShared(await approvalOf(c), c.req.valid("query").before ?? null);
-    return c.json({ items: page.items.map(waitingRecord), next: page.next }, 200);
+    const read = listRead(WAITING_DRAFTS, c.req.valid("query"));
+    const { rows, ...next } = await readWaitingShared(await approvalOf(c), read);
+    return c.json({ items: rows.map(waitingRecord), ...next }, 200);
   },
 });

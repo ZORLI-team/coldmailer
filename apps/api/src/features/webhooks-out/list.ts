@@ -4,10 +4,12 @@
  * delivery id as the cursor), without the bodies sent.
  */
 import { WEBHOOK_DELIVERIES_PAGE_SIZE } from "@ce/core/constants";
-import type { Id } from "@ce/core/ids";
-import { and, desc, eq, lt, webhookDeliveries, type Database } from "@ce/db";
+import { idPattern, type Id } from "@ce/core/ids";
+import { and, eq, webhookDeliveries, type Database } from "@ce/db";
 import type { DeliveryRow } from "./deliveries.ts";
 import type { EndpointRow } from "./endpoints.ts";
+import { afterValue, byCreation, defineList, type ListRead } from "../../http/lists/index.ts";
+import { z } from "@hono/zod-openapi";
 
 export function endpointView(row: EndpointRow) {
   return {
@@ -42,25 +44,25 @@ export function deliveryView(row: DeliveryRow) {
   };
 }
 
+/** An endpoint's deliveries, newest first. */
+export const DELIVERIES = defineList({
+  sorts: byCreation(webhookDeliveries.id),
+  defaultSort: "-createdAt",
+  filters: {},
+  pageSize: WEBHOOK_DELIVERIES_PAGE_SIZE,
+  legacy: afterValue("before", z.string().regex(idPattern("dlv"))),
+});
+
 export async function listDeliveries(
   db: Database,
   workspaceId: Id<"ws">,
   endpointId: string,
-  before: string | undefined,
+  read: ListRead<string>,
 ) {
-  const where = and(
-    eq(webhookDeliveries.endpointId, endpointId),
-    before === undefined ? undefined : lt(webhookDeliveries.id, before),
-  );
-  const rows = await db.forWorkspace(workspaceId).select(webhookDeliveries, {
-    where,
-    orderBy: [desc(webhookDeliveries.id)],
-    limit: WEBHOOK_DELIVERIES_PAGE_SIZE + 1,
+  const found = await db.forWorkspace(workspaceId).select(webhookDeliveries, {
+    ...read,
+    where: and(eq(webhookDeliveries.endpointId, endpointId), read.where),
   });
-  const page = rows.slice(0, WEBHOOK_DELIVERIES_PAGE_SIZE);
-  const last = page[page.length - 1];
-  return {
-    items: page.map(deliveryView),
-    next: rows.length > WEBHOOK_DELIVERIES_PAGE_SIZE && last !== undefined ? last.id : null,
-  };
+  const { rows, ...next } = read.pageOf(found);
+  return { items: rows.map(deliveryView), ...next };
 }

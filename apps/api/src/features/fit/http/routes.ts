@@ -21,7 +21,7 @@ import { starterOf } from "../../review/http/context.ts";
 import { companiesById } from "../../review/store.ts";
 import { FIT_ERRORS } from "../errors.ts";
 import { moveBack } from "../move-back.ts";
-import { fitOf, rejectedPage } from "../store.ts";
+import { fitOf, REJECTED, rejectedPage } from "../store.ts";
 import {
   companyParamsSchema,
   personaQuerySchema,
@@ -30,6 +30,7 @@ import {
   rejectedQuerySchema,
 } from "./schemas.ts";
 import { fitView } from "./views.ts";
+import { listRead } from "../../../http/lists/index.ts";
 
 const TAGS = ["fit"];
 
@@ -55,26 +56,27 @@ export const listRejectedRoute = defineRoute({
   }),
   handler: async (c) => {
     const { member, runtime, workspace } = await fitContext(c);
-    const page = await rejectedPage(workspace, c.req.valid("query").before ?? null);
+    const read = listRead(REJECTED, c.req.valid("query"));
+    const { rows, ...next } = await rejectedPage(workspace, read);
     // Names to show the list by (CR-139); a persona private to someone else stays unnamed.
-    const personaIds = page.items.map((row) => row.personaId);
+    const personaIds = rows.map((row) => row.personaId);
     const [companyRows, visible, personaRows] = await Promise.all([
       companiesById(
         workspace,
-        page.items.map((row) => row.companyId),
+        rows.map((row) => row.companyId),
       ),
       visiblePersonaIdsIn(runtime.db, member, personaIds),
       personasById(workspace, [...new Set(personaIds)]),
     ]);
     const company = new Map(companyRows.map((row) => [row.id, row]));
     const persona = new Map(personaRows.map((row) => [row.id, row.name]));
-    const items = page.items.map((row) => ({
+    const items = rows.map((row) => ({
       ...fitView(row),
       companyName: company.get(row.companyId)?.name ?? null,
       companyDomain: company.get(row.companyId)?.domain ?? null,
       personaName: visible.has(row.personaId) ? (persona.get(row.personaId) ?? null) : null,
     }));
-    return c.json({ items, next: page.next }, 200);
+    return c.json({ items, ...next }, 200);
   },
 });
 

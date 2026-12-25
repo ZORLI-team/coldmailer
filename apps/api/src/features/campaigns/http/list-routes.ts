@@ -8,8 +8,7 @@ import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { prospectDirectory } from "../directory.ts";
 import { importDoNotContact, removeDoNotContact, suppressPerson } from "../dnc.ts";
-import { dncPage } from "../store.ts";
-import { CAMPAIGNS_PAGE_SIZE } from "@ce/core/constants";
+import { DNC_DOMAINS } from "../store.ts";
 import { CAMPAIGNS_LAUNCH, RESOURCES_READ } from "@ce/core/permissions";
 import {
   jsonResponse,
@@ -31,6 +30,8 @@ import {
   removedSchema,
   suppressPersonSchema,
 } from "./schemas.ts";
+import { listRead } from "../../../http/lists/index.ts";
+import { dncDomains } from "@ce/db";
 
 const TAGS = ["do-not-contact"];
 
@@ -50,22 +51,16 @@ export const listDncRoute = defineRoute({
   }),
   handler: async (c) => {
     const { runtime, member } = await campaignContextOf(c);
-    const rows = await dncPage(
-      runtime.db.forWorkspace(member.workspaceId),
-      c.req.valid("query").after ?? null,
+    const read = listRead(DNC_DOMAINS, c.req.valid("query"));
+    const { rows, ...next } = read.pageOf(
+      await runtime.db.forWorkspace(member.workspaceId).select(dncDomains, read),
     );
-    const last = rows.at(-1);
-    return c.json(
-      {
-        items: rows.map((row) => ({
-          domain: row.domain,
-          source: row.source,
-          addedAt: row.createdAt,
-        })),
-        next: rows.length === CAMPAIGNS_PAGE_SIZE && last !== undefined ? last.domain : null,
-      },
-      200,
-    );
+    const items = rows.map((row) => ({
+      domain: row.domain,
+      source: row.source,
+      addedAt: row.createdAt,
+    }));
+    return c.json({ items, ...next }, 200);
   },
 });
 

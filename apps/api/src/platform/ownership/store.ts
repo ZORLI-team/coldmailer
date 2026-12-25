@@ -8,9 +8,7 @@ import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import {
   and,
-  asc,
   eq,
-  gt,
   inArray,
   or,
   resourceScopes,
@@ -24,6 +22,8 @@ import { OWNERSHIP_ERRORS } from "./errors.ts";
 import { assertScopeAllowed, resourceTypeOf, type ResourceType } from "./resource-types.ts";
 import type { ResourceRef } from "./usage.ts";
 import { visibleTo, type Viewer, type VisibleResource } from "./visibility.ts";
+import { afterValue, defineList, type ListRead, type Page } from "../../http/lists/index.ts";
+import { z } from "@hono/zod-openapi";
 
 export type ResourceRow = Row<typeof resourceScopes>;
 type Filter = SelectOptions["where"];
@@ -79,39 +79,42 @@ export async function findResource(
   return row ?? null;
 }
 
-/** The rows of one kind `viewer` might see (the resolver decides), after `after`. */
-function candidates(viewer: Viewer, type: ResourceType, after: string | null): Filter {
+/** Resource ids as features record them: letters, digits, `_` and `-`. */
+export const RESOURCE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** The resources of the workspace, by id. */
+export const RESOURCES = defineList({
+  sorts: { id: [{ field: "resourceId", column: resourceScopes.resourceId }] },
+  defaultSort: "id",
+  filters: {},
+  pageSize: RESOURCES_PAGE_SIZE,
+  legacy: afterValue("after", z.string().regex(RESOURCE_ID)),
+});
+
+/** The rows of one kind `viewer` might see (the resolver decides). */
+function candidates(viewer: Viewer, type: ResourceType): Filter {
   const mine = eq(resourceScopes.ownerId, viewer.userId);
   const everyone = inArray(resourceScopes.scope, ["shared", "instance"]);
   const reach = viewer.isAdmin && type.privateContent ? undefined : or(everyone, mine);
-  return and(
-    eq(resourceScopes.resourceType, type.key),
-    after === null ? undefined : gt(resourceScopes.resourceId, after),
-    reach,
-  );
+  return and(eq(resourceScopes.resourceType, type.key), reach);
 }
 
-export interface ResourcePage {
-  items: VisibleResource[];
-  /** The `after` of the next page; null on the last. */
-  next: string | null;
+export type ResourcePage = {
+  readonly items: VisibleResource[];
+} & Omit<Page<ResourceRow, string>, "rows">;
+
+/** Which resources to read: their kind, the page, and more a feature asks of them. */
+export interface ResourceQuery {
+  readonly type: string;
+  readonly read: ListRead<string>;
+  readonly where?: Filter;
 }
 
-/**
- * One page of the resources of a kind that `viewer` may see: the workspace's
- * and the instance's, by id, RESOURCES_PAGE_SIZE at a time (AC-F013-1).
- */
 /** The two queries behind a page of visible resources: the workspace's and the instance's. */
-export function visibleQueries(
-  db: Database,
-  viewer: Viewer,
-  typeKey: string,
-  after: string | null,
-) {
+export function visibleQueries(db: Database, viewer: Viewer, { type, read, where }: ResourceQuery) {
   const options = {
-    where: candidates(viewer, resourceTypeOf(typeKey), after),
-    orderBy: [asc(resourceScopes.resourceId)],
-    limit: RESOURCES_PAGE_SIZE + 1,
+    ...read,
+    where: and(candidates(viewer, resourceTypeOf(type)), read.where, where),
   };
   return [
     db.forWorkspace(viewer.workspaceId).select(resourceScopes, options),
@@ -125,32 +128,22 @@ const byId = (left: ResourceRow, right: ResourceRow) =>
 
 /**
  * One page of the resources of a kind that `viewer` may see: the workspace's
- * and the instance's, by id, RESOURCES_PAGE_SIZE at a time (AC-F013-1).
+ * and the instance's, by id (AC-F013-1).
  */
 export async function visibleResources(
   db: Database,
   viewer: Viewer,
-  typeKey: string,
-  after: string | null,
+  query: ResourceQuery,
 ): Promise<ResourcePage> {
-  const [own, instance] = await db.batch(visibleQueries(db, viewer, typeKey, after));
-  const merged = [...own, ...instance].sort(byId);
-  const page = merged.slice(0, RESOURCES_PAGE_SIZE);
-  const last = page.at(-1);
-  return {
-    items: visibleTo(page, viewer),
-    next: merged.length > RESOURCES_PAGE_SIZE && last !== undefined ? last.resourceId : null,
-  };
+  const [own, instance] = await db.batch(visibleQueries(db, viewer, query));
+  const { rows, ...next } = query.read.pageOf([...own, ...instance].sort(byId));
+  return { items: visibleTo(rows, viewer), ...next };
 }
 
-export function awaitingTransferQuery(db: Database, workspaceId: Id<"ws">, after: string | null) {
+export function awaitingTransferQuery(db: Database, workspaceId: Id<"ws">, read: ListRead<string>) {
   return db.forWorkspace(workspaceId).select(resourceScopes, {
-    where: and(
-      eq(resourceScopes.state, "awaiting_transfer"),
-      after === null ? undefined : gt(resourceScopes.resourceId, after),
-    ),
-    orderBy: [asc(resourceScopes.resourceId)],
-    limit: RESOURCES_PAGE_SIZE + 1,
+    ...read,
+    where: and(eq(resourceScopes.state, "awaiting_transfer"), read.where),
   });
 }
 
@@ -158,15 +151,9 @@ export function awaitingTransferQuery(db: Database, workspaceId: Id<"ws">, after
 export async function awaitingTransfer(
   db: Database,
   workspaceId: Id<"ws">,
-  after: string | null,
-): Promise<{ items: ResourceRow[]; next: string | null }> {
-  const rows = await awaitingTransferQuery(db, workspaceId, after);
-  const items = rows.slice(0, RESOURCES_PAGE_SIZE);
-  const last = items.at(-1);
-  return {
-    items,
-    next: rows.length > RESOURCES_PAGE_SIZE && last !== undefined ? last.resourceId : null,
-  };
+  read: ListRead<string>,
+): Promise<Page<ResourceRow, string>> {
+  return read.pageOf(await awaitingTransferQuery(db, workspaceId, read));
 }
 
 /** True when `userId` left the workspace with items still waiting for a new owner. */

@@ -55,6 +55,7 @@ describe("/v1/fit", () => {
         },
       ],
       next: null,
+      nextCursor: null,
     });
     // The persona is its writer's own: only they see its name.
     const writer = { workspaceId: setUp.workspaceId, userId: setUp.persona.actor };
@@ -137,6 +138,7 @@ describe("/v1/fit", () => {
     expect(second).toEqual({
       items: [expect.objectContaining({ companyId: newest.at(-1) })],
       next: null,
+      nextCursor: null,
     });
 
     const unknown = newId("co");

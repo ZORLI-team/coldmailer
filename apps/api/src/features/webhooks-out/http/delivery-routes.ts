@@ -8,7 +8,7 @@ import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { requireEndpoint } from "../endpoints.ts";
 import { WEBHOOK_ERRORS } from "../errors.ts";
-import { deliveryView, listDeliveries } from "../list.ts";
+import { DELIVERIES, deliveryView, listDeliveries } from "../list.ts";
 import { replayDelivery, requireDelivery } from "../send.ts";
 import { AppError } from "@ce/core/errors";
 import { SETTINGS_UPDATE } from "@ce/core/permissions";
@@ -21,6 +21,7 @@ import {
   endpointIdParamsSchema,
   replayParamsSchema,
 } from "./schemas.ts";
+import { listRead } from "../../../http/lists/index.ts";
 
 const TAGS = ["webhooks"];
 const common = {
@@ -44,11 +45,11 @@ export const listDeliveriesRoute = defineRoute({
   }),
   handler: async (c) => {
     const { id } = c.req.valid("param");
-    const { before } = c.req.valid("query");
+    const read = listRead(DELIVERIES, c.req.valid("query"));
     const { workspaceId } = await changeOf(c);
     const { db } = webhooksOf(c).runtime;
     await requireEndpoint(db, workspaceId, id);
-    return c.json(await listDeliveries(db, workspaceId, id, before), 200);
+    return c.json(await listDeliveries(db, workspaceId, id, read), 200);
   },
 });
 

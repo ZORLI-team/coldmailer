@@ -9,10 +9,10 @@ import { jsonResponse, jsonBody, signInRefusals } from "../../../http/routes/pla
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { createSequence, saveVersion, sequenceDefinition } from "../definitions.ts";
-import { sequencePage } from "../store.ts";
+import { SEQUENCES } from "../store.ts";
 import { sequencesOf } from "./context.ts";
 import {
-  pageQuerySchema,
+  sequencesQuerySchema,
   sequenceInputSchema,
   sequencePageSchema,
   sequenceParamsSchema,
@@ -20,8 +20,9 @@ import {
   sequenceVersionInputSchema,
   versionQuerySchema,
 } from "./schemas.ts";
-import { pageOf, sequenceSummary, sequenceView } from "./views.ts";
-import { archivedQuery, wantsArchived } from "../../archiving/query.ts";
+import { sequenceSummary, sequenceView } from "./views.ts";
+import { listRead } from "../../../http/lists/index.ts";
+import { sequences } from "@ce/db";
 
 const TAGS = ["sequences"];
 
@@ -33,7 +34,7 @@ export const listSequencesRoute = defineRoute({
     operationId: "listSequences",
     tags: TAGS,
     summary: "The workspace's sequences, newest first",
-    request: { query: pageQuerySchema.extend(archivedQuery) },
+    request: { query: sequencesQuerySchema },
     responses: {
       200: jsonResponse("A page of sequences.", sequencePageSchema),
       ...signInRefusals(RESOURCES_READ),
@@ -41,14 +42,11 @@ export const listSequencesRoute = defineRoute({
   }),
   handler: async (c) => {
     const { runtime, workspaceId } = await sequencesOf(c);
-    const query = c.req.valid("query");
-    const rows = await sequencePage(
-      runtime.db,
-      workspaceId,
-      query.before ?? null,
-      wantsArchived(query),
+    const read = listRead(SEQUENCES, c.req.valid("query"));
+    const { rows, ...next } = read.pageOf(
+      await runtime.db.forWorkspace(workspaceId).select(sequences, read),
     );
-    return c.json(pageOf(rows, sequenceSummary), 200);
+    return c.json({ items: rows.map(sequenceSummary), ...next }, 200);
   },
 });
 

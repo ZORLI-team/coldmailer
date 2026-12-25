@@ -27,6 +27,7 @@ export {
   claimResource,
   findResource,
   lookUpResource,
+  RESOURCES,
   visibleResources,
   type Claim,
   type ResourcePage,

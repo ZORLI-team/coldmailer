@@ -12,10 +12,12 @@ import {
   companiesById,
   contactsById,
   emailsOfContacts,
+  type FitRow,
   queueCompanies,
   waitingAngles,
   type ContactEmailRow,
 } from "./store.ts";
+import type { ListRead, Page } from "../../http/lists/index.ts";
 
 /** The personas among `ids` the member may see. */
 export const visiblePersonaIds = visiblePersonaIdsIn;
@@ -50,11 +52,11 @@ export interface QueueItem {
 export async function reviewQueue(
   db: Database,
   member: PersonaViewer,
-  offset: number,
-): Promise<{ items: QueueItem[]; next: number | null }> {
+  read: ListRead<number>,
+): Promise<{ items: QueueItem[] } & Omit<Page<FitRow, number>, "rows">> {
   const workspace = db.forWorkspace(member.workspaceId);
-  const page = await queueCompanies(workspace, offset);
-  const waiting = await waitingAngles(workspace, page.fits);
+  const { rows: fits, ...next } = await queueCompanies(workspace, read);
+  const waiting = await waitingAngles(workspace, fits);
   const visible = await visiblePersonaIds(
     db,
     member,
@@ -78,7 +80,7 @@ export async function reviewQueue(
   const byCompany = new Map<string, AngleRow[]>();
   for (const angle of shown)
     byCompany.set(angle.companyId, [...(byCompany.get(angle.companyId) ?? []), angle]);
-  const items = page.fits.flatMap((fit) =>
+  const items = fits.flatMap((fit) =>
     (byCompany.get(fit.companyId) ?? []).map((angle) => {
       const found = company.get(angle.companyId);
       const person = contact.get(angle.contactId);
@@ -97,5 +99,5 @@ export async function reviewQueue(
       };
     }),
   );
-  return { items, next: page.next };
+  return { items, ...next };
 }

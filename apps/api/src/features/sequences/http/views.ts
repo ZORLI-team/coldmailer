@@ -1,5 +1,4 @@
 /** How sequences and enrolments are answered (F-032). */
-import { SEQUENCES_PAGE_SIZE } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
 import type { z } from "@hono/zod-openapi";
 import type { EventRuntime } from "../../../events/runtime.ts";
@@ -90,16 +89,4 @@ export async function enrollmentsWithLook(
   ]);
   const keys = new Set(stuck.map((message) => message.idempotencyKey));
   return (row) => enrollmentView(row, keys.has(nextStepKey(row)), dueOf(row));
-}
-
-/** A page and the cursor of the next one (null on the last page). */
-export function pageOf<Row extends { id: string }, View>(
-  rows: readonly Row[],
-  view: (row: Row) => View,
-) {
-  const last = rows.at(-1);
-  return {
-    items: rows.map(view),
-    next: rows.length === SEQUENCES_PAGE_SIZE && last !== undefined ? last.id : null,
-  };
 }

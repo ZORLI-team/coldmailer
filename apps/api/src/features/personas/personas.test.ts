@@ -135,6 +135,7 @@ describe("personas", () => {
         }),
       ],
       next: null,
+      nextCursor: null,
     });
     const elsewhere = member((await provisionedWorkspace()).workspaceId);
     const foreign = await send("POST", "/v1/personas", elsewhere, { ...CONTENT, offerId });

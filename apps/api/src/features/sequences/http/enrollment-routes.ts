@@ -19,7 +19,7 @@ import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { enrol } from "../enrol.ts";
 import { SEQUENCE_ERRORS } from "../errors.ts";
-import { enrollmentPage, findEnrollment, findSequence } from "../store.ts";
+import { ENROLLMENTS, enrollmentPage, findEnrollment, findSequence } from "../store.ts";
 import { stopEnrollment } from "../transitions.ts";
 import { assertFooterFor, campaignOfSequence, campaignPool } from "../campaign.ts";
 import { enrolContextOf, sequencesOf } from "./context.ts";
@@ -28,10 +28,11 @@ import {
   enrollmentPageSchema,
   enrollmentParamsSchema,
   enrollmentSchema,
-  pageQuerySchema,
+  enrollmentsQuerySchema,
   sequenceParamsSchema,
 } from "./schemas.ts";
-import { enrollmentsWithLook, enrollmentView, pageOf } from "./views.ts";
+import { enrollmentsWithLook, enrollmentView } from "./views.ts";
+import { listRead } from "../../../http/lists/index.ts";
 
 /** The contact's stored time zone (CR-071); contacts are imported, so it is loaded on first use. */
 async function storedTimeZone(
@@ -112,7 +113,7 @@ export const listEnrollmentsRoute = defineRoute({
     operationId: "listEnrollments",
     tags: TAGS,
     summary: "A sequence's enrolments, newest first",
-    request: { params: sequenceParamsSchema, query: pageQuerySchema },
+    request: { params: sequenceParamsSchema, query: enrollmentsQuerySchema },
     responses: {
       200: jsonResponse("A page of enrolments.", enrollmentPageSchema),
       ...signInRefusals(RESOURCES_READ),
@@ -124,9 +125,10 @@ export const listEnrollmentsRoute = defineRoute({
     const { id } = c.req.valid("param");
     if ((await findSequence(runtime.db, workspaceId, id)) === null)
       throw new AppError(SEQUENCE_ERRORS.notFound);
-    const before = c.req.valid("query").before ?? null;
-    const rows = await enrollmentPage(runtime.db, workspaceId, id, before);
-    return c.json(pageOf(rows, await enrollmentsWithLook(runtime, workspaceId, rows)), 200);
+    const read = listRead(ENROLLMENTS, c.req.valid("query"));
+    const { rows, ...next } = await enrollmentPage(runtime.db, workspaceId, id, read);
+    const viewOf = await enrollmentsWithLook(runtime, workspaceId, rows);
+    return c.json({ items: rows.map(viewOf), ...next }, 200);
   },
 });
 

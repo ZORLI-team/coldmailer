@@ -52,7 +52,10 @@ export type Error = {
 
 export type EventPage = {
   items: EventRecord[];
+  /** The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`. */
   next: string | null;
+  /** Send as `cursor` for the next page; null on the last page. */
+  nextCursor: string | null;
 };
 
 export type EventRecord = {
@@ -88,7 +91,10 @@ export type HandlerRun = {
 
 export type DeadLetterPage = {
   items: DeadLetter[];
+  /** The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`. */
   next: string | null;
+  /** Send as `cursor` for the next page; null on the last page. */
+  nextCursor: string | null;
 };
 
 export type DeadLetter = {
@@ -377,6 +383,14 @@ export type DeploymentAgentClient = {
   clientSecret?: string;
 };
 
+export type ResourcePage = {
+  items: VisibleResource[];
+  /** The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`. */
+  next: string | null;
+  /** Send as `cursor` for the next page; null on the last page. */
+  nextCursor: string | null;
+};
+
 export type VisibleResource = OwnedResource & {
   /** full: everything. metadata: existence, health and counts only. audited: content readable by an admin, each read audited. */
   access: "full" | "metadata" | "audited";
@@ -388,6 +402,14 @@ export type OwnedResource = {
   scope: "personal" | "shared" | "instance";
   ownerId: string | null;
   state: "active" | "awaiting_transfer" | "awaiting_reconnection";
+};
+
+export type TransferPage = {
+  items: AwaitingItem[];
+  /** The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`. */
+  next: string | null;
+  /** Send as `cursor` for the next page; null on the last page. */
+  nextCursor: string | null;
 };
 
 export type AwaitingItem = OwnedResource & {
@@ -706,7 +728,10 @@ export type GmailPushReceipt = {
 
 export type InboxThreadPage = {
   items: InboxThread[];
+  /** The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`. */
   next: string | null;
+  /** Send as `cursor` for the next page; null on the last page. */
+  nextCursor: string | null;
 };
 
 export type InboxThread = {
@@ -911,7 +936,10 @@ export type DraftApproval = {
 
 export type WaitingDraftPage = {
   items: WaitingDraft[];
+  /** The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`. */
   next: number | null;
+  /** Send as `cursor` for the next page; null on the last page. */
+  nextCursor: string | null;
 };
 
 export type WaitingDraft = {
@@ -929,7 +957,10 @@ export type DraftAnswer = {
 
 export type DraftVersionPage = {
   items: DraftVersion[];
+  /** The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`. */
   next: number | null;
+  /** Send as `cursor` for the next page; null on the last page. */
+  nextCursor: string | null;
 };
 
 export type DraftVersion = {
@@ -988,7 +1019,10 @@ export type DraftStart = {
 
 export type SequencePage = {
   items: SequenceSummary[];
+  /** The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`. */
   next: string | null;
+  /** Send as `cursor` for the next page; null on the last page. */
+  nextCursor: string | null;
 };
 
 export type SequenceSummary = {
@@ -1098,7 +1132,10 @@ export type EnrolmentInput = {
 
 export type EnrolmentPage = {
   items: Enrolment[];
+  /** The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`. */
   next: string | null;
+  /** Send as `cursor` for the next page; null on the last page. */
+  nextCursor: string | null;
 };
 
 export type ArchiveState = {
@@ -1165,7 +1202,10 @@ export type ScheduledPerson = {
 
 export type PeoplePage = {
   items: PersonPlace[];
+  /** The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`. */
   next: string | null;
+  /** Send as `cursor` for the next page; null on the last page. */
+  nextCursor: string | null;
 };
 
 export type PersonPlace = {
@@ -1409,7 +1449,10 @@ export type SaveSenderDetails = {
 
 export type OfferPage = {
   items: OfferSummary[];
+  /** The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`. */
   next: string | null;
+  /** Send as `cursor` for the next page; null on the last page. */
+  nextCursor: string | null;
 };
 
 export type OfferSummary = {
@@ -1490,7 +1533,10 @@ export type ApprovedAnswerInput = {
 
 export type PersonaPage = {
   items: PersonaSummary[];
+  /** The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`. */
   next: string | null;
+  /** Send as `cursor` for the next page; null on the last page. */
+  nextCursor: string | null;
 };
 
 export type PersonaSummary = {
@@ -1842,7 +1888,10 @@ export type StartSequenceTemplateInput = {
 
 export type CompanyPage = {
   items: CompanySummary[];
+  /** The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`. */
   next: string | null;
+  /** Send as `cursor` for the next page; null on the last page. */
+  nextCursor: string | null;
 };
 
 export type CompanySummary = {
@@ -2225,8 +2274,10 @@ export type AccountSuggestionKeep = {
 export type AccountTimeline = {
   /** Newest first. */
   items: AccountTimelineEntry[];
-  /** Send as `cursor` for the next, older page; null on the last page. */
+  /** The same as `nextCursor`, which replaces it. */
   next: string | null;
+  /** Send as `cursor` for the next, older page; null on the last page. */
+  nextCursor: string | null;
 };
 
 export type AccountTimelineEntry =
@@ -2513,8 +2564,10 @@ export type CompanyDirectoryResults = {
     /** The workspace has it already. */
     inWorkspace: boolean;
   }[];
-  /** Send it back as `cursor` to go on; null at the end. A page may hold few or none and still have a next, when the search is a long one. */
+  /** The same as `nextCursor`, which replaces it. */
   next: string | null;
+  /** Send it back as `cursor` to go on; null at the end. A page may hold few or none and still have a next, when the search is a long one. */
+  nextCursor: string | null;
 };
 
 export type AttributePage = {
@@ -2858,7 +2911,10 @@ export type GiveBackTask = {
 
 export type TaskPage = {
   items: Task[];
+  /** The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`. */
   next: number | null;
+  /** Send as `cursor` for the next page; null on the last page. */
+  nextCursor: string | null;
 };
 
 export type Task = {
@@ -3408,7 +3464,10 @@ export type TaskAgentLimit = {
 
 export type RejectedCompanies = {
   items: RejectedCompany[];
+  /** The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`. */
   next: string | null;
+  /** Send as `cursor` for the next page; null on the last page. */
+  nextCursor: string | null;
 };
 
 export type RejectedCompany = FitScore & {
@@ -3493,7 +3552,10 @@ export type EditContact = {
 
 export type ReviewQueue = {
   items: ReviewQueueItem[];
+  /** The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`. */
   next: number | null;
+  /** Send as `cursor` for the next page; null on the last page. */
+  nextCursor: string | null;
 };
 
 export type ReviewQueueItem = {
@@ -3922,7 +3984,10 @@ export type FirstEmailsInput = {
 
 export type CampaignPage = {
   items: CampaignSummary[];
+  /** The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`. */
   next: string | null;
+  /** Send as `cursor` for the next page; null on the last page. */
+  nextCursor: string | null;
 };
 
 export type CampaignSummary = {
@@ -4028,7 +4093,10 @@ export type DoNotContactPage = {
     source: "csv" | "crm" | "manual";
     addedAt: number;
   }[];
+  /** The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`. */
   next: string | null;
+  /** Send as `cursor` for the next page; null on the last page. */
+  nextCursor: string | null;
 };
 
 export type DoNotContactImportResult = {
@@ -4189,7 +4257,10 @@ export type ResultModelGroup = {
 
 export type ResultThreadPage = {
   items: ResultThread[];
+  /** The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`. */
   next: number | null;
+  /** Send as `cursor` for the next page; null on the last page. */
+  nextCursor: string | null;
 };
 
 export type ResultThread = {
@@ -4447,7 +4518,10 @@ export type WebhookDelivery = {
 
 export type WebhookDeliveryList = {
   items: WebhookDelivery[];
+  /** The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`. */
   next: string | null;
+  /** Send as `cursor` for the next page; null on the last page. */
+  nextCursor: string | null;
 };
 
 export type ApiKeyList = {

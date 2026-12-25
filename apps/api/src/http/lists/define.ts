@@ -9,6 +9,7 @@
  */
 import { z } from "@hono/zod-openapi";
 import { LIST_CURSOR_MAX_CHARACTERS, LIST_PAGE_SIZE, LIST_PAGE_SIZE_MAX } from "@ce/core/constants";
+import type { LegacyPaging, LegacyValue } from "./legacy.ts";
 import type { SQL, SQLiteColumn } from "@ce/db";
 
 /** One column of an order; `field` is its name in the rows the list reads. */
@@ -31,6 +32,7 @@ export type SortOf<Name extends string> = Name | `-${Name}`;
 export interface ListDefinition<
   Name extends string = string,
   Filters extends Record<string, ListFilter> = Record<string, ListFilter>,
+  Next extends LegacyValue = LegacyValue,
 > {
   /** Each order as it reads going up; `-<name>` reads it the other way round. */
   readonly sorts: Readonly<Record<Name, readonly OrderKey[]>>;
@@ -38,14 +40,22 @@ export interface ListDefinition<
   readonly filters: Filters;
   /** Rows a page holds when the caller does not say; LIST_PAGE_SIZE by default. */
   readonly pageSize?: number;
+  /** Most rows a caller can ask for; LIST_PAGE_SIZE_MAX by default. */
+  readonly pageSizeMax?: number;
+  /** The paging field the list had before `cursor`, which callers may still send. */
+  readonly legacy?: LegacyPaging<Next>;
 }
 
 export function defineList<
   const Name extends string,
   const Filters extends Record<string, ListFilter>,
->(definition: ListDefinition<Name, Filters>): ListDefinition<Name, Filters> {
+  Next extends LegacyValue = never,
+>(definition: ListDefinition<Name, Filters, Next>): ListDefinition<Name, Filters, Next> {
   return Object.freeze(definition);
 }
+
+/** Newest first by id: ids sort by when they were made, and every table has them in an index. */
+export const byCreation = (id: SQLiteColumn) => ({ createdAt: [{ field: "id", column: id }] });
 
 type FilterShape<Filters extends Record<string, ListFilter>> = {
   [Key in keyof Filters]: Filters[Key]["schema"];
@@ -62,26 +72,39 @@ function sortField<Name extends string>(names: readonly Name[], defaultSort: Sor
   }) as unknown as z.ZodDefault<z.ZodType<SortOf<Name>, SortOf<Name>>>;
 }
 
-/** The query fields of a list: `request: { query: z.object(listQuery(OFFERS)) }`. */
-export function listQuery<Name extends string, Filters extends Record<string, ListFilter>>(
-  definition: ListDefinition<Name, Filters>,
-) {
-  const names = Object.keys(definition.sorts) as Name[];
-  const filters = Object.fromEntries(
-    Object.entries(definition.filters).map(([name, { schema }]) => [name, schema]),
-  ) as FilterShape<Filters>;
+/** Only the paging fields, for a list whose order its other fields decide. */
+export function pagingQuery({
+  pageSize = LIST_PAGE_SIZE,
+  pageSizeMax = LIST_PAGE_SIZE_MAX,
+  legacy,
+}: Pick<ListDefinition, "pageSize" | "pageSizeMax" | "legacy">) {
   return {
-    ...filters,
+    ...(legacy !== undefined && { [legacy.field]: legacy.schema }),
     cursor: z.string().min(1).max(LIST_CURSOR_MAX_CHARACTERS).optional().openapi({
-      description: "The `nextCursor` of the page before, with the same `sort`.",
+      description: "The `nextCursor` of the previous page. Keep the other fields as they were.",
     }),
     limit: z.coerce
       .number()
       .int()
       .min(1)
-      .max(LIST_PAGE_SIZE_MAX)
-      .default(definition.pageSize ?? LIST_PAGE_SIZE)
+      .max(pageSizeMax)
+      .default(pageSize)
       .openapi({ description: "Rows on the page." }),
-    sort: sortField(names, definition.defaultSort),
+  };
+}
+
+/** The query fields of a list: `request: { query: z.object(listQuery(OFFERS)) }`. */
+export function listQuery<
+  Name extends string,
+  Filters extends Record<string, ListFilter>,
+  Next extends LegacyValue,
+>(definition: ListDefinition<Name, Filters, Next>) {
+  const filters = Object.fromEntries(
+    Object.entries(definition.filters).map(([name, { schema }]) => [name, schema]),
+  ) as FilterShape<Filters>;
+  return {
+    ...pagingQuery(definition),
+    sort: sortField(Object.keys(definition.sorts) as Name[], definition.defaultSort),
+    ...filters,
   };
 }

@@ -4,11 +4,12 @@ import { THREADS_READ_SHARED } from "@ce/core/permissions";
 import { jsonResponse, signInRefusals } from "../../../http/routes/platform/responses.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { defineRoute } from "../../../http/registry.ts";
-import { listThreads } from "../list.ts";
+import { listThreads, THREADS } from "../list.ts";
 import { parseSearch, searchConditions } from "../search.ts";
 import { readable } from "../visible.ts";
 import { chosen, inboxOf, withAddresses } from "./context.ts";
 import { searchQuerySchema, threadPageRecord, threadPageSchema } from "./schemas.ts";
+import { listRead } from "../../../http/lists/index.ts";
 
 export const searchThreadsRoute = defineRoute({
   permission: THREADS_READ_SHARED,
@@ -42,7 +43,7 @@ export const searchThreadsRoute = defineRoute({
     const page = await listThreads(request, {
       mailboxes: search.mailboxes,
       filter: query.filter,
-      before: query.before ?? null,
+      read: listRead(THREADS, query),
       assignedTo: query.assigned === "me" ? request.viewer.userId : null,
       where: search.where,
     });

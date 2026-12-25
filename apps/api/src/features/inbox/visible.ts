@@ -13,7 +13,14 @@ import { VISIBLE_MAILBOX_CACHE_SECONDS } from "@ce/core/constants";
 import { parseWith } from "@ce/core/validation";
 import { countAll, eq, maxOf, resourceScopes, type Database } from "@ce/db";
 import { z } from "zod";
-import { visibleResources, type Viewer } from "../../platform/ownership/index.ts";
+import {
+  RESOURCES,
+  type ResourcePage,
+  visibleResources,
+  type Viewer,
+} from "../../platform/ownership/index.ts";
+import { listRead } from "../../http/lists/index.ts";
+import { RESOURCES_PAGE_SIZE } from "@ce/core/constants";
 
 const visibleMailboxSchema = z.strictObject({
   id: z.string(),
@@ -49,9 +56,12 @@ export async function mailboxVersion(db: Database, workspaceId: string): Promise
 
 async function readAll(db: Database, viewer: Viewer): Promise<VisibleMailbox[]> {
   const found: VisibleMailbox[] = [];
-  let after: string | null = null;
+  let cursor: string | undefined;
   do {
-    const page = await visibleResources(db, viewer, "mailbox", after);
+    const page: ResourcePage = await visibleResources(db, viewer, {
+      type: "mailbox",
+      read: listRead(RESOURCES, { limit: RESOURCES_PAGE_SIZE, cursor }),
+    });
     found.push(
       ...page.items.map((item) => ({
         id: item.resourceId,
@@ -60,8 +70,8 @@ async function readAll(db: Database, viewer: Viewer): Promise<VisibleMailbox[]> 
         scope: item.scope,
       })),
     );
-    after = page.next;
-  } while (after !== null);
+    cursor = page.nextCursor ?? undefined;
+  } while (cursor !== undefined);
   return found;
 }
 

@@ -1,25 +1,23 @@
 /** The ownership API's request and answer schemas (F-013). */
 import { z } from "@hono/zod-openapi";
 import { RESOURCE_SCOPES, RESOURCE_STATES, RESOURCE_TYPE_KEYS } from "../resource-types.ts";
-import type { ResourceRow } from "../store.ts";
+import { RESOURCE_ID, RESOURCES, type ResourceRow } from "../store.ts";
 import type { VisibleResource } from "../visibility.ts";
+import { listAnswer, listQuery, pagingQuery } from "../../../http/lists/index.ts";
 
-/** Resource ids as features record them: letters, digits, `_` and `-`. */
-const ID_TEXT = /^[A-Za-z0-9_-]{1,64}$/;
 /** A BuildBase user id. */
 const USER_ID = /^[0-9a-f]{24}$/;
 
-const idText = z.string().regex(ID_TEXT);
+const idText = z.string().regex(RESOURCE_ID);
 const resourceType = z.enum(RESOURCE_TYPE_KEYS);
 const userId = z.string().regex(USER_ID).openapi({ example: "64b7f0c2a1b2c3d4e5f60718" });
-const after = idText.optional().openapi({ description: "The `next` of the previous page." });
 
 export const resourceQuerySchema = z.object({
   type: resourceType.openapi({ description: "The kind of resource to list." }),
-  after,
+  ...pagingQuery(RESOURCES),
 });
 
-export const transferQuerySchema = z.object({ after });
+export const transferQuerySchema = z.object(listQuery(RESOURCES));
 
 export const resourceParamsSchema = z.object({
   type: resourceType.openapi({ param: { name: "type", in: "path" } }),
@@ -59,10 +57,7 @@ const visibleResourceSchema = resourceSchema
   })
   .openapi("VisibleResource");
 
-export const resourcePageSchema = z.object({
-  items: z.array(visibleResourceSchema),
-  next: z.string().nullable(),
-});
+export const resourcePageSchema = listAnswer("ResourcePage", visibleResourceSchema, z.string());
 
 export const resourceAnswerSchema = z.object({ resource: resourceSchema });
 
@@ -75,10 +70,7 @@ const awaitingItemSchema = resourceSchema
   })
   .openapi("AwaitingItem");
 
-export const transferPageSchema = z.object({
-  items: z.array(awaitingItemSchema),
-  next: z.string().nullable(),
-});
+export const transferPageSchema = listAnswer("TransferPage", awaitingItemSchema, z.string());
 
 export const transferAnswerSchema = z.object({
   fromUserId: z.string(),

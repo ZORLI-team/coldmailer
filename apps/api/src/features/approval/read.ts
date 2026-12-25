@@ -17,7 +17,6 @@ import {
   drafts,
   eq,
   inArray,
-  lt,
   resourceScopes,
   threads,
   type Database,
@@ -34,6 +33,8 @@ import {
   type DraftRow,
   type VersionRow,
 } from "./store.ts";
+import { afterValue, defineList, type ListRead, type Page } from "../../http/lists/index.ts";
+import { z } from "@hono/zod-openapi";
 
 export interface ReadContext {
   readonly db: Database;
@@ -113,15 +114,25 @@ export async function readThreadDraft(
     : await viewOf(context, draft, canApprove);
 }
 
-/**
- * The drafts waiting for approval in the workspace's shared mailboxes, most
- * recently changed first, a page at a time (`before`: the `next` of the
- * previous page), for admins and reviewers.
- */
+/** The drafts waiting for approval, most recently changed first. */
+export const WAITING_DRAFTS = defineList({
+  sorts: {
+    updatedAt: [
+      { field: "updatedAt", column: drafts.updatedAt },
+      { field: "id", column: drafts.id },
+    ],
+  },
+  defaultSort: "-updatedAt",
+  filters: {},
+  pageSize: INBOX_PAGE_SIZE,
+  legacy: afterValue("before", z.coerce.number().int().nonnegative()),
+});
+
+/** The drafts waiting in the workspace's shared mailboxes, for admins and reviewers. */
 export async function readWaitingShared(
   context: ReadContext,
-  before: number | null,
-): Promise<{ items: DraftRow[]; next: number | null }> {
+  read: ListRead<number>,
+): Promise<Page<DraftRow, number>> {
   const repository = context.db.forWorkspace(context.approver.viewer.workspaceId);
   const shared = repository.values(
     resourceScopes,
@@ -129,41 +140,32 @@ export async function readWaitingShared(
     and(eq(resourceScopes.resourceType, "mailbox"), eq(resourceScopes.scope, "shared")),
   );
   const rows = await repository.select(drafts, {
-    where: and(
-      eq(drafts.status, "needs_approval"),
-      before === null ? undefined : lt(drafts.updatedAt, before),
-      inArray(drafts.mailboxId, shared),
-    ),
-    orderBy: [desc(drafts.updatedAt), desc(drafts.id)],
-    limit: INBOX_PAGE_SIZE + 1,
+    ...read,
+    where: and(eq(drafts.status, "needs_approval"), inArray(drafts.mailboxId, shared), read.where),
   });
-  const items = rows.slice(0, INBOX_PAGE_SIZE);
-  return {
-    items,
-    next: rows.length > INBOX_PAGE_SIZE ? (items.at(-1)?.updatedAt ?? null) : null,
-  };
+  return read.pageOf(rows);
 }
 
-/** A page of the draft's versions, newest first, before `before` when given. */
+/** A draft's versions, newest first. */
+export const DRAFT_VERSIONS = defineList({
+  sorts: { version: [{ field: "version", column: draftVersions.version }] },
+  defaultSort: "-version",
+  filters: {},
+  pageSize: INBOX_PAGE_SIZE,
+  legacy: afterValue("before", z.coerce.number().int().positive()),
+});
+
 export async function readVersions(
   context: ReadContext,
   draftId: string,
-  before: number | null,
-): Promise<{ items: VersionRow[]; next: number | null }> {
+  read: ListRead<number>,
+): Promise<Page<VersionRow, number>> {
   const repository = context.db.forWorkspace(context.approver.viewer.workspaceId);
   const draft = await findDraft(repository, draftId);
   await authorizeMailbox(context, draft.mailboxId, draft.threadId);
   const rows = await repository.select(draftVersions, {
-    where: and(
-      eq(draftVersions.draftId, draft.id),
-      before === null ? undefined : lt(draftVersions.version, before),
-    ),
-    orderBy: [desc(draftVersions.version)],
-    limit: INBOX_PAGE_SIZE + 1,
+    ...read,
+    where: and(eq(draftVersions.draftId, draft.id), read.where),
   });
-  const items = rows.slice(0, INBOX_PAGE_SIZE);
-  return {
-    items,
-    next: rows.length > INBOX_PAGE_SIZE ? (items.at(-1)?.version ?? null) : null,
-  };
+  return read.pageOf(rows);
 }

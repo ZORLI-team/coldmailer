@@ -17,7 +17,7 @@ import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { createEventRuntime } from "../../../events/runtime.ts";
 import { changeScope } from "../sharing.ts";
-import { visibleResources } from "../store.ts";
+import { RESOURCES, visibleResources } from "../store.ts";
 import {
   resourceAnswerSchema,
   resourcePageSchema,
@@ -28,6 +28,7 @@ import {
   visibleRecord,
 } from "./schemas.ts";
 import { viewerOf } from "./viewer.ts";
+import { listRead } from "../../../http/lists/index.ts";
 
 export const listResourcesRoute = defineRoute({
   permission: RESOURCES_READ,
@@ -49,10 +50,13 @@ export const listResourcesRoute = defineRoute({
   }),
   handler: async (c) => {
     const viewer = await viewerOf(c);
-    const { type, after } = c.req.valid("query");
+    const query = c.req.valid("query");
     const { db } = createEventRuntime(c.env);
-    const page = await visibleResources(db, viewer, type, after ?? null);
-    return c.json({ items: page.items.map(visibleRecord), next: page.next }, 200);
+    const { items, ...next } = await visibleResources(db, viewer, {
+      type: query.type,
+      read: listRead(RESOURCES, query),
+    });
+    return c.json({ items: items.map(visibleRecord), ...next }, 200);
   },
 });
 

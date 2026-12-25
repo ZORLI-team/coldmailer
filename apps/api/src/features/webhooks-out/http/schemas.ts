@@ -2,6 +2,8 @@
 import { idPattern } from "@ce/core/ids";
 import { z } from "@hono/zod-openapi";
 import { WEBHOOK_EVENT_TYPES } from "../catalog.ts";
+import { listAnswer, listQuery } from "../../../http/lists/index.ts";
+import { DELIVERIES } from "../list.ts";
 
 export const endpointIdParamsSchema = z.object({
   id: z
@@ -20,16 +22,7 @@ export const replayParamsSchema = endpointIdParamsSchema.extend({
     }),
 });
 
-export const deliveriesQuerySchema = z.object({
-  before: z
-    .string()
-    .regex(idPattern("dlv"))
-    .optional()
-    .openapi({
-      param: { name: "before", in: "query" },
-      description: "The `next` of the page before.",
-    }),
-});
+export const deliveriesQuerySchema = z.object(listQuery(DELIVERIES));
 
 const url = z.string().trim().min(1).max(2048).openapi({
   description: "Where deliveries are posted: an https address.",
@@ -124,9 +117,7 @@ export const deliverySchema = z
   })
   .openapi("WebhookDelivery");
 
-export const deliveryListSchema = z
-  .object({ items: z.array(deliverySchema), next: z.string().nullable() })
-  .openapi("WebhookDeliveryList");
+export const deliveryListSchema = listAnswer("WebhookDeliveryList", deliverySchema, z.string());
 
 export const deliveryAnswerSchema = z
   .object({ delivery: deliverySchema })

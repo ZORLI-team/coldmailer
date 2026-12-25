@@ -11,22 +11,15 @@ import {
 } from "@ce/core/constants";
 import { type IdPrefix, idPattern } from "@ce/core/ids";
 import { LAUNCH_PROBLEMS } from "../checks.ts";
+import { listAnswer, listQuery } from "../../../http/lists/index.ts";
+import { CAMPAIGNS, DNC_DOMAINS } from "../store.ts";
 
 const id = (prefix: IdPrefix) => z.string().regex(idPattern(prefix));
 const text = z.string().trim().min(1).max(CAMPAIGN_TEXT_MAX_CHARACTERS);
 
 export const campaignParamsSchema = z.object({ id: id("cmp") });
-export const pageQuerySchema = z.object({
-  before: id("cmp").optional().openapi({ description: "The `next` of the previous page." }),
-});
-export const enrollmentPageQuerySchema = z.object({
-  before: id("enr").optional().openapi({ description: "The `next` of the previous page." }),
-});
-export const dncQuerySchema = z.object({
-  after: z.string().max(CAMPAIGN_TEXT_MAX_CHARACTERS).optional().openapi({
-    description: "The `next` of the previous page.",
-  }),
-});
+export const campaignsQuerySchema = z.object(listQuery(CAMPAIGNS));
+export const dncQuerySchema = z.object(listQuery(DNC_DOMAINS));
 export const dncParamsSchema = z.object({
   domain: z.string().min(1).max(CAMPAIGN_TEXT_MAX_CHARACTERS),
 });
@@ -130,9 +123,7 @@ const summaryFields = {
 };
 
 export const campaignSummarySchema = z.object(summaryFields).openapi("CampaignSummary");
-export const campaignPageSchema = z
-  .object({ items: z.array(campaignSummarySchema), next: z.string().nullable() })
-  .openapi("CampaignPage");
+export const campaignPageSchema = listAnswer("CampaignPage", campaignSummarySchema, z.string());
 
 const checkSchema = z
   .object({
@@ -188,18 +179,15 @@ export const suppressPersonSchema = z
 
 export const personSuppressedSchema = z.object({ suppressed: z.literal(true) });
 
-export const dncPageSchema = z
-  .object({
-    items: z.array(
-      z.object({
-        domain: z.string(),
-        source: z.enum(["csv", "crm", "manual"]),
-        addedAt: z.number().int(),
-      }),
-    ),
-    next: z.string().nullable(),
-  })
-  .openapi("DoNotContactPage");
+export const dncPageSchema = listAnswer(
+  "DoNotContactPage",
+  z.object({
+    domain: z.string(),
+    source: z.enum(["csv", "crm", "manual"]),
+    addedAt: z.number().int(),
+  }),
+  z.string(),
+);
 
 export const removedSchema = z.object({ removed: z.boolean() });
 

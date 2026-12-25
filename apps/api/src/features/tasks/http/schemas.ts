@@ -20,8 +20,9 @@ import { z } from "@hono/zod-openapi";
 import { suggestionSchema } from "./suggestion-schema.ts";
 import { otherTaskSchema, waitsForSchema } from "./link-schemas.ts";
 import { sentValueSchema, valueSchema } from "./value-schemas.ts";
-import { TASK_GROUPS } from "../list.ts";
+import { TASKS, TASK_GROUPS } from "../list.ts";
 import { PAUSE_SCOPES } from "../pause.ts";
+import { listAnswer, pagingQuery } from "../../../http/lists/index.ts";
 
 export const idOf = (prefix: IdPrefix) =>
   z.string().regex(new RegExp(`^${prefix}_${ULID_PATTERN}$`));
@@ -104,7 +105,7 @@ export const listQuerySchema = z.object({
   companyId: idOf("co").optional(),
   contactId: idOf("ct").optional(),
   threadId: idOf("thr").optional(),
-  page: z.coerce.number().int().positive().default(1),
+  ...pagingQuery(TASKS),
 });
 
 const answerSchema = z
@@ -199,13 +200,7 @@ export const taskDetailSchema = taskSchema
   })
   .openapi("TaskDetail");
 
-export const taskPageSchema = z
-  .object({
-    items: z.array(taskSchema),
-    /** The next page's number; null on the last. */
-    next: z.number().int().nullable(),
-  })
-  .openapi("TaskPage");
+export const taskPageSchema = listAnswer("TaskPage", taskSchema, z.number().int());
 
 export const createdTaskSchema = z
   .object({

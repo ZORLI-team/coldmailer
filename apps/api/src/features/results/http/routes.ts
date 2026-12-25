@@ -106,9 +106,9 @@ export const getResultThreadsRoute = defineRoute({
         measure: query.measure,
         campaignId: query.campaignId ?? null,
         since,
-        offset: query.offset,
       },
       readable.mailboxes,
+      query,
     );
     return c.json(page, 200);
   },

@@ -16,7 +16,8 @@ import { visiblePersonas } from "../visible.ts";
 import { personasOf } from "./context.ts";
 import {
   createPersonaSchema,
-  pageQuerySchema,
+  personasQuerySchema,
+  PERSONAS,
   personaPageSchema,
   personaParamsSchema,
   personaSchema,
@@ -24,7 +25,8 @@ import {
   versionQuerySchema,
 } from "./schemas.ts";
 import { personaSummary, personaView } from "./views.ts";
-import { archivedQuery, wantsArchived } from "../../archiving/query.ts";
+import { wantsArchived } from "../../archiving/query.ts";
+import { listRead } from "../../../http/lists/index.ts";
 
 const TAGS = ["personas"];
 const invalid = errorResponse("A field is missing, too long, or out of range.");
@@ -40,7 +42,7 @@ export const listPersonasRoute = defineRoute({
     operationId: "listPersonas",
     tags: TAGS,
     summary: "The personas you may see: your own and the shared ones",
-    request: { query: pageQuerySchema.extend(archivedQuery) },
+    request: { query: personasQuerySchema },
     responses: {
       200: jsonResponse("A page of personas, by id.", personaPageSchema),
       ...signInRefusals(RESOURCES_READ),
@@ -49,12 +51,17 @@ export const listPersonasRoute = defineRoute({
   handler: async (c) => {
     const { member, db } = await personasOf(c);
     const query = c.req.valid("query");
-    const page = await visiblePersonas(db, member, query.after ?? null, wantsArchived(query));
+    const { rows, ...next } = await visiblePersonas(
+      db,
+      member,
+      listRead(PERSONAS, query),
+      wantsArchived(query),
+    );
     const names = await offerNames(
       db.forWorkspace(member.workspaceId),
-      page.items.map((item) => item.persona.offerId),
+      rows.map((item) => item.persona.offerId),
     );
-    const items = page.items.map(({ persona, scope }) =>
+    const items = rows.map(({ persona, scope }) =>
       personaSummary(
         persona,
         scope,
@@ -62,7 +69,7 @@ export const listPersonasRoute = defineRoute({
         member.userId,
       ),
     );
-    return c.json({ items, next: page.next }, 200);
+    return c.json({ items, ...next }, 200);
   },
 });
 

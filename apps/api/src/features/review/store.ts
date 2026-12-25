@@ -30,6 +30,7 @@ import {
 } from "@ce/db";
 import type { AngleRow } from "../angles/index.ts";
 import { contactBeingEmailed } from "./live.ts";
+import { BY_OFFSET, defineList, type ListRead, type Page } from "../../http/lists/index.ts";
 
 export type ReviewRow = Row<typeof angleReviews>;
 export type ReviewFields = Omit<ReviewRow, "workspaceId" | "createdAt" | "updatedAt">;
@@ -86,18 +87,28 @@ export async function beingRewritten(
   return task !== undefined;
 }
 
-export interface QueuePage {
-  readonly fits: FitRow[];
-  /** The offset of the next page, or null. */
-  readonly next: number | null;
-}
+/** The review queue, best fit first; a company a rule decided on has no score and stands last. */
+export const REVIEW = defineList({
+  sorts: {
+    score: [
+      { field: "score", column: fitScores.score, emptyAs: -1 },
+      { field: "companyId", column: fitScores.companyId, descending: true },
+      { field: "personaId", column: fitScores.personaId, descending: true },
+    ],
+  },
+  defaultSort: "-score",
+  filters: {},
+  pageSize: REVIEW_PAGE_SIZE,
+  legacy: BY_OFFSET,
+});
 
-/** Accepted companies with an angle waiting from the run that scored them, best fit first. */
+/** Accepted companies with an angle waiting from the run that scored them. */
 export async function queueCompanies(
   workspace: ScopedRepository,
-  offset: number,
-): Promise<QueuePage> {
+  read: ListRead<number>,
+): Promise<Page<FitRow, number>> {
   const rows = await workspace.select(fitScores, {
+    ...read,
     where: and(
       eq(fitScores.status, "accepted"),
       workspace.exists(
@@ -108,13 +119,10 @@ export async function queueCompanies(
           unreviewed(workspace),
         ),
       ),
+      read.where,
     ),
-    orderBy: [desc(fitScores.score), asc(fitScores.companyId)],
-    limit: REVIEW_PAGE_SIZE + 1,
-    offset,
   });
-  const more = rows.length > REVIEW_PAGE_SIZE;
-  return { fits: rows.slice(0, REVIEW_PAGE_SIZE), next: more ? offset + REVIEW_PAGE_SIZE : null };
+  return read.pageOf(rows);
 }
 
 /** The unreviewed angles these runs wrote for these companies. */

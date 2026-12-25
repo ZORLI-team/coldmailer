@@ -12,16 +12,11 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { currentMeeting } from "../../bookings/read.ts";
-import { companyPage, companyWithPeople } from "../companies.ts";
+import { COMPANIES, companyPage, companyWithPeople } from "../companies.ts";
 import { importsOf } from "./context.ts";
-import {
-  companyPageSchema,
-  companyParamsSchema,
-  companySchema,
-  pageQuerySchema,
-} from "./schemas.ts";
+import { companyPageSchema, companyParamsSchema, companySchema } from "./schemas.ts";
 import { companySummary, companyView } from "./views.ts";
-import { archivedQuery, wantsArchived } from "../../archiving/query.ts";
+import { listQuery, listRead } from "../../../http/lists/index.ts";
 import {
   ownSignalsOf,
   signalFilterFrom,
@@ -55,11 +50,12 @@ export const listCompaniesRoute = defineRoute({
     tags: TAGS,
     summary: "The workspace's companies, newest first, optionally by site signal",
     request: {
-      query: pageQuerySchema
-        .extend(archivedQuery)
-        .extend(signalQuery)
-        .extend(searchQuery)
-        .extend(stageQuery),
+      query: z.object({
+        ...listQuery(COMPANIES),
+        ...signalQuery,
+        ...searchQuery,
+        ...stageQuery,
+      }),
     },
     responses: {
       200: jsonResponse(
@@ -76,18 +72,14 @@ export const listCompaniesRoute = defineRoute({
     const { member, db } = await importsOf(c);
     const query = c.req.valid("query");
     const repository = db.forWorkspace(member.workspaceId);
-    const filter = await withOwnVersions(repository, signalFilterFrom(query));
-    const page = await companyPage(
-      repository,
-      query.before ?? null,
-      wantsArchived(query),
-      filter,
-      query.q,
-      query.stage,
-    );
+    const signals = await withOwnVersions(repository, signalFilterFrom(query));
+    const { rows, ...next } = await companyPage(repository, listRead(COMPANIES, query), {
+      signals,
+      search: query.q,
+      stage: query.stage,
+    });
     const own = await ownSignalsOf(repository);
-    const items = page.items.map((row) => companySummary(row, own));
-    return c.json({ items, next: page.next }, 200);
+    return c.json({ items: rows.map((row) => companySummary(row, own)), ...next }, 200);
   },
 });
 

@@ -60,6 +60,7 @@ describe("offers", () => {
     expect(await listed.json()).toEqual({
       items: [expect.objectContaining({ id: offer.id, version: 1, usedForDrafts: true })],
       next: null,
+      nextCursor: null,
     });
     const saved = await send("PUT", `/v1/offers/${offer.id}`, colleague, {
       ...CONTENT,
@@ -73,6 +74,7 @@ describe("offers", () => {
     expect(await (await send("GET", "/v1/offers", other)).json()).toEqual({
       items: [],
       next: null,
+      nextCursor: null,
     });
   });
 

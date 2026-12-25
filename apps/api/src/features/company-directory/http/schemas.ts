@@ -6,6 +6,8 @@ import {
   SEARCH_QUERY_MAX_CHARACTERS,
 } from "@ce/core/constants";
 import { z } from "@hono/zod-openapi";
+import { nextCursorSchema, pagingQuery } from "../../../http/lists/index.ts";
+import { DIRECTORY_PAGE_SIZE } from "@ce/core/constants";
 
 const words = z.string().trim().min(1).max(SEARCH_QUERY_MAX_CHARACTERS).optional();
 const kind = z
@@ -53,7 +55,7 @@ export const searchQuerySchema = z.object({
         "How many people work there; repeat it for several. Companies whose size is not known are left out.",
       example: ["11-50"],
     }),
-  cursor: words.openapi({ description: "The `next` of the previous page." }),
+  ...pagingQuery({ pageSize: DIRECTORY_PAGE_SIZE }),
 });
 
 export const directorySchema = z
@@ -111,6 +113,10 @@ export const directoryResultsSchema = z
       }),
     ),
     next: z.string().nullable().openapi({
+      description: "The same as `nextCursor`, which replaces it.",
+      deprecated: true,
+    }),
+    nextCursor: nextCursorSchema.openapi({
       description:
         "Send it back as `cursor` to go on; null at the end. A page may hold few or none and still have a next, when the search is a long one.",
     }),

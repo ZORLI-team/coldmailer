@@ -5,10 +5,11 @@ import { idPattern } from "@ce/core/ids";
 import type { Row, SavedViewFilters, ScopedRepository, triageResults } from "@ce/db";
 import { TRIAGE_INTENTS } from "../../triage/intents.ts";
 import { INBOX_FILTERS } from "../counters.ts";
-import { CURSOR_PATTERN, type InboxThreadRow, type ThreadPage } from "../list.ts";
+import { THREADS, type InboxThreadRow, type ThreadPage } from "../list.ts";
 import { REPLY_STATES, replyStates, type ReplyState } from "../reply-states.ts";
 import type { ThreadMessage } from "../thread.ts";
 import { INBOX_VIEWS } from "../visible.ts";
+import { listAnswer, listQuery } from "../../../http/lists/index.ts";
 
 const view = z.enum(INBOX_VIEWS).default("all").openapi({
   description:
@@ -22,15 +23,17 @@ const mailboxId = z
 const filter = z.enum(INBOX_FILTERS).default("all").openapi({
   description: "`all`, `needs_reply`, `needs_review` (Needs a look) or one intent.",
 });
-const before = z.string().regex(CURSOR_PATTERN).optional().openapi({
-  description: "The `next` of the previous page.",
-});
-
 const assigned = z.enum(["me"]).optional().openapi({
   description: "`me`: only the threads assigned to you (the counts leave this out).",
 });
 
-export const threadQuerySchema = z.object({ view, mailboxId, filter, assigned, before });
+export const threadQuerySchema = z.object({
+  view,
+  mailboxId,
+  filter,
+  assigned,
+  ...listQuery(THREADS),
+});
 export const countsQuerySchema = z.object({ view, mailboxId });
 export const searchQuerySchema = z.object({
   q: z.string().trim().min(1).max(SEARCH_QUERY_MAX_CHARACTERS).openapi({
@@ -42,7 +45,7 @@ export const searchQuerySchema = z.object({
   mailboxId,
   filter,
   assigned,
-  before,
+  ...listQuery(THREADS),
 });
 export const threadParamsSchema = z.object({
   id: z.string().regex(idPattern("thr")),
@@ -73,9 +76,7 @@ const threadSchema = z
   })
   .openapi("InboxThread");
 
-export const threadPageSchema = z
-  .object({ items: z.array(threadSchema), next: z.string().nullable() })
-  .openapi("InboxThreadPage");
+export const threadPageSchema = listAnswer("InboxThreadPage", threadSchema, z.string());
 
 export const countsSchema = z
   .object({ counts: z.record(z.string(), z.number().int()) })
@@ -184,14 +185,14 @@ export function threadRecord(row: InboxThreadRow, reply: ReplyState | null = nul
 }
 
 /** A page of threads as it is answered, each with where its answer stands (CR-204). */
-export async function threadPageRecord(workspace: ScopedRepository, page: ThreadPage) {
+export async function threadPageRecord(workspace: ScopedRepository, { rows, ...next }: ThreadPage) {
   const states = await replyStates(
     workspace,
-    page.items.map(({ threadId }) => threadId),
+    rows.map(({ threadId }) => threadId),
   );
   return {
-    items: page.items.map((row) => threadRecord(row, states.get(row.threadId) ?? null)),
-    next: page.next,
+    items: rows.map((row) => threadRecord(row, states.get(row.threadId) ?? null)),
+    ...next,
   };
 }
 

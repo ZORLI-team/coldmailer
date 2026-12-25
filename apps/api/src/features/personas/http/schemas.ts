@@ -14,18 +14,17 @@ import {
 import { SENIORITY_LEVELS } from "../model.ts";
 import { NAME_MAX_CHARACTERS } from "@ce/core/constants";
 import { idPattern } from "@ce/core/ids";
+import { afterValue, listAnswer, pagingQuery } from "../../../http/lists/index.ts";
+import { RESOURCES } from "../../../platform/ownership/index.ts";
+import { archivedQuery } from "../../archiving/query.ts";
 
 const PERSONA_ID = idPattern("prs");
 const OFFER_ID = idPattern("ofr");
 
 export const personaParamsSchema = z.object({ id: z.string().regex(PERSONA_ID) });
-export const pageQuerySchema = z.object({
-  after: z
-    .string()
-    .regex(PERSONA_ID)
-    .optional()
-    .openapi({ description: "The `next` of the previous page." }),
-});
+/** By id, across your own personas and the shared ones. */
+export const PERSONAS = { ...RESOURCES, legacy: afterValue("after", z.string().regex(PERSONA_ID)) };
+export const personasQuerySchema = z.object({ ...pagingQuery(PERSONAS), ...archivedQuery });
 export const versionQuerySchema = z.object({
   version: z.coerce.number().int().positive().optional().openapi({
     description: "A version to read; the current one by default.",
@@ -241,6 +240,4 @@ export const personaSummarySchema = z
   })
   .openapi("PersonaSummary");
 
-export const personaPageSchema = z
-  .object({ items: z.array(personaSummarySchema), next: z.string().nullable() })
-  .openapi("PersonaPage");
+export const personaPageSchema = listAnswer("PersonaPage", personaSummarySchema, z.string());

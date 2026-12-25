@@ -124,7 +124,7 @@ const searchRoute = defineRoute({
   }),
   handler: async (c) => {
     const { country } = c.req.valid("param");
-    const { kind, region, town, name, size, cursor } = c.req.valid("query");
+    const { kind, region, town, name, size, cursor, limit } = c.req.valid("query");
     const { manifest, index } = await countryIndex(c.env.BLOBS, country);
     const page = await searchDirectory(c.env.BLOBS, manifest.release, index, {
       kinds: kind,
@@ -133,6 +133,7 @@ const searchRoute = defineRoute({
       name: name ?? null,
       sizes: size ?? [],
       cursor: cursor ?? null,
+      limit,
     });
     const { member, db } = await importsOf(c);
     const known = await knownDomains(
@@ -148,7 +149,7 @@ const searchRoute = defineRoute({
       size: row.size,
       inWorkspace: known.has(row.domain),
     }));
-    return c.json({ items, next: page.next }, 200);
+    return c.json({ items, next: page.next, nextCursor: page.next }, 200);
   },
 });
 
