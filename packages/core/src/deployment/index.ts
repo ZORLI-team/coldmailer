@@ -25,7 +25,9 @@ export type WorkerPart = "app" | "api";
  * The origin of the Worker beside this one (D-024): the first label's last
  * `from` part (split on `-`) becomes the other part, so
  * `zorli-app.<you>.workers.dev` and `zorli-api.<you>.workers.dev`,
- * or `app.example.com` and `api.example.com`, find each other. Null when the
+ * or `app.example.com` and `api.example.com`, find each other. An app on a
+ * bare domain (`example.com`) finds `api.example.com` (CR-188); the other way
+ * round an API cannot tell a bare app, so APP_ORIGINS names it. Null when the
  * address has no such part, a port, or plain http.
  */
 export function siblingOrigin(address: string | undefined, from: WorkerPart): string | null {
@@ -33,6 +35,7 @@ export function siblingOrigin(address: string | undefined, from: WorkerPart): st
   const url = new URL(address);
   if (url.protocol !== "https:" || url.port !== "") return null;
   const [first = "", ...rest] = url.hostname.split(".");
+  if (rest.length === 1) return from === "app" ? `https://api.${url.hostname}` : null;
   const parts = first.split("-");
   const index = parts.lastIndexOf(from);
   if (index < 0 || rest.length === 0) return null;

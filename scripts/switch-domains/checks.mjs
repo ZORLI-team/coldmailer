@@ -56,7 +56,7 @@ export async function checkHosts(fetch, appOrigin, apiOrigin) {
       });
       return response.headers.get("access-control-allow-origin") === appOrigin
         ? null
-        : "refused: the app origins saved on the setup page leave it out; on the old app, Settings > Setup > App address, empty the list (or set APP_ORIGINS), then check again";
+        : "refused: the app origins saved on the setup page leave it out; set the API Worker's APP_ORIGINS variable to the new and the old app address (or, on the old app, Settings > Setup > App address, empty the list), then check again";
     }),
   ];
 }
@@ -64,9 +64,10 @@ export async function checkHosts(fetch, appOrigin, apiOrigin) {
 /** What the person changes in the consoles (docs/DOMAINS.md). @param {string} appOrigin @param {string} apiOrigin */
 export function consoleSteps(appOrigin, apiOrigin) {
   return [
+    `Cloudflare: set the API Worker's variable APP_ORIGINS to ${appOrigin} and the old app address, comma-separated, so both work while you move and agents' links open the new app. Do not set API_BASE_URL yet: agents connected on the old address would have to connect again.`,
     `BuildBase: add the sign-in return address ${appOrigin}/sign-in to the auth client; change the webhook URL to ${apiOrigin}/v1/webhooks/buildbase; if agents use MCP, change the application token URL to ${apiOrigin}/v1/mcp/token.`,
     `Google: add the redirect URI ${apiOrigin}/v1/mailboxes/oauth/callback to each OAuth client; change any Gmail push subscription to the push endpoint the provider app now shows.`,
     `Open ${appOrigin}, sign in, and connect or reconnect one mailbox to check the OAuth round trip.`,
-    "Once all of that works, remove the old workers.dev addresses from BuildBase and Google, and turn off workers.dev on both Workers if you like.",
+    "Once all of that works, remove the old workers.dev addresses from BuildBase and Google. Keep workers.dev on for the API Worker: the unsubscribe links in email already sent point at it.",
   ];
 }

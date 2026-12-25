@@ -16,9 +16,9 @@ export const settingsSchema = z.object({
   bindings: z.array(z.object({ name: z.string(), type: z.string(), text: z.string().optional() })),
 });
 export const recordsSchema = z.array(z.object({ type: z.string(), name: z.string() }));
-/** A lowercase DNS host with at least three labels, not on workers.dev. Null when fine. @param {string} host */
+/** A lowercase DNS host such as app.example.com or a bare example.com, not on workers.dev. Null when fine. @param {string} host */
 export function hostProblem(host) {
-  if (!/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.){2,}[a-z]{2,63}$/.test(host))
+  if (!/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.){1,}[a-z]{2,63}$/.test(host))
     return "give a lowercase host such as app.example.com, without https:// or a path";
   if (host.endsWith(".workers.dev")) return "give your own domain, not workers.dev";
   return null;
@@ -26,11 +26,13 @@ export function hostProblem(host) {
 
 /**
  * The API host the app finds by itself: its first label's last `app` part
- * becomes `api`, as `siblingApiOrigin` in apps/app/worker/app-config.ts does.
+ * becomes `api`, and a bare domain's is on its `api` subdomain, as
+ * `siblingOrigin` in packages/core/src/deployment does.
  * @param {string} appHost
  */
 export function siblingApiHost(appHost) {
   const [first = "", ...rest] = appHost.split(".");
+  if (rest.length === 1) return `api.${appHost}`;
   const parts = first.split("-");
   const index = parts.lastIndexOf("app");
   if (index < 0) return null;
