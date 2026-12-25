@@ -43,6 +43,25 @@ const homeLinking = (count: number) =>
   ).join("");
 
 describe("reading a company's site", () => {
+  it("CR-188 goes on from the list of case studies to single ones, within the budget", async () => {
+    const pages = {
+      "/": `${TEXT}<a href="/services">Services</a><a href="/case-studies">Case studies</a>`,
+      "/services": TEXT,
+      "/case-studies": `${TEXT}<a href="/case-studies/bakery">One</a><a href="/case-studies/garage">Two</a>`,
+      "/case-studies/bakery": TEXT,
+      "/case-studies/garage": TEXT,
+    };
+    const paths = async (budget: number) => {
+      const { web, domain, reader } = setup();
+      web.site(domain, { pages });
+      const { pages: read } = await readSite(reader, domain, ["Services page"], budget);
+      return read.map(({ url }) => new URL(url).pathname);
+    };
+    const all = ["/", "/services", "/case-studies", "/case-studies/bakery", "/case-studies/garage"];
+    expect(await paths(8)).toEqual(all);
+    expect(await paths(4)).toEqual(all.slice(0, 4));
+  });
+
   it("AC-F037-1 reads at most the persona's page budget, and never more than RESEARCH_MAX_PAGES", async () => {
     const { web, domain, reader } = setup();
     const kinds = Array.from({ length: RESEARCH_MAX_PAGES + 4 }, (_, at) => `page ${String(at)}`);

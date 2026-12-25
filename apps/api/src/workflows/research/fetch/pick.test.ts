@@ -1,6 +1,6 @@
 // T-048: which pages research reads for a company (AC-F037-1).
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PAGES, linksOf, pagesToRead, wordsOf } from "./pick.ts";
+import { DEFAULT_PAGES, detailsOf, linksOf, outsideLinksOf, pagesToRead, wordsOf } from "./pick.ts";
 
 const HOME = "https://northwind.example/";
 const HTML = `<a href="/services">What we do</a> <a href='/team'>Our people</a>
@@ -26,6 +26,8 @@ describe("picking pages", () => {
       "https://www.northwind.example/jobs",
       "https://northwind.example/team",
       "https://northwind.example/services",
+      // CR-188: with room left, the page where they write about their work.
+      "https://northwind.example/blog",
     ]);
     expect(pagesToRead(["Careers page", "About page", "Services page"], links, HOME, 1)).toEqual([
       "https://www.northwind.example/jobs",
@@ -36,10 +38,11 @@ describe("picking pages", () => {
     const html = `<a href="/careers">Join our team</a><a href="/about">About</a><a href="/team">Team</a>`;
     const links = linksOf(html, HOME, "northwind.example");
     const both = ["https://northwind.example/about", "https://northwind.example/team"];
-    expect(pagesToRead(["About page"], links, HOME, 5)).toEqual(both);
+    expect(pagesToRead(["About page"], links, HOME, 2)).toEqual(both);
     expect(pagesToRead(["About page"], links, HOME, 1)).toEqual(both.slice(0, 1));
+    // CR-188: no link names a pricing page, so none is asked for; the jobs are read instead.
     expect(pagesToRead(["Pricing page"], links, HOME, 5)).toEqual([
-      "https://northwind.example/pricing",
+      "https://northwind.example/careers",
     ]);
   });
 
@@ -49,5 +52,34 @@ describe("picking pages", () => {
       "https://northwind.example/customers",
     ]);
     expect(pagesToRead([], [], HOME, 5)).toHaveLength(DEFAULT_PAGES.length);
+  });
+
+  it("CR-188 gives what room is left to customers, jobs and news, once each and only when linked", () => {
+    const html = `<a href="/prices">Prices</a><a href="/work-with-us">Join</a><a href="/our-work">Work</a>
+<a href="/press">Press</a><a href="/case-studies">Case studies</a>`;
+    const links = linksOf(html, HOME, "northwind.example");
+    const paths = (budget: number) =>
+      pagesToRead(["Pricing page"], links, HOME, budget).map((url) => new URL(url).pathname);
+    expect(paths(7)).toEqual(["/prices", "/our-work", "/work-with-us", "/press"]);
+    expect(paths(2)).toEqual(["/prices", "/our-work"]);
+  });
+
+  it("CR-188 goes on from a list to the first items it names, and only from such a list", () => {
+    const html = `<a href="/case-studies/bakery">Bakery</a><a href="/case-studies/florist">Florist</a>
+<a href="/case-studies/garage">Garage</a><a href="/contact">Contact</a>`;
+    const links = linksOf(html, `${HOME}case-studies`, "northwind.example");
+    expect(detailsOf(`${HOME}case-studies`, links)).toEqual([
+      "https://northwind.example/case-studies/bakery",
+      "https://northwind.example/case-studies/florist",
+    ]);
+    expect(detailsOf(`${HOME}contact`, links)).toEqual([]);
+  });
+
+  it("CR-188 names the public pages elsewhere, but none that needs a sign-in", () => {
+    const html = `<a href="https://jobs.example.com/northwind">Jobs</a><a href="https://example.com/">Partner</a>
+<a href="https://www.linkedin.com/company/northwind">LinkedIn</a><a href="https://10.0.0.1/x">x</a><a href="/team">Team</a>`;
+    expect(outsideLinksOf(html, HOME, "northwind.example")).toEqual([
+      "https://jobs.example.com/northwind",
+    ]);
   });
 });
