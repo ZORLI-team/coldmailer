@@ -3,6 +3,7 @@
 import { autoReply, gmailReply, outlookReply } from "@ce/testing/fixtures/mime";
 import { describe, expect, it } from "vitest";
 import { cleanReply, clip, textFromHtml } from "./clean.ts";
+import { NOT_NOW_FOLLOW_UP_DAYS } from "@ce/core/constants";
 import { dayAfter, INTENT_TABLE, planFor, TRIAGE_INTENTS } from "./intents.ts";
 import { readRaw } from "./read.ts";
 import { headerVerdict, isAutomatic, type MailHeaders } from "./rules.ts";
@@ -159,7 +160,7 @@ describe("the intent table", () => {
       not_interested: [["stop_contact", "close_contact"], "none"],
       out_of_office: [["pause_contact"], "none"],
       referral: [["stop_contact", "create_referral"], "short"],
-      wrong_person: [["stop_contact"], "full"],
+      wrong_person: [["stop_contact", "create_referral"], "full"],
       unsubscribe: [["suppress", "stop_contact"], "none"],
       auto_reply: [[], "none"],
       bounce: [[], "none"],
@@ -175,12 +176,39 @@ describe("the intent table", () => {
       followUpDate: "2027-03-01",
       language: "en",
     };
-    expect(planFor("out_of_office", details)).toMatchObject({
+    const now = Date.parse("2026-12-01T10:00:00Z");
+    expect(planFor("out_of_office", details, now)).toMatchObject({
       resumeOn: "2027-01-01",
       followUpOn: null,
     });
-    expect(planFor("not_now", details)).toMatchObject({ resumeOn: null, followUpOn: "2027-03-01" });
-    expect(planFor("out_of_office", null)).toMatchObject({ resumeOn: null });
+    expect(planFor("not_now", details, now)).toMatchObject({
+      resumeOn: null,
+      followUpOn: "2027-03-01",
+    });
+    expect(planFor("out_of_office", null, now)).toMatchObject({ resumeOn: null });
     expect(dayAfter("2028-02-28")).toBe("2028-02-29");
+  });
+
+  it("CR-190 not now without a day, or with one already past, follows up after NOT_NOW_FOLLOW_UP_DAYS", () => {
+    const now = Date.parse("2026-12-01T10:00:00Z");
+    const later = new Date(now + NOT_NOW_FOLLOW_UP_DAYS * 86_400_000).toISOString().slice(0, 10);
+    const named = (followUpDate: string | null) =>
+      planFor(
+        "not_now",
+        {
+          questions: [],
+          proposedTimes: [],
+          returnDate: null,
+          referral: null,
+          followUpDate,
+          language: null,
+        },
+        now,
+      ).followUpOn;
+    expect(planFor("not_now", null, now).followUpOn).toBe(later);
+    expect(named(null)).toBe(later);
+    expect(named("2026-11-30")).toBe(later);
+    expect(named("2026-12-01")).toBe("2026-12-01");
+    expect(planFor("interested", null, now).followUpOn).toBeNull();
   });
 });

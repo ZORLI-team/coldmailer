@@ -17,6 +17,7 @@ import {
   REPLY_LABELS,
   UNFINISHED_TASK_STATUSES,
   type TaskCancelReason,
+  type TaskField,
 } from "@ce/core/tasks";
 import {
   and,
@@ -40,6 +41,7 @@ import { createTask, type CreatedTask, type NewTask } from "../create.ts";
 import { ended } from "../states.ts";
 import { typeOf, typesOf } from "../types/store.ts";
 import { formWithPromises } from "./promises.ts";
+import { formWithPerson } from "./referred.ts";
 
 /** Who adds and applies these tasks. */
 const PRODUCT = "system";
@@ -152,6 +154,12 @@ async function namesOf({ repository }: TaskContext, { messageId, threadId }: Rep
   };
 }
 
+/** The type's own form with what the product asks of every reading. */
+async function formFor(context: TaskContext, messageId: string, own: readonly TaskField[]) {
+  const fields = formWithPerson(own);
+  return (await formWithPromises(context, messageId, fields)) ?? [...fields];
+}
+
 /** Asks an agent to read the reply; one that may ask to stop is read first. */
 export async function askToRead(
   context: TaskContext,
@@ -171,7 +179,7 @@ export async function askToRead(
       `${from} replied to "${subject}". Say what the reply means.`,
       ...(mayStop ? ["It may ask not to be emailed again, so look for that first."] : []),
     ].join("\n"),
-    fields: await formWithPromises(context, reply.messageId, content.fields),
+    fields: await formFor(context, reply.messageId, content.fields),
     dueAt: context.runtime.now() + minutes * MS_PER_MINUTE,
   });
 }

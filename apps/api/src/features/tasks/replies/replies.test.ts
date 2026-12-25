@@ -1,7 +1,8 @@
 // CR-185: a prospect's reply is read and answered by the workspace's agents,
 // with no model of the product's: the label takes effect as one picked in
 // the inbox, and the answer waits there for a person's approval.
-import { draftVersions, eq } from "@ce/db";
+import { newId } from "@ce/core/ids";
+import { companies, contacts, draftVersions, eq, followUps, threads } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import { draftRows } from "../../drafting/fixtures/drafting.ts";
 import { eventsOfType } from "../../inbound/fixtures/inbound.ts";
@@ -86,6 +87,65 @@ describe("a reply an agent reads", () => {
       source: "person",
       details: { followUpDate: "2100-02-01" },
     });
+  });
+
+  it("CR-190 whom the reply names instead is saved at the company, without an address too", async () => {
+    const talk = await conversation();
+    await theyWrite(talk, "I left finance. Raj Patel runs this now, better ask him.");
+    const workspace = db().forWorkspace(talk.workspaceId);
+    const companyId = newId("co");
+    await workspace.insert(companies, {
+      id: companyId,
+      name: "Northwind",
+      domain: "northwind.example",
+      employees: null,
+      industry: null,
+      location: null,
+      status: "new",
+      source: "mail",
+      importId: null,
+      addedBy: "system",
+    });
+    await workspace.update(threads, { companyId }, eq(threads.workspaceId, talk.workspaceId));
+    const { worker, task, work } = await takeWork(talk.owner);
+    expect(work.fields.map(({ name }) => name)).toEqual(
+      expect.arrayContaining(["person_named", "person_email"]),
+    );
+    const made = await worker.result(
+      task,
+      reading("Wrong person", { person_named: "Rajesh", person_email: "raj@guess.example" }),
+    );
+    expect(made).toMatchObject({
+      code: "task.result_needs_fixing",
+      fields: [{ name: "person_named" }, { name: "person_email" }],
+    });
+    const right = reading("Wrong person", { person_named: "Raj Patel" });
+    expect((await worker.result(task, right)).code).toBe("task.accepted");
+    await settle(talk.workspaceId);
+    expect((await labelOf(talk.workspaceId)).details?.referral).toEqual({
+      name: "Raj Patel",
+      email: null,
+    });
+    const people = await workspace.select(contacts, { where: eq(contacts.companyId, companyId) });
+    expect(people.filter(({ name }) => name === "Raj Patel")).toMatchObject([
+      { email: null, addedBy: "triage" },
+    ]);
+  });
+
+  it("CR-190 not now without a day is followed up all the same", async () => {
+    const talk = await conversation();
+    await theyWrite(talk, "Not a priority for us at the moment, maybe later.");
+    await readAs(talk, "Not now");
+    const [task] = await taskRows(talk.workspaceId);
+    await decide(talk.owner, task?.id ?? "", "approve");
+    await settle(talk.workspaceId);
+    const { threadId } = await labelOf(talk.workspaceId);
+    const planned = await db()
+      .forInstance()
+      .select(followUps, {
+        where: eq(followUps.threadId, threadId),
+      });
+    expect(planned).toHaveLength(1);
   });
 
   it("CR-185 a date that is no day is sent back", async () => {

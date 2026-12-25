@@ -154,7 +154,7 @@ export async function approvalEscalated(
 
 const followUp = z.object({ ...thread, dueOn: z.iso.date() });
 
-/** A not-now reply named today for a follow-up (CR-139): its mailbox's owner is told. */
+/** Today is the day to write again after a not-now reply (CR-139, CR-190): its mailbox's owner is told. */
 export async function followUpDue(
   event: EventEnvelope,
   context: HandlerContext,
@@ -169,7 +169,7 @@ export async function followUpDue(
         : { kind: "people", userIds: [mailbox.ownerId] },
     data: {
       title: "Time to follow up",
-      message: `${quoted(subject)} asked to hear back today.`,
+      message: `${quoted(subject)} answered "not now". Today is the day to write again.`,
       link: linkTo(payload.threadId),
     },
   };

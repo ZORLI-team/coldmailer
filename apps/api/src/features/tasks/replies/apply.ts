@@ -29,6 +29,7 @@ import { agentsById } from "../list.ts";
 import { agentReplyIn } from "./check.ts";
 import { answerContext, replyOf, typeKeyOf, type WorkContext } from "./material.ts";
 import { applyPromises } from "./promises.ts";
+import { referredIn } from "./referred.ts";
 import { landRewrite } from "./rewrite.ts";
 
 /** What the event's handler commits by itself, with the mark that it ran. */
@@ -78,7 +79,7 @@ function detailsIn(answers: TaskAnswers, before: TriageDetails | null): TriageDe
       : [],
     proposedTimes: before?.proposedTimes ?? [],
     returnDate: intent === "Out of office" ? date : null,
-    referral: before?.referral ?? null,
+    referral: referredIn(answers) ?? before?.referral ?? null,
     followUpDate: intent === "Not now" ? date : null,
     language: before?.language ?? null,
     wantsToSee: answers["wants_to_see"]?.value === true,

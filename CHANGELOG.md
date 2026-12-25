@@ -6,6 +6,11 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- Replies are followed through (CR-190).
+  - When someone says to write to a colleague instead, the colleague is saved at the company, also when the reply gives only a name. They wait with the company's new people until you ask for their first email, and nothing goes out before you approve it.
+  - "Not now" without a date reminds you to write again after 60 days. Before, nobody was reminded. A later reply that means something else ends the reminder.
+  - Follow-ups wait while a mailbox's inbox has not been read for 45 minutes, since the person may have answered. They are tried again every 6 hours. First emails are not affected.
+  - Self-hosters: nothing to do; no new resource, permission, migration or console step.
 - Research and first emails work the way a careful person does (CR-189).
   - Your agent returns every useful fact with its page, exact words and date, and says what it saw and what it only guesses. Case studies, job posts and news are read when the site links to them.
   - Each first email names one reason to write now and what speaks against it. **Review** shows both. When there is no good reason, your agent skips the person and says why; reopen the task to have the email written anyway.

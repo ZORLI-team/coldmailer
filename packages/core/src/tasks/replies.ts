@@ -70,6 +70,24 @@ export const OUR_PROMISES: TaskField = field(
   { options: ["said", "kind"] },
 );
 
+/**
+ * Whom a reply says to write to instead (CR-190): asked with the reading of
+ * every reply, whatever version of the type a workspace keeps, so that
+ * someone named in passing is saved and not forgotten.
+ */
+export const PERSON_NAMED: TaskField = field(
+  "person_named",
+  "Who to write to instead",
+  "text",
+  "The name of the colleague they say to write to, as the reply writes it. Leave it out when they name nobody, or somebody on our side.",
+);
+export const PERSON_EMAIL: TaskField = field(
+  "person_email",
+  "That person's address",
+  "text",
+  "Only when the reply itself gives it. Never guess one.",
+);
+
 const SHARED: Pick<TaskTypeContent, "tools" | "approval" | "holdMinutes" | "paid"> = {
   tools: [],
   // The label takes effect at once; an answer is approved in the inbox, like every draft.
