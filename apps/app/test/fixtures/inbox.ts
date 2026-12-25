@@ -38,6 +38,7 @@ export function thread(overrides: Record<string, unknown> = {}) {
     triageStatus: "completed",
     needsReply: true,
     assignedTo: null,
+    reply: null,
     ...overrides,
   };
 }

@@ -1,4 +1,5 @@
 /** How companies, people and imports are answered (F-036). */
+import { placeOf, type CompanyStage } from "@ce/core/places";
 import type { z } from "@hono/zod-openapi";
 import type { MeetingRow } from "../../bookings/record.ts";
 import {
@@ -18,7 +19,9 @@ type CompanyFields = Omit<
   "people" | "siteSignals" | "ownSignals" | "meeting"
 >;
 
-function companyFields(row: CompanyRow): CompanyFields {
+type PlacedCompany = CompanyRow & { readonly place: string };
+
+function companyFields(row: PlacedCompany): CompanyFields {
   return {
     id: row.id,
     name: row.name,
@@ -27,6 +30,7 @@ function companyFields(row: CompanyRow): CompanyFields {
     industry: row.industry,
     location: row.location,
     status: row.status,
+    place: placeOf<CompanyStage>(row.place),
     source: row.source,
     importId: row.importId,
     addedBy: row.addedBy,
@@ -39,7 +43,7 @@ const catalogOf = (rows: readonly SiteSignalRow[]) =>
   rows.filter((row) => isSiteSignalCode(row.code));
 
 export function companySummary(
-  row: CompanyRow & { people: number; signals?: readonly SiteSignalRow[] },
+  row: PlacedCompany & { people: number; signals?: readonly SiteSignalRow[] },
   own: readonly OwnSignalRow[],
 ): z.infer<typeof companySummarySchema> {
   return {
@@ -69,7 +73,7 @@ export function contactView(row: ContactRow): z.infer<typeof contactSchema> {
 }
 
 export function companyView(
-  company: CompanyRow,
+  company: PlacedCompany,
   people: readonly ContactRow[],
   signals: readonly SiteSignalRow[],
   meeting: MeetingRow | null,

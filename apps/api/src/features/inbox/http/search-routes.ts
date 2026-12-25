@@ -6,7 +6,7 @@ import { listThreads } from "../list.ts";
 import { parseSearch, searchConditions } from "../search.ts";
 import { readable } from "../visible.ts";
 import { chosen, inboxOf, withAddresses } from "./context.ts";
-import { searchQuerySchema, threadPageSchema, threadRecord } from "./schemas.ts";
+import { searchQuerySchema, threadPageRecord, threadPageSchema } from "./schemas.ts";
 import { THREADS_READ } from "./thread-routes.ts";
 
 export const searchThreadsRoute = defineRoute({
@@ -49,6 +49,9 @@ export const searchThreadsRoute = defineRoute({
       assignedTo: query.assigned === "me" ? request.viewer.userId : null,
       where: search.where,
     });
-    return c.json({ items: page.items.map(threadRecord), next: page.next }, 200);
+    return c.json(
+      await threadPageRecord(request.db.forWorkspace(request.viewer.workspaceId), page),
+      200,
+    );
   },
 });

@@ -97,6 +97,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   IMPORT_FIELD_MAX_CHARACTERS: policy(200, "characters", "fixed"),
   IMPORT_COLUMNS_MAX: policy(50, "columns", "fixed"),
   COMPANIES_PAGE_SIZE: policy(50, "rows", "fixed"),
+  PEOPLE_PAGE_SIZE: policy(50, "rows", "fixed"),
   DIRECTORY_PAGE_SIZE: policy(50, "rows", "fixed"),
   DIRECTORY_KINDS_MAX: policy(10, "kinds", "fixed"),
   DIRECTORY_KINDS_SHOWN_MAX: policy(40, "kinds", "fixed"),

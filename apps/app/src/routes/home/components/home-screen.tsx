@@ -10,7 +10,8 @@
  * their own step, connecting their mailbox when their role may, and where
  * they will work (CR-123, UI-4). Signed in with no workspace yet, Home says
  * how to make the first one (CR-126). Once a campaign has launched, what waits
- * for a person and what went out come before the steps left (CR-150).
+ * for a person and what went out come before the steps left (CR-150), and how
+ * many people and companies are at each stage (CR-204).
  */
 import { Loading } from "@ce/ui";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
@@ -19,6 +20,7 @@ import { useConnectsMailboxes, useHomeReads, useNoWorkspace, useSetsUp } from ".
 import { AgentCard } from "./agent-card.tsx";
 import { needsAttention } from "./attention.ts";
 import { Checklist } from "./checklist.tsx";
+import { Everyone } from "./everyone.tsx";
 import { FirstWorkspace } from "./first-workspace.tsx";
 import { GuidesList, HomeGuide } from "./guides.tsx";
 import { ht } from "./messages.ts";
@@ -100,6 +102,7 @@ export function HomeScreen() {
       <>
         <NeedsYou items={attention} />
         <Today launched={launched} />
+        <Everyone />
         {website ? <WebsiteStart /> : null}
         <NextStep step={next} total={steps.length} launched={setsUp && launched} second={website} />
         {steps.length === 0 ? null : <Checklist steps={steps} next={next} />}

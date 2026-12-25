@@ -1,10 +1,11 @@
 /** Request and answer schemas of the inbox API (F-028). */
 import { z } from "@hono/zod-openapi";
 import { SEARCH_QUERY_MAX_CHARACTERS, SAVED_VIEW_NAME_MAX_CHARACTERS } from "@ce/core/constants";
-import type { Row, SavedViewFilters, triageResults } from "@ce/db";
+import type { Row, SavedViewFilters, ScopedRepository, triageResults } from "@ce/db";
 import { TRIAGE_INTENTS } from "../../triage/intents.ts";
 import { INBOX_FILTERS } from "../counters.ts";
-import { CURSOR_PATTERN, type InboxThreadRow } from "../list.ts";
+import { CURSOR_PATTERN, type InboxThreadRow, type ThreadPage } from "../list.ts";
+import { REPLY_STATES, replyStates, type ReplyState } from "../reply-states.ts";
 import type { ThreadMessage } from "../thread.ts";
 import { INBOX_VIEWS } from "../visible.ts";
 
@@ -63,6 +64,10 @@ const threadSchema = z
     needsReply: z.boolean(),
     assignedTo: z.string().nullable().openapi({
       description: "The member who works the thread, in a shared mailbox; null for nobody.",
+    }),
+    reply: z.enum(REPLY_STATES).nullable().openapi({
+      description:
+        "In a list: where the answer stands (CR-204): `with_agent`, `needs_approval`, `needs_input` or `sending`; null when there is none.",
     }),
   })
   .openapi("InboxThread");
@@ -160,7 +165,7 @@ export const ticketSchema = z
   .openapi("InboxLiveTicket");
 export const liveQuerySchema = z.object({ ticket: z.string().regex(/^[0-9a-f]{48}$/) });
 
-export function threadRecord(row: InboxThreadRow) {
+export function threadRecord(row: InboxThreadRow, reply: ReplyState | null = null) {
   return {
     id: row.threadId,
     mailboxId: row.mailboxId,
@@ -176,6 +181,19 @@ export function threadRecord(row: InboxThreadRow) {
     triageStatus: row.triageStatus,
     needsReply: row.needsReply,
     assignedTo: row.assignedTo,
+    reply,
+  };
+}
+
+/** A page of threads as it is answered, each with where its answer stands (CR-204). */
+export async function threadPageRecord(workspace: ScopedRepository, page: ThreadPage) {
+  const states = await replyStates(
+    workspace,
+    page.items.map(({ threadId }) => threadId),
+  );
+  return {
+    items: page.items.map((row) => threadRecord(row, states.get(row.threadId) ?? null)),
+    next: page.next,
   };
 }
 

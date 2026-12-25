@@ -2,7 +2,8 @@
  * The thread list (AC-F028-1): the mailboxes you may read as one list,
  * newest activity first, a page at a time ("Show older"), each row naming
  * who wrote (the contact's name and company once known, CR-057, else their
- * address), the subject, when, and its label. Threads waiting for a reply
+ * address), the subject, when, its label, and where the answer stands: with
+ * an agent, waiting for a person or about to leave (CR-204). Threads waiting for a reply
  * read as unread. Loading, empty and problem states included; each empty
  * state offers its way on (CR-118): connect a first mailbox, or show every
  * label.
@@ -20,11 +21,11 @@ import {
 } from "../queries.ts";
 import { rowTime } from "./format.ts";
 import { iw } from "./messages.ts";
-import { filterKey, intentKey, intentTone, isIntent } from "./labels.ts";
+import { filterKey, intentKey, intentTone, isIntent, REPLY_TONE } from "./labels.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
 function Chips({ thread }: { thread: InboxThread }) {
-  const { intent } = thread;
+  const { intent, reply } = thread;
   return (
     <>
       {thread.triageStatus === "needs_review" ? (
@@ -33,6 +34,9 @@ function Chips({ thread }: { thread: InboxThread }) {
       {isIntent(intent) ? (
         <StatusChip tone={intentTone(intent)}>{iw(intentKey(intent))}</StatusChip>
       ) : null}
+      {reply === null ? null : (
+        <StatusChip tone={REPLY_TONE[reply]}>{iw(`inbox.reply.${reply}`)}</StatusChip>
+      )}
     </>
   );
 }

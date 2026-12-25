@@ -23,6 +23,7 @@ const SCREENS = [
   "/campaigns/do-not-contact",
   "/companies",
   "/companies/import",
+  "/people",
   "/offers",
   "/offers/new",
   "/personas",

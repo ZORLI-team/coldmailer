@@ -6,7 +6,6 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
   Button,
-  StatusChip,
   Table,
   TableBody,
   TableCaption,
@@ -22,6 +21,8 @@ import { signalLabel } from "../../../components/site-signals/labels.ts";
 import { ANY_SIGNAL, useCompanyPage, type CompanySummary, type SignalChoice } from "../queries.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { formatDate } from "../../../lib/format.ts";
+import { CompanyPlaceLine } from "../../../components/places/company-place.tsx";
+import type { CompanyStage } from "../../../components/places/stages.ts";
 
 interface Page {
   readonly items: readonly CompanySummary[];
@@ -55,11 +56,7 @@ function Rows({ items }: { items: readonly CompanySummary[] }) {
             <span className="ce-companies__secondary ui-small">{secondary(company)}</span>
           </TableCell>
           <TableCell>
-            {company.status === "new" ? (
-              <StatusChip>{cow("companies.status.new")}</StatusChip>
-            ) : (
-              <StatusChip>{company.status}</StatusChip>
-            )}
+            <CompanyPlaceLine place={company.place} />
           </TableCell>
           <TableCell>{company.people}</TableCell>
           <TableCell>{cow(SOURCES[company.source])}</TableCell>
@@ -79,10 +76,15 @@ function Rows({ items }: { items: readonly CompanySummary[] }) {
 }
 
 /** The pages after the first that the person asked for, in order. */
-function useLaterPages(archived: boolean, signals: SignalChoice, search: string) {
+function useLaterPages(
+  archived: boolean,
+  signals: SignalChoice,
+  search: string,
+  stage: CompanyStage | undefined,
+) {
   const [cursor, setCursor] = useState<string | null>(null);
   const [pages, setPages] = useState<readonly (Page & { cursor: string })[]>([]);
-  const next = useCompanyPage(cursor, cursor !== null, archived, signals, search);
+  const next = useCompanyPage(cursor, cursor !== null, archived, signals, search, stage);
   useEffect(() => {
     if (cursor === null || next.data === undefined) return;
     const { data } = next;
@@ -98,13 +100,15 @@ export function CompanyRows({
   archived,
   signals = ANY_SIGNAL,
   search = "",
+  stage,
 }: {
   first: Page;
   archived: boolean;
   signals?: SignalChoice;
   search?: string;
+  stage?: CompanyStage | undefined;
 }) {
-  const later = useLaterPages(archived, signals, search);
+  const later = useLaterPages(archived, signals, search, stage);
   const lastPage = later.pages.at(-1);
   const next = lastPage === undefined ? first.next : lastPage.next;
   return (

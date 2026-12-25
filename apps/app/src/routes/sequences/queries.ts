@@ -5,11 +5,11 @@
  * once they land.
  */
 import {
+  useApiClient,
   useCreateSequence,
   useEnrolContact,
   useGetSequence,
   useGetSetting,
-  useListEnrollments,
   useListMailboxes,
   useSaveSequenceVersion,
   useStopEnrollment,
@@ -18,6 +18,7 @@ import {
 } from "@ce/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
+import { useNextPages } from "../../lib/next-pages.ts";
 import { useEverySequence } from "../../lib/every-page.ts";
 
 export type Sequence = Schemas.Sequence;
@@ -41,7 +42,13 @@ export function useSequence(id: string, version: number | undefined, enabled = t
 }
 
 export function useEnrolments(id: string) {
-  return useListEnrollments({ path: { id } }, { enabled: useWorkspaceChosen() });
+  const client = useApiClient();
+  return useNextPages<Enrolment>(["listEnrollments", id], (before) =>
+    client.call("listEnrollments", {
+      path: { id },
+      query: before === undefined ? {} : { before },
+    }),
+  );
 }
 
 export function useSendingMailboxes() {

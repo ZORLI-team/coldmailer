@@ -38,7 +38,7 @@ const HOOKS = {
   company: {
     archive: useArchiveCompany,
     restore: useRestoreCompany,
-    keys: ["listCompanies", "getCompany"],
+    keys: ["listCompanies", "countPlaces", "getCompany"],
   },
 } as const;
 

@@ -3,7 +3,7 @@
  * reply, paused for an out-of-office until a date, stopped by a reply,
  * completed; AC-F032-2, AC-F032-3), how many of its version's steps were
  * sent, the version it runs (AC-F032-4), the mailbox it sends from and
- * when it last sent. A running or paused enrolment can be stopped.
+ * when it last sent and when the next email goes (CR-204). A running or paused enrolment can be stopped.
  */
 import {
   Button,
@@ -21,6 +21,7 @@ import { useWaitingLine } from "../../../components/waiting/waiting.ts";
 import { sqw } from "./messages.ts";
 import type { Enrolment, Mailbox } from "../queries.ts";
 import { dateOf, stateOf } from "./labels.ts";
+import { stateText } from "./state-text.ts";
 
 export interface EnrollmentsTableProps {
   enrolments: readonly Enrolment[];
@@ -29,17 +30,6 @@ export interface EnrollmentsTableProps {
   stepsOf: (version: number) => number | null;
   busy: boolean;
   onStop: (enrolment: Enrolment) => void;
-}
-
-function stateText(
-  enrolment: Enrolment,
-  waitingLine: (id: string) => string | undefined,
-): string | undefined {
-  const state = stateOf(enrolment);
-  if (state.reason === null) return waitingLine(enrolment.id);
-  if (enrolment.pauseReason === "out_of_office" && enrolment.resumeAt !== null)
-    return sqw("sequences.pause.until", { date: dateOf(enrolment.resumeAt) });
-  return sqw(state.reason);
 }
 
 export function EnrollmentsTable({

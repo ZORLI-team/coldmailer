@@ -89,7 +89,7 @@ describe("the companies list", () => {
     const table = await screen.findByRole("table", { name: /Companies in this workspace/ });
     const copperleaf = within(within(table).getByRole("row", { name: /Copperleaf Digital/ }));
     expect(copperleaf.getByText("copperleafdigital.example, about 40 people")).toBeTruthy();
-    expect(copperleaf.getByText("Ready for research")).toBeTruthy();
+    expect(copperleaf.getByText("Not researched")).toBeTruthy();
     expect(copperleaf.getByText("CSV import")).toBeTruthy();
     const kiln = within(within(table).getByRole("row", { name: /kilnandco\.example/ }));
     expect(kiln.getByText("Domain list")).toBeTruthy();

@@ -28,6 +28,14 @@ export {
   siteSignalChecked,
   siteSignalIs,
 } from "./expressions.ts";
+export {
+  companyPlace,
+  enrolledPlace,
+  enrolledStranger,
+  nextEmailStuckSince,
+  personPlace,
+  placeIsAt,
+} from "./places.ts";
 export { outboxEventSchema, type OutboxEvent } from "./outbox-event.ts";
 export {
   createHealthReader,

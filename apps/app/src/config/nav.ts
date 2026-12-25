@@ -19,7 +19,7 @@
  * heading, then who and what a campaign is made of, then what sending rests
  * on. Sending domains and Do not contact have their own entries, so neither
  * hides behind another screen. Tasks is the work agents do (CR-185); on a
- * phone it is in the menu.
+ * phone it is in the menu. People is everyone and where each stands (CR-204).
  */
 import type { IconName } from "@ce/ui/icons";
 import type { MessageKey } from "../messages/index.ts";
@@ -47,6 +47,7 @@ export type BuiltScreen =
   | "/review"
   | "/tasks"
   | "/companies"
+  | "/people"
   | "/campaigns"
   | "/sequences"
   | "/offers"
@@ -70,6 +71,7 @@ export const mainNav: readonly NavEntry[] = [
     to: "/companies",
     group: "audience",
   },
+  { id: "people", icon: "filter", label: "nav.people", to: "/people", group: "audience" },
   { id: "personas", icon: "personas", label: "nav.personas", to: "/personas", group: "audience" },
   { id: "offers", icon: "draft", label: "nav.offers", to: "/offers", group: "audience" },
   {

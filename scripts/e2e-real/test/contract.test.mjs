@@ -31,6 +31,7 @@ const enrolment = {
   createdAt: 1,
   endedAt: 2,
   needsALook: false,
+  nextAt: null,
 };
 
 describe("the stand-in's contract with apps/api/openapi.json", () => {

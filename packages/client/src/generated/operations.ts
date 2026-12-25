@@ -383,6 +383,24 @@ export interface Operations {
     output: Schemas.ConnectedMailbox;
     errorStatus: 400 | 401 | 403 | 409 | 422 | 503;
   };
+  /** How many of the campaign's contacts are where, and which sends are stuck: `GET /v1/campaigns/{id}/enrollments/counts`, needs `resources.read`. */
+  countCampaignEnrollments: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.CampaignContactCounts;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** How many people and companies are at each stage: `GET /v1/places/counts`, needs `resources.read`. */
+  countPlaces: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.PlaceCounts;
+    errorStatus: 401 | 403;
+  };
   /** Count the tasks in each group: `GET /v1/tasks/summary`, needs `resources.read`. */
   countTasks: {
     input: Record<string, never>;
@@ -1276,6 +1294,15 @@ export interface Operations {
           | string;
         /** Only companies whose name or domain contains this, in any case. */
         q?: string;
+        /** Only companies at this stage, such as `researching` or `not_a_fit`. */
+        stage?:
+          | "not_started"
+          | "researching"
+          | "needs_look"
+          | "fits"
+          | "not_a_fit"
+          | "failed"
+          | "do_not_contact";
       };
     };
     inputRequired: false;
@@ -1473,6 +1500,34 @@ export interface Operations {
       next: string | null;
     };
     errorStatus: 400 | 401 | 403;
+  };
+  /** Everyone the workspace knows, newest first, with where each stands and why: `GET /v1/places`, needs `resources.read`. */
+  listPeople: {
+    input: {
+      query?: {
+        /** Only people at this stage. */
+        stage?:
+          | "not_started"
+          | "researching"
+          | "writing"
+          | "in_review"
+          | "queued"
+          | "in_sequence"
+          | "paused"
+          | "replied"
+          | "finished"
+          | "stopped"
+          | "left_out";
+        companyId?: string;
+        /** Only people whose name, address or company contains this, in any case. */
+        q?: string;
+        /** The `next` of the previous page. */
+        before?: string;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.PeoplePage;
+    errorStatus: 401 | 403;
   };
   /** The personas you may see: your own and the shared ones: `GET /v1/personas`, needs `resources.read`. */
   listPersonas: {
@@ -3324,6 +3379,28 @@ export const operations = {
     permission: "mailboxes.connect",
     recentSignIn: true,
   },
+  countCampaignEnrollments: {
+    method: "GET",
+    path: "/v1/campaigns/{id}/enrollments/counts",
+    pathParams: ["id"],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  countPlaces: {
+    method: "GET",
+    path: "/v1/places/counts",
+    pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
   countTasks: {
     method: "GET",
     path: "/v1/tasks/summary",
@@ -4153,7 +4230,7 @@ export const operations = {
     method: "GET",
     path: "/v1/companies",
     pathParams: [],
-    queryParams: ["before", "archived", "signal", "withoutSignal", "q"],
+    queryParams: ["before", "archived", "signal", "withoutSignal", "q", "stage"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4334,6 +4411,17 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "ownership.manage",
+    recentSignIn: false,
+  },
+  listPeople: {
+    method: "GET",
+    path: "/v1/places",
+    pathParams: [],
+    queryParams: ["stage", "companyId", "q", "before"],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
     recentSignIn: false,
   },
   listPersonas: {

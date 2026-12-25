@@ -100,7 +100,7 @@ describe("the shell on a tablet", () => {
     await screen.findByRole("heading", { level: 1, name: "Review" });
     expect(container.querySelector(".ce-app")?.getAttribute("data-shape")).toBe("tablet");
     const nav = screen.getByRole("navigation", { name: "Main" });
-    expect(within(nav).getAllByRole("link")).toHaveLength(13);
+    expect(within(nav).getAllByRole("link")).toHaveLength(14);
     expect(within(nav).getByRole("link", { name: "Review" }).getAttribute("aria-current")).toBe(
       "page",
     );
@@ -164,6 +164,7 @@ describe("the shell on a phone", () => {
       "Campaigns",
       "Results",
       "Companies",
+      "People",
       "Personas",
       "Offers",
       "Sequences",

@@ -21,6 +21,7 @@ const company = {
   name: "Copperleaf Digital",
   employees: 40,
   status: "new",
+  place: { stage: "fits", reason: null },
   source: "csv",
   people: 3,
   signals: [],

@@ -1,0 +1,1 @@
+CREATE INDEX `enrollments_workspace_contact` ON `enrollments` (`workspace_id`,`contact_id`);

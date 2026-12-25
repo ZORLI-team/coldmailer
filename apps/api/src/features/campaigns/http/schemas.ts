@@ -225,3 +225,18 @@ export const directorySchema = z
     ),
   })
   .openapi("ProspectDirectory");
+
+export const contactCountsSchema = z
+  .object({
+    items: z.array(
+      z.object({
+        status: z.enum(["active", "paused", "stopped", "completed"]),
+        stepsSent: z.number().int().nonnegative(),
+        count: z.number().int().positive(),
+      }),
+    ),
+    stuck: z.array(z.string()).openapi({
+      description: "The keys of its emails stuck while they were sent, for `/v1/sends/stuck`.",
+    }),
+  })
+  .openapi("CampaignContactCounts");

@@ -13,6 +13,7 @@ import {
   type Schemas,
 } from "@ce/client";
 import { useQueryClient } from "@tanstack/react-query";
+import type { CompanyStage } from "../../components/places/stages.ts";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
 
 export type CompanySummary = Schemas.CompanySummary;
@@ -46,6 +47,7 @@ export function useCompanyPage(
   archived = false,
   signals: SignalChoice = ANY_SIGNAL,
   search = "",
+  stage?: CompanyStage,
 ) {
   const chosen = useWorkspaceChosen();
   return useListCompanies(
@@ -56,6 +58,7 @@ export function useCompanyPage(
         ...(signals.signal === null ? {} : { signal: signals.signal }),
         ...(signals.withoutSignal === null ? {} : { withoutSignal: signals.withoutSignal }),
         ...(search === "" ? {} : { q: search }),
+        ...(stage === undefined ? {} : { stage }),
       },
     },
     { enabled: chosen && enabled },
@@ -72,9 +75,13 @@ export function usePersonSave() {
   return useUpdateContact({
     onSuccess: () =>
       Promise.all(
-        ["getCompany", "getReviewItem", "listReviewQueue", "getProspectDirectory"].map((key) =>
-          queryClient.invalidateQueries({ queryKey: [key] }),
-        ),
+        [
+          "getCompany",
+          "listPeople",
+          "getReviewItem",
+          "listReviewQueue",
+          "getProspectDirectory",
+        ].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
       ),
   });
 }
@@ -86,9 +93,15 @@ export function useImportSteps() {
     run: useRunImport({
       onSuccess: () =>
         Promise.all(
-          ["listCompanies", "listImports", "getCompany", "getPersonaResearch", "listNewPeople"].map(
-            (key) => queryClient.invalidateQueries({ queryKey: [key] }),
-          ),
+          [
+            "listCompanies",
+            "countPlaces",
+            "listPeople",
+            "listImports",
+            "getCompany",
+            "getPersonaResearch",
+            "listNewPeople",
+          ].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
         ),
     }),
   };

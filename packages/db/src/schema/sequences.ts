@@ -129,6 +129,8 @@ export const enrollments = sqliteTable(
       .where(sql`${table.status} in ('active', 'paused')`),
     index("enrollments_workspace_company").on(table.workspaceId, table.companyDomain),
     index("enrollments_workspace_first_message").on(table.workspaceId, table.firstMessageId),
+    // Someone's enrolments, whatever address they had then (CR-204).
+    index("enrollments_workspace_contact").on(table.workspaceId, table.contactId),
     index("enrollments_workspace_mailbox").on(table.workspaceId, table.mailboxId, table.status),
     index("enrollments_workspace_status").on(table.workspaceId, table.status, table.id),
   ],

@@ -13,6 +13,7 @@ export const PAUSE = `POST ${API}/v1/campaigns/${CAMPAIGN_ID}/pause`;
 export const RESUME = `POST ${API}/v1/campaigns/${CAMPAIGN_ID}/resume`;
 export const ARCHIVE = `POST ${API}/v1/campaigns/${CAMPAIGN_ID}/archive`;
 export const CAMPAIGN_ENROLMENTS = `GET ${API}/v1/campaigns/${CAMPAIGN_ID}/enrollments`;
+export const CONTACT_COUNTS = `${CAMPAIGN_ENROLMENTS}/counts`;
 export const DNC = `GET ${API}/v1/campaigns/do-not-contact`;
 export const DNC_IMPORT = `POST ${API}/v1/campaigns/do-not-contact/import`;
 export const PERSONAS = `GET ${API}/v1/personas`;
@@ -77,6 +78,11 @@ export function campaignRoutes(extra: Routes = {}): Routes {
           }),
         ],
         next: null,
+      }),
+    [CONTACT_COUNTS]: () =>
+      json(200, {
+        items: [{ status: "active", stepsSent: 1, count: 2 }],
+        stuck: ["enr_01JD0000000000000000000002:2"],
       }),
     [`GET ${API}/v1/sends/stuck?keys=enr_01JD0000000000000000000002%3A2`]: () =>
       json(200, {

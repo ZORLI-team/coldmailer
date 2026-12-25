@@ -136,6 +136,7 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   resumeCampaign: tool("link", "get_handoff_link"),
   archiveCampaign: tool("write", "archive_campaign"),
   listCampaignEnrollments: read({ name: "list_campaign_contacts" }),
+  countCampaignEnrollments: read({ name: "count_campaign_contacts" }),
   getProspectDirectory: read(),
   listDoNotContact: read(),
   importDoNotContact: write(DNC),
@@ -144,6 +145,9 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   suppressPerson: write(DNC, { name: "never_email_person", destructive: true }),
   // Emails waiting for their mailbox's next free time (CR-202).
   listWaitingEmails: read(),
+  // Everyone and where each stands (CR-204).
+  listPeople: read(),
+  countPlaces: read({ name: "count_people_and_companies" }),
   estimateSending: link(REVIEW, "the approve dialog shows it to the person who approves"),
   // Stuck sends (Needs a look): settled either way, a message is never sent again automatically.
   listStuckSends: read({ name: "list_stuck_messages" }),

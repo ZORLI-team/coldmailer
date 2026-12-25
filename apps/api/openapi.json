@@ -1576,6 +1576,11 @@
           "assignedTo": {
             "type": ["string", "null"],
             "description": "The member who works the thread, in a shared mailbox; null for nobody."
+          },
+          "reply": {
+            "type": ["string", "null"],
+            "enum": ["needs_approval", "needs_input", "sending", "with_agent", null],
+            "description": "In a list: where the answer stands (CR-204): `with_agent`, `needs_approval`, `needs_input` or `sending`; null when there is none."
           }
         },
         "required": [
@@ -1592,7 +1597,8 @@
           "intent",
           "triageStatus",
           "needsReply",
-          "assignedTo"
+          "assignedTo",
+          "reply"
         ]
       },
       "InboxCounts": {
@@ -2221,6 +2227,10 @@
           "needsALook": {
             "type": "boolean",
             "description": "Its next step's message has been sending longer than SEND_STUCK_MINUTES: check the mailbox's Sent folder, then mark it sent or failed."
+          },
+          "nextAt": {
+            "type": ["integer", "null"],
+            "description": "In a list: when its next email is due, or its out-of-office pause ends (CR-204); null when nothing is due."
           }
         },
         "required": [
@@ -2239,7 +2249,8 @@
           "lastSentAt",
           "createdAt",
           "endedAt",
-          "needsALook"
+          "needsALook",
+          "nextAt"
         ]
       },
       "EnrolmentInput": {
@@ -2364,6 +2375,142 @@
           }
         },
         "required": ["firstAt", "lastAt", "sendingDays"]
+      },
+      "PeoplePage": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/PersonPlace" } },
+          "next": { "type": ["string", "null"] }
+        },
+        "required": ["items", "next"]
+      },
+      "PersonPlace": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The contact's id, or the enrolment's for someone enrolled by address alone."
+          },
+          "contactId": { "type": ["string", "null"] },
+          "name": { "type": ["string", "null"] },
+          "title": { "type": ["string", "null"] },
+          "email": { "type": ["string", "null"] },
+          "companyId": { "type": ["string", "null"] },
+          "companyName": { "type": ["string", "null"] },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "not_started",
+              "researching",
+              "writing",
+              "in_review",
+              "queued",
+              "in_sequence",
+              "paused",
+              "replied",
+              "finished",
+              "stopped",
+              "left_out"
+            ]
+          },
+          "reason": {
+            "type": ["string", "null"],
+            "description": "Why, as a code, such as `bounced` or `campaign_paused`; null when the stage says it all."
+          },
+          "detail": {
+            "type": ["string", "null"],
+            "description": "The reason in the words of whoever decided: the agent, or the rule."
+          },
+          "nextAt": {
+            "type": ["integer", "null"],
+            "description": "When their next email is due, or when an out-of-office pause ends (ms since the epoch)."
+          },
+          "enrollmentId": { "type": ["string", "null"] },
+          "campaignId": { "type": ["string", "null"] },
+          "campaignName": { "type": ["string", "null"] },
+          "taskId": {
+            "type": ["string", "null"],
+            "description": "The task that writes their email."
+          },
+          "needsALook": {
+            "type": "boolean",
+            "description": "Their next email got stuck while it was sent; a person says whether it went."
+          }
+        },
+        "required": [
+          "id",
+          "contactId",
+          "name",
+          "title",
+          "email",
+          "companyId",
+          "companyName",
+          "stage",
+          "reason",
+          "detail",
+          "nextAt",
+          "enrollmentId",
+          "campaignId",
+          "campaignName",
+          "taskId",
+          "needsALook"
+        ]
+      },
+      "PlaceCounts": {
+        "type": "object",
+        "properties": {
+          "people": {
+            "type": "object",
+            "properties": {
+              "not_started": { "type": "integer", "minimum": 0 },
+              "researching": { "type": "integer", "minimum": 0 },
+              "writing": { "type": "integer", "minimum": 0 },
+              "in_review": { "type": "integer", "minimum": 0 },
+              "queued": { "type": "integer", "minimum": 0 },
+              "in_sequence": { "type": "integer", "minimum": 0 },
+              "paused": { "type": "integer", "minimum": 0 },
+              "replied": { "type": "integer", "minimum": 0 },
+              "finished": { "type": "integer", "minimum": 0 },
+              "stopped": { "type": "integer", "minimum": 0 },
+              "left_out": { "type": "integer", "minimum": 0 }
+            },
+            "required": [
+              "not_started",
+              "researching",
+              "writing",
+              "in_review",
+              "queued",
+              "in_sequence",
+              "paused",
+              "replied",
+              "finished",
+              "stopped",
+              "left_out"
+            ]
+          },
+          "companies": {
+            "type": "object",
+            "properties": {
+              "not_started": { "type": "integer", "minimum": 0 },
+              "researching": { "type": "integer", "minimum": 0 },
+              "needs_look": { "type": "integer", "minimum": 0 },
+              "fits": { "type": "integer", "minimum": 0 },
+              "not_a_fit": { "type": "integer", "minimum": 0 },
+              "failed": { "type": "integer", "minimum": 0 },
+              "do_not_contact": { "type": "integer", "minimum": 0 }
+            },
+            "required": [
+              "not_started",
+              "researching",
+              "needs_look",
+              "fits",
+              "not_a_fit",
+              "failed",
+              "do_not_contact"
+            ]
+          }
+        },
+        "required": ["people", "companies"]
       },
       "MailboxHealthList": {
         "type": "object",
@@ -3788,6 +3935,7 @@
           "industry": { "type": ["string", "null"] },
           "location": { "type": ["string", "null"] },
           "status": { "type": "string" },
+          "place": { "$ref": "#/components/schemas/CompanyPlace" },
           "source": {
             "type": "string",
             "enum": ["csv", "domains", "discovery", "mail"],
@@ -3824,6 +3972,7 @@
           "industry",
           "location",
           "status",
+          "place",
           "source",
           "importId",
           "addedBy",
@@ -3832,6 +3981,26 @@
           "signals",
           "ownSignals"
         ]
+      },
+      "CompanyPlace": {
+        "type": "object",
+        "properties": {
+          "stage": {
+            "type": "string",
+            "enum": [
+              "not_started",
+              "researching",
+              "needs_look",
+              "fits",
+              "not_a_fit",
+              "failed",
+              "do_not_contact"
+            ]
+          },
+          "reason": { "type": ["string", "null"] }
+        },
+        "required": ["stage", "reason"],
+        "description": "Where it stands (CR-204), and why as a code when the stage does not say it."
       },
       "Company": {
         "type": "object",
@@ -3843,6 +4012,7 @@
           "industry": { "type": ["string", "null"] },
           "location": { "type": ["string", "null"] },
           "status": { "type": "string" },
+          "place": { "$ref": "#/components/schemas/CompanyPlace" },
           "source": {
             "type": "string",
             "enum": ["csv", "domains", "discovery", "mail"],
@@ -3892,6 +4062,7 @@
           "industry",
           "location",
           "status",
+          "place",
           "source",
           "importId",
           "addedBy",
@@ -8490,6 +8661,32 @@
           "footer": { "$ref": "#/components/schemas/CampaignFooter" }
         },
         "additionalProperties": false
+      },
+      "CampaignContactCounts": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": ["active", "paused", "stopped", "completed"]
+                },
+                "stepsSent": { "type": "integer", "minimum": 0 },
+                "count": { "type": "integer", "exclusiveMinimum": 0 }
+              },
+              "required": ["status", "stepsSent", "count"]
+            }
+          },
+          "stuck": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "The keys of its emails stuck while they were sent, for `/v1/sends/stuck`."
+          }
+        },
+        "required": ["items", "stuck"]
       },
       "StuckSends": {
         "type": "object",
@@ -13944,6 +14141,119 @@
         }
       }
     },
+    "/v1/places": {
+      "get": {
+        "operationId": "listPeople",
+        "tags": ["contacts"],
+        "summary": "Everyone the workspace knows, newest first, with where each stands and why",
+        "description": "Each person is at exactly one stage, from `not_started` to `finished`, `stopped` or `left_out`.",
+        "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "not_started",
+                "researching",
+                "writing",
+                "in_review",
+                "queued",
+                "in_sequence",
+                "paused",
+                "replied",
+                "finished",
+                "stopped",
+                "left_out"
+              ],
+              "description": "Only people at this stage."
+            },
+            "required": false,
+            "description": "Only people at this stage.",
+            "name": "stage",
+            "in": "query"
+          },
+          {
+            "schema": { "type": "string", "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": false,
+            "name": "companyId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "description": "Only people whose name, address or company contains this, in any case."
+            },
+            "required": false,
+            "description": "Only people whose name, address or company contains this, in any case.",
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(ct|enr)_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "The `next` of the previous page."
+            },
+            "required": false,
+            "description": "The `next` of the previous page.",
+            "name": "before",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of people.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PeoplePage" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/places/counts": {
+      "get": {
+        "operationId": "countPlaces",
+        "tags": ["contacts"],
+        "summary": "How many people and companies are at each stage",
+        "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "responses": {
+          "200": {
+            "description": "Every stage with its count; together they are everybody.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PlaceCounts" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
     "/v1/mailboxes/health": {
       "get": {
         "operationId": "getMailboxHealth",
@@ -15519,6 +15829,25 @@
             "required": false,
             "description": "Only companies whose name or domain contains this, in any case.",
             "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "not_started",
+                "researching",
+                "needs_look",
+                "fits",
+                "not_a_fit",
+                "failed",
+                "do_not_contact"
+              ],
+              "description": "Only companies at this stage, such as `researching` or `not_a_fit`."
+            },
+            "required": false,
+            "description": "Only companies at this stage, such as `researching` or `not_a_fit`.",
+            "name": "stage",
             "in": "query"
           }
         ],
@@ -21152,6 +21481,51 @@
             "description": "A page of enrolments.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/EnrolmentPage" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such campaign in this workspace (`campaign.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/campaigns/{id}/enrollments/counts": {
+      "get": {
+        "operationId": "countCampaignEnrollments",
+        "tags": ["campaigns"],
+        "summary": "How many of the campaign's contacts are where, and which sends are stuck",
+        "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^cmp_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Every contact of the campaign, counted.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CampaignContactCounts" }
+              }
             }
           },
           "401": {

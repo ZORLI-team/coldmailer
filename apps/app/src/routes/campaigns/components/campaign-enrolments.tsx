@@ -3,7 +3,8 @@
  * state and why, the steps sent, the pool mailbox it sends from and when it
  * last sent; while the campaign is a draft or paused they wait where they
  * are (AC-F042-4). An enrolment whose next step is stuck in sending needs a
- * look, and is settled above the tabs. On a phone each enrolment is a stacked row
+ * look, and is settled above the tabs. Each running contact says when the
+ * next email goes, and "Show more" reaches every contact (CR-204). On a phone each enrolment is a stacked row
  * (CR-118), as the redesign does for tables below 834 px.
  */
 import {
@@ -23,21 +24,20 @@ import {
 import { Link } from "@tanstack/react-router";
 import { sqw } from "../../sequences/components/messages.ts";
 import { dateOf, stateOf } from "../../sequences/components/labels.ts";
-import { useCampaignEnrolments, type Campaign } from "../queries.ts";
+import { formatCount } from "../../../lib/format.ts";
+import { useCampaignEnrolments, useContactCounts, type Campaign } from "../queries.ts";
 import { lw } from "./messages.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
+import { NextPageButton } from "../../../components/next-page-button.tsx";
+import { stateText } from "../../sequences/components/state-text.ts";
 import { useWaitingLine } from "../../../components/waiting/waiting.ts";
 import "../../../styles/screens/campaigns.css";
 import { StuckSends } from "./stuck-send.tsx";
 
 /** The sends of this campaign that need a look, above its tabs (CR-153). */
 export function CampaignStuck({ campaign }: { campaign: Campaign }) {
-  const enrolments = useCampaignEnrolments(campaign.id);
-  if (!enrolments.isSuccess || enrolments.data.items.length === 0) return null;
-  const keys = enrolments.data.items
-    .filter((each) => each.needsALook)
-    .map((each) => `${each.id}:${String(each.stepsSent + 1)}`);
-  return <StuckSends keys={keys} />;
+  const { data } = useContactCounts(campaign.id);
+  return data === undefined ? null : <StuckSends keys={data.stuck} />;
 }
 
 export function CampaignEnrolments({
@@ -48,12 +48,15 @@ export function CampaignEnrolments({
   addressOf: (mailboxId: string) => string;
 }) {
   const enrolments = useCampaignEnrolments(campaign.id);
+  const counts = useContactCounts(campaign.id).data?.items;
+  const total = counts?.reduce((sum, { count }) => sum + count, 0);
   const waitingLine = useWaitingLine();
   let body;
   if (enrolments.isPending)
     body = <Loading shape="list" label={lw("campaigns.enrolments.loading")} />;
-  else if (enrolments.isError) body = <ApiProblem area="campaigns" error={enrolments.error} />;
-  else if (enrolments.data.items.length === 0)
+  else if (enrolments.data === undefined)
+    body = <ApiProblem area="campaigns" error={enrolments.error} />;
+  else if (enrolments.items.length === 0)
     body = (
       <EmptyState
         title={lw("campaigns.enrolments.emptyTitle")}
@@ -78,7 +81,7 @@ export function CampaignEnrolments({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {enrolments.data.items.map((enrolment) => {
+          {enrolments.items.map((enrolment) => {
             const state = stateOf(enrolment);
             const live = enrolment.status === "active" || enrolment.status === "paused";
             return (
@@ -105,9 +108,7 @@ export function CampaignEnrolments({
                               ? "campaigns.enrolments.waitsLaunch"
                               : "campaigns.enrolments.waitsResume",
                           )
-                        : state.reason === null
-                          ? waitingLine(enrolment.id)
-                          : sqw(state.reason)
+                        : stateText(enrolment, waitingLine)
                     }
                   />
                 </TableCell>
@@ -137,6 +138,17 @@ export function CampaignEnrolments({
     <section className="ce-sequence__steps" aria-label={lw("campaigns.enrolments.heading")}>
       <h2 className="ui-title">{lw("campaigns.enrolments.heading")}</h2>
       {body}
+      <NextPageButton pages={enrolments} area="campaigns">
+        {lw("enrolments.more")}
+      </NextPageButton>
+      {total === undefined || !enrolments.hasNextPage ? null : (
+        <p className="ui-small">
+          {lw("enrolments.shown", {
+            shown: formatCount(enrolments.items.length),
+            total: formatCount(total),
+          })}
+        </p>
+      )}
     </section>
   );
 }

@@ -5,7 +5,7 @@
  */
 import type { StatusChipProps } from "@ce/ui";
 import type { InboxWord } from "./messages.ts";
-import type { InboxFilter, InboxView } from "../queries.ts";
+import type { InboxFilter, InboxThread, InboxView } from "../queries.ts";
 
 type Tone = NonNullable<StatusChipProps["tone"]>;
 
@@ -55,6 +55,14 @@ export function intentKey(intent: Intent): InboxWord {
 export function intentTone(intent: Intent): Tone {
   return INTENT_TONE[intent];
 }
+
+/** Where the answer to a thread stands (CR-204). */
+export const REPLY_TONE: Readonly<Record<NonNullable<InboxThread["reply"]>, Tone>> = {
+  with_agent: "accent",
+  needs_approval: "waiting",
+  needs_input: "caution",
+  sending: "positive",
+};
 
 export const VIEWS: readonly InboxView[] = ["mine", "team", "all"];
 

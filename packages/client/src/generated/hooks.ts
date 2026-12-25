@@ -98,6 +98,12 @@ export const useConfirmAccountSuggestion = createMutationHook("confirmAccountSug
 /** Connect a mailbox with SMTP and IMAP: `POST /v1/mailboxes/smtp`, needs `mailboxes.connect`, and a recent sign-in. */
 export const useConnectSmtpMailbox = createMutationHook("connectSmtpMailbox");
 
+/** How many of the campaign's contacts are where, and which sends are stuck: `GET /v1/campaigns/{id}/enrollments/counts`, needs `resources.read`. */
+export const useCountCampaignEnrollments = createQueryHook("countCampaignEnrollments");
+
+/** How many people and companies are at each stage: `GET /v1/places/counts`, needs `resources.read`. */
+export const useCountPlaces = createQueryHook("countPlaces");
+
 /** Count the tasks in each group: `GET /v1/tasks/summary`, needs `resources.read`. */
 export const useCountTasks = createQueryHook("countTasks");
 
@@ -373,6 +379,9 @@ export const useListOffers = createQueryHook("listOffers");
 
 /** List the items of members who left, waiting for a new owner: `GET /v1/ownership/transfers`, needs `ownership.manage`. */
 export const useListPendingTransfers = createQueryHook("listPendingTransfers");
+
+/** Everyone the workspace knows, newest first, with where each stands and why: `GET /v1/places`, needs `resources.read`. */
+export const useListPeople = createQueryHook("listPeople");
 
 /** The personas you may see: your own and the shared ones: `GET /v1/personas`, needs `resources.read`. */
 export const useListPersonas = createQueryHook("listPersonas");

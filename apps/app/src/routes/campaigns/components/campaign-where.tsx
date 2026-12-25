@@ -1,34 +1,36 @@
 /**
  * Where a campaign's contacts are (CR-153): how many wait for their first
  * email, how many each email reached last, and how many are paused, finished
- * or stopped, counted from the contacts listed in its Contacts tab.
+ * or stopped: all of them, counted by the server (CR-204).
  */
 import { formatCount } from "../../../lib/format.ts";
-import { useCampaignEnrolments, type Campaign } from "../queries.ts";
+import type { Schemas } from "@ce/client";
+import { useContactCounts, type Campaign } from "../queries.ts";
 import { lw } from "./messages.ts";
 
-type Contacts = NonNullable<ReturnType<typeof useCampaignEnrolments>["data"]>["items"];
+type Counts = Schemas.CampaignContactCounts["items"];
 
 /** The rows with someone in them, in the order a contact goes through them. */
-export function whereContactsAre(contacts: Contacts): { label: string; count: number }[] {
-  const count = (test: (each: Contacts[number]) => boolean) => contacts.filter(test).length;
-  const active = contacts.filter((each) => each.status === "active");
-  const steps = [...new Set(active.map((each) => each.stepsSent))].sort((a, b) => a - b);
+export function whereContactsAre(counts: Counts): { label: string; count: number }[] {
+  const all = (status: Counts[number]["status"]) =>
+    counts.filter((each) => each.status === status).reduce((sum, { count }) => sum + count, 0);
+  const active = counts
+    .filter(({ status }) => status === "active")
+    .sort((one, other) => one.stepsSent - other.stepsSent);
   return [
-    ...steps.map((sent) => ({
-      label: sent === 0 ? lw("where.first") : lw("where.step", { step: sent }),
-      count: active.filter((each) => each.stepsSent === sent).length,
+    ...active.map(({ stepsSent, count }) => ({
+      label: stepsSent === 0 ? lw("where.first") : lw("where.step", { step: stepsSent }),
+      count,
     })),
-    { label: lw("where.paused"), count: count((each) => each.status === "paused") },
-    { label: lw("where.completed"), count: count((each) => each.status === "completed") },
-    { label: lw("where.stopped"), count: count((each) => each.status === "stopped") },
+    { label: lw("where.paused"), count: all("paused") },
+    { label: lw("where.completed"), count: all("completed") },
+    { label: lw("where.stopped"), count: all("stopped") },
   ].filter((row) => row.count > 0);
 }
 
 export function CampaignWhere({ campaign }: { campaign: Campaign }) {
-  const enrolments = useCampaignEnrolments(campaign.id);
-  if (!enrolments.isSuccess || enrolments.data.items.length === 0) return null;
-  const { items, next } = enrolments.data;
+  const items = useContactCounts(campaign.id).data?.items ?? [];
+  if (items.length === 0) return null;
   return (
     <section className="ce-campaign-progress" aria-labelledby="campaign-where">
       <h2 id="campaign-where" className="ui-heading">
@@ -42,11 +44,6 @@ export function CampaignWhere({ campaign }: { campaign: Campaign }) {
           </div>
         ))}
       </dl>
-      {next === null ? null : (
-        <p className="ui-small ce-campaign-progress__note">
-          {lw("where.newest", { count: formatCount(items.length) })}
-        </p>
-      )}
     </section>
   );
 }
