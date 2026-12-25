@@ -143,7 +143,7 @@ Every API operation has one agent decision (`apps/api/src/mcp/tools/decisions*.t
 | `list_events`, `get_event`, `list_dead_letters` | The workspace's events and dead letters (admins) |
 | `get_workspace_setting`, `list_items_of_kind`, `list_provider_apps`, `list_tracking_domains` | Read settings, items you may see by kind, and which providers are on (no secret is answered) |
 | `list_saved_views`, `get_draft`, `list_draft_versions` | Your saved inbox views, a draft and its versions |
-| `list_sequence_contacts`, `list_campaign_contacts`, `list_stuck_messages` | A sequence's or campaign's enrolments, and messages stuck in sending |
+| `list_sequence_contacts`, `list_campaign_contacts`, `list_waiting_emails`, `list_stuck_messages` | A sequence's or campaign's enrolments, the emails waiting to be sent with about when each goes, and messages stuck in sending |
 | `get_import`, `list_rejected_companies`, `get_company_fit`, `list_contact_emails`, `get_prospect_directory`, `list_do_not_contact` | An import's skipped rows, fit scoring, a company's checked addresses, names by id, the do-not-contact list |
 | `get_review_item`, `get_calibration` | A researched contact's first email with its claims, a persona's calibration sample |
 | `list_result_threads`, `list_tracking_controls`, `get_message_tracking_activity` | The threads behind a result, tracking controls, a sent message's opens and clicks |

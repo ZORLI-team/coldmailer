@@ -5,6 +5,7 @@
 import {
   RETRY_DELAYS_SECONDS,
   SEND_SPACING_MAX_SECONDS,
+  SEND_SPACING_MIN_SECONDS,
   SEQUENCE_CHECKS_MAX,
 } from "@ce/core/constants";
 import { newId } from "@ce/core/ids";
@@ -114,23 +115,26 @@ describe("sending the steps", () => {
     expect(servers.submissions(mailbox.address)).toHaveLength(2);
   });
 
-  it("AC-F021-2 CR-201 a follow-up goes before a new first email that waits for its slot", async () => {
+  it("AC-F021-2 CR-201 a follow-up goes before new first emails that wait for their slots", async () => {
     const { mailbox, sequenceId } = await setup();
     moveToMonday(9);
     const running = await enrolled(mailbox, sequenceId);
     await check(running);
     clock.advance(3 * MS_PER_DAY);
-    const [now, next] = [await enrolled(mailbox, sequenceId), await enrolled(mailbox, sequenceId)];
-    await check(now);
-    const before = await check(next);
+    await check(await enrolled(mailbox, sequenceId));
+    // Behind that one, three wait: the last at least three of the shortest gaps away.
+    await check(await enrolled(mailbox, sequenceId));
+    await check(await enrolled(mailbox, sequenceId));
+    const last = await enrolled(mailbox, sequenceId);
+    const before = await check(last);
     const followUp = await check(running, 2);
     if (before.done || followUp.done) throw new Error("expected both to wait");
+    expect(before.waitMs).toBeGreaterThanOrEqual(3 * SEND_SPACING_MIN_SECONDS * MS_PER_SECOND);
+    // It takes the very next slot, at most one longest gap away, whatever the random gaps.
+    expect(followUp.waitMs).toBeLessThanOrEqual(SEND_SPACING_MAX_SECONDS * MS_PER_SECOND);
     clock.advance(followUp.waitMs);
     expect(await check(running, 3)).toMatchObject({ done: true, status: "completed" });
-    clock.advance(Math.max(0, before.waitMs - followUp.waitMs));
-    const after = await check(next, 2);
-    expect(after.done).toBe(false);
-    if (!after.done) expect(after.waitMs).toBeGreaterThan(0);
+    expect(await enrollmentNow(last)).toMatchObject({ stepsSent: 0 });
   });
 
   it("retries a step the provider turned back for now; stops as send_failed after the last retry", async () => {
