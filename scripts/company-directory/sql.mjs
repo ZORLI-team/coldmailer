@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * What the company list's sources share (CR-195, CR-196): how a website
+ * What the company list's sources share (CR-195, CR-198): how a website
  * becomes a domain, and which companies can be used at all.
  */
 import { IMPORT_FIELD_MAX_CHARACTERS } from "@ce/core/constants";

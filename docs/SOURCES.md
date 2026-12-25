@@ -51,7 +51,7 @@ The design system in `design/system/` is a copy of the Cold Email System design 
 
 ## Company list
 
-`scripts/company-directory.mjs` makes the list Find companies searches (CR-195) from Overture Maps Places and, when the operator gives it, People Data Labs' free company list (CR-196). The data is not in this repository; each instance's operator downloads it.
+`scripts/company-directory.mjs` makes the list Find companies searches (CR-195) from Overture Maps Places and, when the operator gives it, People Data Labs' free company list (CR-198). The data is not in this repository; each instance's operator downloads it.
 
 | Data in Overture Places from | Licence |
 | --- | --- |

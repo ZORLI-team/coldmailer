@@ -17,6 +17,7 @@
   "agentsAgain": "{type} is on. Agents do this step again.",
   "off.read_reply": "{type} is off. A person picks what each new reply means, in the inbox.",
   "off.answer_reply": "{type} is off. A person writes the answers, in the inbox.",
+  "off.nudge_quiet": "{type} is off. People who go quiet get no nudge.",
   "off.research_company": "{type} is off. New companies are not researched.",
   "off.write_first_email": "{type} is off. No new first emails are written.",
   "replies.heading": "Replies",

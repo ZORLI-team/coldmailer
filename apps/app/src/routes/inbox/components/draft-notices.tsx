@@ -48,5 +48,7 @@ export function StateNotice({ draft }: { draft: Draft }) {
     );
   if (draft.holding)
     return <Notice title={iw("inbox.holding.title")}>{iw("inbox.holding.text")}</Notice>;
+  if (draft.nudge && draft.status === "needs_approval")
+    return <Notice title={iw("inbox.nudge.title")}>{iw("inbox.nudge.text")}</Notice>;
   return null;
 }

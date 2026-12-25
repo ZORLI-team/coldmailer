@@ -78,6 +78,7 @@ import { WEBHOOK_EVENT_TYPES, webhookDeliverer } from "../../features/webhooks-o
 import { closedContactGuard, triageOutcomes } from "../../features/contacts/outcomes/index.ts";
 import { enrollmentGuards } from "../../features/sequences/guards.ts";
 import { exportWriter } from "../../features/data-rights/index.ts";
+import { quietNudger, quietWatcher } from "../../features/tasks/nudges/handlers.ts";
 import {
   answerStarted,
   replyAnswered,
@@ -170,6 +171,10 @@ export const handlers = createHandlerRegistry()
   .on("triage.completed", replyLabelled())
   .on("message.sent", replyAnswered())
   .on("message.stored", replyAnswered())
+  // Someone showed interest and went quiet after our answer (CR-196): one nudge, for approval.
+  .on("message.sent", quietWatcher())
+  .on("message.stored", quietWatcher())
+  .on("conversation.quiet", quietNudger())
   .on("draft.created", answerStarted())
   .on("contact.suppressed", workEnder())
   .on("task.late", lateNotifier())

@@ -4,7 +4,7 @@
  * `node scripts/company-directory.mjs` (CR-195): makes the company list that
  * Find companies searches, from the newest release of Overture Maps' open
  * places, with industries and sizes from People Data Labs' free list when it
- * is given (CR-196), and with `--bucket` puts it in that R2 bucket. `--help` explains the
+ * is given (CR-198), and with `--bucket` puts it in that R2 bucket. `--help` explains the
  * flags; docs/self-hosting/company-list.md walks through it.
  *
  * It needs the `duckdb` command line program. Uploading uses Wrangler with

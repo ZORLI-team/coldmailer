@@ -276,4 +276,4 @@ Find companies searches a copy of Overture Maps Places that the instance's opera
 
 Why: the owner asked for a built-in way to find companies; open data gives one without a new outside service.
 
-People Data Labs' free company list (CC BY 4.0) is the second source, for industry and company size (CR-196). The owner chose this on 2026-12-25. It is optional, and the operator downloads it, because its form asks them to accept a policy.
+People Data Labs' free company list (CC BY 4.0) is the second source, for industry and company size (CR-198). The owner chose this on 2026-12-25. It is optional, and the operator downloads it, because its form asks them to accept a policy.

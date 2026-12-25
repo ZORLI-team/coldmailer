@@ -20,6 +20,9 @@ import type {
   VoiceLayer,
 } from "./layers.ts";
 
+/** Stands for the label where we write again to someone who went quiet (CR-196). */
+export const WENT_QUIET = "went_quiet";
+
 /** What each intent's reply should do (docs/REFERENCE.md, Triage, "Draft a reply"). */
 export const INTENT_GUIDANCE: Readonly<Record<string, string>> = Object.freeze({
   interested: "They are interested: thank them, answer what they asked and propose one next step.",
@@ -29,6 +32,8 @@ export const INTENT_GUIDANCE: Readonly<Record<string, string>> = Object.freeze({
     "They asked questions: answer each from the offer facts and list what the facts cannot answer.",
   objection:
     "They pushed back: acknowledge the concern and answer it from the offer facts, without pressure.",
+  [WENT_QUIET]:
+    "They showed interest, got our last message and did not answer: one short, friendly message that adds something useful and asks one question that is easy to answer, without pressure.",
   not_now: "Not now: a short reply that thanks them and says you will write again when they asked.",
   referral: "They pointed to someone else: a short thank-you.",
   wrong_person: "Not their area: ask politely who handles it.",

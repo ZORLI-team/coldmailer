@@ -134,7 +134,7 @@ describe("Find companies", () => {
     expect(screen.getAllByText("Already in your companies")).toHaveLength(3);
   });
 
-  it("CR-195 CR-196 narrows by region, shown with its towns, town and company size; all that are new are picked at once", async () => {
+  it("CR-195 CR-198 narrows by region, shown with its towns, town and company size; all that are new are picked at once", async () => {
     const network = installNetwork(
       routes({
         [`${SEARCH}&region=NY&town=Albany&size=11-50`]: () =>

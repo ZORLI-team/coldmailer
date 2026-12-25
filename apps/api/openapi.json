@@ -1782,6 +1782,7 @@
           "mailboxId": { "type": "string" },
           "messageId": { "type": "string" },
           "holding": { "type": "boolean" },
+          "nudge": { "type": "boolean" },
           "intent": { "type": "string" },
           "replyMode": { "type": "string", "enum": ["full", "short"] },
           "status": {
@@ -1855,6 +1856,7 @@
           "mailboxId",
           "messageId",
           "holding",
+          "nudge",
           "intent",
           "replyMode",
           "status",

@@ -49,6 +49,7 @@ const RELEVANT = new Set([
   "task.cancelled",
   "task.late",
   "draft.created",
+  "conversation.quiet",
   "contact.suppressed",
 ]);
 

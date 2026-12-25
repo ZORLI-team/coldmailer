@@ -121,7 +121,7 @@ describe("the company list", () => {
     );
   });
 
-  it("CR-196 finds companies of the sizes asked for, and says each one's size", async () => {
+  it("CR-198 finds companies of the sizes asked for, and says each one's size", async () => {
     const kinds = "kind=software_development&kind=dental_clinic";
     const one = await search(`${kinds}&size=11-50`);
     expect(one.items).toMatchObject([{ domain: "lumendental.example", size: "11-50" }]);

@@ -68,6 +68,8 @@ export interface DraftRun {
   readonly cause: DraftCause;
   readonly requestedBy: string;
   readonly instruction: string | null;
+  /** A new draft is a nudge beside the answer to the same message (CR-196). */
+  readonly nudge?: boolean;
 }
 
 /** The stored ids behind the context's labels. */
@@ -122,7 +124,7 @@ export function writeRun(repository: ScopedRepository, sink: BatchSink, run: Dra
   } as const;
   sink.add(
     existing === null
-      ? repository.insert(drafts, { id: draftId, ...row })
+      ? repository.insert(drafts, { id: draftId, ...row, isNudge: run.nudge ?? false })
       : repository.update(
           drafts,
           row,

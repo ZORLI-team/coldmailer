@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * People Data Labs' free company list as a second source (CR-196): it knows
+ * People Data Labs' free company list as a second source (CR-198): it knows
  * a company's industry and size, which places do not. The operator downloads
  * the file, because its form asks them to accept a policy. Only the name,
  * website, industry, size and place are read, never a LinkedIn address.

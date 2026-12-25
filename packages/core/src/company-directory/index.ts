@@ -17,7 +17,7 @@ export const DIRECTORY_FORMAT = 1;
 export const DIRECTORY_PREFIX = "company-directory/";
 export const MANIFEST_KEY = `${DIRECTORY_PREFIX}current.json`;
 
-/** How many people work somewhere, as People Data Labs bands it (CR-196), smallest first. */
+/** How many people work somewhere, as People Data Labs bands it (CR-198), smallest first. */
 export const COMPANY_SIZES = [
   "1-10",
   "11-50",

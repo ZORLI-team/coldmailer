@@ -110,7 +110,7 @@ describe("the company list's files", () => {
     assert.match(query, /country IN \('US'\)/);
   });
 
-  it("CR-196 knows the countries People Data Labs names, and refuses another file", () => {
+  it("CR-198 knows the countries People Data Labs names, and refuses another file", () => {
     const names = {
       "united states": "US",
       "côte d'ivoire": "CI",
@@ -130,7 +130,7 @@ describe("the company list's files", () => {
     assert.throws(() => checkHeader("name,domain,size"), /no column website, industry, country/);
   });
 
-  it("CR-196 reads no LinkedIn address, and merges only when there is a second file", () => {
+  it("CR-198 reads no LinkedIn address, and merges only when there is a second file", () => {
     assert.doesNotMatch(readQuery("in.csv", "out.parquet", ["canada"]), /linkedin_url|founded/);
     assert.doesNotMatch(companiesQuery("places.parquet"), /sized/);
     assert.match(

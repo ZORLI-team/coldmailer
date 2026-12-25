@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Every company, as tab separated lines in the order the data files keep
- * them: country, kind, region, town, name (CR-195, CR-196).
+ * them: country, kind, region, town, name (CR-195, CR-198).
  *
  * A website is the same company in both sources. Places say more exactly what
  * a business does and how its name is written, so they win; People Data Labs

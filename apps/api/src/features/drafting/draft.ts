@@ -138,7 +138,7 @@ export async function landReply(
     const owed = closing ? null : await owedReply(repository, reply, basisAt);
     return owed === null ? null : await landReply(write, repository, sink, owed);
   }
-  const waiting = open.filter(({ isHolding }) => !isHolding);
+  const waiting = open.filter(({ isHolding, isNudge }) => !isHolding && !isNudge);
   const existing = waiting[0] ?? null;
   if (
     existing?.messageId === reply.messageId &&
@@ -196,14 +196,14 @@ export async function outdateDrafts(
       lt(drafts.basisAt, message.at),
     ),
   });
-  // They wrote again before the short reply went out: only an answer is worth sending now.
+  // They wrote again before the short reply or the nudge went out: only an answer is worth sending now.
   settle(
     repository,
     sink,
-    rows.filter(({ isHolding }) => isHolding),
+    rows.filter(({ isHolding, isNudge }) => isHolding || isNudge),
     SUPERSEDED,
   );
-  for (const draft of rows.filter(({ isHolding }) => !isHolding)) {
+  for (const draft of rows.filter(({ isHolding, isNudge }) => !isHolding && !isNudge)) {
     sink.add(
       repository.update(
         drafts,

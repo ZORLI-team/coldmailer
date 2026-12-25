@@ -13,6 +13,7 @@ import type { Id } from "@ce/core/ids";
 import {
   ANSWER_REPLY,
   isUnfinished,
+  NUDGE_QUIET,
   READ_REPLY,
   REPLY_LABELS,
   UNFINISHED_TASK_STATUSES,
@@ -218,5 +219,15 @@ export async function askToAnswer(
     ].join("\n"),
     dueAt: addWorkingHours(context.runtime.now(), TASK_ANSWER_REPLY_HOURS),
     waitsFor,
+  });
+}
+
+/** Asks an agent for one short message to someone who showed interest and went quiet (CR-196). */
+export async function askToNudge(context: TaskContext, reply: ReplyAt): Promise<CreatedTask> {
+  const { from, subject } = await namesOf(context, reply);
+  return await add(context, reply, {
+    type: NUDGE_QUIET,
+    title: `Nudge ${from}`,
+    details: `${from} showed interest in "${subject}", got our answer and wrote nothing since. Write one short message that makes it easy to answer.`,
   });
 }

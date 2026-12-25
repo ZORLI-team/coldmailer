@@ -35,7 +35,7 @@ export const DRAFT_INPUT_REASONS = Object.freeze([
 ] as const);
 export type DraftInputReason = (typeof DRAFT_INPUT_REASONS)[number];
 
-export type DraftCause = "triage" | "redraft" | "rewrite" | "holding";
+export type DraftCause = "triage" | "redraft" | "rewrite" | "holding" | "nudge";
 
 /** The checks in the catalog's order, each once. */
 export function inCheckOrder(checks: Iterable<DraftCheck>): DraftCheck[] {
