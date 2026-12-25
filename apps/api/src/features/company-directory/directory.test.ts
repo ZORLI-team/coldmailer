@@ -16,7 +16,7 @@ import {
   type As,
 } from "../import/fixtures/imports.ts";
 import { loadDirectory, unloadDirectory } from "./fixtures/directory.ts";
-import { DIRECTORY_FORMAT, MANIFEST_KEY } from "@ce/core/company-directory";
+import { COMPANY_SIZES, DIRECTORY_FORMAT, MANIFEST_KEY } from "@ce/core/company-directory";
 import { kindsFor, labelOf } from "./words.ts";
 
 useMailboxesApi();
@@ -54,7 +54,7 @@ async function refusal(path: string) {
 describe("the company list", () => {
   it("CR-195 says there is none until one is loaded, or when its format is another", async () => {
     await unloadDirectory();
-    const none = { ready: false, release: null, attribution: null, countries: [] };
+    const none = { ready: false, release: null, attribution: null, sizes: [], countries: [] };
     expect(await (await send("GET", BASE, as)).json()).toEqual(none);
     expect(await refusal(`${BASE}/US`)).toEqual([404, "company_directory.not_loaded"]);
     await env.BLOBS.put(MANIFEST_KEY, JSON.stringify({ format: DIRECTORY_FORMAT + 1 }));
@@ -71,6 +71,7 @@ describe("the company list", () => {
     expect(await (await send("GET", BASE, as)).json()).toMatchObject({
       ready: true,
       attribution: "Test data",
+      sizes: COMPANY_SIZES,
       countries: [{ code: "US", companies: 5 }],
     });
     const all = await (await send("GET", `${BASE}/US`, as)).json<{ kinds: unknown[] }>();
@@ -106,6 +107,7 @@ describe("the company list", () => {
       industry: "Dental clinic",
       location: "Albany, NY, United States",
       places: 2,
+      size: null,
       inWorkspace: false,
     });
     expect(domains(await search("kind=dental_clinic&region=CA"))).toEqual(["pinedental.example"]);
@@ -117,6 +119,18 @@ describe("the company list", () => {
     expect(domains(await search("kind=software_development&kind=dental_clinic&region=TX"))).toEqual(
       ["northwind.example"],
     );
+  });
+
+  it("CR-198 finds companies of the sizes asked for, and says each one's size", async () => {
+    const kinds = "kind=software_development&kind=dental_clinic";
+    const one = await search(`${kinds}&size=11-50`);
+    expect(one.items).toMatchObject([{ domain: "lumendental.example", size: "11-50" }]);
+    expect(domains(await search(`${kinds}&size=11-50&size=51-200`))).toEqual([
+      "northwind.example",
+      "lumendental.example",
+    ]);
+    expect(domains(await search(`${kinds}&size=1-10`))).toEqual([]);
+    expect((await send("GET", `${SEARCH}?${kinds}&size=12`, as)).status).toBe(400);
   });
 
   it("CR-195 refuses an unknown kind and a cursor no search answered", async () => {

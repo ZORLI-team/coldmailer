@@ -6,6 +6,7 @@
  * hosted mode), and every first email waits in the review queue for a
  * person.
  */
+import { COMPANY_SIZES } from "@ce/core/company-directory";
 import { DIRECTORY_KINDS_MAX, DIRECTORY_KINDS_SHOWN_MAX } from "@ce/core/constants";
 import { z } from "zod";
 import { anySignalSchema } from "../../features/site-signals/index.ts";
@@ -78,7 +79,7 @@ export const findCompaniesTool = defineOutreachTool({
   name: "find_companies",
   title: "Find companies",
   description:
-    "Searches the built-in company list, open data on businesses with a website, by kind of business and place. Without `country` it answers the countries. With `country` and `about` (words such as `dentist` or `software`) it answers the kinds of business they fit and the regions, each with its biggest towns. With `kinds` it answers companies, a page at a time. Saves nothing: import the ones that fit the persona with import_companies (source `discovery`). The list does not know company size, and a kind can be wrong, so check a company's own site before you call it a fit. When `ready` is false this instance has no list: search the web instead, or ask for a CSV.",
+    "Searches the built-in company list, open data on businesses with a website, by kind of business and place. Without `country` it answers the countries. With `country` and `about` (words such as `dentist` or `software`) it answers the kinds of business they fit and the regions, each with its biggest towns. With `kinds` it answers companies, a page at a time. Saves nothing: import the ones that fit the persona with import_companies (source `discovery`). When its answer names `sizes`, the list knows the size of some companies, and `sizes` in the call finds only those of the sizes the persona wants; a company's `size` is null when not known. A size or a kind can be wrong, so check a company's own site before you call it a fit. When `ready` is false this instance has no list: search the web instead, or ask for a CSV.",
   access: "read",
   input: z.object({
     workspaceId: workspaceField,
@@ -96,14 +97,19 @@ export const findCompaniesTool = defineOutreachTool({
       .describe("Keys of kinds of business, from a call with `about`."),
     region: z.string().optional().describe("A region's code, from the country's `regions`."),
     town: z.string().optional().describe("Part of the town's name."),
+    sizes: z
+      .array(z.enum(COMPANY_SIZES))
+      .min(1)
+      .optional()
+      .describe("How many people work there. Leaves out companies whose size is not known."),
     name: z.string().optional().describe("Part of the company's name or domain."),
     cursor: z.string().optional().describe("The `next` of the previous page."),
   }),
-  run: async ({ country, about, kinds, region, town, name, cursor }, api) => {
+  run: async ({ country, about, kinds, region, town, sizes, name, cursor }, api) => {
     if (country === undefined) return await api.get("/v1/company-directory");
     const path = `/v1/company-directory/${country}`;
     if (kinds !== undefined) {
-      const query = { kind: kinds, region, town, name, cursor };
+      const query = { kind: kinds, region, town, size: sizes, name, cursor };
       return await api.request("GET", `${path}/companies`, query);
     }
     const answer = await api.get(path, { q: about });

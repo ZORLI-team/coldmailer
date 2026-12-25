@@ -9,7 +9,7 @@ import { Combobox } from "@ce/ui/patterns";
 import { useState } from "react";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { formatCount, LOCALE } from "../../../../lib/format.ts";
-import { useDirectoryCountry, type Country, type Search } from "../queries.ts";
+import { useDirectoryCountry, type CompanySize, type Country, type Search } from "../queries.ts";
 import { fcw } from "./messages.ts";
 
 const NAMES = new Intl.DisplayNames(LOCALE, { type: "region" });
@@ -22,6 +22,8 @@ function regionLabel({ code, name, towns }: Country["regions"][number]): string 
 
 export function SearchForm(props: {
   countries: readonly { code: string; companies: number }[];
+  /** None when the list knows no company sizes. */
+  sizes: readonly CompanySize[];
   onSearch: (search: Search) => void;
 }) {
   const only = props.countries.length === 1 ? props.countries[0]?.code : undefined;
@@ -29,6 +31,7 @@ export function SearchForm(props: {
   const [kind, setKind] = useState("");
   const [region, setRegion] = useState("");
   const [town, setTown] = useState("");
+  const [size, setSize] = useState<Search["size"]>("");
   const details = useDirectoryCountry(country);
   const waiting = country === "" || details.data === undefined;
   return (
@@ -38,7 +41,7 @@ export function SearchForm(props: {
       onSubmit={(event) => {
         event.preventDefault();
         if (country !== "" && kind !== "")
-          props.onSearch({ country, kind, region, town: town.trim() });
+          props.onSearch({ country, kind, region, town: town.trim(), size });
       }}
     >
       <Field label={fcw("find.country")}>
@@ -116,6 +119,27 @@ export function SearchForm(props: {
           }}
         />
       </Field>
+      {props.sizes.length > 0 ? (
+        <Field label={fcw("find.size")} hint={fcw("find.sizeHint")}>
+          {(control) => (
+            <Combobox
+              {...control}
+              options={props.sizes.map((each) => ({
+                value: each,
+                label: fcw("find.sizePeople", { size: each }),
+              }))}
+              value={size}
+              onValueChange={(next) => {
+                setSize(props.sizes.find((each) => each === next) ?? "");
+              }}
+              placeholder={fcw("find.sizeAny")}
+              clearLabel={fcw("find.sizeAny")}
+              searchLabel={fcw("find.sizeSearch")}
+              emptyText={fcw("find.sizeNone")}
+            />
+          )}
+        </Field>
+      ) : null}
       <div className="ce-app-form__actions">
         <Button type="submit" variant="primary" disabled={country === "" || kind === ""}>
           {fcw("find.search")}
