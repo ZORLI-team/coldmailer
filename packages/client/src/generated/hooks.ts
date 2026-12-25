@@ -164,6 +164,9 @@ export const useEditTask = createMutationHook("editTask");
 /** Enrol a contact by email address; its first step waits for the send window: `POST /v1/sequences/{id}/enrollments`, needs `campaigns.launch`. */
 export const useEnrolContact = createMutationHook("enrolContact");
 
+/** How long the first emails of a batch would take: `GET /v1/send-queue/estimate`, needs `resources.read`. */
+export const useEstimateSending = createQueryHook("estimateSending");
+
 /** Finish a task yourself with your own result: `POST /v1/tasks/{taskId}/finish`, needs `drafts.approve`. */
 export const useFinishTask = createMutationHook("finishTask");
 

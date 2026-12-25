@@ -646,6 +646,21 @@ export interface Operations {
     output: Schemas.Enrolment;
     errorStatus: 400 | 401 | 403 | 404 | 409 | 422 | 503;
   };
+  /** How long the first emails of a batch would take: `GET /v1/send-queue/estimate`, needs `resources.read`. */
+  estimateSending: {
+    input: {
+      query: {
+        campaignId: string;
+        /** How many people would be approved into the campaign now. */
+        count: number;
+        /** The time zone to reckon their send window in. */
+        timeZone: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.SendEstimate;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
   /** Finish a task yourself with your own result: `POST /v1/tasks/{taskId}/finish`, needs `drafts.approve`. */
   finishTask: {
     input: {
@@ -3538,6 +3553,17 @@ export const operations = {
     body: true,
     successStatus: 201,
     permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  estimateSending: {
+    method: "GET",
+    path: "/v1/send-queue/estimate",
+    pathParams: [],
+    queryParams: ["campaignId", "count", "timeZone"],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
     recentSignIn: false,
   },
   finishTask: {
