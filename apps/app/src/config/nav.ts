@@ -23,6 +23,7 @@
  * when each person's emails go (CR-206).
  */
 import type { IconName } from "@ce/ui/icons";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import type { MessageKey } from "../messages/index.ts";
 
 /** The groups under the day's work, each with its heading (CR-155). */
@@ -61,48 +62,60 @@ export type BuiltScreen =
 
 export const mainNav: readonly NavEntry[] = [
   { id: "home", icon: "activity", label: "nav.home", to: "/", tab: true },
-  { id: "inbox", icon: "inbox", label: "nav.inbox", to: "/inbox", tab: true },
-  { id: "review", icon: "review", label: "nav.review", to: "/review", tab: true },
-  { id: "tasks", icon: "agentAction", label: "nav.tasks", to: "/tasks" },
-  { id: "campaigns", icon: "campaigns", label: "nav.campaigns", to: "/campaigns", tab: true },
-  { id: "schedule", icon: "meeting", label: "nav.schedule", to: "/schedule" },
-  { id: "results", icon: "results", label: "nav.results", to: "/results" },
+  { id: "inbox", icon: "inbox", label: "nav.inbox", to: APP_ROUTES.inbox, tab: true },
+  { id: "review", icon: "review", label: "nav.review", to: APP_ROUTES.review, tab: true },
+  { id: "tasks", icon: "agentAction", label: "nav.tasks", to: APP_ROUTES.tasks },
+  {
+    id: "campaigns",
+    icon: "campaigns",
+    label: "nav.campaigns",
+    to: APP_ROUTES.campaigns,
+    tab: true,
+  },
+  { id: "schedule", icon: "meeting", label: "nav.schedule", to: APP_ROUTES.schedule },
+  { id: "results", icon: "results", label: "nav.results", to: APP_ROUTES.results },
   {
     id: "companies",
     icon: "companies",
     label: "nav.companies",
-    to: "/companies",
+    to: APP_ROUTES.companies,
     group: "audience",
   },
-  { id: "people", icon: "filter", label: "nav.people", to: "/people", group: "audience" },
-  { id: "personas", icon: "personas", label: "nav.personas", to: "/personas", group: "audience" },
-  { id: "offers", icon: "draft", label: "nav.offers", to: "/offers", group: "audience" },
+  { id: "people", icon: "filter", label: "nav.people", to: APP_ROUTES.people, group: "audience" },
+  {
+    id: "personas",
+    icon: "personas",
+    label: "nav.personas",
+    to: APP_ROUTES.personas,
+    group: "audience",
+  },
+  { id: "offers", icon: "draft", label: "nav.offers", to: APP_ROUTES.offers, group: "audience" },
   {
     id: "sequences",
     icon: "sequenceSteps",
     label: "nav.sequences",
-    to: "/sequences",
+    to: APP_ROUTES.sequences,
     group: "audience",
   },
   {
     id: "mailboxes",
     icon: "mailboxes",
     label: "nav.mailboxes",
-    to: "/mailboxes",
+    to: APP_ROUTES.mailboxes,
     group: "sending",
   },
   {
     id: "domains",
     icon: "domain",
     label: "nav.domains",
-    to: "/mailboxes/domains",
+    to: APP_ROUTES.domains,
     group: "sending",
   },
   {
     id: "do-not-contact",
     icon: "verified",
     label: "nav.doNotContact",
-    to: "/campaigns/do-not-contact",
+    to: APP_ROUTES.doNotContact,
     group: "sending",
   },
 ];

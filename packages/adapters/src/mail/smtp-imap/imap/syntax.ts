@@ -1,3 +1,4 @@
+import { MINUTES_PER_HOUR, MS_PER_MINUTE } from "@ce/core/time";
 /**
  * The IMAP4rev1 syntax the client needs (RFC 3501): quoting what it sends,
  * and reading what servers answer into tokens (atoms, quoted strings,
@@ -15,8 +16,6 @@ export const LITERAL_MARK = "\uE000";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const QUOTABLE = /^[\x20-\x7e]*$/;
-const MINUTES_PER_HOUR = 60;
-const MS_PER_MINUTE = 60_000;
 
 /** True when `text` can be sent as a quoted string; otherwise it goes as a literal. */
 export function isQuotable(text: string): boolean {

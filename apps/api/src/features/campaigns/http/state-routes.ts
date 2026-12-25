@@ -5,6 +5,8 @@
  * Changing the state needs `campaigns.launch`; reading `resources.read`.
  */
 import { AppError } from "@ce/core/errors";
+import { CAMPAIGNS_LAUNCH, RESOURCES_READ } from "@ce/core/permissions";
+import { jsonResponse, signInRefusals } from "../../../http/routes/platform/responses.ts";
 import { createRoute } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { defineRoute } from "../../../http/registry.ts";
@@ -17,14 +19,7 @@ import { CAMPAIGN_ERRORS } from "../errors.ts";
 import { changeCampaignState } from "../lifecycle.ts";
 import { findCampaign } from "../store.ts";
 import { campaignView } from "../view.ts";
-import {
-  CAMPAIGNS_LAUNCH,
-  json,
-  notFound,
-  RESOURCES_READ,
-  refusals,
-  TAGS,
-} from "./campaign-routes.ts";
+import { notFound, TAGS } from "./campaign-routes.ts";
 import { campaignContextOf } from "./context.ts";
 import { contactCounts } from "../contact-counts.ts";
 import {
@@ -53,8 +48,8 @@ function stateRoute(action: Action) {
       summary: SUMMARIES[action],
       request: { params: campaignParamsSchema },
       responses: {
-        200: json("The campaign in its new state.", campaignSchema),
-        ...refusals(CAMPAIGNS_LAUNCH),
+        200: jsonResponse("The campaign in its new state.", campaignSchema),
+        ...signInRefusals(CAMPAIGNS_LAUNCH),
         404: notFound,
         409: errorResponse(
           "The campaign is not in a state that allows this (`campaign.wrong_state`).",
@@ -88,8 +83,8 @@ export const listCampaignEnrollmentsRoute = defineRoute({
     summary: "The campaign's enrolments (its sequence's), newest first",
     request: { params: campaignParamsSchema, query: enrollmentPageQuerySchema },
     responses: {
-      200: json("A page of enrolments.", enrollmentPageSchema),
-      ...refusals(RESOURCES_READ),
+      200: jsonResponse("A page of enrolments.", enrollmentPageSchema),
+      ...signInRefusals(RESOURCES_READ),
       404: notFound,
     },
   }),
@@ -117,8 +112,8 @@ export const countCampaignEnrollmentsRoute = defineRoute({
     summary: "How many of the campaign's contacts are where, and which sends are stuck",
     request: { params: campaignParamsSchema },
     responses: {
-      200: json("Every contact of the campaign, counted.", contactCountsSchema),
-      ...refusals(RESOURCES_READ),
+      200: jsonResponse("Every contact of the campaign, counted.", contactCountsSchema),
+      ...signInRefusals(RESOURCES_READ),
       404: notFound,
     },
   }),

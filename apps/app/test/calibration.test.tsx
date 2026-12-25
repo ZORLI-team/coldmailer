@@ -2,6 +2,7 @@
 // marks, a suggested change applied, research started, and a sample read
 // again while its research runs (CR-139).
 import { RESEARCH_PROGRESS_REFRESH_SECONDS } from "@ce/core/constants";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
@@ -13,8 +14,6 @@ import { APPLY, calibration, CALIBRATION, MARK, reviewRoutes, START } from "./fi
 import { resetSdk } from "./fixtures/sdk.ts";
 
 vi.mock("@buildbase/sdk/react", async () => (await import("./fixtures/sdk.ts")).sdkModule);
-
-const MS_PER_SECOND = 1000;
 
 beforeEach(() => {
   resetSdk();

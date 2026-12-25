@@ -24,6 +24,7 @@ import type { EventEnvelope } from "@ce/core/events";
 import { idSchema } from "@ce/core/ids";
 import { TRACKING_SIGNALS, type TrackingLabel } from "@ce/core/tracking-signals";
 import { parseWith } from "@ce/core/validation";
+import { MS_PER_SECOND } from "@ce/core/time";
 import {
   and,
   asc,
@@ -51,7 +52,6 @@ export const CLASSIFY_HANDLERS = Object.freeze({
   replyUpgraded: "tracking.reply_upgrader",
 });
 
-const MS_PER_SECOND = 1000;
 const recordedSchema = z.object({ messageId: idSchema("msg") });
 const triagedSchema = z.object({
   messageId: idSchema("msg"),

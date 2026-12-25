@@ -10,9 +10,6 @@ import { createEventRuntime } from "../../../events/runtime.ts";
 import type { AppEnv } from "../../../http/types.ts";
 import { signedInUser } from "../../../platform/ownership/http/viewer.ts";
 
-export const RESOURCES_READ = "resources.read";
-export const IMPORT_PROSPECTS = "campaigns.launch";
-
 export async function importsOf(c: Context<AppEnv>) {
   const member = await signedInUser(c);
   const runtime = createEventRuntime(c.env);

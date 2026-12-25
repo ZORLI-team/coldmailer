@@ -7,14 +7,15 @@
  * their angles into a campaign, and a thread to approve its reply. It
  * changes nothing.
  */
+import { idPattern } from "@ce/core/ids";
 import { z } from "zod";
 import { AgentToolError } from "../../platform/buildbase/index.ts";
 import { CAMPAIGN_ID } from "./campaigns.ts";
 import { defineOutreachTool, workspaceField } from "./define.ts";
 import { APP_PATHS, linked } from "./links.ts";
 
-const THREAD_ID = /^thr_[0-9A-HJKMNP-TV-Z]{26}$/;
-const CONTACT_ID = /^ct_[0-9A-HJKMNP-TV-Z]{26}$/;
+const THREAD_ID = idPattern("thr");
+const CONTACT_ID = idPattern("ct");
 
 const ACTIONS = ["launch_campaign", "resume_campaign", "review_contacts", "approve_reply"] as const;
 

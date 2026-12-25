@@ -3,10 +3,11 @@
 // wakes first. Pure functions over the pacing state, a fixed clock.
 import { DAILY_CAP_WARMED, SEND_SPACING_MIN_SECONDS } from "@ce/core/constants";
 import { newId } from "@ce/core/ids";
+import { MS_PER_DAY, MS_PER_SECOND } from "@ce/core/time";
 import { describe, expect, it } from "vitest";
 import { nextWindowOpening } from "../../../features/sequences/window.ts";
 import { resolvePolicy } from "./policy.ts";
-import { MS_PER_DAY, MS_PER_SECOND, reserve } from "./slots.ts";
+import { reserve } from "./slots.ts";
 import { newPacingState, type PacingState, type Turn } from "./state.ts";
 
 /** A Monday, 10:00 UTC. */

@@ -5,6 +5,7 @@
  */
 import { PROVIDER_APP_FAILURE_WINDOW_HOURS } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
+import { MS_PER_HOUR } from "@ce/core/time";
 import type { Database } from "@ce/db";
 import { gmailPushPath } from "../../http/routes/webhooks/gmail/index.ts";
 import type { SecretMetadata } from "../../platform/vault/index.ts";
@@ -12,8 +13,6 @@ import { healthStatus, isUsable, type HealthStatus } from "./health.ts";
 import { secretNameOf } from "./model.ts";
 import { countRefreshFailures, type ProviderAppRow } from "./store.ts";
 import type { MailboxCounters } from "./usage.ts";
-
-const MS_PER_HOUR = 60 * 60 * 1000;
 
 export interface ProviderAppView {
   id: Id<"app">;

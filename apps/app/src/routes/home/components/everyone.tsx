@@ -6,6 +6,7 @@
  */
 import { ChartSwatch, ShareBar, type ChartTone } from "@ce/ui/views";
 import { Link, type LinkProps } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { usePlaceCounts } from "../../../components/places/queries.ts";
 import {
   COMPANY_STAGES,
@@ -64,7 +65,7 @@ export function Everyone() {
           name: personStage(stage),
           count: people[stage],
           tone: PERSON_MARK[stage],
-          link: { to: "/people", search: { stage } },
+          link: { to: APP_ROUTES.people, search: { stage } },
         }))}
       />
       <Places
@@ -73,7 +74,7 @@ export function Everyone() {
           name: companyStage(stage),
           count: companies[stage],
           tone: COMPANY_TONE[stage],
-          link: { to: "/companies", search: { stage } },
+          link: { to: APP_ROUTES.companies, search: { stage } },
         }))}
       />
     </section>

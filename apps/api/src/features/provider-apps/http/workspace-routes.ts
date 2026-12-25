@@ -6,6 +6,13 @@
  */
 import { createRoute } from "@hono/zod-openapi";
 import { parseId } from "@ce/core/ids";
+import { SETTINGS_READ, SETTINGS_UPDATE } from "@ce/core/permissions";
+import {
+  jsonResponse,
+  jsonBody,
+  NOT_SIGNED_IN,
+  signInRefusals,
+} from "../../../http/routes/platform/responses.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { callerOf } from "../../../http/routes/events/caller.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
@@ -20,16 +27,13 @@ import {
   providerAppParamsSchema,
 } from "./schemas.ts";
 
-export const PROVIDER_APPS_READ = "settings.read";
-export const PROVIDER_APPS_UPDATE = "settings.update";
-
 const answer = (description: string) => ({
   description,
   content: { "application/json": { schema: providerAppAnswerSchema } },
 });
 
 export const listProviderAppsRoute = defineRoute({
-  permission: PROVIDER_APPS_READ,
+  permission: SETTINGS_READ,
   route: createRoute({
     method: "get",
     path: "/",
@@ -40,12 +44,8 @@ export const listProviderAppsRoute = defineRoute({
       "The workspace's own Google apps by name, then the instance's, each with " +
       "the redirect URI to register and its health.",
     responses: {
-      200: {
-        description: "The workspace's apps, then the instance's.",
-        content: { "application/json": { schema: providerAppListSchema } },
-      },
-      401: errorResponse("Not signed in."),
-      403: errorResponse("Missing the `settings.read` permission."),
+      200: jsonResponse("The workspace's apps, then the instance's.", providerAppListSchema),
+      ...signInRefusals(SETTINGS_READ),
     },
   }),
   handler: async (c) => {
@@ -57,7 +57,7 @@ export const listProviderAppsRoute = defineRoute({
 });
 
 export const addProviderAppRoute = defineRoute({
-  permission: PROVIDER_APPS_UPDATE,
+  permission: SETTINGS_UPDATE,
   recentSignIn: true,
   route: createRoute({
     method: "post",
@@ -66,12 +66,12 @@ export const addProviderAppRoute = defineRoute({
     tags: ["provider-apps"],
     summary: "Add a provider app to this workspace",
     request: {
-      body: { required: true, content: { "application/json": { schema: newProviderAppSchema } } },
+      body: jsonBody(newProviderAppSchema),
     },
     responses: {
       201: answer("The app as the list shows it; the secret only masked."),
       400: errorResponse("The details do not fit the provider."),
-      401: errorResponse("Not signed in."),
+      401: NOT_SIGNED_IN,
       403: errorResponse("Missing `settings.update`, or the sign-in is not recent enough."),
       409: errorResponse("Another app here has this name."),
       422: errorResponse("The workspace holds the most provider apps it may."),
@@ -85,7 +85,7 @@ export const addProviderAppRoute = defineRoute({
 });
 
 export const updateProviderAppRoute = defineRoute({
-  permission: PROVIDER_APPS_UPDATE,
+  permission: SETTINGS_UPDATE,
   recentSignIn: true,
   route: createRoute({
     method: "patch",
@@ -95,15 +95,12 @@ export const updateProviderAppRoute = defineRoute({
     summary: "Edit, disable or enable one of this workspace's provider apps",
     request: {
       params: providerAppParamsSchema,
-      body: {
-        required: true,
-        content: { "application/json": { schema: providerAppChangesSchema } },
-      },
+      body: jsonBody(providerAppChangesSchema),
     },
     responses: {
       200: answer("The app after the change."),
       400: errorResponse("The details do not fit the provider."),
-      401: errorResponse("Not signed in."),
+      401: NOT_SIGNED_IN,
       403: errorResponse("Missing `settings.update`, or the sign-in is not recent enough."),
       404: errorResponse(
         "This workspace has no such app (instance apps are the instance admin's).",

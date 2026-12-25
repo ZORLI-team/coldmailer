@@ -14,6 +14,7 @@ import { toAppError } from "@ce/core/errors";
 import { createEvent, getEvent } from "@ce/core/events";
 import { parseId } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
+import { MS_PER_HOUR, MS_PER_MINUTE } from "@ce/core/time";
 import {
   and,
   countAll,
@@ -30,7 +31,7 @@ import {
 import { commitAndDispatch } from "../../../events/publish.ts";
 import type { EventRuntime } from "../../../events/runtime.ts";
 import { isWorkspaceActive } from "../../../platform/provisioning/directory.ts";
-import { MS_PER_HOUR, MS_PER_MINUTE, type TaskContext } from "../context.ts";
+import { type TaskContext } from "../context.ts";
 import { pausesOf } from "../list.ts";
 
 const waitingSince = (now: number) => now - TASK_UNATTENDED_HOURS * MS_PER_HOUR;

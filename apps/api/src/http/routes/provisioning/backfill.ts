@@ -7,15 +7,15 @@
  * needs a recent sign-in.
  */
 import { createRoute } from "@hono/zod-openapi";
+import { INSTANCE_SETTINGS_UPDATE } from "@ce/core/permissions";
+import { jsonResponse, NOT_SIGNED_IN } from "../platform/responses.ts";
 import { backfillOnWorker } from "../../../platform/provisioning/index.ts";
 import { defineRoute } from "../../registry.ts";
 import { errorResponse } from "../platform/error-schema.ts";
 import { backfillAnswerSchema } from "./schemas.ts";
 
-export const PROVISIONING_BACKFILL = "instance_settings.update";
-
 export const backfillRoute = defineRoute({
-  permission: PROVISIONING_BACKFILL,
+  permission: INSTANCE_SETTINGS_UPDATE,
   recentSignIn: true,
   route: createRoute({
     method: "post",
@@ -28,11 +28,11 @@ export const backfillRoute = defineRoute({
       "provisions each one that is not provisioned yet, as a verified `workspace.created` " +
       "would. Provisioned and archived workspaces are left unchanged.",
     responses: {
-      200: {
-        description: "How many workspaces were provisioned and how many were skipped.",
-        content: { "application/json": { schema: backfillAnswerSchema } },
-      },
-      401: errorResponse("Not signed in."),
+      200: jsonResponse(
+        "How many workspaces were provisioned and how many were skipped.",
+        backfillAnswerSchema,
+      ),
+      401: NOT_SIGNED_IN,
       403: errorResponse("Not an instance admin, or the sign-in is not recent enough."),
       503: errorResponse("BuildBase did not answer or refused the org API token."),
     },

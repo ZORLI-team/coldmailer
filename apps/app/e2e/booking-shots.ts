@@ -14,6 +14,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type Page } from "playwright";
+import { MS_PER_DAY } from "@ce/core/time";
 import { openCopperleaf } from "./companies-shots.ts";
 import { seedDemoDatabase } from "./demo-seed.ts";
 import { openResults } from "./results-shots.ts";
@@ -21,7 +22,6 @@ import { finishSetup } from "./setup-flow.ts";
 import { startStack, type Stack } from "./stack.ts";
 
 export const PRIYA = "priya@copperleafdigital.example";
-const MS_PER_DAY = 86_400_000;
 
 type Shoot = (state: string, open: (page: Page) => Promise<void>) => Promise<void>;
 

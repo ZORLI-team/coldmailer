@@ -7,6 +7,7 @@
  */
 import { toast } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { AgentFill } from "../../../components/guide/agent-fill.tsx";
 import { gt } from "../../../components/guide/messages.ts";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
@@ -28,7 +29,7 @@ function NewPersonaScreen() {
   return (
     <div className="ce-app-page">
       <PageHeader
-        back={<Link to="/personas">{pew("personas.back")}</Link>}
+        back={<Link to={APP_ROUTES.personas}>{pew("personas.back")}</Link>}
         title={pew("personas.newTitle")}
         text={pew("personas.newText")}
         actions={
@@ -51,7 +52,7 @@ function NewPersonaScreen() {
             {
               onSuccess: (persona) => {
                 toast(pew("personas.editor.created", { name: persona.name }));
-                void navigate({ to: "/personas/$id", params: { id: persona.id } });
+                void navigate({ to: APP_ROUTES.persona, params: { id: persona.id } });
               },
             },
           );

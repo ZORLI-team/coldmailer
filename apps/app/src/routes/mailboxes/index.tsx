@@ -12,8 +12,15 @@
 import { Button, EmptyState, Loading, toast } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { APP_ROUTES } from "@ce/core/app-routes";
+import {
+  MAILBOXES_CONNECT,
+  OWNERSHIP_MANAGE,
+  RESOURCES_SHARE,
+  SETTINGS_UPDATE,
+} from "@ce/core/permissions";
 import { PageHeader } from "../../components/layout/page-header.tsx";
-import { OWNERSHIP_MANAGE, RESOURCES_SHARE, SETTINGS_UPDATE, useHolds } from "../../lib/access.ts";
+import { useHolds } from "../../lib/access.ts";
 import { mxw } from "./components/messages.ts";
 import { Attention } from "./index/components/attention.tsx";
 import { BounceLimitsDialog } from "./index/components/bounce-limits-dialog.tsx";
@@ -173,7 +180,7 @@ function MailboxesScreen() {
         text={mxw("mailboxes.text")}
         actions={
           <Button asChild variant="primary">
-            <Link to="/mailboxes/connect">{mxw("mailboxes.connect")}</Link>
+            <Link to={APP_ROUTES.connectMailbox}>{mxw(MAILBOXES_CONNECT)}</Link>
           </Button>
         }
       />

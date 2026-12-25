@@ -8,6 +8,7 @@
  */
 import { DOMAIN_DELIVERY_WINDOW_DAYS, MAILBOXES_MAX } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
+import { MS_PER_DAY } from "@ce/core/time";
 import {
   and,
   countAll,
@@ -22,8 +23,6 @@ import {
   type DeliveryProblem,
 } from "@ce/db";
 import { domainOfAddress } from "../domains/model.ts";
-
-const MS_PER_DAY = 86_400_000;
 
 export interface DomainDelivery {
   windowDays: number;

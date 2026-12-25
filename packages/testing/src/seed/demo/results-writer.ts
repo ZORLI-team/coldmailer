@@ -12,6 +12,7 @@
  * directly. Rewritten on every seed (the workspace's results start over).
  */
 import { createIdFactory, type Id } from "@ce/core/ids";
+import { MS_PER_DAY } from "@ce/core/time";
 import {
   resultCounts,
   resultDrafts,
@@ -25,7 +26,6 @@ import { demoCampaignId, demoCampaignSequenceId } from "./campaigns-writer.ts";
 import { teamMailboxId } from "./team-mailboxes-writer.ts";
 import { demoMailboxId, type DemoWriteContext, type DemoWriter } from "./writers.ts";
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 /** How many days of history the demo shows. */
 const DEMO_HISTORY_LENGTH = 21;
 /** Who wrote its emails: the demo agent (`<provider>/<agent>`). */

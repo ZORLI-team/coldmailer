@@ -13,10 +13,9 @@ import {
   LIVE_RENEW_CLOSE_CODE,
   RETRY_DELAYS_SECONDS,
 } from "@ce/core/constants";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { useCallback, useEffect, useRef } from "react";
 import { z } from "zod";
-
-const MS_PER_SECOND = 1000;
 
 const changeSchema = z.object({
   type: z.literal("thread.changed"),

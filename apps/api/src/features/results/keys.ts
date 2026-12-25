@@ -5,6 +5,7 @@
  * interested or a meeting request. Opens and clicks are never read here
  * (AC-F043-1, AC-F043-2): no tracking event is handled by results.
  */
+import { ID_BODY_PATTERN } from "@ce/core/ids";
 import { ANGLE_TEXT_MAX_CHARACTERS } from "@ce/core/constants";
 import type { TriageIntent as Intent } from "../triage/intents.ts";
 
@@ -78,8 +79,8 @@ export function domainOf(address: string): string {
   return address.slice(address.lastIndexOf("@") + 1).toLowerCase();
 }
 
-const STEP_KEY = /^(enr_[0-9A-HJKMNP-TV-Z]{26}):(\d+)$/;
-const DRAFT_KEY = /^(drf_[0-9A-HJKMNP-TV-Z]{26}):(\d+)$/;
+const STEP_KEY = new RegExp(`^(enr_${ID_BODY_PATTERN}):(\\d+)$`);
+const DRAFT_KEY = new RegExp(`^(drf_${ID_BODY_PATTERN}):(\\d+)$`);
 
 /** A sequence step's idempotency key `<enrolment>:<position>` (CR-059), or null. */
 export function stepOf(key: string | null): { enrollmentId: string; position: number } | null {

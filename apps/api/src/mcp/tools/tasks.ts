@@ -14,6 +14,7 @@ import {
   TASK_TOOLS_MAX,
 } from "@ce/core/constants";
 import { TASK_GIVE_BACK_REASONS } from "@ce/core/tasks";
+import { idPattern } from "@ce/core/ids";
 import { z } from "zod";
 import { AgentToolError } from "../../platform/buildbase/index.ts";
 import type { WorkspaceApi } from "../workspace-api.ts";
@@ -78,7 +79,7 @@ const input = z.object({
     .describe("next: whether you can wait by yourself and ask again later."),
   task_id: z
     .string()
-    .regex(/^tsk_[0-9A-HJKMNP-TV-Z]{26}$/)
+    .regex(idPattern("tsk"))
     .optional()
     .describe("result, hold, give_back: the task's id."),
   attempt: z

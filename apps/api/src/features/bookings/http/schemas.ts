@@ -1,12 +1,13 @@
 /** Request and answer schemas of `/v1/booking-connections` (CR-158). */
 import { SCHEDULING_PROVIDERS } from "@ce/adapters/scheduling";
 import { BOOKING_LABEL_MAX_CHARACTERS } from "@ce/core/constants";
+import { idPattern } from "@ce/core/ids";
 import { z } from "@hono/zod-openapi";
 
 export const connectionIdParamsSchema = z.object({
   id: z
     .string()
-    .regex(/^bkc_[0-9A-HJKMNP-TV-Z]{26}$/)
+    .regex(idPattern("bkc"))
     .openapi({ param: { name: "id", in: "path" }, example: "bkc_01JD0000000000000000000001" }),
 });
 

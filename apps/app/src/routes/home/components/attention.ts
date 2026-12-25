@@ -3,6 +3,7 @@
  * signed-out mailbox, a sending domain failing its checks, or work that waits
  * while no agent is running (CR-186).
  */
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { ht } from "./messages.ts";
 import type { StepLink, StepReads } from "./steps.ts";
 
@@ -22,7 +23,7 @@ export function needsAttention(reads: StepReads): Attention[] {
     .map((mailbox) => ({
       key: mailbox.id,
       text: ht("attention.mailbox", { address: mailbox.address }),
-      link: { to: "/mailboxes" } as const,
+      link: { to: APP_ROUTES.mailboxes } as const,
       action: ht("attention.mailbox.open"),
     }));
   const domains = (reads.domains.data?.items ?? [])
@@ -30,7 +31,7 @@ export function needsAttention(reads: StepReads): Attention[] {
     .map((domain) => ({
       key: domain.domain,
       text: ht("attention.domain", { domain: domain.domain }),
-      link: { to: "/mailboxes/domains", hash: "records-to-fix" } as const,
+      link: { to: APP_ROUTES.domains, hash: "records-to-fix" } as const,
       action: ht("attention.domain.open"),
     }));
   // Before the first agent, connecting one is a step of its own.
@@ -43,7 +44,7 @@ export function needsAttention(reads: StepReads): Attention[] {
             text: ht(waiting === 1 ? "attention.agent.one" : "attention.agent.many", {
               count: waiting,
             }),
-            link: { to: "/tasks" } as const,
+            link: { to: APP_ROUTES.tasks } as const,
             action: ht("attention.agent.open"),
           },
         ]

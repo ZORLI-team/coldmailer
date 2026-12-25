@@ -10,7 +10,14 @@ import { prospectDirectory } from "../directory.ts";
 import { importDoNotContact, removeDoNotContact, suppressPerson } from "../dnc.ts";
 import { dncPage } from "../store.ts";
 import { CAMPAIGNS_PAGE_SIZE } from "@ce/core/constants";
-import { body, CAMPAIGNS_LAUNCH, json, RESOURCES_READ, refusals } from "./campaign-routes.ts";
+import { CAMPAIGNS_LAUNCH, RESOURCES_READ } from "@ce/core/permissions";
+import {
+  jsonResponse,
+  jsonBody,
+  INVALID_BODY,
+  signInRefusals,
+} from "../../../http/routes/platform/responses.ts";
+
 import { campaignContextOf } from "./context.ts";
 import {
   directoryQuerySchema,
@@ -36,7 +43,10 @@ export const listDncRoute = defineRoute({
     tags: TAGS,
     summary: "The workspace's do-not-contact domains, in domain order",
     request: { query: dncQuerySchema },
-    responses: { 200: json("A page of domains.", dncPageSchema), ...refusals(RESOURCES_READ) },
+    responses: {
+      200: jsonResponse("A page of domains.", dncPageSchema),
+      ...signInRefusals(RESOURCES_READ),
+    },
   }),
   handler: async (c) => {
     const { runtime, member } = await campaignContextOf(c);
@@ -67,11 +77,14 @@ export const importDncRoute = defineRoute({
     operationId: "importDoNotContact",
     tags: TAGS,
     summary: "Add do-not-contact domains from a CSV (such as a CRM's export)",
-    request: { body: body(dncImportSchema) },
+    request: { body: jsonBody(dncImportSchema) },
     responses: {
-      200: json("How many were added, already listed or not a domain.", dncImportResultSchema),
-      400: errorResponse("The body is not valid."),
-      ...refusals(CAMPAIGNS_LAUNCH),
+      200: jsonResponse(
+        "How many were added, already listed or not a domain.",
+        dncImportResultSchema,
+      ),
+      400: INVALID_BODY,
+      ...signInRefusals(CAMPAIGNS_LAUNCH),
       422: errorResponse("The CSV cannot be read, or has more than IMPORT_ROWS_MAX lines."),
     },
   }),
@@ -96,11 +109,11 @@ export const suppressPersonRoute = defineRoute({
     operationId: "suppressPerson",
     tags: TAGS,
     summary: "Never email one address again, in every workspace; this cannot be undone",
-    request: { body: body(suppressPersonSchema) },
+    request: { body: jsonBody(suppressPersonSchema) },
     responses: {
-      200: json("The address is on the list.", personSuppressedSchema),
-      400: errorResponse("The body is not valid."),
-      ...refusals(CAMPAIGNS_LAUNCH),
+      200: jsonResponse("The address is on the list.", personSuppressedSchema),
+      400: INVALID_BODY,
+      ...signInRefusals(CAMPAIGNS_LAUNCH),
     },
   }),
   handler: async (c) => {
@@ -120,8 +133,8 @@ export const removeDncRoute = defineRoute({
     summary: "Take a domain off the do-not-contact list",
     request: { params: dncParamsSchema },
     responses: {
-      200: json("Whether it was listed.", removedSchema),
-      ...refusals(CAMPAIGNS_LAUNCH),
+      200: jsonResponse("Whether it was listed.", removedSchema),
+      ...signInRefusals(CAMPAIGNS_LAUNCH),
     },
   }),
   handler: async (c) => {
@@ -142,8 +155,8 @@ export const directoryRoute = defineRoute({
     summary: "Names of contacts and companies by id, and the campaign holding each company",
     request: { query: directoryQuerySchema },
     responses: {
-      200: json("The contacts and companies found.", directorySchema),
-      ...refusals(RESOURCES_READ),
+      200: jsonResponse("The contacts and companies found.", directorySchema),
+      ...signInRefusals(RESOURCES_READ),
     },
   }),
   handler: async (c) => {

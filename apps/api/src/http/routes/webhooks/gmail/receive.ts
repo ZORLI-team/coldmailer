@@ -7,6 +7,7 @@
  */
 import { createRoute } from "@hono/zod-openapi";
 import type { Id } from "@ce/core/ids";
+import { jsonResponse } from "../../platform/responses.ts";
 import { createEventRuntime } from "../../../../events/runtime.ts";
 import { defineRoute, PUBLIC } from "../../../registry.ts";
 import { errorResponse } from "../../platform/error-schema.ts";
@@ -29,10 +30,10 @@ export const receiveGmailPushRoute = defineRoute({
       "verified push wakes the named mailbox's sync.",
     request: { params: gmailPushParamsSchema },
     responses: {
-      200: {
-        description: "The push was verified, and acted on or acknowledged.",
-        content: { "application/json": { schema: gmailPushReceiptSchema } },
-      },
+      200: jsonResponse(
+        "The push was verified, and acted on or acknowledged.",
+        gmailPushReceiptSchema,
+      ),
       400: errorResponse("The push is signed, but its body does not name a mailbox."),
       401: errorResponse("The push carries no valid Google-signed token for this endpoint."),
       404: errorResponse("No Google provider app with push turned on has this address."),

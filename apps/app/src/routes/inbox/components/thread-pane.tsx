@@ -9,6 +9,7 @@
 import { Button, Icon, Loading, Sheet, SheetContent, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { t } from "../../../messages/index.ts";
 import { iw } from "./messages.ts";
 import { useMailboxes, useThread, type InboxSearch } from "../queries.ts";
@@ -27,7 +28,7 @@ export function ThreadPane({ search, threadId }: { search: InboxSearch; threadId
   const [details, setDetails] = useState(false);
   const back = (
     <TextLink asChild standalone size="small" className="ce-inbox__back">
-      <Link to="/inbox" search={{ ...search, thread: undefined }}>
+      <Link to={APP_ROUTES.inbox} search={{ ...search, thread: undefined }}>
         {iw("inbox.thread.back")}
       </Link>
     </TextLink>

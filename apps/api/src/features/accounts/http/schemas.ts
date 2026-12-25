@@ -1,14 +1,11 @@
 /** Request and answer schemas of `/v1/companies/{id}/account` (CR-124). */
 import { ACCOUNT_NOTE_MAX_CHARACTERS, COMMITMENT_TEXT_MAX_CHARACTERS } from "@ce/core/constants";
+import { type IdPrefix, idPattern } from "@ce/core/ids";
+import { ACCOUNT_SOURCES, COMMITMENT_KINDS, RELATIONSHIP_KINDS } from "@ce/core/kinds";
 import { z } from "@hono/zod-openapi";
 import { accountAttributesSchema } from "../../attributes/index.ts";
 
-const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
-const id = (prefix: string) => z.string().regex(new RegExp(`^${prefix}_${ULID}$`));
-
-const COMMITMENT_KINDS = ["price", "discount", "term", "promise", "next_step"] as const;
-const RELATIONSHIP_KINDS = ["introduced_by", "reports_to"] as const;
-const SOURCES = ["extracted", "manual"] as const;
+const id = (prefix: IdPrefix) => z.string().regex(idPattern(prefix));
 
 export const accountParamsSchema = z.object({ id: id("co") });
 export const commitmentParamsSchema = z.object({ id: id("co"), commitmentId: id("cmt") });
@@ -75,7 +72,7 @@ export const commitmentSchema = z
     saidAt: z.number().int(),
     threadId: z.string().nullable(),
     messageId: z.string().nullable(),
-    source: z.enum(SOURCES).openapi({
+    source: z.enum(ACCOUNT_SOURCES).openapi({
       description:
         "`extracted` when read from a message we sent; `manual` when a person or agent recorded it.",
     }),
@@ -181,7 +178,7 @@ export const relationshipSchema = z
     contactId: z.string(),
     relatedContactId: z.string(),
     threadId: z.string().nullable(),
-    source: z.enum(SOURCES),
+    source: z.enum(ACCOUNT_SOURCES),
     changedBy: z.string(),
     changedAt: z.number().int(),
   })

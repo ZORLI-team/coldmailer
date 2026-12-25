@@ -6,10 +6,11 @@
  * within any limit the instance sets (`setting.over_limit`).
  */
 import { BOUNCE_PAUSE_MIN_HIGHEST, BOUNCE_PAUSE_WINDOW_DAYS } from "@ce/core/constants";
+import { SETTINGS_UPDATE } from "@ce/core/permissions";
 import { Button, Field, Input, Sheet, SheetClose, SheetContent, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
-import { SETTINGS_UPDATE, useHolds } from "../../../../lib/access.ts";
+import { useHolds } from "../../../../lib/access.ts";
 import { t } from "../../../../messages/index.ts";
 import { SettingsRow } from "../../components/settings-row.tsx";
 import {

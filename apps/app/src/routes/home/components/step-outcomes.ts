@@ -5,6 +5,7 @@
  */
 import type { Schemas } from "@ce/client";
 import { CALIBRATION_SAMPLE_SIZE } from "@ce/core/constants";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { ht, type HomeKey } from "./messages.ts";
 import type { Outcome, Read, StepReads } from "./step-types.ts";
 
@@ -63,7 +64,7 @@ export function domainStep(list: Schemas.SendingDomainList): Outcome {
         domain: added.domain,
       }),
       // The domain is there: send the person to its records, not to add it again (CR-150).
-      link: { to: "/mailboxes/domains", hash: "records-to-fix" },
+      link: { to: APP_ROUTES.domains, hash: "records-to-fix" },
       label: ht("step.domain.fix"),
       prompt: ht("prompt.domain.fix", { domain: added.domain }),
     };
@@ -95,7 +96,7 @@ export function calibrationStep(reads: StepReads): Outcome {
   const answer = reads.calibration.data;
   if (persona === undefined || answer === null || answer === undefined)
     return { status: "todo", detail: ht("step.calibrate.todo", { size: CALIBRATION_SAMPLE_SIZE }) };
-  const link = { to: "/personas/$id", id: persona.id, hash: "calibration" } as const;
+  const link = { to: APP_ROUTES.persona, id: persona.id, hash: "calibration" } as const;
   const run = answer.calibration;
   if (run === null || run.sample.length === 0)
     return {
@@ -124,7 +125,7 @@ export function campaignStep(list: { items: readonly Schemas.CampaignSummary[] }
   return {
     status: "waiting",
     detail: ht("step.campaign.draft", { name: draft.name }),
-    link: { to: "/campaigns/$id", id: draft.id },
+    link: { to: APP_ROUTES.campaign, id: draft.id },
     label: ht("step.campaign.review"),
   };
 }

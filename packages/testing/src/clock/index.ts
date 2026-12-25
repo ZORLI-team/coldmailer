@@ -1,6 +1,5 @@
+import { MS_PER_SECOND } from "@ce/core/time";
 import { FAKE_EPOCH } from "../fixtures/buildbase.ts";
-
-export const MS_PER_SECOND = 1000;
 
 /** A source of the current time, in milliseconds since the epoch. */
 export interface Clock {

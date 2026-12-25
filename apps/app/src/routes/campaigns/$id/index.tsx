@@ -14,6 +14,7 @@
  */
 import { Button, EmptyState, Loading, Notice, StatusChip } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
 import {
   ScreenPart,
@@ -70,7 +71,7 @@ function Steps({ campaign }: { campaign: Campaign }) {
       <StepsView steps={sequence.data.steps} />
       <div>
         <Button asChild>
-          <Link to="/sequences/$id" params={{ id: campaign.sequence.id }}>
+          <Link to={APP_ROUTES.sequence} params={{ id: campaign.sequence.id }}>
             {lw("campaigns.editSequence", { name: sequence.data.name })}
           </Link>
         </Button>
@@ -139,7 +140,7 @@ function CampaignScreen() {
   const addressOf = (mailboxId: string) =>
     known.find((each) => each.id === mailboxId)?.address ?? sqw("sequences.enrolments.mailboxGone");
 
-  const back = <Link to="/campaigns">{lw("campaigns.back")}</Link>;
+  const back = <Link to={APP_ROUTES.campaigns}>{lw("campaigns.back")}</Link>;
   let body;
   if (campaign.isPending) body = <Loading shape="page" label={lw("campaigns.loading")} />;
   else if (campaign.isError) body = <ApiProblem area="campaigns" error={campaign.error} />;
@@ -165,7 +166,7 @@ function CampaignScreen() {
         {shown.status === "draft" ? (
           <span>
             <Button asChild>
-              <Link to="/campaigns/new" search={{ draft: shown.id }}>
+              <Link to={APP_ROUTES.newCampaign} search={{ draft: shown.id }}>
                 {lw("campaigns.continueSetup")}
               </Link>
             </Button>

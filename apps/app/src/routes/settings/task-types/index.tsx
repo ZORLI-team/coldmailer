@@ -5,8 +5,10 @@
  */
 import { Button, EmptyState, Loading, StatusChip, Switch, toast } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { OFFERS_UPDATE } from "@ce/core/permissions";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
-import { OFFERS_UPDATE, useHolds } from "../../../lib/access.ts";
+import { useHolds } from "../../../lib/access.ts";
 import { useTaskTypesStyles } from "../../../styles/screens/task-types.ts";
 import { useTaskAgents, useTaskTypes, useTypeChanges, type TaskType } from "../../tasks/queries.ts";
 import { SettingsHeader } from "../components/settings-header.tsx";
@@ -81,7 +83,7 @@ function TypeRow({
           />
           <Button asChild>
             <Link
-              to="/settings/task-types/$id"
+              to={APP_ROUTES.taskType}
               params={{ id }}
               aria-label={ttw("editOne", { type: name })}
             >
@@ -132,7 +134,7 @@ function TaskTypesScreen() {
         actions={
           edits ? (
             <Button asChild variant="primary">
-              <Link to="/settings/task-types/new">{ttw("add")}</Link>
+              <Link to={APP_ROUTES.newTaskType}>{ttw("add")}</Link>
             </Button>
           ) : undefined
         }

@@ -15,7 +15,15 @@ import { ALLOWED_EDGES, DEV_ONLY_PACKAGE, PACKAGE_DIRS, RESTRICTED_MODULES } fro
 /** @type {Map<string, string>} */
 const DIR_TO_PACKAGE = new Map(Object.entries(PACKAGE_DIRS).map(([name, dir]) => [dir, name]));
 /** What a "types+constants" edge may import as values: plain data and pure rules, nothing heavy. */
-const VALUE_SUBPATHS = new Set(["constants", "deployment"]);
+const VALUE_SUBPATHS = new Set([
+  "constants",
+  "deployment",
+  "time",
+  "permissions",
+  "app-routes",
+  "id-patterns",
+  "kinds",
+]);
 const APP_PACKAGES = new Set(
   Object.entries(PACKAGE_DIRS)
     .filter(([, dir]) => dir.startsWith("apps/"))

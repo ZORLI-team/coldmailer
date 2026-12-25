@@ -6,13 +6,14 @@
  * research finds waits in the review queue for a person.
  */
 import { RESEARCH_BATCH_MAX_COMPANIES } from "@ce/core/constants";
+import { idPattern } from "@ce/core/ids";
 import { z } from "zod";
 import { defineOutreachTool, workspaceField } from "./define.ts";
 import { APP_PATHS, linked } from "./links.ts";
 
 const personaId = z
   .string()
-  .regex(/^prs_[0-9A-HJKMNP-TV-Z]{26}$/)
+  .regex(idPattern("prs"))
   .describe("The persona's id, from list_personas.");
 
 export const getPersonaResearchTool = defineOutreachTool({
@@ -34,7 +35,7 @@ export const researchCompaniesTool = defineOutreachTool({
     workspaceId: workspaceField,
     personaId,
     companyIds: z
-      .array(z.string().regex(/^co_[0-9A-HJKMNP-TV-Z]{26}$/))
+      .array(z.string().regex(idPattern("co")))
       .min(1)
       .max(RESEARCH_BATCH_MAX_COMPANIES)
       .optional()

@@ -6,6 +6,15 @@
  */
 import { createRoute, type z } from "@hono/zod-openapi";
 import type { Context } from "hono";
+import { OFFERS_UPDATE, RESOURCES_READ } from "@ce/core/permissions";
+import {
+  jsonResponse,
+  jsonBody,
+  NOT_SIGNED_IN,
+  INVALID_BODY,
+  missingPermission,
+  signInRefusals,
+} from "../../../../http/routes/platform/responses.ts";
 import { createEventRuntime } from "../../../../events/runtime.ts";
 import { defineRoute, type ApiRoute } from "../../../../http/registry.ts";
 import { errorResponse } from "../../../../http/routes/platform/error-schema.ts";
@@ -34,19 +43,8 @@ import {
   triedSchema,
 } from "./schemas.ts";
 
-const READ = "resources.read";
-const UPDATE = "offers.update";
 const TAGS = ["site signals"];
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-const body = <Schema>(schema: Schema) => ({
-  required: true,
-  content: { "application/json": { schema } },
-});
-const signedOut = errorResponse("Not signed in.");
-const forbidden = errorResponse(`Missing \`${UPDATE}\`.`);
+const forbidden = missingPermission(OFFERS_UPDATE);
 const missing = errorResponse("No such signal in this workspace (`site_signal.not_found`).");
 const nameTaken = errorResponse("Another signal has this name (`site_signal.name_taken`).");
 const badTerms = errorResponse(
@@ -65,7 +63,7 @@ function view(row: OwnSignalRow): z.infer<typeof ownSignalSchema> {
 }
 
 const listRoute = defineRoute({
-  permission: READ,
+  permission: RESOURCES_READ,
   route: createRoute({
     method: "get",
     path: "/",
@@ -75,9 +73,8 @@ const listRoute = defineRoute({
     description:
       "Each has a name and the words or addresses research looks for on a company's own pages. Personas and the companies list use them by id, beside the built-in ones.",
     responses: {
-      200: json("The signals in use, oldest first.", ownSignalPageSchema),
-      401: signedOut,
-      403: errorResponse(`Missing \`${READ}\`.`),
+      200: jsonResponse("The signals in use, oldest first.", ownSignalPageSchema),
+      ...signInRefusals(RESOURCES_READ),
     },
   }),
   handler: async (c) => {
@@ -88,7 +85,7 @@ const listRoute = defineRoute({
 
 const createSignalRoute = defineRoute({
   idempotent: true,
-  permission: UPDATE,
+  permission: OFFERS_UPDATE,
   route: createRoute({
     method: "post",
     path: "/",
@@ -97,11 +94,11 @@ const createSignalRoute = defineRoute({
     summary: "Define a site signal: its name and the words or addresses to look for",
     description:
       "Research looks for it from its next run. Companies already researched are not checked for it until then, or until their stored pages are checked; no persona turns away a company that was not checked.",
-    request: { body: body(ownSignalInputSchema) },
+    request: { body: jsonBody(ownSignalInputSchema) },
     responses: {
-      201: json("The signal.", ownSignalSchema),
+      201: jsonResponse("The signal.", ownSignalSchema),
       400: errorResponse("A field is missing, too short or too long."),
-      401: signedOut,
+      401: NOT_SIGNED_IN,
       403: forbidden,
       409: nameTaken,
       422: errorResponse(
@@ -114,7 +111,7 @@ const createSignalRoute = defineRoute({
 });
 
 const updateRoute = defineRoute({
-  permission: UPDATE,
+  permission: OFFERS_UPDATE,
   route: createRoute({
     method: "patch",
     path: "/{signalId}",
@@ -123,11 +120,11 @@ const updateRoute = defineRoute({
     summary: "Change a site signal's name, what it looks for, or whether first emails may cite it",
     description:
       "A change to its words or addresses makes a new version: companies are not checked for it until their next research or a check of stored pages.",
-    request: { params: ownSignalParamsSchema, body: body(ownSignalChangeSchema) },
+    request: { params: ownSignalParamsSchema, body: jsonBody(ownSignalChangeSchema) },
     responses: {
-      200: json("The signal.", ownSignalSchema),
+      200: jsonResponse("The signal.", ownSignalSchema),
       400: errorResponse("A field is too short or too long."),
-      401: signedOut,
+      401: NOT_SIGNED_IN,
       403: forbidden,
       404: missing,
       409: nameTaken,
@@ -142,7 +139,7 @@ const updateRoute = defineRoute({
 });
 
 const archiveRoute = defineRoute({
-  permission: UPDATE,
+  permission: OFFERS_UPDATE,
   route: createRoute({
     method: "post",
     path: "/{signalId}/archive",
@@ -151,8 +148,8 @@ const archiveRoute = defineRoute({
     summary: "Remove a site signal: research stops looking for it; what it saw is kept",
     request: { params: ownSignalParamsSchema },
     responses: {
-      200: json("The signal removed.", ownSignalSchema),
-      401: signedOut,
+      200: jsonResponse("The signal removed.", ownSignalSchema),
+      401: NOT_SIGNED_IN,
       403: forbidden,
       404: missing,
       409: errorResponse("A persona in use has a rule on it (`site_signal.in_use`)."),
@@ -163,7 +160,7 @@ const archiveRoute = defineRoute({
 });
 
 const tryRoute = defineRoute({
-  permission: UPDATE,
+  permission: OFFERS_UPDATE,
   route: createRoute({
     method: "post",
     path: "/try",
@@ -172,11 +169,11 @@ const tryRoute = defineRoute({
     summary: "Try words and addresses on the newest researched companies, with what matched",
     description:
       "Reads the pages research stored for OWN_SIGNAL_COMPANIES_PER_CHECK companies at most. Saves nothing, asks no website and costs no credits.",
-    request: { body: body(ownSignalTermsSchema) },
+    request: { body: jsonBody(ownSignalTermsSchema) },
     responses: {
-      200: json("The companies that match.", triedSchema),
+      200: jsonResponse("The companies that match.", triedSchema),
       400: errorResponse("A word or address is too short or too long."),
-      401: signedOut,
+      401: NOT_SIGNED_IN,
       403: forbidden,
       422: badTerms,
     },
@@ -189,7 +186,7 @@ const tryRoute = defineRoute({
 });
 
 const checkRoute = defineRoute({
-  permission: UPDATE,
+  permission: OFFERS_UPDATE,
   route: createRoute({
     method: "post",
     path: "/{signalId}/check",
@@ -198,11 +195,11 @@ const checkRoute = defineRoute({
     summary: "Check the stored pages of companies not checked for a site signal yet",
     description:
       "Looks at OWN_SIGNAL_COMPANIES_PER_CHECK companies a call, newest first; call again with `next` as `before` until it is null. Asks no website and costs no credits. Fit scores stay as they are until a company's next research.",
-    request: { params: ownSignalParamsSchema, body: body(checkInputSchema) },
+    request: { params: ownSignalParamsSchema, body: jsonBody(checkInputSchema) },
     responses: {
-      200: json("What this call looked at.", checkedSchema),
-      400: errorResponse("The body is not valid."),
-      401: signedOut,
+      200: jsonResponse("What this call looked at.", checkedSchema),
+      400: INVALID_BODY,
+      401: NOT_SIGNED_IN,
       403: forbidden,
       404: missing,
     },

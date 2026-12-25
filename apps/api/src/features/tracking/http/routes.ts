@@ -7,6 +7,8 @@
  */
 import { createRoute } from "@hono/zod-openapi";
 import { AppError } from "@ce/core/errors";
+import { CAMPAIGNS_LAUNCH, RESOURCES_READ } from "@ce/core/permissions";
+import { jsonResponse, jsonBody, signInRefusals } from "../../../http/routes/platform/responses.ts";
 import { campaigns, eq, sequences, trackingControls } from "@ce/db";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
@@ -21,17 +23,7 @@ import {
   stepParamsSchema,
 } from "./schemas.ts";
 
-export const TRACKING_READ = "resources.read";
-export const TRACKING_UPDATE = "campaigns.launch";
-
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-const changeBody = {
-  required: true,
-  content: { "application/json": { schema: controlChangeSchema } },
-};
+const changeBody = jsonBody(controlChangeSchema);
 
 function viewOf(row: ControlRow) {
   const campaign = row.target === "campaign";
@@ -70,7 +62,7 @@ async function requireSequence(
 }
 
 export const listControlsRoute = defineRoute({
-  permission: TRACKING_READ,
+  permission: RESOURCES_READ,
   route: createRoute({
     method: "get",
     path: "/controls",
@@ -79,9 +71,8 @@ export const listControlsRoute = defineRoute({
     summary:
       "List the tracking controls of the workspace's campaigns and of its sequences' current steps",
     responses: {
-      200: json("Every campaign and step that sets its own tracking.", controlListSchema),
-      401: errorResponse("Not signed in."),
-      403: errorResponse("Missing the `resources.read` permission."),
+      200: jsonResponse("Every campaign and step that sets its own tracking.", controlListSchema),
+      ...signInRefusals(RESOURCES_READ),
     },
   }),
   handler: async (c) => {
@@ -100,7 +91,7 @@ export const listControlsRoute = defineRoute({
 });
 
 export const setCampaignControlRoute = defineRoute({
-  permission: TRACKING_UPDATE,
+  permission: CAMPAIGNS_LAUNCH,
   route: createRoute({
     method: "put",
     path: "/controls/campaigns/{campaignId}",
@@ -109,10 +100,9 @@ export const setCampaignControlRoute = defineRoute({
     summary: "Set whether a campaign's emails track opens and clicks, and links never tracked",
     request: { params: campaignParamsSchema, body: changeBody },
     responses: {
-      200: json("The campaign's controls.", controlAnswerSchema),
+      200: jsonResponse("The campaign's controls.", controlAnswerSchema),
       400: errorResponse("The controls are not valid."),
-      401: errorResponse("Not signed in."),
-      403: errorResponse("Missing the `campaigns.launch` permission."),
+      ...signInRefusals(CAMPAIGNS_LAUNCH),
       404: errorResponse("The workspace has no such campaign."),
     },
   }),
@@ -127,7 +117,7 @@ export const setCampaignControlRoute = defineRoute({
 });
 
 export const setStepControlRoute = defineRoute({
-  permission: TRACKING_UPDATE,
+  permission: CAMPAIGNS_LAUNCH,
   route: createRoute({
     method: "put",
     path: "/controls/sequences/{sequenceId}/steps/{position}",
@@ -136,10 +126,9 @@ export const setStepControlRoute = defineRoute({
     summary: "Set whether one step of a sequence tracks opens and clicks, and links never tracked",
     request: { params: stepParamsSchema, body: changeBody },
     responses: {
-      200: json("The step's controls.", controlAnswerSchema),
+      200: jsonResponse("The step's controls.", controlAnswerSchema),
       400: errorResponse("The controls are not valid."),
-      401: errorResponse("Not signed in."),
-      403: errorResponse("Missing the `campaigns.launch` permission."),
+      ...signInRefusals(CAMPAIGNS_LAUNCH),
       404: errorResponse("The workspace has no such sequence."),
     },
   }),

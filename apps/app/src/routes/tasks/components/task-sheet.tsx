@@ -18,8 +18,9 @@ import {
   toast,
 } from "@ce/ui";
 import { useState } from "react";
+import { DRAFTS_APPROVE, OFFERS_UPDATE } from "@ce/core/permissions";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
-import { DRAFTS_APPROVE, OFFERS_UPDATE, useHolds } from "../../../lib/access.ts";
+import { useHolds } from "../../../lib/access.ts";
 import {
   useTask,
   useTaskChanges,

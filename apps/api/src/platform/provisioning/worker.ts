@@ -7,13 +7,14 @@
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
+import { BUILDBASE_WEBHOOK_SECRET } from "../setup/secrets.ts";
 import type { WorkerBindings } from "../../config/index.ts";
 import { workerSecretsOf } from "../../config/index.ts";
 import { createEventRuntime } from "../../events/runtime.ts";
 import { createVault, type SecretMetadata } from "../vault/index.ts";
 import { receiveBuildBaseWebhook, type Receipt, type WebhookRequest } from "./receiver.ts";
 
-export const BUILDBASE_WEBHOOK_SECRET = "buildbase.webhook_secret";
+export { BUILDBASE_WEBHOOK_SECRET };
 
 let clock: () => number = Date.now;
 

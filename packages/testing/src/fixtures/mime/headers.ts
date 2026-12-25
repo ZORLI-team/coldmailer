@@ -1,3 +1,4 @@
+import { MINUTES_PER_HOUR, MS_PER_MINUTE } from "@ce/core/time";
 /**
  * Small helpers the MIME fixtures share: RFC 5322 dates, addresses, header
  * lines, quoted-printable and base64 bodies, and Message-IDs in the shapes
@@ -13,8 +14,6 @@ export interface MimeParty {
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const MINUTES_PER_HOUR = 60;
-const MS_PER_MINUTE = 60_000;
 
 function two(value: number): string {
   return String(value).padStart(2, "0");

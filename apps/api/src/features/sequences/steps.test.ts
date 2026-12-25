@@ -9,6 +9,7 @@ import {
   SEQUENCE_CHECKS_MAX,
 } from "@ce/core/constants";
 import { newId } from "@ce/core/ids";
+import { MS_PER_DAY, MS_PER_SECOND } from "@ce/core/time";
 import { describe, expect, it } from "vitest";
 import { saveVersion } from "./definitions.ts";
 import {
@@ -27,12 +28,9 @@ import {
   smtpMailbox,
   useSend,
 } from "./fixtures/sequences.ts";
-import { MS_PER_DAY } from "./timing.ts";
 import { stopEnrollment } from "./transitions.ts";
 
 useSend();
-
-const MS_PER_SECOND = 1000;
 
 function headerOf(raw: string, name: string): string | null {
   const match = new RegExp(`^${name}: (.*)$`, "im").exec(raw);

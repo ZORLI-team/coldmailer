@@ -8,6 +8,7 @@
 import { PRIVATE_READ_AUDIT_MINUTES } from "@ce/core/constants";
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
+import { MS_PER_MINUTE } from "@ce/core/time";
 import { and, auditLog, eq, gte, type Database } from "@ce/db";
 import { z } from "zod";
 import { defineSettingsSection } from "../settings/index.ts";
@@ -37,7 +38,6 @@ export interface ContentRead {
 }
 
 const PRIVATE_READ = "private_content.read";
-const MS_PER_MINUTE = 60_000;
 
 /** Whether this admin's read of this resource was audited within PRIVATE_READ_AUDIT_MINUTES. */
 async function auditedLately(db: Database, read: ContentRead): Promise<boolean> {

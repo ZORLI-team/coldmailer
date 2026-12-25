@@ -9,12 +9,12 @@
  */
 import { Notice } from "@ce/ui";
 import { createFileRoute } from "@tanstack/react-router";
+import { DEAD_LETTERS_REPLAY, EVENTS_READ } from "@ce/core/permissions";
 import { useHolds } from "../../../lib/access.ts";
 import { SettingsHeader } from "../components/settings-header.tsx";
 import { DeadLetters } from "./components/dead-letters.tsx";
 import { EventList } from "./components/event-list.tsx";
 import { evw } from "./components/messages.ts";
-import { DEAD_LETTERS_REPLAY, EVENTS_READ } from "./queries.ts";
 
 export const Route = createFileRoute("/settings/events/")({
   component: EventsScreen,

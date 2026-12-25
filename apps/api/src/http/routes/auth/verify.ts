@@ -15,6 +15,7 @@ import { setSessionCookie } from "./cookie.ts";
 import { facadeFor } from "./current.ts";
 import { sessionAnswerSchema, verifyBodySchema } from "./schemas.ts";
 import { sessionAnswer } from "./session.ts";
+import { jsonResponse, jsonBody, INVALID_BODY } from "../platform/responses.ts";
 
 export const verifySignInRoute = defineRoute({
   // Signing in is how a person gets a session, so it cannot need one.
@@ -26,14 +27,11 @@ export const verifySignInRoute = defineRoute({
     tags: ["auth"],
     summary: "Finish a hosted sign-in",
     request: {
-      body: { required: true, content: { "application/json": { schema: verifyBodySchema } } },
+      body: jsonBody(verifyBodySchema),
     },
     responses: {
-      200: {
-        description: "Signed in: the session cookie is set.",
-        content: { "application/json": { schema: sessionAnswerSchema } },
-      },
-      400: errorResponse("The body is not valid."),
+      200: jsonResponse("Signed in: the session cookie is set.", sessionAnswerSchema),
+      400: INVALID_BODY,
       401: errorResponse("BuildBase refused the code (used, unknown or expired)."),
       503: errorResponse(
         "BuildBase did not answer, MASTER_KEY cannot open the vault, or BuildBase refused this instance's saved client secret or id (`buildbase.client_secret_refused`: an admin must replace it; see /setup?recover=1).",

@@ -6,9 +6,9 @@ import PostalMime from "postal-mime";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { SEND_SPACING_MAX_SECONDS } from "@ce/core/constants";
+import { MS_PER_SECOND } from "@ce/core/time";
 import {
   clock,
-  MS_PER_SECOND,
   refreshed,
   refresher,
 } from "../../objects/mailbox-coordinator/fixtures/coordinator.ts";

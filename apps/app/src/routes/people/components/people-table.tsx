@@ -15,6 +15,7 @@ import {
 } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { PersonPlaceLine } from "../../../components/places/person-place.tsx";
 import type { PersonPlace } from "../../../components/places/reasons.ts";
 import { useWaitingLine } from "../../../components/waiting/waiting.ts";
@@ -31,14 +32,24 @@ function Action({ person }: { person: PersonPlace }) {
   });
   let link = null;
   if (stage === "in_review" && reason !== "private_persona" && contactId !== null)
-    link = <Link to="/review" search={{ contact: contactId }} {...named("people.open.review")} />;
+    link = (
+      <Link
+        to={APP_ROUTES.review}
+        search={{ contact: contactId }}
+        {...named("people.open.review")}
+      />
+    );
   else if (taskId !== null)
-    link = <Link to="/tasks" search={{ task: taskId }} {...named("people.open.task")} />;
+    link = <Link to={APP_ROUTES.tasks} search={{ task: taskId }} {...named("people.open.task")} />;
   else if (stage === "replied" || (stage === "paused" && reason === "reply"))
-    link = <Link to="/inbox" {...named("people.open.inbox")} />;
+    link = <Link to={APP_ROUTES.inbox} {...named("people.open.inbox")} />;
   else if (person.needsALook && campaignId !== null)
     link = (
-      <Link to="/campaigns/$id" params={{ id: campaignId }} {...named("people.open.campaign")} />
+      <Link
+        to={APP_ROUTES.campaign}
+        params={{ id: campaignId }}
+        {...named("people.open.campaign")}
+      />
     );
   if (link === null) return null;
   return (
@@ -75,7 +86,7 @@ export function PeopleTable({ people }: { people: readonly PersonPlace[] }) {
                 pew("people.noCompany")
               ) : (
                 <TextLink asChild>
-                  <Link to="/companies/$id" params={{ id: person.companyId }}>
+                  <Link to={APP_ROUTES.company} params={{ id: person.companyId }}>
                     {person.companyName}
                   </Link>
                 </TextLink>
@@ -90,7 +101,7 @@ export function PeopleTable({ people }: { people: readonly PersonPlace[] }) {
                 pew("people.noCampaign")
               ) : (
                 <TextLink asChild>
-                  <Link to="/campaigns/$id" params={{ id: person.campaignId }}>
+                  <Link to={APP_ROUTES.campaign} params={{ id: person.campaignId }}>
                     {person.campaignName}
                   </Link>
                 </TextLink>

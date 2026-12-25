@@ -7,11 +7,18 @@
  * read answers 404, as if it were not there.
  */
 import { createRoute } from "@hono/zod-openapi";
+import { RESOURCES_READ, THREADS_LABEL } from "@ce/core/permissions";
+import {
+  jsonResponse,
+  NOT_SIGNED_IN,
+  missingPermission,
+  signInRefusals,
+} from "../../../http/routes/platform/responses.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { companyOf, fromMailboxes, suggestionsOf } from "../store.ts";
 import { dismissSuggestion, keepSuggestion } from "../suggestions.ts";
-import { ACCOUNT_UPDATE, accountsOf, RESOURCES_READ } from "./context.ts";
+import { accountsOf } from "./context.ts";
 import {
   accountParamsSchema,
   keepSuggestionSchema,
@@ -23,12 +30,7 @@ import {
 import { commitmentView, suggestionView } from "./views.ts";
 
 const TAGS = ["companies"];
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-const signedOut = errorResponse("Not signed in.");
-const forbidden = errorResponse(`Missing \`${ACCOUNT_UPDATE}\`.`);
+const forbidden = missingPermission(THREADS_LABEL);
 const missing = errorResponse(
   "No such company, or no such suggestion on it that you may see (`company.not_found`, `account.suggestion_not_found`).",
 );
@@ -48,9 +50,8 @@ export const listSuggestionsRoute = defineRoute({
       "The workspace's model reads each message we send for promises, prices and terms the fixed rules missed (CR-131). Reply drafts and the checker ignore a suggestion until it is kept. Only suggestions read in mailboxes you may read in full are listed.",
     request: { params: accountParamsSchema },
     responses: {
-      200: json("The suggestions, newest first.", suggestionListSchema),
-      401: signedOut,
-      403: errorResponse(`Missing \`${RESOURCES_READ}\`.`),
+      200: jsonResponse("The suggestions, newest first.", suggestionListSchema),
+      ...signInRefusals(RESOURCES_READ),
       404: errorResponse("No such company in this workspace (`company.not_found`)."),
     },
   }),
@@ -65,7 +66,7 @@ export const listSuggestionsRoute = defineRoute({
 });
 
 export const keepSuggestionRoute = defineRoute({
-  permission: ACCOUNT_UPDATE,
+  permission: THREADS_LABEL,
   route: createRoute({
     method: "post",
     path: "/{id}/account/suggestions/{suggestionId}/confirm",
@@ -80,9 +81,12 @@ export const keepSuggestionRoute = defineRoute({
       body: { required: false, content: { "application/json": { schema: keepSuggestionSchema } } },
     },
     responses: {
-      200: json("The commitment it became, and the suggestion as kept.", keptSuggestionSchema),
+      200: jsonResponse(
+        "The commitment it became, and the suggestion as kept.",
+        keptSuggestionSchema,
+      ),
       400: errorResponse("The text is too long, or the figure is not one a commitment states."),
-      401: signedOut,
+      401: NOT_SIGNED_IN,
       403: forbidden,
       404: missing,
       409: decided,
@@ -100,7 +104,7 @@ export const keepSuggestionRoute = defineRoute({
 });
 
 export const dismissSuggestionRoute = defineRoute({
-  permission: ACCOUNT_UPDATE,
+  permission: THREADS_LABEL,
   route: createRoute({
     method: "post",
     path: "/{id}/account/suggestions/{suggestionId}/dismiss",
@@ -109,8 +113,8 @@ export const dismissSuggestionRoute = defineRoute({
     summary: "Dismiss a suggested commitment: it is never used, nor suggested again",
     request: { params: suggestionParamsSchema },
     responses: {
-      200: json("The suggestion as dismissed.", suggestionSchema),
-      401: signedOut,
+      200: jsonResponse("The suggestion as dismissed.", suggestionSchema),
+      401: NOT_SIGNED_IN,
       403: forbidden,
       404: missing,
       409: decided,

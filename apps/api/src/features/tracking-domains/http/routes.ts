@@ -6,6 +6,14 @@
  * (`settings.read`); admins change (`settings.update`).
  */
 import { createRoute } from "@hono/zod-openapi";
+import { SETTINGS_READ, SETTINGS_UPDATE } from "@ce/core/permissions";
+import {
+  jsonResponse,
+  jsonBody,
+  NOT_SIGNED_IN,
+  missingPermission,
+  signInRefusals,
+} from "../../../http/routes/platform/responses.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { addTrackingDomain, removeTrackingDomain, setWebsite } from "../changes.ts";
@@ -23,14 +31,7 @@ import {
   trackingDomainListSchema,
 } from "./schemas.ts";
 
-export const TRACKING_DOMAINS_READ = "settings.read";
-export const TRACKING_DOMAINS_UPDATE = "settings.update";
-
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-const forbidden = errorResponse("Missing the `settings.update` permission.");
+const forbidden = missingPermission(SETTINGS_UPDATE);
 const cloudflareErrors = {
   409: errorResponse("Tracking domains are not set up on this instance."),
   422: errorResponse("Cloudflare refused the change."),
@@ -38,7 +39,7 @@ const cloudflareErrors = {
 };
 
 export const listTrackingDomainsRoute = defineRoute({
-  permission: TRACKING_DOMAINS_READ,
+  permission: SETTINGS_READ,
   route: createRoute({
     method: "get",
     path: "/",
@@ -46,12 +47,11 @@ export const listTrackingDomainsRoute = defineRoute({
     tags: ["tracking-domains"],
     summary: "List the workspace's tracking domains and the CNAME record each needs",
     responses: {
-      200: json(
+      200: jsonResponse(
         "The domains by hostname, and whether the instance is set up.",
         trackingDomainListSchema,
       ),
-      401: errorResponse("Not signed in."),
-      403: errorResponse("Missing the `settings.read` permission."),
+      ...signInRefusals(SETTINGS_READ),
     },
   }),
   handler: async (c) => {
@@ -61,7 +61,7 @@ export const listTrackingDomainsRoute = defineRoute({
 });
 
 export const addTrackingDomainRoute = defineRoute({
-  permission: TRACKING_DOMAINS_UPDATE,
+  permission: SETTINGS_UPDATE,
   route: createRoute({
     method: "post",
     path: "/",
@@ -71,15 +71,12 @@ export const addTrackingDomainRoute = defineRoute({
     description:
       "Answers the CNAME record to add; the domain stays Pending until Cloudflare sees it.",
     request: {
-      body: {
-        required: true,
-        content: { "application/json": { schema: newTrackingDomainSchema } },
-      },
+      body: jsonBody(newTrackingDomainSchema),
     },
     responses: {
-      201: json("The domain as Cloudflare first saw it.", trackingDomainAnswerSchema),
+      201: jsonResponse("The domain as Cloudflare first saw it.", trackingDomainAnswerSchema),
       400: errorResponse("Not a hostname, or the website is not an https address."),
-      401: errorResponse("Not signed in."),
+      401: NOT_SIGNED_IN,
       403: forbidden,
       409: errorResponse("Not set up on this instance, or the hostname is already added."),
       422: errorResponse(
@@ -96,7 +93,7 @@ export const addTrackingDomainRoute = defineRoute({
 });
 
 export const updateTrackingDomainRoute = defineRoute({
-  permission: TRACKING_DOMAINS_UPDATE,
+  permission: SETTINGS_UPDATE,
   route: createRoute({
     method: "patch",
     path: "/{id}",
@@ -105,15 +102,12 @@ export const updateTrackingDomainRoute = defineRoute({
     summary: "Change where the tracking domain's root path redirects",
     request: {
       params: trackingDomainIdParamsSchema,
-      body: {
-        required: true,
-        content: { "application/json": { schema: trackingDomainChangesSchema } },
-      },
+      body: jsonBody(trackingDomainChangesSchema),
     },
     responses: {
-      200: json("The domain as changed.", trackingDomainAnswerSchema),
+      200: jsonResponse("The domain as changed.", trackingDomainAnswerSchema),
       400: errorResponse("The website is not an https address."),
-      401: errorResponse("Not signed in."),
+      401: NOT_SIGNED_IN,
       403: forbidden,
       404: errorResponse("The workspace has no such tracking domain."),
     },
@@ -127,7 +121,7 @@ export const updateTrackingDomainRoute = defineRoute({
 });
 
 export const checkTrackingDomainRoute = defineRoute({
-  permission: TRACKING_DOMAINS_UPDATE,
+  permission: SETTINGS_UPDATE,
   route: createRoute({
     method: "post",
     path: "/{id}/check",
@@ -136,8 +130,8 @@ export const checkTrackingDomainRoute = defineRoute({
     summary: "Check the tracking domain's CNAME and certificate now",
     request: { params: trackingDomainIdParamsSchema },
     responses: {
-      200: json("The domain after the check.", trackingDomainAnswerSchema),
-      401: errorResponse("Not signed in."),
+      200: jsonResponse("The domain after the check.", trackingDomainAnswerSchema),
+      401: NOT_SIGNED_IN,
       403: forbidden,
       404: errorResponse("The workspace has no such tracking domain."),
       ...cloudflareErrors,
@@ -158,7 +152,7 @@ export const checkTrackingDomainRoute = defineRoute({
 });
 
 export const removeTrackingDomainRoute = defineRoute({
-  permission: TRACKING_DOMAINS_UPDATE,
+  permission: SETTINGS_UPDATE,
   route: createRoute({
     method: "delete",
     path: "/{id}",
@@ -169,8 +163,8 @@ export const removeTrackingDomainRoute = defineRoute({
       "Opens and clicks already sent through it stop working. Unsubscribe links sent through a domain that was active keep working for TRACKING_DOMAIN_REMOVED_KEEP_DAYS.",
     request: { params: trackingDomainIdParamsSchema },
     responses: {
-      200: json("The domain is removed.", removedTrackingDomainSchema),
-      401: errorResponse("Not signed in."),
+      200: jsonResponse("The domain is removed.", removedTrackingDomainSchema),
+      401: NOT_SIGNED_IN,
       403: forbidden,
       404: errorResponse("The workspace has no such tracking domain."),
       ...cloudflareErrors,

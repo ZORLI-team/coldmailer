@@ -10,6 +10,7 @@ import { receiveOnWorker } from "../../../../platform/provisioning/index.ts";
 import { defineRoute, PUBLIC } from "../../../registry.ts";
 import { errorResponse } from "../../platform/error-schema.ts";
 import { receiptSchema } from "./schemas.ts";
+import { jsonResponse } from "../../platform/responses.ts";
 
 export const receiveBuildBaseWebhookRoute = defineRoute({
   permission: PUBLIC,
@@ -25,10 +26,7 @@ export const receiveBuildBaseWebhookRoute = defineRoute({
       "`workspace.created`, `workspace.deleted` and the `workspace.member_*` events; " +
       "acknowledges every other event.",
     responses: {
-      200: {
-        description: "The delivery was verified, and handled or acknowledged.",
-        content: { "application/json": { schema: receiptSchema } },
-      },
+      200: jsonResponse("The delivery was verified, and handled or acknowledged.", receiptSchema),
       400: errorResponse(
         "The delivery is signed, but its body does not name what the event needs.",
       ),

@@ -3,6 +3,7 @@
 // Local D1 with fake mail servers and a fake clock; no scheduling tool is
 // reached.
 import { newId } from "@ce/core/ids";
+import { MS_PER_DAY } from "@ce/core/time";
 import { companies, contacts } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import {
@@ -37,8 +38,6 @@ import {
 import { upcomingMeetingGuard } from "./index.ts";
 
 useBookings();
-
-const MS_PER_DAY = 86_400_000;
 
 async function setUp() {
   const { workspaceId } = await provisionedWorkspace();

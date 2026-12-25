@@ -3,6 +3,13 @@
  * address or time zone. Needs `campaigns.launch`, as importing them does.
  */
 import { createRoute } from "@hono/zod-openapi";
+import { CAMPAIGNS_LAUNCH } from "@ce/core/permissions";
+import {
+  jsonResponse,
+  jsonBody,
+  INVALID_BODY,
+  signInRefusals,
+} from "../../../http/routes/platform/responses.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { settingsOf } from "../../../http/routes/settings/service.ts";
@@ -15,10 +22,8 @@ import { contactFindingSection } from "../section.ts";
 import { contactIdParamsSchema, editContactSchema, editedContactSchema } from "./schemas.ts";
 import { emailView } from "./views.ts";
 
-export const EDIT_CONTACTS = "campaigns.launch";
-
 export const editContactRoute = defineRoute({
-  permission: EDIT_CONTACTS,
+  permission: CAMPAIGNS_LAUNCH,
   route: createRoute({
     method: "patch",
     path: "/{id}",
@@ -30,16 +35,12 @@ export const editContactRoute = defineRoute({
       "A new address is checked, and refused while a sequence is emailing them, when another contact has it, or when they opted out.",
     request: {
       params: contactIdParamsSchema,
-      body: { required: true, content: { "application/json": { schema: editContactSchema } } },
+      body: jsonBody(editContactSchema),
     },
     responses: {
-      200: {
-        description: "The contact as saved, and their address's check.",
-        content: { "application/json": { schema: editedContactSchema } },
-      },
-      400: errorResponse("The body is not valid."),
-      401: errorResponse("Not signed in."),
-      403: errorResponse(`Missing \`${EDIT_CONTACTS}\`.`),
+      200: jsonResponse("The contact as saved, and their address's check.", editedContactSchema),
+      400: INVALID_BODY,
+      ...signInRefusals(CAMPAIGNS_LAUNCH),
       404: errorResponse("The workspace has no such contact (`contacts.not_found`)."),
       409: errorResponse(
         "The address cannot change: a sequence is emailing them (`contacts.being_emailed`), another contact has it (`contacts.address_taken`), or they said they are not interested (`contacts.closed`).",

@@ -1,4 +1,5 @@
 /** The sequence screens' answers in jsdom: the demo's sequence at version 2, its enrolments and mailboxes. */
+import { MS_PER_DAY } from "@ce/core/time";
 import { API, json, readyRoutes, type Routes } from "./fake-api.ts";
 
 export const SEQUENCE_ID = "seq_01JD0000000000000000000001";
@@ -14,7 +15,6 @@ export const WINDOW = `GET ${API}/v1/settings/send_window`;
 export const SAVE_WINDOW = `PUT ${API}/v1/settings/send_window`;
 export const MAILBOX_ID = "mbx_01JD0000000000000000000001";
 
-const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.UTC(2026, 10, 16);
 
 export const STEPS_V2 = [
@@ -35,8 +35,8 @@ export function sequence(overrides: Record<string, unknown> = {}) {
     version: 2,
     stepsVersion: 2,
     steps: STEPS_V2,
-    createdAt: NOW - 10 * DAY,
-    updatedAt: NOW - DAY,
+    createdAt: NOW - 10 * MS_PER_DAY,
+    updatedAt: NOW - MS_PER_DAY,
     ...overrides,
   };
 }
@@ -55,11 +55,11 @@ export function enrolment(overrides: Record<string, unknown> = {}) {
     resumeAt: null,
     stopReason: null,
     stepsSent: 1,
-    lastSentAt: NOW - 2 * DAY,
-    createdAt: NOW - 2 * DAY,
+    lastSentAt: NOW - 2 * MS_PER_DAY,
+    createdAt: NOW - 2 * MS_PER_DAY,
     endedAt: null,
     needsALook: false,
-    nextAt: NOW + 30 * 365 * DAY,
+    nextAt: NOW + 30 * 365 * MS_PER_DAY,
     ...overrides,
   };
 }
@@ -73,7 +73,7 @@ export const ENROLMENT_ITEMS = [
     status: "stopped",
     stopReason: "replied",
     stepsSent: 2,
-    endedAt: NOW - DAY,
+    endedAt: NOW - MS_PER_DAY,
   }),
   enrolment({
     id: "enr_01JD0000000000000000000003",

@@ -1,5 +1,7 @@
 /** `/v1/saved-views` (F-028): a member's named inbox filters. */
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import { THREADS_READ_SHARED } from "@ce/core/permissions";
+import { jsonResponse, jsonBody, signInRefusals } from "../../../http/routes/platform/responses.ts";
 import { createRoute } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { callerOf } from "../../../http/routes/events/caller.ts";
@@ -17,7 +19,6 @@ import {
   viewParamsSchema,
   viewRecord,
 } from "./schemas.ts";
-import { THREADS_READ } from "./thread-routes.ts";
 
 async function ownerOf(c: Context<AppEnv>) {
   const { workspaceId, userId } = await callerOf(c);
@@ -25,13 +26,8 @@ async function ownerOf(c: Context<AppEnv>) {
   return { workspaceId, userId, db: createEventRuntime(c.env, { now: inboxNow }).db };
 }
 
-const common = {
-  401: errorResponse("Not signed in."),
-  403: errorResponse("Missing the `threads.read_shared` permission."),
-};
-
 export const listViewsRoute = defineRoute({
-  permission: THREADS_READ,
+  permission: THREADS_READ_SHARED,
   route: createRoute({
     method: "get",
     path: "/",
@@ -39,11 +35,8 @@ export const listViewsRoute = defineRoute({
     tags: ["inbox"],
     summary: "List your saved inbox views",
     responses: {
-      200: {
-        description: "Your views, by name.",
-        content: { "application/json": { schema: viewListSchema } },
-      },
-      ...common,
+      200: jsonResponse("Your views, by name.", viewListSchema),
+      ...signInRefusals(THREADS_READ_SHARED),
     },
   }),
   handler: async (c) => {
@@ -53,7 +46,7 @@ export const listViewsRoute = defineRoute({
 });
 
 export const saveViewRoute = defineRoute({
-  permission: THREADS_READ,
+  permission: THREADS_READ_SHARED,
   route: createRoute({
     method: "put",
     path: "/{name}",
@@ -62,15 +55,12 @@ export const saveViewRoute = defineRoute({
     summary: "Save an inbox view under a name, replacing one of the same name",
     request: {
       params: viewParamsSchema,
-      body: { required: true, content: { "application/json": { schema: viewBodySchema } } },
+      body: jsonBody(viewBodySchema),
     },
     responses: {
-      200: {
-        description: "The saved view.",
-        content: { "application/json": { schema: viewAnswerSchema } },
-      },
+      200: jsonResponse("The saved view.", viewAnswerSchema),
       400: errorResponse("The name or the filters are invalid."),
-      ...common,
+      ...signInRefusals(THREADS_READ_SHARED),
     },
   }),
   handler: async (c) => {
@@ -84,7 +74,7 @@ export const saveViewRoute = defineRoute({
 });
 
 export const removeViewRoute = defineRoute({
-  permission: THREADS_READ,
+  permission: THREADS_READ_SHARED,
   route: createRoute({
     method: "delete",
     path: "/{name}",
@@ -93,12 +83,9 @@ export const removeViewRoute = defineRoute({
     summary: "Remove one of your saved inbox views",
     request: { params: viewParamsSchema },
     responses: {
-      200: {
-        description: "Whether there was such a view.",
-        content: { "application/json": { schema: removedSchema } },
-      },
+      200: jsonResponse("Whether there was such a view.", removedSchema),
       400: errorResponse("The name is invalid."),
-      ...common,
+      ...signInRefusals(THREADS_READ_SHARED),
     },
   }),
   handler: async (c) => {

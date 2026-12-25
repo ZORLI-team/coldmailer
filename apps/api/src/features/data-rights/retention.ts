@@ -12,11 +12,11 @@ import { EXPORT_RETENTION_DAYS, R2_DELETE_KEYS_MAX } from "@ce/core/constants";
 import { toAppError } from "@ce/core/errors";
 import { isId } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
+import { MS_PER_DAY } from "@ce/core/time";
 import { and, dataExports, eq } from "@ce/db";
 import { workerEnv } from "../../config/index.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 
-const MS_PER_DAY = 86_400_000;
 const EXPORTS_PREFIX = "exports/";
 const EXPORT_KEY = /^exports\/([^/]+)\/([^/]+)\.zip$/;
 

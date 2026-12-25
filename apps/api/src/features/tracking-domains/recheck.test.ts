@@ -7,6 +7,7 @@ import {
   TRACKING_DOMAIN_PENDING_EXPIRY_DAYS,
   TRACKING_DOMAIN_RECHECK_HOURS,
 } from "@ce/core/constants";
+import { MS_PER_MINUTE } from "@ce/core/time";
 import { describe, expect, it } from "vitest";
 import { CRON_JOBS } from "../../cron/index.ts";
 import {
@@ -27,8 +28,7 @@ import { checkDueTrackingDomains, checkTrackingDomains, trackingHostFor } from "
 
 useTrackingApi();
 
-const MINUTE = 60 * 1000;
-const HOUR = 60 * MINUTE;
+const HOUR = 60 * MS_PER_MINUTE;
 const DAY = 24 * HOUR;
 
 async function activeDomain() {
@@ -53,11 +53,11 @@ describe("tracking domain checks", () => {
   it("AC-F045-3 a daily check pauses tracking for new emails when the CNAME breaks, and resumes once fixed", async () => {
     const { workspaceId, hostname } = await activeDomain();
     saas.set(hostname, "moved", "active");
-    clock.advance(TRACKING_DOMAIN_RECHECK_HOURS * HOUR - MINUTE);
+    clock.advance(TRACKING_DOMAIN_RECHECK_HOURS * HOUR - MS_PER_MINUTE);
     expect(await checkDueTrackingDomains(jobContext())).toBe(0);
     expect(await trackingHostFor(db(), workspaceId)).toBe(hostname);
 
-    clock.advance(MINUTE);
+    clock.advance(MS_PER_MINUTE);
     expect(await checkDueTrackingDomains(jobContext())).toBe(1);
     expect(await statusOf(workspaceId)).toEqual({ status: "paused", problem: "cname_moved" });
     expect(await trackingHostFor(db(), workspaceId)).toBeNull();
@@ -100,11 +100,11 @@ describe("tracking domain checks", () => {
     await connectInstance(as);
     const hostname = uniqueHostname();
     await send("POST", "/v1/tracking-domains", as, { hostname });
-    clock.advance(TRACKING_DOMAIN_PENDING_CHECK_MINUTES * MINUTE);
+    clock.advance(TRACKING_DOMAIN_PENDING_CHECK_MINUTES * MS_PER_MINUTE);
     expect(await checkDueTrackingDomains(jobContext())).toBe(1);
     expect(await statusOf(workspaceId)).toEqual({ status: "pending", problem: "cname_pending" });
     saas.activate(hostname);
-    clock.advance(TRACKING_DOMAIN_PENDING_CHECK_MINUTES * MINUTE);
+    clock.advance(TRACKING_DOMAIN_PENDING_CHECK_MINUTES * MS_PER_MINUTE);
     expect(await checkDueTrackingDomains(jobContext())).toBe(1);
     expect(await statusOf(workspaceId)).toEqual({ status: "active", problem: null });
     const [entry] = (await trackingRowsOf(workspaceId)).hostnames;
@@ -141,10 +141,10 @@ describe("tracking domain checks", () => {
     await connectInstance(as);
     const hostname = uniqueHostname();
     await send("POST", "/v1/tracking-domains", as, { hostname });
-    clock.advance(TRACKING_DOMAIN_PENDING_EXPIRY_DAYS * DAY - MINUTE);
+    clock.advance(TRACKING_DOMAIN_PENDING_EXPIRY_DAYS * DAY - MS_PER_MINUTE);
     expect(await checkDueTrackingDomains(jobContext())).toBe(1);
     expect(await statusOf(workspaceId)).toEqual({ status: "pending", problem: "cname_pending" });
-    clock.advance(TRACKING_DOMAIN_PENDING_CHECK_MINUTES * MINUTE);
+    clock.advance(TRACKING_DOMAIN_PENDING_CHECK_MINUTES * MS_PER_MINUTE);
     expect(await checkDueTrackingDomains(jobContext())).toBe(0);
     const rows = await trackingRowsOf(workspaceId);
     expect([rows.domains, rows.hostnames]).toEqual([[], []]);

@@ -5,24 +5,24 @@
  * (CL-SEC-03), so the route declares no body schema.
  */
 import type { Id } from "@ce/core/ids";
+import { idPattern } from "@ce/core/ids";
+import { jsonResponse } from "../../platform/responses.ts";
 import { createRoute, z } from "@hono/zod-openapi";
 import { bookingContextFor, receiveBooking } from "../../../../features/bookings/index.ts";
 import { defineRoute, PUBLIC, type ApiRoute } from "../../../registry.ts";
 import { errorResponse } from "../../platform/error-schema.ts";
 
-const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
-
 const paramsSchema = z.object({
   workspaceId: z
     .string()
-    .regex(new RegExp(`^ws_${ULID}$`))
+    .regex(idPattern("ws"))
     .openapi({
       param: { name: "workspaceId", in: "path" },
       example: "ws_01JD0000000000000000000001",
     }),
   connectionId: z
     .string()
-    .regex(new RegExp(`^bkc_${ULID}$`))
+    .regex(idPattern("bkc"))
     .openapi({
       param: { name: "connectionId", in: "path" },
       example: "bkc_01JD0000000000000000000001",
@@ -45,10 +45,7 @@ export const receiveBookingRoute = defineRoute({
       "someone the workspace knows marks a meeting as booked and stops the emails to their company.",
     request: { params: paramsSchema },
     responses: {
-      200: {
-        description: "The delivery was verified, and acted on or acknowledged.",
-        content: { "application/json": { schema: receiptSchema } },
-      },
+      200: jsonResponse("The delivery was verified, and acted on or acknowledged.", receiptSchema),
       400: errorResponse("The delivery is signed, but is not a booking this tool sends."),
       401: errorResponse("The delivery is not signed with this connection's secret."),
       404: errorResponse("No booking connection has this address."),

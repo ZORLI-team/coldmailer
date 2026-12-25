@@ -20,6 +20,7 @@ import {
   TextLink,
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { useState } from "react";
 import { ShowArchived } from "../../components/archive-control.tsx";
@@ -59,7 +60,7 @@ function OffersScreen() {
             <TableRow key={offer.id}>
               <TableCell>
                 <TextLink asChild>
-                  <Link to="/offers/$id" params={{ id: offer.id }}>
+                  <Link to={APP_ROUTES.offer} params={{ id: offer.id }}>
                     {offer.name}
                   </Link>
                 </TextLink>
@@ -85,7 +86,7 @@ function OffersScreen() {
         text={ofw("offers.text")}
         actions={
           <Button asChild variant="primary">
-            <Link to="/offers/new">{ofw("offers.new")}</Link>
+            <Link to={APP_ROUTES.newOffer}>{ofw("offers.new")}</Link>
           </Button>
         }
       />

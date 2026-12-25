@@ -5,6 +5,7 @@
  * keeps: removals, and each attribute value with the one before it.
  */
 import { AppError } from "@ce/core/errors";
+import { type SchedulingProviderId } from "@ce/core/kinds";
 import type { CommitmentKind, RelationshipKind } from "@ce/db";
 import { ACCOUNT_ERRORS } from "./errors.ts";
 
@@ -58,7 +59,7 @@ export type TimelineEntry =
       readonly person: string;
       readonly startsAt: number | null;
       /** The scheduling tool it was booked in. */
-      readonly provider: "calcom" | "calendly";
+      readonly provider: SchedulingProviderId;
     })
   | (Base & {
       readonly type: "attribute_set";

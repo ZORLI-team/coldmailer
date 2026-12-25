@@ -18,6 +18,8 @@
 import { WEBHOOK_REPLAY_WINDOW_SECONDS } from "@ce/core/constants";
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import type { Logger } from "@ce/core/logger";
+import { MS_PER_SECOND } from "@ce/core/time";
+import { BUILDBASE_WEBHOOK_SECRET } from "../setup/secrets.ts";
 import { desc, eq, processedEvents } from "@ce/db";
 import type { WorkerBindings } from "../../config/index.ts";
 import { workerSecretsOf } from "../../config/index.ts";
@@ -32,8 +34,6 @@ import { DEPLOYMENT_ERRORS } from "./errors.ts";
 import type { CheckDetails } from "./result.ts";
 
 /** BuildBase's webhook signing secret in the instance vault (F-012). */
-const WEBHOOK_SECRET = "buildbase.webhook_secret";
-const MS_PER_SECOND = 1000;
 const HEX_RADIX = 16;
 const HEX_WIDTH = 2;
 
@@ -80,7 +80,7 @@ export async function checkWebhookSecret(
   const vault = createVault({ db: runtime.db, env: { MASTER_KEY }, now }).forInstance();
   let secret: string;
   try {
-    secret = (await vault.get(WEBHOOK_SECRET)).reveal();
+    secret = (await vault.get(BUILDBASE_WEBHOOK_SECRET)).reveal();
   } catch (error) {
     if (isNotFound(error)) throw new AppError(DEPLOYMENT_ERRORS.webhookSecretMissing);
     throw error;
@@ -106,7 +106,7 @@ export async function checkWebhookSecret(
     maxAgeSeconds: WEBHOOK_REPLAY_WINDOW_SECONDS,
   });
   if (result !== "valid") throw new AppError(DEPLOYMENT_ERRORS.webhookSignatureFailed);
-  const masked = (await vault.describe(WEBHOOK_SECRET)).masked;
+  const masked = (await vault.describe(BUILDBASE_WEBHOOK_SECRET)).masked;
   const lastDeliveryAt = await lastDelivery(runtime.db);
   return lastDeliveryAt === null ? { masked } : { masked, lastDeliveryAt };
 }

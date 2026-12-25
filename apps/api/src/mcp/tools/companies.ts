@@ -8,13 +8,14 @@
  */
 import { COMPANY_SIZES } from "@ce/core/company-directory";
 import { DIRECTORY_KINDS_MAX, DIRECTORY_KINDS_SHOWN_MAX } from "@ce/core/constants";
+import { idPattern } from "@ce/core/ids";
 import { z } from "zod";
 import { anySignalSchema } from "../../features/site-signals/index.ts";
 import { importInputSchema } from "../../features/import/http/schemas.ts";
 import { defineOutreachTool, workspaceField } from "./define.ts";
 import { APP_PATHS, linked } from "./links.ts";
 
-const COMPANY_ID = /^co_[0-9A-HJKMNP-TV-Z]{26}$/;
+const COMPANY_ID = idPattern("co");
 
 const before = z.string().optional().describe("The `next` of the previous page.");
 

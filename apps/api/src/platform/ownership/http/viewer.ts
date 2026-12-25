@@ -5,6 +5,7 @@
  * workspace's `private_mailboxes` setting lets them read private content.
  */
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import { OWNERSHIP_MANAGE } from "@ce/core/permissions";
 import type { Context } from "hono";
 import { holdsPermission } from "../../../http/registry.ts";
 import { callerOf } from "../../../http/routes/events/caller.ts";
@@ -12,8 +13,6 @@ import { settingsOf } from "../../../http/routes/settings/service.ts";
 import type { AppEnv } from "../../../http/types.ts";
 import { privateMailboxesSection } from "../private-mailboxes.ts";
 import type { Viewer } from "../visibility.ts";
-
-export const OWNERSHIP_MANAGE = "ownership.manage";
 
 /** The signed-in caller; 401 without a session, as every route. */
 export async function signedInUser(c: Context<AppEnv>) {

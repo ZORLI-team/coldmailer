@@ -18,7 +18,8 @@ import {
   sentText,
   type TaskFieldProblem,
 } from "@ce/core/tasks";
-import { MS_PER_DAY, type TaskRow } from "../context.ts";
+import { MS_PER_DAY } from "@ce/core/time";
+import { type TaskRow } from "../context.ts";
 import type { Checked } from "../work/check.ts";
 import type { Looked, PageLooker } from "../work/pages.ts";
 

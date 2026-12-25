@@ -14,6 +14,7 @@ import {
   type TaskRuleSlot,
   type TaskRuleStart,
 } from "@ce/core/tasks";
+import { MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE } from "@ce/core/time";
 import {
   and,
   companies,
@@ -27,7 +28,7 @@ import {
   type Row,
 } from "@ce/db";
 import { isConflict } from "../change.ts";
-import { MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE, type TaskContext } from "../context.ts";
+import { type TaskContext } from "../context.ts";
 import { createTask } from "../create.ts";
 import type { WaitsFor } from "../links.ts";
 import { typesOf } from "../types/store.ts";

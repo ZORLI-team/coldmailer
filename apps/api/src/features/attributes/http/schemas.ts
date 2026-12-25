@@ -6,18 +6,15 @@ import {
   ATTRIBUTE_TITLE_MAX_CHARACTERS,
   ATTRIBUTE_VALUE_MAX_CHARACTERS,
 } from "@ce/core/constants";
+import { idPattern } from "@ce/core/ids";
+import { ATTRIBUTE_TARGETS, ATTRIBUTE_VALUE_TYPES } from "@ce/core/kinds";
 import { z } from "@hono/zod-openapi";
 import { archivedQuery } from "../../archiving/query.ts";
 import { ATTRIBUTE_KEY_PATTERN } from "../validate.ts";
 
-const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
-
-export const ATTRIBUTE_TARGETS = ["company", "contact", "member"] as const;
-export const ATTRIBUTE_VALUE_TYPES = ["text", "number", "yes_no", "choice"] as const;
-
 const attributeId = z
   .string()
-  .regex(new RegExp(`^atr_${ULID}$`))
+  .regex(idPattern("atr"))
   .openapi({ description: "The attribute's id, from the list." });
 const target = z.enum(ATTRIBUTE_TARGETS).openapi({
   description:

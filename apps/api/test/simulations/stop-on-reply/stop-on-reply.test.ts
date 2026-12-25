@@ -6,6 +6,7 @@
 // test:simulation` runs the full 500 for the G1 gate. No real mail host is
 // reached and nothing is sent.
 import { createLogger } from "@ce/core/logger";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -21,7 +22,6 @@ useSend();
 /** The short run inside `pnpm verify`; the gate's run sets SIMULATION_ENROLLMENTS to 500. */
 const SHORT_RUN = 60;
 const DEFAULT_SEED = 41;
-const MS_PER_SECOND = 1000;
 /** A generous limit: the full run makes thousands of checks against local D1. */
 const FULL_RUN_TIMEOUT_MS = 1800 * MS_PER_SECOND;
 

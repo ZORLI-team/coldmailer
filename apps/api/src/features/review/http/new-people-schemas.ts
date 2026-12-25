@@ -1,14 +1,13 @@
 /** Request and answer schemas of people added after their company's research (CR-175). */
 import { MAX_CONTACTS_PER_COMPANY, NEW_PEOPLE_MAX } from "@ce/core/constants";
+import { idPattern } from "@ce/core/ids";
 import { z } from "@hono/zod-openapi";
 import { NEW_PERSON_BLOCKS } from "../new-people/find.ts";
-
-const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
 
 export const firstEmailsInputSchema = z
   .strictObject({
     contactIds: z
-      .array(z.string().regex(new RegExp(`^ct_${ULID}$`)))
+      .array(z.string().regex(idPattern("ct")))
       .min(1)
       .max(NEW_PEOPLE_MAX)
       .optional()

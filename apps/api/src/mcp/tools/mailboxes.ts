@@ -7,12 +7,13 @@
  * SMTP and IMAP mailbox only by the person in the app's form, which
  * `get_smtp_connect_link` points to. No tool here takes a password.
  */
+import { idPattern } from "@ce/core/ids";
 import { AgentToolError } from "../../platform/buildbase/index.ts";
 import { z } from "zod";
 import { defineOutreachTool, workspaceField } from "./define.ts";
 import { APP_PATHS, linked } from "./links.ts";
 
-const APP_ID = /^app_[0-9A-HJKMNP-TV-Z]{26}$/;
+const APP_ID = idPattern("app");
 
 export const getMailboxConnectOptionsTool = defineOutreachTool({
   name: "get_mailbox_connect_options",

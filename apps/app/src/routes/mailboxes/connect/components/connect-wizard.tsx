@@ -6,6 +6,7 @@
  * mailbox.
  */
 import { Loading, Notice } from "@ce/ui";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { WizardFrame } from "../../../../components/wizard/wizard-frame.tsx";
 import { t } from "../../../../messages/index.ts";
 import { useConnectOptions } from "../queries.ts";
@@ -102,7 +103,7 @@ export function ConnectWizard({ search, go }: ConnectWizardProps) {
   return (
     <WizardFrame
       name={mt("name")}
-      closeTo="/mailboxes"
+      closeTo={APP_ROUTES.mailboxes}
       steps={steps}
       current={current}
       onOpen={open}

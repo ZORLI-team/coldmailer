@@ -10,11 +10,11 @@
  *   contact, someone enrolled, or anyone at a known company's domain).
  *   Bookings by anyone else are not kept.
  */
+import { SCHEDULING_PROVIDERS } from "@ce/core/kinds";
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { scopeColumns } from "./columns.ts";
 
 // Kept unexported: every value this registry exports is a table.
-const BOOKING_PROVIDERS = ["calcom", "calendly"] as const;
 const MEETING_STATUSES = ["booked", "cancelled"] as const;
 
 export const bookingConnections = sqliteTable(
@@ -23,7 +23,7 @@ export const bookingConnections = sqliteTable(
     ...scopeColumns(),
     /** A `bkc_` id. */
     id: text("id").primaryKey(),
-    provider: text("provider", { enum: BOOKING_PROVIDERS }).notNull(),
+    provider: text("provider", { enum: SCHEDULING_PROVIDERS }).notNull(),
     /** Whose calendar it is: typed for Cal.com, the account's name for Calendly. */
     label: text("label").notNull(),
     /** Calendly's address of the account (one connection each); null for Cal.com. */
@@ -49,7 +49,7 @@ export const meetings = sqliteTable(
     id: text("id").primaryKey(),
     /** The `bkc_` id it came through; the connection may be gone since. */
     connectionId: text("connection_id").notNull(),
-    provider: text("provider", { enum: BOOKING_PROVIDERS }).notNull(),
+    provider: text("provider", { enum: SCHEDULING_PROVIDERS }).notNull(),
     /** The scheduling tool's own id of the booking; follows it when it is moved to another time. */
     externalId: text("external_id").notNull(),
     /** The address they booked with, lower case. */

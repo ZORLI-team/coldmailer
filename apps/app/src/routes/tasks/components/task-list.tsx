@@ -20,6 +20,7 @@ import {
   StatusChip,
 } from "@ce/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { useTaskAgents, useTaskCounts, useTaskPage, useTaskTypes, type Task } from "../queries.ts";
 import { TASK_GROUPS, type TaskGroup, type TasksSearch, type TasksView } from "./search-params.ts";
@@ -42,7 +43,7 @@ function Groups({ search, group }: { search: TasksSearch; group: TaskGroup }) {
           count={countOf(counts, each)}
           onClick={() => {
             void navigate({
-              to: "/tasks",
+              to: APP_ROUTES.tasks,
               search: {
                 view: search.view,
                 type: search.type,
@@ -70,7 +71,7 @@ function ViewSwitch({ search, view }: { search: TasksSearch; view: TasksView }) 
       ]}
       onValueChange={(next) => {
         keepView(next);
-        void navigate({ to: "/tasks", search: { view: next, type: search.type } });
+        void navigate({ to: APP_ROUTES.tasks, search: { view: next, type: search.type } });
       }}
     />
   );
@@ -85,7 +86,7 @@ function TypeFilter({ search }: { search: TasksSearch }) {
       value={search.type ?? ALL_TYPES}
       onValueChange={(value) => {
         void navigate({
-          to: "/tasks",
+          to: APP_ROUTES.tasks,
           search: {
             view: search.view,
             group: search.group,
@@ -132,7 +133,11 @@ function Rows({
               chips={<StatusChip tone={chip.tone}>{tkw(chip.label)}</StatusChip>}
               current={task.id === search.task}
             >
-              <Link to="/tasks" search={{ ...search, task: task.id }} resetScroll={false} />
+              <Link
+                to={APP_ROUTES.tasks}
+                search={{ ...search, task: task.id }}
+                resetScroll={false}
+              />
             </ListRow>
           </li>
         );
@@ -153,7 +158,7 @@ function Pages({ search, page, next }: { search: TasksSearch; page: number; next
     <nav aria-label={tkw("pages")} className="ce-tasks__pages">
       {page === 1 ? null : (
         <Button asChild>
-          <Link to="/tasks" search={to(page - 1)}>
+          <Link to={APP_ROUTES.tasks} search={to(page - 1)}>
             {tkw("page.previous")}
           </Link>
         </Button>
@@ -161,7 +166,7 @@ function Pages({ search, page, next }: { search: TasksSearch; page: number; next
       <span className="ui-small">{tkw("page", { page })}</span>
       {next === null ? null : (
         <Button asChild>
-          <Link to="/tasks" search={to(next)}>
+          <Link to={APP_ROUTES.tasks} search={to(next)}>
             {tkw("page.next")}
           </Link>
         </Button>

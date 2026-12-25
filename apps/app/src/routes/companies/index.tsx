@@ -11,6 +11,7 @@
  */
 import { Button, EmptyState, Loading } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { ListPage, ListToolbar } from "../../components/layout/list-page.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { useState } from "react";
@@ -36,7 +37,7 @@ export const Route = createFileRoute("/companies/")({
 function RejectedLink() {
   return (
     <Button asChild>
-      <Link to="/companies/rejected">{rjw("rejected.link")}</Link>
+      <Link to={APP_ROUTES.rejectedCompanies}>{rjw("rejected.link")}</Link>
     </Button>
   );
 }
@@ -44,7 +45,7 @@ function RejectedLink() {
 function FindButton() {
   return (
     <Button asChild>
-      <Link to="/companies/find">{cow("companies.findAction")}</Link>
+      <Link to={APP_ROUTES.findCompanies}>{cow("companies.findAction")}</Link>
     </Button>
   );
 }
@@ -52,7 +53,7 @@ function FindButton() {
 function ImportButton() {
   return (
     <Button asChild variant="primary">
-      <Link to="/companies/import">{cow("companies.importAction")}</Link>
+      <Link to={APP_ROUTES.importCompanies}>{cow("companies.importAction")}</Link>
     </Button>
   );
 }
@@ -138,7 +139,7 @@ function CompaniesScreen() {
             counts={counts}
             chosen={stage}
             onChoose={(chosen) => {
-              void navigate({ to: "/companies", search: { stage: chosen } });
+              void navigate({ to: APP_ROUTES.companies, search: { stage: chosen } });
             }}
           />
         )}

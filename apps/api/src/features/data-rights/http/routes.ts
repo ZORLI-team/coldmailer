@@ -9,6 +9,13 @@ import { BRAND } from "@ce/brand";
 import { createRoute, z } from "@hono/zod-openapi";
 import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
+import { DATA_EXPORT } from "@ce/core/permissions";
+import {
+  jsonResponse,
+  jsonBody,
+  NOT_SIGNED_IN,
+  missingPermission,
+} from "../../../http/routes/platform/responses.ts";
 import { auditLog } from "@ce/db";
 import type { ApiRoute } from "../../../http/registry.ts";
 import { defineRoute } from "../../../http/registry.ts";
@@ -17,7 +24,7 @@ import { DATA_RIGHTS_ERRORS } from "../errors.ts";
 import { exportOf, latestExports, requestExport } from "../export-job.ts";
 import { workerBilling } from "../../../platform/billing/index.ts";
 import { deletePerson } from "../people.ts";
-import { DATA_EXPORT, dataRightsOf } from "./context.ts";
+import { dataRightsOf } from "./context.ts";
 import {
   deletedPersonSchema,
   deletePersonSchema,
@@ -26,12 +33,7 @@ import {
   exportSchema,
 } from "./schemas.ts";
 
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-const signedOut = errorResponse("Not signed in.");
-const refused = errorResponse(`Missing \`${DATA_EXPORT}\`.`);
+const refused = missingPermission(DATA_EXPORT);
 const refusedRecent = errorResponse(
   `Missing \`${DATA_EXPORT}\`, or the sign-in is not recent enough.`,
 );
@@ -73,8 +75,8 @@ export const requestExportRoute = defineRoute({
     summary: "Export every table of the workspace to a zip in R2",
     description: "The export job writes the zip; read the export until its status is `ready`.",
     responses: {
-      202: json("The export, pending.", exportSchema),
-      401: signedOut,
+      202: jsonResponse("The export, pending.", exportSchema),
+      401: NOT_SIGNED_IN,
       403: refusedRecent,
     },
   }),
@@ -98,8 +100,8 @@ export const listExportsRoute = defineRoute({
     tags: ["data-rights"],
     summary: `The workspace's latest exports, newest first (at most EXPORTS_LISTED)`,
     responses: {
-      200: json("The latest exports.", exportListSchema),
-      401: signedOut,
+      200: jsonResponse("The latest exports.", exportListSchema),
+      401: NOT_SIGNED_IN,
       403: refused,
     },
   }),
@@ -120,8 +122,8 @@ export const getExportRoute = defineRoute({
     summary: "Where an export stands",
     request: { params: exportParamsSchema },
     responses: {
-      200: json("The export.", exportSchema),
-      401: signedOut,
+      200: jsonResponse("The export.", exportSchema),
+      401: NOT_SIGNED_IN,
       403: refused,
       404: notFound,
     },
@@ -147,7 +149,7 @@ export const downloadExportRoute = defineRoute({
         description: "The zip.",
         content: { "application/zip": { schema: z.string().openapi({ format: "binary" }) } },
       },
-      401: signedOut,
+      401: NOT_SIGNED_IN,
       403: refusedRecent,
       404: notFound,
       409: errorResponse("The export is not ready (`data_rights.export_not_ready`)."),
@@ -190,12 +192,12 @@ export const deletePersonRoute = defineRoute({
     description:
       "Deletes the contact, their threads and messages, drafts, tracking, enrolments, angles and evidence that quotes them; suppresses each address with reason `deleted`.",
     request: {
-      body: { required: true, content: { "application/json": { schema: deletePersonSchema } } },
+      body: jsonBody(deletePersonSchema),
     },
     responses: {
-      200: json("What was deleted.", deletedPersonSchema),
+      200: jsonResponse("What was deleted.", deletedPersonSchema),
       400: errorResponse("The body names no person."),
-      401: signedOut,
+      401: NOT_SIGNED_IN,
       403: refusedRecent,
       404: errorResponse("No such contact (`data_rights.person_not_found`)."),
     },

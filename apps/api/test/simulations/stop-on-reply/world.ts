@@ -6,12 +6,12 @@
  * list). Local D1 and the mailbox coordinators; fake values only.
  */
 import type { Id } from "@ce/core/ids";
+import { DAYS_PER_WEEK, HOURS_PER_DAY, MS_PER_HOUR } from "@ce/core/time";
 import type { StepInput } from "../../../src/features/sequences/definitions.ts";
 import {
   clock,
   enrolled,
   moveToMonday,
-  MS_PER_HOUR,
   provisionedWorkspace,
   recordingRuns,
   sequenceIn,
@@ -41,8 +41,6 @@ const TIME_ZONES = [
 ] as const;
 const NAMES = ["ana", "ben", "chen", "dara", "eli", "fay"] as const;
 const COMPANY_SIZE_MAX = 3;
-const DAYS_PER_WEEK = 7;
-const HOURS_PER_DAY = 24;
 
 export interface WorldOptions {
   readonly enrollments: number;

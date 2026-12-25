@@ -2,13 +2,13 @@
 // type is data with versions, and work in progress keeps the version it has.
 import { companies, tasks } from "@ce/db";
 import { newId } from "@ce/core/ids";
+import { MS_PER_DAY } from "@ce/core/time";
 import { describe, expect, it } from "vitest";
 import {
   addTask,
   ANSWER,
   answerOf,
   clock,
-  DAY,
   db,
   decide,
   field,
@@ -50,7 +50,7 @@ describe("adding tasks", () => {
     const worker = new Worker(person);
     await worker.result(await worker.take(), [ANSWER]);
     expect(await answerOf(add())).toMatchObject({ existing: true, task: { status: "done" } });
-    clock.advance(31 * DAY);
+    clock.advance(31 * MS_PER_DAY);
     await answerOf(add(), 201);
     await worker.result(await worker.take(), [ANSWER]);
     await answerOf(add({ again: true }), 201);
@@ -122,7 +122,12 @@ describe("adding tasks", () => {
     const { person } = await team();
     await addTask(person, { priority: "urgent" });
     const task = await addTask(person);
-    const edit = { version: 1, priority: "top", title: "Do this now", dueAt: clock.now() + DAY };
+    const edit = {
+      version: 1,
+      priority: "top",
+      title: "Do this now",
+      dueAt: clock.now() + MS_PER_DAY,
+    };
     const edited = await answerOf<TaskView>(send("PATCH", `/v1/tasks/${task.id}`, person, edit));
     expect(edited).toMatchObject({ priority: "top", title: "Do this now", version: 2 });
     expect((await new Worker(person).take()).id).toBe(task.id);

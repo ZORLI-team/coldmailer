@@ -6,12 +6,12 @@
  * or unreadable answer, or a DNS error other than NXDOMAIN, is `failed`.
  */
 import { DNS_LOOKUP_TIMEOUT_SECONDS } from "@ce/core/constants";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { z } from "zod";
 import type { DnsAnswer, DnsRecordType, DnsResolver } from "./resolver.ts";
 
 export const DEFAULT_DOH_URL = "https://cloudflare-dns.com/dns-query";
 
-const MS_PER_SECOND = 1000;
 /** DNS response codes (RFC 1035) and record type numbers. */
 const NOERROR = 0;
 const NXDOMAIN = 3;

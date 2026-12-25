@@ -2,6 +2,7 @@
 // with no model of the product's: the label takes effect as one picked in
 // the inbox, and the answer waits there for a person's approval.
 import { newId } from "@ce/core/ids";
+import { MS_PER_MINUTE } from "@ce/core/time";
 import { companies, contacts, draftVersions, eq, followUps, threads } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import { draftRows } from "../../drafting/fixtures/drafting.ts";
@@ -18,7 +19,7 @@ import {
   theyWrite,
   useReplyTasks,
 } from "../fixtures/replies.ts";
-import { db, decide, MINUTE, readTask, send } from "../fixtures/tasks-api.ts";
+import { db, decide, readTask, send } from "../fixtures/tasks-api.ts";
 
 useReplyTasks();
 
@@ -41,7 +42,7 @@ describe("a reply an agent reads", () => {
       tellLate: true,
       needsApproval: false,
     });
-    expect((row?.dueAt ?? 0) - (row?.createdAt ?? 0)).toBe(60 * MINUTE);
+    expect((row?.dueAt ?? 0) - (row?.createdAt ?? 0)).toBe(60 * MS_PER_MINUTE);
 
     const { work } = await takeWork(talk.owner);
     expect(work).toMatchObject({ type: "Read a reply", priority: "urgent" });
@@ -162,7 +163,7 @@ describe("a reply an agent reads", () => {
     const talk = await conversation();
     await theyWrite(talk, "I would rather you quit writing to our team about this.");
     const [task] = await taskRows(talk.workspaceId);
-    expect((task?.dueAt ?? 0) - (task?.createdAt ?? 0)).toBe(15 * MINUTE);
+    expect((task?.dueAt ?? 0) - (task?.createdAt ?? 0)).toBe(15 * MS_PER_MINUTE);
     await readAs(talk, "Unsubscribe");
     expect(await labelOf(talk.workspaceId)).toMatchObject({ intent: "unsubscribe" });
     expect(await eventsOfType(talk.workspaceId, ["contact.suppressed"])).toHaveLength(1);

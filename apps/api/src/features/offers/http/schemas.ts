@@ -6,11 +6,11 @@ import {
   NAME_MAX_CHARACTERS,
   PRODUCT_PAGE_URL_MAX_CHARACTERS,
 } from "@ce/core/constants";
+import { idPattern } from "@ce/core/ids";
 import { isReadableAddress } from "../page/address.ts";
 
-const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
-const OFFER_ID = new RegExp(`^ofr_${ULID}$`);
-const DRAFT_ID = new RegExp(`^drf_${ULID}$`);
+const OFFER_ID = idPattern("ofr");
+const DRAFT_ID = idPattern("drf");
 
 function readable(value: string): boolean {
   try {

@@ -11,14 +11,11 @@
  * - `attribute_values`: one per definition and entity (a `co_` company, a
  *   `ct_` contact or a member's user id), with who set it and when.
  */
+import { ATTRIBUTE_TARGETS, ATTRIBUTE_VALUE_TYPES } from "@ce/core/kinds";
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { scopeColumns } from "./columns.ts";
 
-// Kept unexported: every value this registry exports is a table.
-const ATTRIBUTE_TARGETS = ["company", "contact", "member"] as const;
-const ATTRIBUTE_VALUE_TYPES = ["text", "number", "yes_no", "choice"] as const;
-export type AttributeTarget = (typeof ATTRIBUTE_TARGETS)[number];
-export type AttributeValueType = (typeof ATTRIBUTE_VALUE_TYPES)[number];
+export type { AttributeTarget, AttributeValueType } from "@ce/core/kinds";
 
 /** A stored value: text or a choice as a string, a number, or yes (true) and no (false). */
 export type AttributeValue = string | number | boolean;

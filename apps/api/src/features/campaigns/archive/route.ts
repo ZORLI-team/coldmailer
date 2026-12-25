@@ -5,10 +5,12 @@
  */
 import { createRoute } from "@hono/zod-openapi";
 import type { Context } from "hono";
+import { CAMPAIGNS_LAUNCH } from "@ce/core/permissions";
+import { jsonResponse, signInRefusals } from "../../../http/routes/platform/responses.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import type { AppEnv } from "../../../http/types.ts";
-import { CAMPAIGNS_LAUNCH, json, notFound, refusals, TAGS } from "../http/campaign-routes.ts";
+import { notFound, TAGS } from "../http/campaign-routes.ts";
 import { campaignContextOf } from "../http/context.ts";
 import { campaignParamsSchema, campaignSchema } from "../http/schemas.ts";
 import { campaignView } from "../view.ts";
@@ -25,8 +27,8 @@ export const archiveCampaignRoute = defineRoute({
       "Archive a campaign: its enrolments stop, its companies are released, its results stay",
     request: { params: campaignParamsSchema },
     responses: {
-      200: json("The campaign, archived.", campaignSchema),
-      ...refusals(CAMPAIGNS_LAUNCH),
+      200: jsonResponse("The campaign, archived.", campaignSchema),
+      ...signInRefusals(CAMPAIGNS_LAUNCH),
       404: notFound,
       409: errorResponse("The campaign is already archived (`campaign.wrong_state`)."),
     },

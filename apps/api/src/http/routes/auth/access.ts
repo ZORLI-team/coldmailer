@@ -9,6 +9,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { defineRoute, PUBLIC } from "../../registry.ts";
 import { errorResponse } from "../platform/error-schema.ts";
 import { accessHere } from "./guards.ts";
+import { jsonResponse } from "../platform/responses.ts";
 
 const accessSchema = z
   .object({
@@ -32,10 +33,7 @@ export const readAccessRoute = defineRoute({
     tags: ["auth"],
     summary: "Read what you may do in this workspace",
     responses: {
-      200: {
-        description: "Your role and permission keys in the workspace.",
-        content: { "application/json": { schema: accessSchema } },
-      },
+      200: jsonResponse("Your role and permission keys in the workspace.", accessSchema),
       400: errorResponse("No workspace named, or not in BuildBase's id format."),
       401: errorResponse("Nobody is signed in, or BuildBase ended the session."),
       503: errorResponse("BuildBase did not answer."),

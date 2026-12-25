@@ -1,15 +1,16 @@
 /** Which setup step a screen belongs to, and the one after it (CR-151). */
+import { APP_ROUTES } from "@ce/core/app-routes";
 import type { HomeStep, StepId } from "./steps.ts";
 
 const SCREENS: readonly (readonly [prefix: string, id: StepId])[] = [
-  ["/settings/connect-agent", "agent"],
-  ["/mailboxes/domains", "domain"],
-  ["/mailboxes", "mailbox"],
-  ["/offers", "offer"],
-  ["/personas", "persona"],
-  ["/sequences", "sequence"],
-  ["/companies", "companies"],
-  ["/campaigns", "campaign"],
+  [APP_ROUTES.connectAgent, "agent"],
+  [APP_ROUTES.domains, "domain"],
+  [APP_ROUTES.mailboxes, "mailbox"],
+  [APP_ROUTES.offers, "offer"],
+  [APP_ROUTES.personas, "persona"],
+  [APP_ROUTES.sequences, "sequence"],
+  [APP_ROUTES.companies, "companies"],
+  [APP_ROUTES.campaigns, "campaign"],
 ];
 
 /** The step `pathname` is for, or null. A persona's screens are also where it is calibrated. */

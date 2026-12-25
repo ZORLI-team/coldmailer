@@ -3,6 +3,7 @@
  * the agents whose app cannot load skills from an MCP server. The same text
  * from the same settings, so both kinds of agent research alike.
  */
+import { idPattern } from "@ce/core/ids";
 import { z } from "zod";
 import { readProfile } from "../skills/profile.ts";
 import { personaPath } from "../skills/persona-file.ts";
@@ -25,7 +26,7 @@ export const getResearchGuideTool = defineOutreachTool({
     workspaceId: workspaceField,
     personaId: z
       .string()
-      .regex(/^prs_[0-9A-HJKMNP-TV-Z]{26}$/)
+      .regex(idPattern("prs"))
       .optional()
       .describe("The persona whose file to answer. Its only persona's when there is just one."),
   }),

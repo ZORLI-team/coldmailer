@@ -7,6 +7,7 @@
  */
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { sw } from "./messages.ts";
 import "../../../styles/screens/settings.css";
@@ -20,7 +21,7 @@ export interface SettingsHeaderProps {
 export function SettingsHeader({ title, text, actions }: SettingsHeaderProps) {
   return (
     <PageHeader
-      back={<Link to="/settings">{sw("providerApps.back")}</Link>}
+      back={<Link to={APP_ROUTES.settings}>{sw("providerApps.back")}</Link>}
       title={title}
       text={text}
       actions={actions}

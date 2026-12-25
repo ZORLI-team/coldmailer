@@ -1,4 +1,5 @@
 /** The persona screens' answers in jsdom: the demo's "Agency finance lead" at version 3, shared. */
+import { MS_PER_DAY } from "@ce/core/time";
 import { API, json, readyRoutes, type Routes } from "./fake-api.ts";
 
 export const PERSONA_ID = "prs_01JD0000000000000000000001";
@@ -37,7 +38,6 @@ export function personaResearch(overrides: Record<string, unknown> = {}) {
 }
 
 const NOW = Date.UTC(2026, 10, 16);
-const DAY = 24 * 60 * 60 * 1000;
 
 export function persona(overrides: Record<string, unknown> = {}) {
   return {
@@ -69,8 +69,8 @@ export function persona(overrides: Record<string, unknown> = {}) {
     scope: "shared",
     mine: true,
     savedBy: "u1",
-    savedAt: NOW - DAY,
-    createdAt: NOW - 3 * DAY,
+    savedAt: NOW - MS_PER_DAY,
+    createdAt: NOW - 3 * MS_PER_DAY,
     ...overrides,
   };
 }

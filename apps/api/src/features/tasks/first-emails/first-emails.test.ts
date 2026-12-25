@@ -2,6 +2,7 @@
 // workspace's agents, with no model of the product's: one task for each
 // person, checked, then waiting in Review.
 import { MAX_CONTACTS_PER_COMPANY } from "@ce/core/constants";
+import { MS_PER_MINUTE } from "@ce/core/time";
 import { describe, expect, it } from "vitest";
 import { campaignOf } from "../../campaigns/fixtures/campaigns.ts";
 import { sequenceFor } from "../../review/fixtures/review.ts";
@@ -16,15 +17,7 @@ import {
 } from "../fixtures/first-emails.ts";
 import { answers, research, researchedAs, settle, useResearchTasks } from "../fixtures/research.ts";
 import { takeWork } from "../fixtures/replies.ts";
-import {
-  answerOf,
-  clock,
-  decide,
-  MINUTE,
-  refusedWith,
-  send,
-  switchOff,
-} from "../fixtures/tasks-api.ts";
+import { answerOf, clock, decide, refusedWith, send, switchOff } from "../fixtures/tasks-api.ts";
 
 useResearchTasks();
 
@@ -140,7 +133,7 @@ describe("a first email an agent writes", () => {
     const [read] = await anglesIn(each.workspaceId);
     const [task] = await emailTasks(each);
     await decide(each.person, task?.id ?? "", "reopen", "Shorter, please.");
-    clock.advance(MINUTE);
+    clock.advance(MS_PER_MINUTE);
     await researchedAs(each, written({ bridge: "Studios often lose hours to invoices." }));
     const [now, ...others] = await anglesIn(each.workspaceId);
     expect(others).toEqual([]);

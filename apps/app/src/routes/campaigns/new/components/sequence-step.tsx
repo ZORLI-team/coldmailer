@@ -9,6 +9,7 @@ import { Button, Field, Input, toast } from "@ce/ui";
 import { ChoiceCards } from "@ce/ui/patterns";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { TwoWays } from "../../../../components/guide/two-ways.tsx";
 import { WizardFooter, WizardQuestion } from "../../../../components/wizard/wizard-frame.tsx";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
@@ -108,7 +109,7 @@ export function SequenceStep({
             <Button
               disabled={!ready || busy}
               onClick={() => {
-                save((id) => void navigate({ to: "/campaigns/$id", params: { id } }));
+                save((id) => void navigate({ to: APP_ROUTES.campaign, params: { id } }));
               }}
             >
               {ct("later")}
@@ -136,7 +137,7 @@ export function SequenceStep({
           text={ct("sequence.emptyText")}
           action={
             <Button asChild variant="primary">
-              <Link to="/sequences/new">{ct("sequence.write")}</Link>
+              <Link to={APP_ROUTES.newSequence}>{ct("sequence.write")}</Link>
             </Button>
           }
           prompt={ct("prompt.sequence")}

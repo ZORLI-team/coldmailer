@@ -4,6 +4,7 @@
 // the Bearer) from the fake BuildBase (CR-009: the org token on this route is
 // assumed; the real server answers 401, which is buildbase.api_token_refused).
 import { RECENT_SIGNIN_FOR_SENSITIVE_MINUTES } from "@ce/core/constants";
+import { MS_PER_SECOND, MS_PER_MINUTE } from "@ce/core/time";
 import { seedWorkspace } from "@ce/testing/seed";
 import { describe, expect, it } from "vitest";
 import {
@@ -23,8 +24,6 @@ import {
 } from "./fixtures/backfill-api.ts";
 
 const api = useBackfillApi();
-const MS_PER_SECOND = 1000;
-const MS_PER_MINUTE = 60 * MS_PER_SECOND;
 
 describe("POST /v1/provisioning/backfill", () => {
   it("AC-F012-1 T-078 provisions each workspace no webhook provisioned, exactly as workspace.created does", async () => {

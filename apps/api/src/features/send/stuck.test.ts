@@ -4,6 +4,7 @@
 // threads.read_shared; settling campaigns.launch.
 import { SEND_STUCK_MINUTES } from "@ce/core/constants";
 import { newId, type Id } from "@ce/core/ids";
+import { MS_PER_MINUTE } from "@ce/core/time";
 import { eq, messages } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import {
@@ -18,8 +19,6 @@ import {
 
 useReview();
 useRecordedWorkflows();
-
-const MS_PER_MINUTE = 60_000;
 
 async function claimed(workspaceId: Id<"ws">, mailboxId: string, key: string) {
   const id = newId("msg");

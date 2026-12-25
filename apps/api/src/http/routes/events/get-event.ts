@@ -7,6 +7,8 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { EVENTS_PAGE_SIZE } from "@ce/core/constants";
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import { isId } from "@ce/core/ids";
+import { EVENTS_READ } from "@ce/core/permissions";
+import { jsonResponse, signInRefusals } from "../platform/responses.ts";
 import {
   and,
   asc,
@@ -20,7 +22,6 @@ import {
 import { defineRoute } from "../../registry.ts";
 import { errorResponse } from "../platform/error-schema.ts";
 import { callerOf } from "./caller.ts";
-import { EVENTS_READ } from "./list-events.ts";
 import { eventDetailSchema, eventRecord, handlerRuns } from "./schemas.ts";
 
 export async function getEvent(repository: ScopedRepository, id: string) {
@@ -69,13 +70,9 @@ export const getEventRoute = defineRoute({
       }),
     },
     responses: {
-      200: {
-        description: "The event.",
-        content: { "application/json": { schema: eventDetailSchema } },
-      },
+      200: jsonResponse("The event.", eventDetailSchema),
       400: errorResponse("The id is not an event id."),
-      401: errorResponse("Not signed in."),
-      403: errorResponse("Missing the `events.read` permission."),
+      ...signInRefusals(EVENTS_READ),
       404: errorResponse("No such event in this workspace."),
     },
   }),

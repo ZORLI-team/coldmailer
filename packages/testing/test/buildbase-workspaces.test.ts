@@ -1,8 +1,9 @@
 import BuildBase from "@buildbase/sdk";
 import { createServerClient } from "@buildbase/sdk/server";
 import { describe, expect, it } from "vitest";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { createFakeBuildBase } from "../src/buildbase/index.ts";
-import { FakeClock, MS_PER_SECOND } from "../src/clock/index.ts";
+import { FakeClock } from "../src/clock/index.ts";
 import { seedWorkspace } from "../src/seed/index.ts";
 
 function setup() {

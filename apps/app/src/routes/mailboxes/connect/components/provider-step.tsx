@@ -9,6 +9,7 @@ import { Button, TextLink } from "@ce/ui";
 import { ChoiceCards, type CardOption } from "@ce/ui/patterns";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import type { WizardStep } from "../../../../components/wizard/steps.ts";
 import { WizardFooter, WizardQuestion } from "../../../../components/wizard/wizard-frame.tsx";
 import type { ConnectOptions } from "../queries.ts";
@@ -87,7 +88,7 @@ export function ProviderStep({ steps, current, options, chosen, onContinue }: Pr
       />
       {missingApp ? (
         <TextLink asChild standalone>
-          <Link to="/settings/provider-apps">{mt("mailboxConnect.noAppLink")}</Link>
+          <Link to={APP_ROUTES.providerApps}>{mt("mailboxConnect.noAppLink")}</Link>
         </TextLink>
       ) : null}
     </WizardQuestion>

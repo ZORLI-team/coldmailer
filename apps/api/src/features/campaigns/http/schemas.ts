@@ -9,10 +9,10 @@ import {
   IMPORT_CSV_MAX_CHARACTERS,
   TEMPLATE_MAX_CHARACTERS,
 } from "@ce/core/constants";
+import { type IdPrefix, idPattern } from "@ce/core/ids";
 import { LAUNCH_PROBLEMS } from "../checks.ts";
 
-const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
-const id = (prefix: string) => z.string().regex(new RegExp(`^${prefix}_${ULID}$`));
+const id = (prefix: IdPrefix) => z.string().regex(idPattern(prefix));
 const text = z.string().trim().min(1).max(CAMPAIGN_TEXT_MAX_CHARACTERS);
 
 export const campaignParamsSchema = z.object({ id: id("cmp") });
@@ -31,7 +31,7 @@ export const dncParamsSchema = z.object({
   domain: z.string().min(1).max(CAMPAIGN_TEXT_MAX_CHARACTERS),
 });
 
-const idList = (prefix: string) =>
+const idList = (prefix: IdPrefix) =>
   z
     .string()
     .optional()

@@ -8,6 +8,7 @@
  */
 import { useGetMailboxHealth, useGetResults, type Schemas } from "@ce/client";
 import { RESULTS_PERIOD_DAYS_DEFAULT } from "@ce/core/constants";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { Loading } from "@ce/ui";
 import { ColumnChart } from "@ce/ui/views";
 import { Link } from "@tanstack/react-router";
@@ -68,7 +69,7 @@ export function Today({ launched }: { launched: boolean }) {
       <ul className="ce-home-now">
         {replies === null ? null : (
           <Tile value={formatCount(replies)} label={ht("now.replies", { count: replies })}>
-            <Link className="ce-home-now__link" to="/inbox">
+            <Link className="ce-home-now__link" to={APP_ROUTES.inbox}>
               {ht(replies === 0 ? "now.replies.none" : "now.replies.open")}
             </Link>
           </Tile>
@@ -78,14 +79,14 @@ export function Today({ launched }: { launched: boolean }) {
             value={countWords(reviews, firstEmails.more)}
             label={ht("now.reviews", { count: reviews })}
           >
-            <Link className="ce-home-now__link" to="/review">
+            <Link className="ce-home-now__link" to={APP_ROUTES.review}>
               {ht(reviews === 0 ? "now.reviews.none" : "now.reviews.open")}
             </Link>
           </Tile>
         )}
         {sent === null ? null : (
           <Tile value={sent.value} label={ht("now.sent")}>
-            <Link className="ce-home-now__link" to="/mailboxes">
+            <Link className="ce-home-now__link" to={APP_ROUTES.mailboxes}>
               {sent.text}
             </Link>
           </Tile>
@@ -95,7 +96,7 @@ export function Today({ launched }: { launched: boolean }) {
             value={formatCount(totals.replied)}
             label={ht("now.results", { days: RESULTS_PERIOD_DAYS_DEFAULT })}
           >
-            <Link className="ce-home-now__link" to="/results">
+            <Link className="ce-home-now__link" to={APP_ROUTES.results}>
               {ht("now.results.open", { sent: formatCount(totals.sent) })}
             </Link>
           </Tile>

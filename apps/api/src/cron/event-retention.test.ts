@@ -9,6 +9,7 @@ import {
 } from "@ce/core/constants";
 import { createLogger } from "@ce/core/logger";
 import { newId } from "@ce/core/ids";
+import { MS_PER_DAY, MS_PER_HOUR } from "@ce/core/time";
 import { deadLetters, outboxEvents, processedEvents } from "@ce/db";
 import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -18,8 +19,6 @@ import { purgeOldEvents } from "./event-retention.ts";
 
 beforeAll(() => migrate(env.DB));
 
-const MS_PER_DAY = 86_400_000;
-const MS_PER_HOUR = 3_600_000;
 const logger = createLogger({ correlationId: newId("cor"), sink: () => undefined });
 
 describe("event retention", () => {

@@ -7,6 +7,7 @@
  * context's session. Nothing is sent: the undo comes inside the window.
  */
 import { UNDO_WINDOW_SECONDS } from "@ce/core/constants";
+import { MS_PER_SECOND } from "@ce/core/time";
 import {
   chromium,
   type APIResponse,
@@ -20,7 +21,6 @@ import { finishSetup as walkSetup } from "./setup-flow.ts";
 import { startStack, type Stack } from "./stack.ts";
 
 const WEBHOOK_SECRET = "whsec-approval-e2e";
-const MS_PER_SECOND = 1000;
 
 let stack: Stack;
 let browser: Browser;

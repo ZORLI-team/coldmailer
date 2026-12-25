@@ -4,6 +4,7 @@
  * calibration, and the decisions, which refresh what they touch.
  */
 import { RESEARCH_PROGRESS_REFRESH_SECONDS } from "@ce/core/constants";
+import { MS_PER_SECOND } from "@ce/core/time";
 import {
   useApplyPersonaProposal,
   useApproveAngle,
@@ -42,8 +43,6 @@ export type SampleCompany = NonNullable<Calibration["calibration"]>["sample"][nu
 export type RejectReason = Schemas.RejectAngleInput["reason"];
 export type PersonaResearch = Schemas.PersonaResearch;
 export type ResearchBatch = NonNullable<PersonaResearch["batch"]>;
-
-const MS_PER_SECOND = 1000;
 
 export function useQueuePage(offset: number | null, enabled = true) {
   const chosen = useWorkspaceChosen();

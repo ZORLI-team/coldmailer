@@ -20,6 +20,7 @@ import {
   type TaskCancelReason,
   type TaskField,
 } from "@ce/core/tasks";
+import { MS_PER_MINUTE } from "@ce/core/time";
 import {
   and,
   contacts,
@@ -37,7 +38,7 @@ import {
 import { addWorkingHours } from "../../approval/working-hours.ts";
 import { arrivedAt } from "../../drafting/draft.ts";
 import { commitChange, retrying } from "../change.ts";
-import { MS_PER_MINUTE, type Condition, type TaskContext } from "../context.ts";
+import { type Condition, type TaskContext } from "../context.ts";
 import { createTask, type CreatedTask, type NewTask } from "../create.ts";
 import { ended } from "../states.ts";
 import { typeOf, typesOf } from "../types/store.ts";

@@ -6,6 +6,7 @@
  * prospects close contacts, schedule follow-ups and create referrals).
  */
 import { NOT_NOW_FOLLOW_UP_DAYS } from "@ce/core/constants";
+import { MS_PER_DAY } from "@ce/core/time";
 import type { TriageDetails } from "@ce/db";
 
 export const TRIAGE_INTENTS = Object.freeze([
@@ -72,8 +73,6 @@ export interface IntentPlan {
   /** The day of a not-now follow-up: the one the reply names, else NOT_NOW_FOLLOW_UP_DAYS from now. */
   readonly followUpOn: string | null;
 }
-
-const MS_PER_DAY = 86_400_000;
 
 /** The next calendar day of a `YYYY-MM-DD` date. */
 export function dayAfter(date: string): string {

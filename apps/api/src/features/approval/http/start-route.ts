@@ -6,17 +6,19 @@
  * under `/v1/threads` in `src/http/routes/index.ts`.
  */
 import { DRAFT_BODY_MAX_CHARACTERS } from "@ce/core/constants";
+import { DRAFTS_APPROVE } from "@ce/core/permissions";
+import { idPattern } from "@ce/core/ids";
+import { jsonResponse, jsonBody, NOT_SIGNED_IN } from "../../../http/routes/platform/responses.ts";
 import { createRoute, z } from "@hono/zod-openapi";
 import type { ApiRoute } from "../../../http/registry.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
-import { DRAFTS_APPROVE } from "../access.ts";
 import { readDraft } from "../read.ts";
 import { startDraft } from "../start.ts";
 import { approvalOf } from "./context.ts";
 import { draftAnswerSchema, draftRecord } from "./schemas.ts";
 
-const THREAD_ID = /^thr_[0-9A-HJKMNP-TV-Z]{26}$/;
+const THREAD_ID = idPattern("thr");
 
 const threadParamsSchema = z.object({ id: z.string().regex(THREAD_ID) });
 
@@ -42,15 +44,12 @@ export const startDraftRoute = defineRoute({
       "sent: a person approves the draft.",
     request: {
       params: threadParamsSchema,
-      body: { required: true, content: { "application/json": { schema: startDraftBodySchema } } },
+      body: jsonBody(startDraftBodySchema),
     },
     responses: {
-      201: {
-        description: "The new draft.",
-        content: { "application/json": { schema: draftAnswerSchema } },
-      },
+      201: jsonResponse("The new draft.", draftAnswerSchema),
       400: errorResponse("The id or the body is invalid."),
-      401: errorResponse("Not signed in."),
+      401: NOT_SIGNED_IN,
       403: errorResponse(
         "Missing `drafts.approve`, or the thread is in a mailbox whose drafts you may not approve.",
       ),

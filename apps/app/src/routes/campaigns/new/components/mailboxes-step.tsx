@@ -9,6 +9,8 @@ import { Button, TextLink } from "@ce/ui";
 import { CheckCards } from "@ce/ui/patterns";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { MAILBOXES_CONNECT } from "@ce/core/permissions";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { TwoWays } from "../../../../components/guide/two-ways.tsx";
 import { WizardFooter, WizardQuestion } from "../../../../components/wizard/wizard-frame.tsx";
 import { useSendingLimits } from "../../../settings/sending/queries.ts";
@@ -62,7 +64,7 @@ export function MailboxesStep({ draft, mailboxes, changes, onSaved, ...step }: M
             <Button
               disabled={busy}
               onClick={() => {
-                save(() => void navigate({ to: "/campaigns/$id", params: { id: draft.id } }));
+                save(() => void navigate({ to: APP_ROUTES.campaign, params: { id: draft.id } }));
               }}
             >
               {ct("later")}
@@ -90,7 +92,7 @@ export function MailboxesStep({ draft, mailboxes, changes, onSaved, ...step }: M
           text={ct("mailboxes.emptyText")}
           action={
             <Button asChild variant="primary">
-              <Link to="/mailboxes/connect">{ct("mailboxes.connect")}</Link>
+              <Link to={APP_ROUTES.connectMailbox}>{ct(MAILBOXES_CONNECT)}</Link>
             </Button>
           }
           prompt={ct("prompt.mailbox")}
@@ -111,7 +113,7 @@ export function MailboxesStep({ draft, mailboxes, changes, onSaved, ...step }: M
             <p className="ui-small">{lw("campaigns.rules.personalHint")}</p>
           ) : null}
           <TextLink asChild standalone>
-            <Link to="/mailboxes/connect">{ct("mailboxes.another")}</Link>
+            <Link to={APP_ROUTES.connectMailbox}>{ct("mailboxes.another")}</Link>
           </TextLink>
         </>
       )}

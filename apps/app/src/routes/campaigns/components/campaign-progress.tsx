@@ -6,6 +6,7 @@
  * how it was set up.
  */
 import { RESULTS_PERIOD_DAYS_MAX } from "@ce/core/constants";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { Loading } from "@ce/ui";
 import { ColumnChart } from "@ce/ui/views";
 import { Link } from "@tanstack/react-router";
@@ -35,7 +36,7 @@ export function CampaignProgress({ campaign }: { campaign: Campaign }) {
         <h2 id="campaign-progress" className="ui-heading">
           {lw("progress.heading")}
         </h2>
-        <Link className="ce-campaign-progress__link" to="/results" search={period}>
+        <Link className="ce-campaign-progress__link" to={APP_ROUTES.results} search={period}>
           {lw("progress.open")}
         </Link>
       </div>
@@ -52,7 +53,7 @@ export function CampaignProgress({ campaign }: { campaign: Campaign }) {
             <dd className="ui-title">
               {countWords(reviews, firstEmails.more)}{" "}
               {reviews === 0 ? null : (
-                <Link className="ce-campaign-progress__link" to="/review">
+                <Link className="ce-campaign-progress__link" to={APP_ROUTES.review}>
                   {lw("progress.reviewOpen")}
                 </Link>
               )}

@@ -7,11 +7,10 @@
  */
 import { OUTBOX_SWEEP_PAGES_MAX, OUTBOX_SWEEP_SECONDS } from "@ce/core/constants";
 import type { Logger } from "@ce/core/logger";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { dispatchEvents, eventFromRow } from "../events/dispatcher.ts";
 import { QUEUE_SEND_BATCH_MESSAGES } from "../events/queues.ts";
 import type { EventRuntime } from "../events/runtime.ts";
-
-const MS_PER_SECOND = 1000;
 
 /** Sends unsent rows older than OUTBOX_SWEEP_SECONDS, at most `pages` pages; answers how many it sent. */
 export async function sweepOutbox(

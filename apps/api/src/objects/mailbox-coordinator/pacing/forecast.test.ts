@@ -2,10 +2,11 @@
 // next days through in the turns it sends in. Pure functions, a fixed clock.
 import { DAILY_CAP_WARMED } from "@ce/core/constants";
 import { newId } from "@ce/core/ids";
+import { MS_PER_DAY } from "@ce/core/time";
 import { describe, expect, it } from "vitest";
 import { forecast, type Coming } from "./forecast.ts";
 import { resolvePolicy } from "./policy.ts";
-import { dayOf, MS_PER_DAY, reserve } from "./slots.ts";
+import { dayOf, reserve } from "./slots.ts";
 import { newPacingState } from "./state.ts";
 
 /** A Monday, 08:00 UTC. */

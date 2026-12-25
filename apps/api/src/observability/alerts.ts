@@ -30,13 +30,12 @@ import {
   type EventTopic,
 } from "@ce/core/events";
 import type { Logger } from "@ce/core/logger";
+import { MS_PER_MINUTE } from "@ce/core/time";
 import type { BacklogSummary } from "@ce/db";
 import { groupBy, topicOf } from "../events/dispatcher.ts";
 import { commitAndDispatch } from "../events/publish.ts";
 import { runHandler } from "../events/run-handler.ts";
 import type { EventRuntime } from "../events/runtime.ts";
-
-const MS_PER_MINUTE = 60_000;
 
 /** How often the check runs: the smallest Cron Trigger interval, one minute. */
 export const ALERT_CHECK_INTERVAL_MS = MS_PER_MINUTE;

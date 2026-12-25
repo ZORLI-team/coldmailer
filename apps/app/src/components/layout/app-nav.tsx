@@ -10,6 +10,7 @@
 import { Nav, NavItem } from "@ce/ui";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useId, useRef, type SyntheticEvent } from "react";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { navEntryOf, navGroups, type NavEntry } from "../../config/nav.ts";
 import { useViewport } from "./viewport.ts";
 import { t } from "../../messages/index.ts";
@@ -22,7 +23,7 @@ import { UserMenu } from "./user-menu.tsx";
 import { WorkspaceSwitcher } from "./workspace-switcher.tsx";
 
 /** Where Connect an agent opens: its own settings screen (T-095). */
-export const AGENT_PATH = "/settings/connect-agent";
+export const AGENT_PATH = APP_ROUTES.connectAgent;
 
 function firstSegment(pathname: string): string {
   return pathname.split("/")[1] ?? "";
@@ -75,7 +76,7 @@ function SectionLink({
     <>
       <NavItem asChild icon={entry.icon} label={t(entry.label)} current={current} {...count}>
         {entry.to === undefined ? (
-          <Link to="/$section" params={{ section: entry.id }} />
+          <Link to={APP_ROUTES.section} params={{ section: entry.id }} />
         ) : (
           // Exact, so the router marks no entry that navEntryOf does not.
           <Link to={entry.to} activeOptions={{ exact: true }} />
@@ -111,7 +112,7 @@ export function AccountLinks() {
         current={firstSegment(pathname) === "settings" && !agent}
       >
         {/* Exact, so the router does not also mark Settings on Connect an agent. */}
-        <Link to="/settings" activeOptions={{ exact: true }} />
+        <Link to={APP_ROUTES.settings} activeOptions={{ exact: true }} />
       </NavItem>
       {firstSegment(pathname) === "settings" && !agent && !rail ? <SettingsNav /> : null}
     </Nav>

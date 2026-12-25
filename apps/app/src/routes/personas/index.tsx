@@ -18,6 +18,7 @@ import {
   TextLink,
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { useState } from "react";
 import { ShowArchived } from "../../components/archive-control.tsx";
@@ -35,7 +36,7 @@ function offerOf(persona: PersonaSummary) {
   if (persona.offer === null) return pew("personas.noOffer");
   return (
     <TextLink asChild>
-      <Link to="/offers/$id" params={{ id: persona.offer.id }}>
+      <Link to={APP_ROUTES.offer} params={{ id: persona.offer.id }}>
         {persona.offer.name ?? pew("personas.offerGone")}
       </Link>
     </TextLink>
@@ -69,7 +70,7 @@ function PersonasScreen() {
             <TableRow key={persona.id}>
               <TableCell>
                 <TextLink asChild>
-                  <Link to="/personas/$id" params={{ id: persona.id }}>
+                  <Link to={APP_ROUTES.persona} params={{ id: persona.id }}>
                     {persona.name}
                   </Link>
                 </TextLink>
@@ -97,10 +98,10 @@ function PersonasScreen() {
         actions={
           <>
             <Button asChild>
-              <Link to="/offers">{pew("personas.offers")}</Link>
+              <Link to={APP_ROUTES.offers}>{pew("personas.offers")}</Link>
             </Button>
             <Button asChild variant="primary">
-              <Link to="/personas/new">{pew("personas.new")}</Link>
+              <Link to={APP_ROUTES.newPersona}>{pew("personas.new")}</Link>
             </Button>
           </>
         }

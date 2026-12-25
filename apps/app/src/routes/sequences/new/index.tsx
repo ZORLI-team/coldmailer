@@ -6,6 +6,7 @@
  */
 import { toast } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { AgentFill } from "../../../components/guide/agent-fill.tsx";
 import { gt } from "../../../components/guide/messages.ts";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
@@ -28,7 +29,7 @@ function NewSequenceScreen() {
   return (
     <div className="ce-app-page ce-sequence">
       <PageHeader
-        back={<Link to="/sequences">{sqw("sequences.back")}</Link>}
+        back={<Link to={APP_ROUTES.sequences}>{sqw("sequences.back")}</Link>}
         title={sqw("sequences.newTitle")}
         text={sqw("sequences.newText")}
         actions={
@@ -50,7 +51,7 @@ function NewSequenceScreen() {
             {
               onSuccess: (sequence) => {
                 toast(sqw("sequences.editor.created", { name: sequence.name }));
-                void navigate({ to: "/sequences/$id", params: { id: sequence.id } });
+                void navigate({ to: APP_ROUTES.sequence, params: { id: sequence.id } });
               },
             },
           );

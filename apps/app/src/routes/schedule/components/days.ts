@@ -4,12 +4,12 @@
  * today, so what just left stands beside what comes next.
  */
 import { SCHEDULE_DAYS_BEFORE, SCHEDULE_DAYS_SHOWN } from "@ce/core/constants";
+import { MS_PER_DAY } from "@ce/core/time";
 import type { TimelineDay, TimelineState } from "@ce/ui/views";
 import { formatDayMonth, formatWeekday } from "../../../lib/format.ts";
 import type { ScheduledEmail, ScheduledPerson } from "../queries.ts";
 
 const WEEK = 7;
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const WEEKEND: readonly number[] = [0, 6];
 
 /** Midnight of the day `days` after the one `at` falls on. */

@@ -9,6 +9,14 @@
 import { CAMPAIGNS_PAGE_SIZE } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
+import { CAMPAIGNS_LAUNCH, THREADS_READ_SHARED } from "@ce/core/permissions";
+import { idPattern } from "@ce/core/ids";
+import {
+  jsonResponse,
+  jsonBody,
+  INVALID_BODY,
+  signInRefusals,
+} from "../../../http/routes/platform/responses.ts";
 import { createRoute, z } from "@hono/zod-openapi";
 import { eq, messages, type Database, type Row } from "@ce/db";
 import { defineRoute } from "../../../http/registry.ts";
@@ -18,16 +26,10 @@ import { findResource } from "../../../platform/ownership/index.ts";
 import { signedInUser } from "../../../platform/ownership/http/viewer.ts";
 import { settleStuck, stuckByKeys, stuckInThread, STUCK_ERRORS } from "../stuck.ts";
 
-const READ = "threads.read_shared";
-const SETTLE = "campaigns.launch";
 const TAGS = ["sends"];
-const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
 
 const stuckQuerySchema = z.object({
-  threadId: z
-    .string()
-    .regex(new RegExp(`^thr_${ULID}$`))
-    .optional(),
+  threadId: z.string().regex(idPattern("thr")).optional(),
   keys: z
     .string()
     .optional()
@@ -37,7 +39,7 @@ const stuckQuerySchema = z.object({
       description: "Idempotency keys, comma-separated (`<enrolment>:<step>`, `<draft>:<version>`).",
     }),
 });
-const messageParamsSchema = z.object({ id: z.string().regex(new RegExp(`^msg_${ULID}$`)) });
+const messageParamsSchema = z.object({ id: z.string().regex(idPattern("msg")) });
 const settleSchema = z
   .strictObject({ outcome: z.enum(["sent", "failed"]) })
   .openapi("StuckSendSettle", {
@@ -56,10 +58,6 @@ const stuckSchema = z
   })
   .openapi("StuckSend");
 const stuckListSchema = z.object({ items: z.array(stuckSchema) }).openapi("StuckSends");
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
 
 type MessageRow = Row<typeof messages>;
 
@@ -87,7 +85,7 @@ async function mayUse(
 }
 
 export const listStuckRoute = defineRoute({
-  permission: READ,
+  permission: THREADS_READ_SHARED,
   route: createRoute({
     method: "get",
     path: "/stuck",
@@ -96,10 +94,9 @@ export const listStuckRoute = defineRoute({
     summary: "Messages stuck in sending (Needs a look) in a thread or under some idempotency keys",
     request: { query: stuckQuerySchema },
     responses: {
-      200: json("The stuck messages.", stuckListSchema),
+      200: jsonResponse("The stuck messages.", stuckListSchema),
       400: errorResponse("Name a thread or keys."),
-      401: errorResponse("Not signed in."),
-      403: errorResponse(`Missing \`${READ}\`.`),
+      ...signInRefusals(THREADS_READ_SHARED),
     },
   }),
   handler: async (c) => {
@@ -125,7 +122,7 @@ export const listStuckRoute = defineRoute({
 });
 
 export const settleStuckRoute = defineRoute({
-  permission: SETTLE,
+  permission: CAMPAIGNS_LAUNCH,
   route: createRoute({
     method: "post",
     path: "/{id}/settle",
@@ -134,13 +131,12 @@ export const settleStuckRoute = defineRoute({
     summary: "Mark a stuck message sent or failed; it is never sent again automatically",
     request: {
       params: messageParamsSchema,
-      body: { required: true, content: { "application/json": { schema: settleSchema } } },
+      body: jsonBody(settleSchema),
     },
     responses: {
-      200: json("The message, settled.", stuckSchema),
-      400: errorResponse("The body is not valid."),
-      401: errorResponse("Not signed in."),
-      403: errorResponse(`Missing \`${SETTLE}\`.`),
+      200: jsonResponse("The message, settled.", stuckSchema),
+      400: INVALID_BODY,
+      ...signInRefusals(CAMPAIGNS_LAUNCH),
       404: errorResponse("No such message, or not one of your mailboxes or a shared one."),
       409: errorResponse("The message is not stuck (`send.not_stuck`)."),
     },

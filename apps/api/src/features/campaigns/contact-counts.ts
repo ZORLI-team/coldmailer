@@ -15,8 +15,7 @@ import {
   type EnrollmentStatus,
 } from "@ce/db";
 import type { Id } from "@ce/core/ids";
-
-const MS_PER_MINUTE = 60_000;
+import { MS_PER_MINUTE } from "@ce/core/time";
 
 export interface ContactCounts {
   readonly items: { status: EnrollmentStatus; stepsSent: number; count: number }[];

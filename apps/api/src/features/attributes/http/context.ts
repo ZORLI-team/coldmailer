@@ -8,6 +8,7 @@
  * unless you also hold `settings.update`.
  */
 import { AppError } from "@ce/core/errors";
+import { SETTINGS_UPDATE } from "@ce/core/permissions";
 import type { Context } from "hono";
 import { createEventRuntime } from "../../../events/runtime.ts";
 import { holdsPermission } from "../../../http/registry.ts";
@@ -15,10 +16,6 @@ import type { AppEnv } from "../../../http/types.ts";
 import { signedInUser } from "../../../platform/ownership/http/viewer.ts";
 import { ATTRIBUTE_ERRORS } from "../errors.ts";
 import type { AttributeContext } from "../store.ts";
-
-export const RESOURCES_READ = "resources.read";
-export const ATTRIBUTES_DEFINE = "settings.update";
-export const ATTRIBUTES_SET = "threads.label";
 
 /** What `me` stands for on the member value routes. */
 export const ME = "me";
@@ -48,5 +45,5 @@ export async function mayChange(
   userId: string,
 ): Promise<void> {
   if (target !== "member" || entityId === userId) return;
-  if (!(await holdsPermission(c, ATTRIBUTES_DEFINE))) throw new AppError(ATTRIBUTE_ERRORS.notYours);
+  if (!(await holdsPermission(c, SETTINGS_UPDATE))) throw new AppError(ATTRIBUTE_ERRORS.notYours);
 }

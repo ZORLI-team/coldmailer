@@ -5,9 +5,8 @@
  * the owner must reconnect or the coordinator is stopped.
  */
 import { RETRY_DELAYS_SECONDS, TOKEN_REFRESH_SKEW_SECONDS } from "@ce/core/constants";
+import { MS_PER_SECOND } from "@ce/core/time";
 import type { CoordinatorState } from "./state.ts";
-
-const MS_PER_SECOND = 1000;
 
 /** True when the access token is inside the skew (or past its expiry) at `now`. */
 export function isRefreshDue(state: Pick<CoordinatorState, "expiresAt">, now: number): boolean {

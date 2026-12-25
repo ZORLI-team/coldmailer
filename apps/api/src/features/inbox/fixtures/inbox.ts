@@ -95,5 +95,4 @@ export async function mailboxOf(
   return { id, address };
 }
 
-export const HOUR = 3_600_000;
 export const T0 = Date.UTC(2026, 10, 2, 9);

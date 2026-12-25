@@ -4,8 +4,9 @@
 // still spaced after the last send (AC-F021-2). Local D1, R2 and the
 // coordinator, with the fake SMTP and IMAP servers; no real mail host.
 import { SEND_SPACING_MAX_SECONDS, SEND_SPACING_MIN_SECONDS } from "@ce/core/constants";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { describe, expect, it } from "vitest";
-import { clock, MS_PER_SECOND } from "../../objects/mailbox-coordinator/fixtures/coordinator.ts";
+import { clock } from "../../objects/mailbox-coordinator/fixtures/coordinator.ts";
 import {
   coldEmail,
   provisionedWorkspace,

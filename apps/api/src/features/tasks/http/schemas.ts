@@ -15,6 +15,7 @@ import {
   taskFormSchema,
   taskToolsSchema,
 } from "@ce/core/tasks";
+import { ULID_PATTERN, type IdPrefix } from "@ce/core/ids";
 import { z } from "@hono/zod-openapi";
 import { suggestionSchema } from "./suggestion-schema.ts";
 import { otherTaskSchema, waitsForSchema } from "./link-schemas.ts";
@@ -22,8 +23,8 @@ import { sentValueSchema, valueSchema } from "./value-schemas.ts";
 import { TASK_GROUPS } from "../list.ts";
 import { PAUSE_SCOPES } from "../pause.ts";
 
-const ULID = "[0-7][0-9A-HJKMNP-TV-Z]{25}";
-export const idOf = (prefix: string) => z.string().regex(new RegExp(`^${prefix}_${ULID}$`));
+export const idOf = (prefix: IdPrefix) =>
+  z.string().regex(new RegExp(`^${prefix}_${ULID_PATTERN}$`));
 
 export const label = z.string().trim().min(1).max(TASK_LABEL_MAX_CHARACTERS);
 export const note = z.string().trim().max(TASK_NOTE_MAX_CHARACTERS);

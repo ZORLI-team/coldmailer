@@ -4,6 +4,8 @@
  * (docs/permissions.md). A saved version is used by new enrolments only.
  */
 import { createRoute } from "@hono/zod-openapi";
+import { CAMPAIGNS_LAUNCH, RESOURCES_READ } from "@ce/core/permissions";
+import { jsonResponse, jsonBody, signInRefusals } from "../../../http/routes/platform/responses.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { createSequence, saveVersion, sequenceDefinition } from "../definitions.ts";
@@ -21,15 +23,7 @@ import {
 import { pageOf, sequenceSummary, sequenceView } from "./views.ts";
 import { archivedQuery, wantsArchived } from "../../archiving/query.ts";
 
-export const RESOURCES_READ = "resources.read";
-export const CAMPAIGNS_LAUNCH = "campaigns.launch";
 const TAGS = ["sequences"];
-
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-const signedOut = errorResponse("Not signed in.");
 
 export const listSequencesRoute = defineRoute({
   permission: RESOURCES_READ,
@@ -41,9 +35,8 @@ export const listSequencesRoute = defineRoute({
     summary: "The workspace's sequences, newest first",
     request: { query: pageQuerySchema.extend(archivedQuery) },
     responses: {
-      200: json("A page of sequences.", sequencePageSchema),
-      401: signedOut,
-      403: errorResponse(`Missing \`${RESOURCES_READ}\`.`),
+      200: jsonResponse("A page of sequences.", sequencePageSchema),
+      ...signInRefusals(RESOURCES_READ),
     },
   }),
   handler: async (c) => {
@@ -69,13 +62,12 @@ export const createSequenceRoute = defineRoute({
     tags: TAGS,
     summary: "Create a sequence (its version 1)",
     request: {
-      body: { required: true, content: { "application/json": { schema: sequenceInputSchema } } },
+      body: jsonBody(sequenceInputSchema),
     },
     responses: {
-      201: json("The sequence and its steps.", sequenceSchema),
+      201: jsonResponse("The sequence and its steps.", sequenceSchema),
       400: errorResponse("A step is missing or its template is not readable."),
-      401: signedOut,
-      403: errorResponse(`Missing \`${CAMPAIGNS_LAUNCH}\`.`),
+      ...signInRefusals(CAMPAIGNS_LAUNCH),
     },
   }),
   handler: async (c) => {
@@ -95,9 +87,8 @@ export const getSequenceRoute = defineRoute({
     summary: "A sequence with the steps of its current (or a named) version",
     request: { params: sequenceParamsSchema, query: versionQuerySchema },
     responses: {
-      200: json("The sequence and the version's steps.", sequenceSchema),
-      401: signedOut,
-      403: errorResponse(`Missing \`${RESOURCES_READ}\`.`),
+      200: jsonResponse("The sequence and the version's steps.", sequenceSchema),
+      ...signInRefusals(RESOURCES_READ),
       404: errorResponse("No such sequence or version in this workspace."),
     },
   }),
@@ -124,16 +115,12 @@ export const saveSequenceRoute = defineRoute({
     summary: "Save a new version of a sequence; running enrolments keep theirs",
     request: {
       params: sequenceParamsSchema,
-      body: {
-        required: true,
-        content: { "application/json": { schema: sequenceVersionInputSchema } },
-      },
+      body: jsonBody(sequenceVersionInputSchema),
     },
     responses: {
-      200: json("The sequence at its new version.", sequenceSchema),
+      200: jsonResponse("The sequence at its new version.", sequenceSchema),
       400: errorResponse("A step is missing or its template is not readable."),
-      401: signedOut,
-      403: errorResponse(`Missing \`${CAMPAIGNS_LAUNCH}\`.`),
+      ...signInRefusals(CAMPAIGNS_LAUNCH),
       404: errorResponse("No such sequence in this workspace."),
       409: errorResponse("Someone saved a newer version first (`sequence.version_changed`)."),
     },

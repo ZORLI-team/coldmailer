@@ -6,9 +6,10 @@ import {
   OWN_SIGNAL_TERMS_MAX,
 } from "@ce/core/constants";
 import { isOwnSignalId } from "@ce/core/site-signals";
+import { ULID_PATTERN } from "@ce/core/ids";
 import { z } from "@hono/zod-openapi";
 
-const PATTERN = "^sgn_[0-7][0-9A-HJKMNP-TV-Z]{25}$";
+const PATTERN = `^sgn_${ULID_PATTERN}$`;
 
 /** An own signal's id, wherever one is taken: here, in persona rules and in filters. */
 export const ownSignalId = z

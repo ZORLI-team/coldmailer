@@ -18,8 +18,6 @@ export {
   searchRoutes,
   setInboxClock,
   threadRoutes,
-  THREADS_LABEL,
-  THREADS_READ,
 } from "./http/index.ts";
 export { listThreads, threadPageQuery, type ThreadPage } from "./list.ts";
 export { parseSearch, fullTextQuery, SEARCH_INDEX } from "./search.ts";

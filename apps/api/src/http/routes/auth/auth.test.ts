@@ -1,5 +1,6 @@
 // T-014: sign-in and sessions on the Worker, end to end with a fake BuildBase (F-011).
 import { SESSION_CACHE_SECONDS } from "@ce/core/constants";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { errorOf } from "../../fixtures/http.ts";
@@ -7,7 +8,6 @@ import { SESSION_COOKIE } from "./cookie.ts";
 import { clearSessionCache, cookieValue, useAuthApi } from "./fixtures/auth-api.ts";
 
 const api = useAuthApi();
-const MS_PER_SECOND = 1000;
 
 interface SessionAnswer {
   session: {

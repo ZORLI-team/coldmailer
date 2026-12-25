@@ -8,14 +8,13 @@
  */
 import { toAppError } from "@ce/core/errors";
 import { parseWith } from "@ce/core/validation";
+import { MS_PER_SECOND } from "@ce/core/time";
 import type { MailboxAdapter } from "@ce/adapters";
 import { gmailSyncPlan } from "@ce/adapters/mail/gmail";
 import { z } from "zod";
 import type { CatchUpRequest } from "../../objects/mailbox-coordinator/pacing/catch-up.ts";
 import type { OpenedReader } from "./reader.ts";
 import { syncStateOf, updateSyncState } from "./sync-state.ts";
-
-const MS_PER_SECOND = 1000;
 
 const watchSchema = z.strictObject({
   historyId: z.string().min(1),

@@ -5,6 +5,7 @@ import {
   RECENT_SIGNIN_FOR_SENSITIVE_MINUTES,
   WEBHOOK_REPLAY_WINDOW_SECONDS,
 } from "@ce/core/constants";
+import { MS_PER_SECOND, MS_PER_MINUTE } from "@ce/core/time";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createEventRuntime } from "../../../../events/runtime.ts";
 import { BUILDBASE_WEBHOOK_SECRET } from "../../../../platform/provisioning/index.ts";
@@ -14,8 +15,6 @@ import { errorOf } from "../../../fixtures/http.ts";
 import { instanceRows, useWebhooksApi, WEBHOOK_PATH } from "./fixtures/webhooks-api.ts";
 
 const api = useWebhooksApi();
-const MS_PER_SECOND = 1000;
-const MS_PER_MINUTE = 60 * MS_PER_SECOND;
 const WORKSPACE = "aaaaaaaaaaaaaaaaaaaaaaaa";
 
 let marksBefore: unknown[] = [];

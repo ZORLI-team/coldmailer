@@ -4,6 +4,7 @@
 // the app Broken once and flags every mailbox under it (docs/REFERENCE.md,
 // Token lifecycle; AC-F017-4).
 import { RETRY_DELAYS_SECONDS, TOKEN_REFRESH_DEGRADED_AFTER } from "@ce/core/constants";
+import { MS_PER_HOUR, MS_PER_SECOND } from "@ce/core/time";
 import { describe, expect, it } from "vitest";
 import { randomMasterKey } from "../../platform/vault/fixtures/vault.ts";
 import {
@@ -13,8 +14,6 @@ import {
   eventsOf,
   eventsOfApp,
   fireAlarm,
-  MS_PER_HOUR,
-  MS_PER_SECOND,
   provisionedWorkspace,
   providerApp,
   refreshed,

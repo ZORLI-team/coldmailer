@@ -11,6 +11,7 @@
 import { RESYNC_THREADS_MAX, SEND_RECONCILE_HOURS, SEND_STUCK_MINUTES } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
+import { MS_PER_HOUR, MS_PER_MINUTE } from "@ce/core/time";
 import {
   MAIL_ERRORS,
   resyncResultSchema,
@@ -18,9 +19,6 @@ import {
   type MailboxAdapter,
 } from "@ce/adapters";
 import { and, eq, gte, lte, messages, type Database } from "@ce/db";
-
-const MS_PER_MINUTE = 60_000;
-const MS_PER_HOUR = 3_600_000;
 
 /** The Sent copies the provider holds of the mailbox's stuck sends; none when nothing is stuck. */
 export async function stuckCopies(

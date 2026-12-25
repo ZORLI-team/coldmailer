@@ -27,6 +27,7 @@ import {
   type Schemas,
 } from "@ce/client";
 import { RESEARCH_PROGRESS_REFRESH_SECONDS } from "@ce/core/constants";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNextPages } from "../../lib/next-pages.ts";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
@@ -72,8 +73,6 @@ export function useCampaignEnrolments(id: string) {
 export function useContactCounts(id: string) {
   return useCountCampaignEnrollments({ path: { id } }, { enabled: useWorkspaceChosen() });
 }
-
-const MS_PER_SECOND = 1000;
 
 /** People added to the persona's researched companies (CR-175), read again while first emails are written. */
 export function useNewPeople(personaId: string, writing: boolean) {

@@ -4,6 +4,7 @@
  * version, which is saved as the next one.
  */
 import { TASK_IMPROVE_AFTER, TASK_RESULTS_DAYS } from "@ce/core/constants";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import {
   Button,
   Loading,
@@ -131,7 +132,7 @@ export function TypeVersions({ type, mayChange, onRestored }: TypeVersionsProps)
                 {
                   onSuccess: ({ task }) => {
                     toast(ttw("versions.asked"));
-                    void navigate({ to: "/tasks", search: { task: task.id } });
+                    void navigate({ to: APP_ROUTES.tasks, search: { task: task.id } });
                   },
                 },
               );

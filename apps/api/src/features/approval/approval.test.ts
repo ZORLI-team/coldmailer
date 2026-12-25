@@ -5,6 +5,7 @@
 // tests run the coordinator's alarm with `runDurableObjectAlarm`.
 import { UNDO_WINDOW_SECONDS } from "@ce/core/constants";
 import { isAppError } from "@ce/core/errors";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { eq, threads } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import { deliver } from "../../events/fixtures/messages.ts";
@@ -31,8 +32,6 @@ import {
 } from "./fixtures/approval.ts";
 
 useApproval();
-
-const MS_PER_SECOND = 1000;
 
 async function codeOf(work: Promise<unknown>): Promise<string> {
   try {

@@ -18,9 +18,14 @@ import { isAppError, type AppError } from "@ce/core/errors";
 import type { Logger } from "@ce/core/logger";
 import { TEMPLATE_ERRORS } from "@ce/core/templates";
 import type { EventRuntime } from "../../events/runtime.ts";
-import { DOMAIN_ERRORS, domainSettings, sendingAllowed } from "../domains/index.ts";
-import { MAILBOX_ERRORS, usableMailbox } from "../mailboxes/index.ts";
-import { assertNotSuppressed, SUPPRESSION_ERRORS } from "../suppression/index.ts";
+// The errors come from their own files: REASONS reads them as this file loads,
+// which an import cycle through the features' index files can do too early.
+import { DOMAIN_ERRORS } from "../domains/errors.ts";
+import { domainSettings, sendingAllowed } from "../domains/index.ts";
+import { MAILBOX_ERRORS } from "../mailboxes/errors.ts";
+import { usableMailbox } from "../mailboxes/index.ts";
+import { SUPPRESSION_ERRORS } from "../suppression/errors.ts";
+import { assertNotSuppressed } from "../suppression/index.ts";
 import { assertRecipientsAllowed } from "./allowlist.ts";
 import { SEND_ERRORS } from "./errors.ts";
 import type { ParsedOutboundMessage, SendBlockReason } from "./model.ts";

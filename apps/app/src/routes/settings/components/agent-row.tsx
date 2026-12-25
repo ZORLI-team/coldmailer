@@ -6,6 +6,7 @@
  */
 import { Button } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { AGENT_PATH } from "../../../components/layout/app-nav.tsx";
 import { sw } from "./messages.ts";
 import { SettingsRow } from "./settings-row.tsx";
@@ -29,7 +30,7 @@ export function AgentSettings() {
           text={sw("settings.taskTypes.text")}
           action={
             <Button asChild>
-              <Link to="/settings/task-types">{sw("settings.taskTypes.action")}</Link>
+              <Link to={APP_ROUTES.taskTypes}>{sw("settings.taskTypes.action")}</Link>
             </Button>
           }
         />
@@ -38,7 +39,7 @@ export function AgentSettings() {
           text={sw("settings.taskRules.text")}
           action={
             <Button asChild>
-              <Link to="/settings/task-rules">{sw("settings.taskRules.action")}</Link>
+              <Link to={APP_ROUTES.taskRules}>{sw("settings.taskRules.action")}</Link>
             </Button>
           }
         />
@@ -47,7 +48,7 @@ export function AgentSettings() {
           text={sw("settings.developers.text")}
           action={
             <Button asChild>
-              <Link to="/settings/developers">{sw("settings.developers.action")}</Link>
+              <Link to={APP_ROUTES.developers}>{sw("settings.developers.action")}</Link>
             </Button>
           }
         />
@@ -56,7 +57,7 @@ export function AgentSettings() {
           text={sw("settings.events.text")}
           action={
             <Button asChild>
-              <Link to="/settings/events">{sw("settings.events.action")}</Link>
+              <Link to={APP_ROUTES.events}>{sw("settings.events.action")}</Link>
             </Button>
           }
         />

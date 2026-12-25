@@ -7,11 +7,11 @@
  * access networks). No real person's request.
  */
 import type { TrackingLabel, TrackingLabelReason } from "@ce/core/tracking-signals";
+import { MS_PER_SECOND } from "@ce/core/time";
 import type { TrackingHit } from "../rules.ts";
 
 export const SENT_AT = Date.UTC(2026, 10, 19, 9, 0, 0);
-const SECOND = 1000;
-const MINUTE = 60 * SECOND;
+const MINUTE = 60 * MS_PER_SECOND;
 
 export const AGENTS = Object.freeze({
   safari:
@@ -74,7 +74,7 @@ function click(
 export const LABELLED_REQUESTS: readonly LabelledRequest[] = Object.freeze([
   {
     name: "Apple Mail Privacy Protection fetches the image two seconds after delivery",
-    hit: open(2 * SECOND, AGENTS.applePrivacy, 714),
+    hit: open(2 * MS_PER_SECOND, AGENTS.applePrivacy, 714),
     label: "machine",
     reason: "relay_at_delivery",
   },
@@ -92,13 +92,13 @@ export const LABELLED_REQUESTS: readonly LabelledRequest[] = Object.freeze([
   },
   {
     name: "Gmail's image proxy fetches the image at delivery",
-    hit: open(5 * SECOND, AGENTS.googleProxy, 15169),
+    hit: open(5 * MS_PER_SECOND, AGENTS.googleProxy, 15169),
     label: "likely_person",
     reason: "image_proxy",
   },
   {
     name: "Defender Safe Links clicks from Microsoft's network",
-    hit: click(4 * SECOND, 1, AGENTS.chrome, 8075),
+    hit: click(4 * MS_PER_SECOND, 1, AGENTS.chrome, 8075),
     label: "machine",
     reason: "vendor_network",
   },
@@ -140,21 +140,21 @@ export const LABELLED_REQUESTS: readonly LabelledRequest[] = Object.freeze([
   },
   {
     name: "a browser clicks within seconds of delivery before any open",
-    hit: click(6 * SECOND, 1, AGENTS.chrome, BUSINESS),
+    hit: click(6 * MS_PER_SECOND, 1, AGENTS.chrome, BUSINESS),
     label: "machine",
     reason: "click_before_open",
   },
   {
     name: "a click within seconds of delivery, after a privacy relay's open at delivery",
-    hit: click(8 * SECOND, 1, AGENTS.chrome, BUSINESS),
-    others: [open(2 * SECOND, AGENTS.applePrivacy, 714)],
+    hit: click(8 * MS_PER_SECOND, 1, AGENTS.chrome, BUSINESS),
+    others: [open(2 * MS_PER_SECOND, AGENTS.applePrivacy, 714)],
     label: "machine",
     reason: "click_before_open",
   },
   {
     name: "a quick click right after a person opened the message",
-    hit: click(30 * SECOND, 1, AGENTS.safari, HOME),
-    others: [open(10 * SECOND, AGENTS.safari, HOME)],
+    hit: click(30 * MS_PER_SECOND, 1, AGENTS.safari, HOME),
+    others: [open(10 * MS_PER_SECOND, AGENTS.safari, HOME)],
     label: "likely_person",
     reason: "at_delivery",
   },
@@ -193,7 +193,7 @@ export const LABELLED_REQUESTS: readonly LabelledRequest[] = Object.freeze([
   },
   {
     name: "a browser on a business network opens the image inside the delivery burst",
-    hit: open(30 * SECOND, AGENTS.chrome, BUSINESS),
+    hit: open(30 * MS_PER_SECOND, AGENTS.chrome, BUSINESS),
     label: "likely_person",
     reason: "at_delivery",
   },
@@ -205,7 +205,7 @@ export const LABELLED_REQUESTS: readonly LabelledRequest[] = Object.freeze([
   },
   {
     name: "an open when the send time is unknown",
-    hit: open(5 * SECOND, AGENTS.chrome, HOME),
+    hit: open(5 * MS_PER_SECOND, AGENTS.chrome, HOME),
     sentAt: null,
     label: "person",
     reason: "browser",

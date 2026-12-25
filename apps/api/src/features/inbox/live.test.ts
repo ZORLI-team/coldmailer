@@ -4,18 +4,18 @@
 import { LIVE_RENEW_CLOSE_CODE, VISIBLE_MAILBOX_CACHE_SECONDS } from "@ce/core/constants";
 import { createEvent, getEvent } from "@ce/core/events";
 import { newId } from "@ce/core/ids";
+import { MS_PER_HOUR, MS_PER_SECOND } from "@ce/core/time";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { deliver } from "../../events/fixtures/messages.ts";
 import { testRuntime } from "../../events/fixtures/runtime.ts";
 import { createHandlerRegistry } from "../../events/registry.ts";
 import { useWebhooksApi } from "../../http/routes/webhooks/buildbase/fixtures/webhooks-api.ts";
-import { HOUR, mailboxOf, T0, team, type Team } from "./fixtures/inbox.ts";
+import { mailboxOf, T0, team, type Team } from "./fixtures/inbox.ts";
 import { consume, storedThread } from "./fixtures/threads.ts";
 import { liveNotifier } from "./handlers.ts";
 import { setInboxClock } from "./http/index.ts";
 
 const api = useWebhooksApi();
-const MS_PER_SECOND = 1000;
 
 afterEach(() => {
   setInboxClock(Date.now);
@@ -65,7 +65,7 @@ describe("live updates", () => {
         direction: "inbound",
         from: "tom@harbor.co",
         to: privateBox.address,
-        at: T0 + HOUR,
+        at: T0 + MS_PER_HOUR,
         text: "Hi",
       },
     ]);

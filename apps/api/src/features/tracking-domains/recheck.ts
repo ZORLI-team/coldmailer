@@ -23,6 +23,7 @@ import {
 import { toAppError } from "@ce/core/errors";
 import { parseId, type Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
+import { MS_PER_DAY } from "@ce/core/time";
 import { trackingHostnames, eq } from "@ce/db";
 import { workerEnv, workerSecretsOf } from "../../config/index.ts";
 import { loggerFor, type EventRuntime } from "../../events/runtime.ts";
@@ -73,7 +74,6 @@ async function releaseArchived(
   await db.batch([forget(context, due)]);
 }
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const PENDING_EXPIRY_MS = TRACKING_DOMAIN_PENDING_EXPIRY_DAYS * MS_PER_DAY;
 
 /**

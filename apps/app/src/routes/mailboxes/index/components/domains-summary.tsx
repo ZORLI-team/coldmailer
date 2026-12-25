@@ -21,6 +21,7 @@ import {
   TextLink,
 } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { t } from "../../../../messages/index.ts";
 import { mxw, type MailboxScreensWord } from "../../components/messages.ts";
 import { useSendingDomains, type SendingDomain } from "../queries.ts";
@@ -63,7 +64,7 @@ export function DomainsSummary() {
         text={mxw("mailboxes.domains.emptyText")}
         action={
           <Button asChild variant="secondary">
-            <Link to="/mailboxes/domains">{mxw("sendingDomains.add.heading")}</Link>
+            <Link to={APP_ROUTES.domains}>{mxw("sendingDomains.add.heading")}</Link>
           </Button>
         }
       />
@@ -88,7 +89,7 @@ export function DomainsSummary() {
                   primary={
                     <TextLink asChild>
                       <Link
-                        to="/mailboxes/domains"
+                        to={APP_ROUTES.domains}
                         aria-label={mxw("mailboxes.domains.open", { domain: domain.domain })}
                       >
                         {domain.domain}
@@ -114,14 +115,14 @@ export function DomainsSummary() {
       <div className="ce-mailboxes__head">
         <h2 className="ui-title">{mxw("mailboxes.domains.heading")}</h2>
         <TextLink asChild standalone size="small">
-          <Link to="/mailboxes/domains">{mxw("mailboxes.domains.manage")}</Link>
+          <Link to={APP_ROUTES.domains}>{mxw("mailboxes.domains.manage")}</Link>
         </TextLink>
       </div>
       {body}
       <p className="ui-small">
         {main === null ? (
           <TextLink asChild standalone size="small">
-            <Link to="/mailboxes/domains" hash="main-domain">
+            <Link to={APP_ROUTES.domains} hash="main-domain">
               {mxw("mailboxes.domains.noMain")}
             </Link>
           </TextLink>

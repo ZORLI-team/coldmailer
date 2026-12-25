@@ -1,6 +1,8 @@
 /** The emails waiting to be sent, at `/v1/send-queue` (CR-202), and how long a batch would take (CR-203) and the schedule (CR-206); `resources.read`. */
 import { createRoute } from "@hono/zod-openapi";
 import type { Context } from "hono";
+import { RESOURCES_READ } from "@ce/core/permissions";
+import { jsonResponse, signInRefusals } from "../../../http/routes/platform/responses.ts";
 import { workerEnv } from "../../../config/index.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
@@ -15,8 +17,6 @@ import {
   sendScheduleSchema,
   waitingEmailsSchema,
 } from "./schemas.ts";
-
-const RESOURCES_READ = "resources.read";
 
 async function queueContextOf(c: Context<AppEnv>): Promise<QueueContext> {
   const { runtime, logger, workspaceId } = await sequencesOf(c);
@@ -36,12 +36,8 @@ export const listWaitingEmailsRoute = defineRoute({
       "Each with what it waits for and about when it should go. The times are a forecast: replies and new " +
       "follow-ups go first and move them later. People of a campaign that is a draft or paused are left out.",
     responses: {
-      200: {
-        description: "The waiting emails.",
-        content: { "application/json": { schema: waitingEmailsSchema } },
-      },
-      401: errorResponse("Not signed in."),
-      403: errorResponse(`Missing \`${RESOURCES_READ}\`.`),
+      200: jsonResponse("The waiting emails.", waitingEmailsSchema),
+      ...signInRefusals(RESOURCES_READ),
     },
   }),
   handler: async (c) => c.json(await waitingEmails(await queueContextOf(c)), 200),
@@ -59,12 +55,11 @@ export const sendScheduleRoute = defineRoute({
       "One entry per person whose sequence still has emails to send. A time to come is a forecast: a due email's as " +
       "in `listWaitingEmails`, a later one's the earliest it may leave. People of a campaign that is a draft or paused are left out.",
     responses: {
-      200: {
-        description: "The schedule, those held first, then by when the next email goes.",
-        content: { "application/json": { schema: sendScheduleSchema } },
-      },
-      401: errorResponse("Not signed in."),
-      403: errorResponse(`Missing \`${RESOURCES_READ}\`.`),
+      200: jsonResponse(
+        "The schedule, those held first, then by when the next email goes.",
+        sendScheduleSchema,
+      ),
+      ...signInRefusals(RESOURCES_READ),
     },
   }),
   handler: async (c) => c.json(await schedule(await queueContextOf(c)), 200),
@@ -83,13 +78,9 @@ export const estimateSendRoute = defineRoute({
       "should go, at its mailboxes' daily limits and behind the emails that wait already. A forecast; nothing is stored.",
     request: { query: estimateQuerySchema },
     responses: {
-      200: {
-        description: "The estimate.",
-        content: { "application/json": { schema: estimateSchema } },
-      },
+      200: jsonResponse("The estimate.", estimateSchema),
       400: errorResponse("The count or time zone is not valid."),
-      401: errorResponse("Not signed in."),
-      403: errorResponse(`Missing \`${RESOURCES_READ}\`.`),
+      ...signInRefusals(RESOURCES_READ),
       404: errorResponse("No such campaign in this workspace."),
     },
   }),

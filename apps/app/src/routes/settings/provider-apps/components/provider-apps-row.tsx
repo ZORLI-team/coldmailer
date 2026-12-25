@@ -1,10 +1,11 @@
 /** The settings page's way to the provider apps screen (F-017). */
 import { Button } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { paw } from "./messages.ts";
 import { SettingsRow } from "../../components/settings-row.tsx";
 
-export const PROVIDER_APPS_PATH = "/settings/provider-apps";
+export const PROVIDER_APPS_PATH = APP_ROUTES.providerApps;
 
 export function ProviderAppsSettings() {
   return (

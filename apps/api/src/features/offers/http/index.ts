@@ -9,8 +9,6 @@ import {
   saveOfferRoute,
 } from "./offer-routes.ts";
 
-export { OFFERS_UPDATE } from "./context.ts";
-
 export const offerRoutes: readonly ApiRoute[] = [
   listOffersRoute,
   createOfferRoute,

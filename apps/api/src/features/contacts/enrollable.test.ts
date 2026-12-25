@@ -5,6 +5,7 @@
 import { REVERIFY_EMAIL_AFTER_DAYS } from "@ce/core/constants";
 import { newId, type Id } from "@ce/core/ids";
 import { createLogger } from "@ce/core/logger";
+import { MS_PER_DAY } from "@ce/core/time";
 import { contactEmails, type ContactEmailChecks } from "@ce/db";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
@@ -26,7 +27,6 @@ import { emailRowOf } from "./store.ts";
 useResearch();
 useContacts();
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const DOMAIN = "fieldnotedesign.example";
 const CHECKS: ContactEmailChecks = {
   syntax: true,

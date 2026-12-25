@@ -7,6 +7,7 @@
  * launches, resumes or enrols.
  */
 import { RESULTS_PERIOD_DAYS_MAX } from "@ce/core/constants";
+import { idPattern } from "@ce/core/ids";
 import { z } from "zod";
 import {
   campaignChangesSchema,
@@ -16,7 +17,7 @@ import { defineOutreachTool, workspaceField } from "./define.ts";
 import { APP_PATHS, linked } from "./links.ts";
 import { idOf } from "./offers.ts";
 
-export const CAMPAIGN_ID = /^cmp_[0-9A-HJKMNP-TV-Z]{26}$/;
+export const CAMPAIGN_ID = idPattern("cmp");
 const campaignId = z
   .string()
   .regex(CAMPAIGN_ID)

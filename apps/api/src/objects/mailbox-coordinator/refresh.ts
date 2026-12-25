@@ -18,6 +18,7 @@
 import { toAppError } from "@ce/core/errors";
 import { isId } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
+import { MS_PER_SECOND } from "@ce/core/time";
 import {
   findApp,
   markProviderAppBroken,
@@ -31,8 +32,6 @@ import { refreshOutcomeSchema, type RefreshOutcome, type TokenRefreshers } from 
 import type { CoordinatorState } from "./state.ts";
 import { COORDINATOR_ACTOR, readMailboxToken, saveMailboxTokens } from "./tokens.ts";
 import { failed, revoked, stopped, succeeded, type TransitionContext } from "./transitions.ts";
-
-const MS_PER_SECOND = 1000;
 
 export interface RefreshContext extends TransitionContext {
   readonly vault: Vault;

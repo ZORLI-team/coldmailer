@@ -13,7 +13,6 @@ import {
 } from "./sequence-routes.ts";
 
 export { setSequenceRunsFactory } from "./context.ts";
-export { CAMPAIGNS_LAUNCH } from "./sequence-routes.ts";
 
 export const sequenceRoutes: readonly ApiRoute[] = [
   listSequencesRoute,

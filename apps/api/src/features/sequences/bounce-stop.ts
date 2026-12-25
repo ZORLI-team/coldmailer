@@ -4,7 +4,7 @@
  */
 import { SOFT_BOUNCE_STOP_EMAILS } from "@ce/core/constants";
 import type { EventEnvelope } from "@ce/core/events";
-import { idSchema, type Id } from "@ce/core/ids";
+import { ID_BODY_PATTERN, idSchema, type Id } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
 import type { ScopedRepository } from "@ce/db";
 import { z } from "zod";
@@ -24,7 +24,7 @@ const bouncePayload = z.object({
   status: z.string().nullable(),
   recipientHash: z.string(),
 });
-const stepKey = z.string().regex(/^(enr_[0-9A-HJKMNP-TV-Z]{26}):\d+$/);
+const stepKey = z.string().regex(new RegExp(`^(enr_${ID_BODY_PATTERN}):\\d+$`));
 
 /**
  * Why a bounce stops its person's enrolment, or null when it goes on: a hard

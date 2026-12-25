@@ -3,12 +3,13 @@
  * `/v1/offers` as the person. Saving an offer changes what reply drafts may
  * claim; it sends nothing.
  */
+import { idPattern } from "@ce/core/ids";
 import { z } from "zod";
 import { offerInputSchema } from "../../features/offers/http/schemas.ts";
 import { defineOutreachTool, workspaceField } from "./define.ts";
 import { APP_PATHS, linked } from "./links.ts";
 
-const OFFER_ID = /^ofr_[0-9A-HJKMNP-TV-Z]{26}$/;
+const OFFER_ID = idPattern("ofr");
 const offerId = z.string().regex(OFFER_ID).describe("The offer's id, from list_offers.");
 const before = z.string().optional().describe("The `next` of the previous page.");
 

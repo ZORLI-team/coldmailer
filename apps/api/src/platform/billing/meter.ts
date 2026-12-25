@@ -4,9 +4,8 @@
  * of the work; `creditsOf` turns the total into credits, rounded up.
  */
 import { BILLING_BROWSER_SECONDS_PER_CREDIT } from "@ce/core/constants";
+import { MS_PER_SECOND } from "@ce/core/time";
 import type { BrowserQuickActions } from "../../workflows/research/fetch/browser.ts";
-
-const MS_PER_SECOND = 1000;
 
 export interface Meter {
   /** Browser Run time, in milliseconds. */

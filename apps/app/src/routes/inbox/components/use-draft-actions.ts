@@ -11,10 +11,9 @@
 import { useApproveDraft, useEditDraft, useUndoDraftApproval } from "@ce/client";
 import { toast } from "@ce/ui";
 import { useCallback } from "react";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { iw } from "./messages.ts";
 import { useDraftChanges, useInboxRefresh, type Draft } from "../queries.ts";
-
-const MS_PER_SECOND = 1000;
 
 export function useDraftActions(draft: Draft) {
   const changes = useDraftChanges();

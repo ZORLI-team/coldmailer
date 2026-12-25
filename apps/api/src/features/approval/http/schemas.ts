@@ -1,11 +1,12 @@
 /** Request and answer schemas of draft review and approval (F-030). */
 import { z } from "@hono/zod-openapi";
 import { DRAFT_BODY_MAX_CHARACTERS, DRAFT_INSTRUCTION_MAX_CHARACTERS } from "@ce/core/constants";
+import { idPattern } from "@ce/core/ids";
 import type { DraftView } from "../read.ts";
 import type { VersionRow } from "../store.ts";
 
-const DRAFT_ID = /^drf_[0-9A-HJKMNP-TV-Z]{26}$/;
-const THREAD_ID = /^thr_[0-9A-HJKMNP-TV-Z]{26}$/;
+const DRAFT_ID = idPattern("drf");
+const THREAD_ID = idPattern("thr");
 
 export const draftParamsSchema = z.object({ id: z.string().regex(DRAFT_ID) });
 export const threadDraftQuerySchema = z.object({

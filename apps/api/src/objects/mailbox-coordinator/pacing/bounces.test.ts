@@ -9,6 +9,7 @@ import {
   REFUSAL_PAUSE_RATE,
 } from "@ce/core/constants";
 import { newId } from "@ce/core/ids";
+import { MS_PER_DAY, MS_PER_MINUTE } from "@ce/core/time";
 import { describe, expect, it } from "vitest";
 import {
   bounceWindow,
@@ -18,11 +19,9 @@ import {
   resume,
 } from "./bounces.ts";
 import { DEFAULT_PACING_POLICY } from "./policy.ts";
-import { MS_PER_DAY } from "./slots.ts";
 import { newPacingState, type PacingState } from "./state.ts";
 
 const START = Date.UTC(2100, 0, 4, 9);
-const MS_PER_MINUTE = 60_000;
 /** One bounce may pause, so a test sees the rate alone. */
 const RATE_ONLY = { ...DEFAULT_PACING_POLICY, bouncePauseMin: 1 };
 

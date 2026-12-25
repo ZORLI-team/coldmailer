@@ -1,12 +1,13 @@
 /** Request and answer schemas of a message's tracking activity (F-047). */
 import { TRACKING_LABEL_REASONS, TRACKING_LABELS } from "@ce/core/tracking-signals";
+import { idPattern } from "@ce/core/ids";
 import { z } from "@hono/zod-openapi";
 import { ACTIVITY_INCLUDES } from "../activity.ts";
 
 export const activityParamsSchema = z.object({
   messageId: z
     .string()
-    .regex(/^msg_[0-9A-HJKMNP-TV-Z]{26}$/)
+    .regex(idPattern("msg"))
     .openapi({
       param: { name: "messageId", in: "path" },
       example: "msg_01JD0000000000000000000001",

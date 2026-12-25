@@ -6,14 +6,16 @@
  * stored time zone yet, so the day is read in UTC (CR-056).
  */
 import { SEND_WINDOW_DAYS, SEND_WINDOW_END, SEND_WINDOW_START } from "@ce/core/constants";
+import {
+  MINUTES_PER_HOUR,
+  MS_PER_DAY,
+  MS_PER_HOUR,
+  MS_PER_MINUTE,
+  DAYS_PER_WEEK,
+} from "@ce/core/time";
 
-const MS_PER_MINUTE = 60_000;
-const MS_PER_HOUR = 3_600_000;
-const MS_PER_DAY = 86_400_000;
-const MINUTES_PER_HOUR = 60;
 const DAY_NAMES = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 /** A week holds every kind of day, so a search past it finds no working day at all. */
-const DAYS_PER_WEEK = DAY_NAMES.length;
 
 export interface WorkingDay {
   readonly days: readonly string[];

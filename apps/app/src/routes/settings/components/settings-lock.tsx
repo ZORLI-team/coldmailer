@@ -6,7 +6,8 @@
  */
 import { Notice } from "@ce/ui";
 import type { ReactNode } from "react";
-import { SETTINGS_UPDATE, useHolds } from "../../../lib/access.ts";
+import { SETTINGS_UPDATE } from "@ce/core/permissions";
+import { useHolds } from "../../../lib/access.ts";
 import { sw } from "./messages.ts";
 
 export function SettingsLock({ children }: { children: ReactNode }) {

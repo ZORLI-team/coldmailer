@@ -13,6 +13,7 @@ import {
   UNFINISHED_TASK_STATUSES,
   type TaskIfAwaitedFails,
 } from "@ce/core/tasks";
+import { MS_PER_MINUTE } from "@ce/core/time";
 import {
   and,
   asc,
@@ -26,7 +27,7 @@ import {
   type Row,
 } from "@ce/db";
 import { commitChange, retrying, visibleTo } from "./change.ts";
-import { MS_PER_MINUTE, type TaskContext, type TaskRow, type TaskViewer } from "./context.ts";
+import { type TaskContext, type TaskRow, type TaskViewer } from "./context.ts";
 import { TASK_ERRORS } from "./errors.ts";
 import { dueOrderOf, ended, lateAt, raiseAt, ready, waitsForPerson } from "./states.ts";
 

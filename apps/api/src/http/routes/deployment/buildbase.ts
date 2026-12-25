@@ -7,16 +7,18 @@
  * it needs a recent sign-in. A new org API token is used from the next call.
  */
 import { createRoute } from "@hono/zod-openapi";
+import { INSTANCE_SETTINGS_UPDATE } from "@ce/core/permissions";
+import { jsonResponse, jsonBody, NOT_SIGNED_IN, INVALID_BODY } from "../platform/responses.ts";
 import { forgetServiceSessions } from "../../../platform/buildbase/index.ts";
 import { setupOf } from "../../../platform/setup/index.ts";
 import { defineRoute } from "../../registry.ts";
 import { errorResponse } from "../platform/error-schema.ts";
 import { signInReturnUrl } from "../setup/buildbase.ts";
-import { adminOf, deploymentOf, DEPLOYMENT_UPDATE } from "./overview.ts";
+import { adminOf, deploymentOf } from "./overview.ts";
 import { buildBaseChangesBodySchema, deploymentSchema } from "./schemas.ts";
 
 export const saveDeploymentBuildBaseRoute = defineRoute({
-  permission: DEPLOYMENT_UPDATE,
+  permission: INSTANCE_SETTINGS_UPDATE,
   recentSignIn: true,
   route: createRoute({
     method: "put",
@@ -25,18 +27,15 @@ export const saveDeploymentBuildBaseRoute = defineRoute({
     tags: ["deployment"],
     summary: "Test and change BuildBase's details after setup",
     request: {
-      body: {
-        required: true,
-        content: { "application/json": { schema: buildBaseChangesBodySchema } },
-      },
+      body: jsonBody(buildBaseChangesBodySchema),
     },
     responses: {
-      200: {
-        description: "BuildBase accepted the details and they are saved; every section after it.",
-        content: { "application/json": { schema: deploymentSchema } },
-      },
-      400: errorResponse("The body is not valid."),
-      401: errorResponse("Not signed in."),
+      200: jsonResponse(
+        "BuildBase accepted the details and they are saved; every section after it.",
+        deploymentSchema,
+      ),
+      400: INVALID_BODY,
+      401: NOT_SIGNED_IN,
       403: errorResponse("Not an instance admin, or the sign-in is not recent enough."),
       409: errorResponse("Setup changed at the same time; load it again and retry."),
       422: errorResponse(

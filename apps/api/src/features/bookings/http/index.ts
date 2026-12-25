@@ -6,6 +6,14 @@
  */
 import { BOOKING_CONNECTIONS_MAX } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
+import { SETTINGS_READ, SETTINGS_UPDATE } from "@ce/core/permissions";
+import {
+  jsonResponse,
+  jsonBody,
+  NOT_SIGNED_IN,
+  missingPermission,
+  signInRefusals,
+} from "../../../http/routes/platform/responses.ts";
 import { createRoute } from "@hono/zod-openapi";
 import { defineRoute, type ApiRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
@@ -27,12 +35,7 @@ import {
 } from "./schemas.ts";
 
 const TAGS = ["bookings"];
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-const signedOut = errorResponse("Not signed in.");
-const mayChange = errorResponse("Missing the `settings.update` permission.");
+const mayChange = missingPermission(SETTINGS_UPDATE);
 
 function viewOf(row: ConnectionRow, apiBase: string) {
   const { id, provider, label, lastReceivedAt, createdAt, createdBy } = row;
@@ -41,7 +44,7 @@ function viewOf(row: ConnectionRow, apiBase: string) {
 }
 
 export const listBookingConnectionsRoute = defineRoute({
-  permission: "settings.read",
+  permission: SETTINGS_READ,
   route: createRoute({
     method: "get",
     path: "/",
@@ -49,9 +52,8 @@ export const listBookingConnectionsRoute = defineRoute({
     tags: TAGS,
     summary: "List the workspace's Cal.com and Calendly connections",
     responses: {
-      200: json("The connections, oldest first.", connectionListSchema),
-      401: signedOut,
-      403: errorResponse("Missing the `settings.read` permission."),
+      200: jsonResponse("The connections, oldest first.", connectionListSchema),
+      ...signInRefusals(SETTINGS_READ),
     },
   }),
   handler: async (c) => {
@@ -66,7 +68,7 @@ export const listBookingConnectionsRoute = defineRoute({
 });
 
 export const addBookingConnectionRoute = defineRoute({
-  permission: "settings.update",
+  permission: SETTINGS_UPDATE,
   recentSignIn: true,
   route: createRoute({
     method: "post",
@@ -79,12 +81,12 @@ export const addBookingConnectionRoute = defineRoute({
       "secret is never shown again. For Calendly, subscribes to the bookings of the account the " +
       "token belongs to.",
     request: {
-      body: { required: true, content: { "application/json": { schema: newConnectionSchema } } },
+      body: jsonBody(newConnectionSchema),
     },
     responses: {
-      201: json("The connection, and Cal.com's secret.", newConnectionAnswerSchema),
+      201: jsonResponse("The connection, and Cal.com's secret.", newConnectionAnswerSchema),
       400: errorResponse("The request is not a connection this API offers."),
-      401: signedOut,
+      401: NOT_SIGNED_IN,
       403: mayChange,
       409: errorResponse("This Calendly account is already connected."),
       422: errorResponse(
@@ -108,7 +110,7 @@ export const addBookingConnectionRoute = defineRoute({
 });
 
 export const removeBookingConnectionRoute = defineRoute({
-  permission: "settings.update",
+  permission: SETTINGS_UPDATE,
   route: createRoute({
     method: "delete",
     path: "/{id}",
@@ -118,8 +120,8 @@ export const removeBookingConnectionRoute = defineRoute({
     description: "Meetings it recorded stay. A Calendly subscription is ended at Calendly.",
     request: { params: connectionIdParamsSchema },
     responses: {
-      200: json("The connection is gone.", removedConnectionSchema),
-      401: signedOut,
+      200: jsonResponse("The connection is gone.", removedConnectionSchema),
+      401: NOT_SIGNED_IN,
       403: mayChange,
       404: errorResponse("The workspace has no such booking connection."),
     },

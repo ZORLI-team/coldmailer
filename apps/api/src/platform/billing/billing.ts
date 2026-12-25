@@ -19,13 +19,12 @@
 import { BILLING_HOLD_SECONDS, BILLING_PLAN_CACHE_SECONDS } from "@ce/core/constants";
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
+import { MS_PER_SECOND } from "@ce/core/time";
 import type { BrowserQuickActions } from "../../workflows/research/fetch/browser.ts";
 import type { BuildBaseBilling, PlanEntitlement } from "../buildbase/index.ts";
 import { BILLING_ERRORS } from "./errors.ts";
 import { creditsOf, meteredBrowser, newMeter, type Meter } from "./meter.ts";
 import type { BillingMode, PlanFeature, PlanLimit } from "./mode.ts";
-
-const MS_PER_SECOND = 1000;
 
 /** One unit of work to charge. */
 export interface Work {

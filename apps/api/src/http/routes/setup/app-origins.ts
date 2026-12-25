@@ -9,6 +9,7 @@
  */
 import { DEFAULT_BUILDBASE_SERVER_URL } from "@ce/core/deployment";
 import { AppError } from "@ce/core/errors";
+import { jsonResponse, jsonBody, INVALID_BODY } from "../platform/responses.ts";
 import { createRoute } from "@hono/zod-openapi";
 import { isWebOrigin, readRuntimeConfig, sameSite } from "../../../config/index.ts";
 import { SETUP_ERRORS } from "../../../platform/setup/index.ts";
@@ -26,14 +27,11 @@ export const saveAppOriginsRoute = defineRoute({
     tags: ["setup"],
     summary: "Save the origins the app is served from",
     request: {
-      body: { required: true, content: { "application/json": { schema: appOriginsBodySchema } } },
+      body: jsonBody(appOriginsBodySchema),
     },
     responses: {
-      200: {
-        description: "Saved; they apply from the next request.",
-        content: { "application/json": { schema: setupAnswerSchema } },
-      },
-      400: errorResponse("The body is not valid."),
+      200: jsonResponse("Saved; they apply from the next request.", setupAnswerSchema),
+      400: INVALID_BODY,
       401: errorResponse("The setup code is wrong, or nobody is signed in."),
       403: errorResponse(
         "The setup code stopped working, the caller is not an instance admin, or an admin's sign-in is not recent enough.",

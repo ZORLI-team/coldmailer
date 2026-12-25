@@ -6,8 +6,6 @@ import type { ApiRoute } from "../../../registry.ts";
 import { receiveBuildBaseWebhookRoute } from "./receive.ts";
 import { saveWebhookSecretRoute } from "./secret.ts";
 
-export { WEBHOOK_SECRET_UPDATE } from "./secret.ts";
-
 export const buildBaseWebhookRoutes: readonly ApiRoute[] = [
   receiveBuildBaseWebhookRoute,
   saveWebhookSecretRoute,

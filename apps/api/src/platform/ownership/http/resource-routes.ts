@@ -6,6 +6,13 @@
  * uses it.
  */
 import { createRoute } from "@hono/zod-openapi";
+import { RESOURCES_READ, RESOURCES_SHARE } from "@ce/core/permissions";
+import {
+  jsonResponse,
+  jsonBody,
+  NOT_SIGNED_IN,
+  signInRefusals,
+} from "../../../http/routes/platform/responses.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { createEventRuntime } from "../../../events/runtime.ts";
@@ -22,9 +29,6 @@ import {
 } from "./schemas.ts";
 import { viewerOf } from "./viewer.ts";
 
-export const RESOURCES_READ = "resources.read";
-export const RESOURCES_SHARE = "resources.share";
-
 export const listResourcesRoute = defineRoute({
   permission: RESOURCES_READ,
   route: createRoute({
@@ -35,13 +39,12 @@ export const listResourcesRoute = defineRoute({
     summary: "List the resources of a kind you may see",
     request: { query: resourceQuerySchema },
     responses: {
-      200: {
-        description: "A page of resources, by id, with what you may see of each.",
-        content: { "application/json": { schema: resourcePageSchema } },
-      },
+      200: jsonResponse(
+        "A page of resources, by id, with what you may see of each.",
+        resourcePageSchema,
+      ),
       400: errorResponse("The kind or the cursor is invalid."),
-      401: errorResponse("Not signed in."),
-      403: errorResponse("Missing the `resources.read` permission."),
+      ...signInRefusals(RESOURCES_READ),
     },
   }),
   handler: async (c) => {
@@ -63,15 +66,15 @@ export const shareResourceRoute = defineRoute({
     summary: "Share or un-share a resource you own",
     request: {
       params: resourceParamsSchema,
-      body: { required: true, content: { "application/json": { schema: scopeBodySchema } } },
+      body: jsonBody(scopeBodySchema),
     },
     responses: {
-      200: {
-        description: "The resource with its new scope; the same resource, not a copy.",
-        content: { "application/json": { schema: resourceAnswerSchema } },
-      },
+      200: jsonResponse(
+        "The resource with its new scope; the same resource, not a copy.",
+        resourceAnswerSchema,
+      ),
       400: errorResponse("The kind, id or scope is invalid."),
-      401: errorResponse("Not signed in."),
+      401: NOT_SIGNED_IN,
       403: errorResponse("Missing the `resources.share` permission, or not the owner."),
       404: errorResponse("There is no such resource you may see."),
       409: errorResponse("A campaign uses it, or it changed since it was loaded."),

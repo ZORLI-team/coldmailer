@@ -11,10 +11,8 @@ import {
   GMAIL_POLL_SECONDS,
   GMAIL_WATCH_RENEW_HOURS,
 } from "@ce/core/constants";
+import { SECONDS_PER_HOUR, SECONDS_PER_MINUTE } from "@ce/core/time";
 import type { GmailConfig } from "./manifest.ts";
-
-const SECONDS_PER_MINUTE = 60;
-const SECONDS_PER_HOUR = 3600;
 
 export interface GmailSyncPlan {
   readonly mode: "poll" | "push";

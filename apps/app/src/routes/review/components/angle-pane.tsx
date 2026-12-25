@@ -10,6 +10,7 @@
 import { Button, Icon, Loading, Notice, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { formatMoment } from "../../../lib/format.ts";
 import { rw } from "./messages.ts";
 import { useDecisions, useReviewItem, type EmailGroup, type ReviewItem } from "../queries.ts";
@@ -192,7 +193,7 @@ export function AnglePane({ contactId, group }: AnglePaneProps) {
   return (
     <section className="ce-review__detail" aria-label={rw("review.detail.label")}>
       <TextLink asChild standalone size="small" className="ce-review__back">
-        <Link to="/review" search={group === undefined ? {} : { group: group.id }}>
+        <Link to={APP_ROUTES.review} search={group === undefined ? {} : { group: group.id }}>
           {rw("review.back")}
         </Link>
       </TextLink>

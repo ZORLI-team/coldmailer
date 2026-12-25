@@ -4,8 +4,9 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { asc, eq, inboxSearchDocuments, matchesFullText } from "@ce/db";
+import { MS_PER_HOUR } from "@ce/core/time";
 import { useWebhooksApi } from "../../http/routes/webhooks/buildbase/fixtures/webhooks-api.ts";
-import { database, HOUR, mailboxOf, T0, team } from "./fixtures/inbox.ts";
+import { database, mailboxOf, T0, team } from "./fixtures/inbox.ts";
 import { consume, inboxOf, labelled, storedThread, threadRow } from "./fixtures/threads.ts";
 import { SEARCH_INDEX } from "./search.ts";
 
@@ -21,7 +22,7 @@ async function inbox() {
       direction: "inbound",
       from: PROSPECT,
       to: mailbox.address,
-      at: T0 + 2 * HOUR,
+      at: T0 + 2 * MS_PER_HOUR,
       text: "Does it work with QuickBooks Online?",
     },
   ]);
@@ -30,7 +31,7 @@ async function inbox() {
       direction: "outbound",
       from: mailbox.address,
       to: "daniel@northwind.example",
-      at: T0 + HOUR,
+      at: T0 + MS_PER_HOUR,
       text: "Hi Daniel",
     },
   ]);
@@ -53,8 +54,8 @@ describe("the thread index", () => {
       mailboxId: mailbox.id,
       subject: "Chasing retainer invoices",
       participants: [PROSPECT],
-      lastActivityAt: T0 + 2 * HOUR,
-      lastInboundAt: T0 + 2 * HOUR,
+      lastActivityAt: T0 + 2 * MS_PER_HOUR,
+      lastInboundAt: T0 + 2 * MS_PER_HOUR,
       latestMessageId: replied.messageIds[1],
       intent: null,
       triageStatus: null,

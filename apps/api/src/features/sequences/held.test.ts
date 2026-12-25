@@ -3,6 +3,7 @@
 // that pause, and when it ends the enrolment waits for another mailbox.
 import { INBOX_UNREAD_HOLD_MINUTES, SEQUENCE_BLOCKED_RETRY_HOURS } from "@ce/core/constants";
 import { newId } from "@ce/core/ids";
+import { MS_PER_HOUR } from "@ce/core/time";
 import { enrollments, eq, mailboxes, mailboxSyncs, sendingDomains } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import {
@@ -18,7 +19,6 @@ import {
   handlerDeps,
   logger,
   moveToMonday,
-  MS_PER_HOUR,
   paramsOf,
   provisionedWorkspace,
   replyTo,

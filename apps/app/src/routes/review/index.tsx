@@ -8,6 +8,7 @@
  */
 import { Button, EmptyState, Loading } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { AnglePane } from "./components/angle-pane.tsx";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { GroupOffers } from "./components/groups/group-offers.tsx";
@@ -57,10 +58,10 @@ function Queue({ contact }: { contact: string | undefined }) {
         action={
           <div className="ce-review__empty-actions">
             <Button asChild variant="primary">
-              <Link to="/companies/import">{rw("empty.import")}</Link>
+              <Link to={APP_ROUTES.importCompanies}>{rw("empty.import")}</Link>
             </Button>
             <Button asChild variant="secondary">
-              <Link to="/personas">{rw("empty.personas")}</Link>
+              <Link to={APP_ROUTES.personas}>{rw("empty.personas")}</Link>
             </Button>
           </div>
         }

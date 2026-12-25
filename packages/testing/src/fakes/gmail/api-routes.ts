@@ -7,7 +7,7 @@ import type { Context } from "hono";
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { z } from "zod";
-import { MS_PER_SECOND } from "../../clock/index.ts";
+import { MS_PER_DAY } from "@ce/core/time";
 import type { GmailCore } from "./core.ts";
 import { FAKE_GMAIL_WATCH_DAYS } from "./fixtures/google.ts";
 import { googleError, takeFailure } from "./core.ts";
@@ -20,7 +20,6 @@ import { allows } from "./tokens.ts";
 /** Gmail's default and largest page sizes for list and history calls. */
 const DEFAULT_PAGE = 100;
 const LARGEST_PAGE = 500;
-const MS_PER_DAY = 86_400 * MS_PER_SECOND;
 
 const sendBody = z.object({ raw: z.string().min(1), threadId: z.string().min(1).optional() });
 const watchBody = z.object({

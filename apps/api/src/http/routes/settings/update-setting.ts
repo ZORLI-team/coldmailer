@@ -6,26 +6,22 @@
  * setting.changed (AC-F010-2, AC-F010-4).
  */
 import { createRoute } from "@hono/zod-openapi";
+import { INSTANCE_SETTINGS_UPDATE, SETTINGS_UPDATE } from "@ce/core/permissions";
+import { jsonResponse, jsonBody, NOT_SIGNED_IN } from "../platform/responses.ts";
 import { defineRoute } from "../../registry.ts";
 import { errorResponse } from "../platform/error-schema.ts";
 import { sectionParamsSchema, settingAnswerSchema, settingBodySchema } from "./schemas.ts";
 import { callerOf, changeBy, settingsOf } from "./service.ts";
 
-export const SETTINGS_UPDATE = "settings.update";
-export const INSTANCE_SETTINGS_UPDATE = "instance_settings.update";
-
 const request = {
   params: sectionParamsSchema,
-  body: { required: true, content: { "application/json": { schema: settingBodySchema } } },
+  body: jsonBody(settingBodySchema),
 };
 
 const responses = {
-  200: {
-    description: "The section after the change.",
-    content: { "application/json": { schema: settingAnswerSchema } },
-  },
+  200: jsonResponse("The section after the change.", settingAnswerSchema),
   400: errorResponse("The value does not match the section's schema."),
-  401: errorResponse("Not signed in."),
+  401: NOT_SIGNED_IN,
   403: errorResponse("Missing the permission."),
   404: errorResponse("There is no such section."),
   409: errorResponse("The setting changed since it was loaded, or it is instance-wide."),

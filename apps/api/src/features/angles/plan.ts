@@ -11,6 +11,7 @@ import { FIRST_EMAIL_FACT_FRESH_DAYS } from "@ce/core/constants";
 import { isAppError } from "@ce/core/errors";
 import type { Logger } from "@ce/core/logger";
 import { endOfDate } from "@ce/core/tasks";
+import { MS_PER_DAY } from "@ce/core/time";
 import { and, companies, eq, personaVersions, type contacts } from "@ce/db";
 import type { EventRuntime } from "../../events/runtime.ts";
 import type { KeptEvidence } from "../../workflows/research/extract/evidence.ts";
@@ -49,8 +50,6 @@ export interface AnglePlan {
   contextFor(person: ContactRow): Promise<AngleContext>;
   baseFor(person: ContactRow): AngleBase;
 }
-
-const MS_PER_DAY = 86_400_000;
 
 const isOld = (happenedOn: string | null, now: number): boolean => {
   const end = happenedOn === null ? null : endOfDate(happenedOn);

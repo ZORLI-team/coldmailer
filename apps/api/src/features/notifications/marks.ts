@@ -8,9 +8,9 @@
  * and still records each outcome. Keys hold ids only.
  */
 import { WEBHOOK_OUT_MAX_HOURS } from "@ce/core/constants";
+import { SECONDS_PER_HOUR } from "@ce/core/time";
 import { z } from "zod";
 
-const SECONDS_PER_HOUR = 3600;
 const PREFIX = "notified:";
 
 export const deliveryOutcomeSchema = z.strictObject({

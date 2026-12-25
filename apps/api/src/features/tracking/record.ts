@@ -12,13 +12,12 @@ import { TRACKING_USER_AGENT_MAX_CHARACTERS } from "@ce/core/constants";
 import { createEvent, getEvent } from "@ce/core/events";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
+import { MS_PER_DAY } from "@ce/core/time";
 import { and, eq, gt, trackingEvents, trackingExpiry } from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 import { truncateIp } from "./ip.ts";
 import { trackingSettingsOf } from "./settings.ts";
-
-export const MS_PER_DAY = 86_400_000;
 
 export type Hit =
   | { readonly kind: "open"; readonly messageId: Id<"msg"> }

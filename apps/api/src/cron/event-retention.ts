@@ -18,6 +18,7 @@ import {
 import { toAppError } from "@ce/core/errors";
 import { idSchema, type Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
+import { MINUTES_PER_HOUR, MS_PER_DAY, MS_PER_MINUTE, MS_PER_SECOND } from "@ce/core/time";
 import {
   and,
   deadLetters,
@@ -38,10 +39,6 @@ import {
 import type { EventRuntime } from "../events/runtime.ts";
 import { DIRECTORY_SECTION_PREFIX } from "../platform/provisioning/records.ts";
 
-const MS_PER_DAY = 86_400_000;
-const MS_PER_SECOND = 1000;
-const MS_PER_MINUTE = 60_000;
-const MINUTES_PER_HOUR = 60;
 /** Sorts after every character a BuildBase id holds, to end the prefix range. */
 const PREFIX_END = "~";
 const entrySchema = idSchema("ws");

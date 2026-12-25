@@ -13,6 +13,7 @@ import { createEventRuntime } from "../../../events/runtime.ts";
 import { isSetUp, setupOf } from "../../../platform/setup/index.ts";
 import { checkVaultHealth } from "../../../platform/vault/index.ts";
 import { defineRoute, PUBLIC } from "../../registry.ts";
+import { jsonResponse } from "./responses.ts";
 
 const setupHealthSchema = z
   .strictObject({
@@ -65,10 +66,7 @@ export const healthRoute = defineRoute({
     tags: ["platform"],
     summary: "Liveness check, with setup and vault status",
     responses: {
-      200: {
-        description: "The Worker is up.",
-        content: { "application/json": { schema: healthSchema } },
-      },
+      200: jsonResponse("The Worker is up.", healthSchema),
     },
   }),
   handler: async (c) => {

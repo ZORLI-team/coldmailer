@@ -1,22 +1,18 @@
 /** What the routes of places take and answer (CR-204). */
 import { SEARCH_QUERY_MAX_CHARACTERS } from "@ce/core/constants";
 import { COMPANY_STAGES, PERSON_STAGES } from "@ce/core/places";
+import { ID_BODY_PATTERN, idPattern } from "@ce/core/ids";
 import { z } from "@hono/zod-openapi";
-
-const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
 
 export const peopleQuerySchema = z.object({
   stage: z.enum(PERSON_STAGES).optional().openapi({ description: "Only people at this stage." }),
-  companyId: z
-    .string()
-    .regex(new RegExp(`^co_${ULID}$`))
-    .optional(),
+  companyId: z.string().regex(idPattern("co")).optional(),
   q: z.string().trim().min(1).max(SEARCH_QUERY_MAX_CHARACTERS).optional().openapi({
     description: "Only people whose name, address or company contains this, in any case.",
   }),
   before: z
     .string()
-    .regex(new RegExp(`^(ct|enr)_${ULID}$`))
+    .regex(new RegExp(`^(ct|enr)_${ID_BODY_PATTERN}$`))
     .optional()
     .openapi({ description: "The `next` of the previous page." }),
 });

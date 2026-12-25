@@ -6,6 +6,13 @@
  * does.
  */
 import { createRoute } from "@hono/zod-openapi";
+import { OFFERS_UPDATE, RESOURCES_READ } from "@ce/core/permissions";
+import {
+  jsonResponse,
+  jsonBody,
+  INVALID_BODY,
+  signInRefusals,
+} from "../../../http/routes/platform/responses.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { markCompany } from "../calibration/marks.ts";
@@ -22,21 +29,7 @@ import {
   proposalKeySchema,
 } from "./schemas.ts";
 
-export const RESOURCES_READ = "resources.read";
-export const OFFERS_UPDATE = "offers.update";
 const TAGS = ["review"];
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-const body = <Schema>(schema: Schema) => ({
-  required: true,
-  content: { "application/json": { schema } },
-});
-const refusals = (permission: string) => ({
-  401: errorResponse("Not signed in."),
-  403: errorResponse(`Missing \`${permission}\`.`),
-});
 const noPersona = errorResponse("No such persona you may see (`persona.not_found`).");
 
 export const getCalibrationRoute = defineRoute({
@@ -49,11 +42,11 @@ export const getCalibrationRoute = defineRoute({
     summary: "A persona's calibration sample with marks, and its proposed changes",
     request: { params: personaParamsSchema },
     responses: {
-      200: json(
+      200: jsonResponse(
         "The calibration (null before the first) and the open proposals.",
         calibrationSchema,
       ),
-      ...refusals(RESOURCES_READ),
+      ...signInRefusals(RESOURCES_READ),
       404: noPersona,
     },
   }),
@@ -73,8 +66,8 @@ export const startCalibrationRoute = defineRoute({
     summary: "Research a sample of the workspace's companies for the persona's current version",
     request: { params: personaParamsSchema },
     responses: {
-      201: json("The new sample; each company's research has started.", calibrationSchema),
-      ...refusals(OFFERS_UPDATE),
+      201: jsonResponse("The new sample; each company's research has started.", calibrationSchema),
+      ...signInRefusals(OFFERS_UPDATE),
       404: noPersona,
       409: errorResponse("The workspace is archived."),
       422: errorResponse("There are no companies to research (`calibration.no_companies`)."),
@@ -98,11 +91,11 @@ export const markRoute = defineRoute({
     operationId: "markCalibrationCompany",
     tags: TAGS,
     summary: "Mark a calibration sample company a fit or not a fit",
-    request: { params: markParamsSchema, body: body(markSchema) },
+    request: { params: markParamsSchema, body: jsonBody(markSchema) },
     responses: {
-      200: json("The calibration with the mark.", calibrationSchema),
-      400: errorResponse("The body is not valid."),
-      ...refusals(OFFERS_UPDATE),
+      200: jsonResponse("The calibration with the mark.", calibrationSchema),
+      400: INVALID_BODY,
+      ...signInRefusals(OFFERS_UPDATE),
       404: errorResponse("No such persona, or the company is not in its sample."),
     },
   }),
@@ -126,11 +119,11 @@ export const applyProposalRoute = defineRoute({
     operationId: "applyPersonaProposal",
     tags: TAGS,
     summary: "Save the persona's next version with one proposed change",
-    request: { params: personaParamsSchema, body: body(proposalKeySchema) },
+    request: { params: personaParamsSchema, body: jsonBody(proposalKeySchema) },
     responses: {
-      200: json("The persona's new version.", appliedSchema),
-      400: errorResponse("The body is not valid."),
-      ...refusals(OFFERS_UPDATE),
+      200: jsonResponse("The persona's new version.", appliedSchema),
+      400: INVALID_BODY,
+      ...signInRefusals(OFFERS_UPDATE),
       404: errorResponse("No such persona, or no open proposal with this key."),
       409: errorResponse(
         "The persona already says this (`proposal.no_longer_applies`), or it changed meanwhile.",
@@ -156,11 +149,11 @@ export const dismissProposalRoute = defineRoute({
     operationId: "dismissPersonaProposal",
     tags: TAGS,
     summary: "Dismiss a proposed persona change; it is not proposed again",
-    request: { params: personaParamsSchema, body: body(proposalKeySchema) },
+    request: { params: personaParamsSchema, body: jsonBody(proposalKeySchema) },
     responses: {
-      200: json("The calibration and the proposals still open.", calibrationSchema),
-      400: errorResponse("The body is not valid."),
-      ...refusals(OFFERS_UPDATE),
+      200: jsonResponse("The calibration and the proposals still open.", calibrationSchema),
+      400: INVALID_BODY,
+      ...signInRefusals(OFFERS_UPDATE),
       404: errorResponse("No such persona, or no open proposal with this key."),
     },
   }),

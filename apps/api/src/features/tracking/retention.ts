@@ -15,9 +15,9 @@ import { TRACKING_PURGE_WORKSPACES_PER_SWEEP } from "@ce/core/constants";
 import { toAppError } from "@ce/core/errors";
 import { parseId } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
+import { MS_PER_DAY } from "@ce/core/time";
 import { asc, eq, lte, or, trackingEvents, trackingExpiry } from "@ce/db";
 import type { EventRuntime } from "../../events/runtime.ts";
-import { MS_PER_DAY } from "./record.ts";
 import { trackingSettingsOf } from "./settings.ts";
 
 export interface PurgeResult {

@@ -10,6 +10,7 @@ import { useGetAgentConnection, useReadSession, type Schemas } from "@ce/client"
 import { useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { Button, Loading, Notice, StatusChip } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { t } from "../../../../messages/index.ts";
 import { CopyValue } from "../../components/copy-value.tsx";
 import { SettingsHeader } from "../../components/settings-header.tsx";
@@ -32,7 +33,7 @@ function NotReady({ problem }: { problem: Connection["problem"] }) {
       </p>
       {admin ? (
         <Button asChild variant="secondary">
-          <Link to="/settings/deployment" hash="deployment-mcp">
+          <Link to={APP_ROUTES.deployment} hash="deployment-mcp">
             {aw("notReady.open")}
           </Link>
         </Button>

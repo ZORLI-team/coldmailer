@@ -3,6 +3,7 @@
 // the approval fails and the draft waits for its approver again. The draft
 // row is removed under the hold so every release throws.
 import { RETRY_DELAYS_SECONDS } from "@ce/core/constants";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { draftReminders, drafts, eq } from "@ce/db";
 import { runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
@@ -21,8 +22,6 @@ import {
 } from "../fixtures/approval.ts";
 
 useApproval();
-
-const MS_PER_SECOND = 1000;
 
 /** When the coordinator holds the draft's reply until, or null when it holds none. */
 async function heldUntil(mailboxId: Parameters<typeof coordinatorOf>[0], draftId: string) {

@@ -5,10 +5,17 @@
  * read with their offer.
  */
 import { createRoute } from "@hono/zod-openapi";
+import { OFFERS_UPDATE } from "@ce/core/permissions";
+import {
+  jsonResponse,
+  jsonBody,
+  NOT_SIGNED_IN,
+  missingPermission,
+} from "../../../http/routes/platform/responses.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { addAnswer, removeAnswer } from "../answers.ts";
-import { OFFERS_UPDATE, offersOf } from "./context.ts";
+import { offersOf } from "./context.ts";
 import {
   answerInputSchema,
   answerParamsSchema,
@@ -18,12 +25,7 @@ import {
 import { answerView } from "./views.ts";
 
 const TAGS = ["offers"];
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-const signedOut = errorResponse("Not signed in.");
-const forbidden = errorResponse(`Missing \`${OFFERS_UPDATE}\`.`);
+const forbidden = missingPermission(OFFERS_UPDATE);
 
 export const addAnswerRoute = defineRoute({
   permission: OFFERS_UPDATE,
@@ -35,12 +37,12 @@ export const addAnswerRoute = defineRoute({
     summary: "Save an approved answer to an offer; reply drafts may cite it from now on",
     request: {
       params: offerParamsSchema,
-      body: { required: true, content: { "application/json": { schema: answerInputSchema } } },
+      body: jsonBody(answerInputSchema),
     },
     responses: {
-      201: json("The approved answer.", answerSchema),
+      201: jsonResponse("The approved answer.", answerSchema),
       400: errorResponse("The question or answer is missing or too long."),
-      401: signedOut,
+      401: NOT_SIGNED_IN,
       403: forbidden,
       404: errorResponse("No such offer, or no such reply draft, in this workspace."),
       409: errorResponse(
@@ -72,8 +74,8 @@ export const removeAnswerRoute = defineRoute({
     summary: "Remove an approved answer; reply drafts stop using it",
     request: { params: answerParamsSchema },
     responses: {
-      200: json("The removed answer.", answerSchema),
-      401: signedOut,
+      200: jsonResponse("The removed answer.", answerSchema),
+      401: NOT_SIGNED_IN,
       403: forbidden,
       404: errorResponse("No such approved answer on this offer."),
     },

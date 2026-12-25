@@ -6,13 +6,13 @@
  * (`X-Written-By: agent`, set by the MCP tools), the checks its text gets.
  */
 import type { Context } from "hono";
+import { DRAFTS_APPROVE_SHARED, MAILBOXES_SEND_SHARED } from "@ce/core/permissions";
 import { createEventRuntime } from "../../../events/runtime.ts";
 import { holdsPermission } from "../../../http/registry.ts";
 import type { AppEnv } from "../../../http/types.ts";
 import { viewerOf } from "../../../platform/ownership/http/index.ts";
 import { checkWrittenText } from "../../drafting/index.ts";
 import { inboxNow } from "../../inbox/http/context.ts";
-import { DRAFTS_APPROVE_SHARED, MAILBOXES_SEND_SHARED } from "../access.ts";
 import type { ApprovalContext } from "../approve.ts";
 import type { ReadContext } from "../read.ts";
 import { AGENT_WRITER, WRITTEN_BY_HEADER, type TextChecker } from "../written.ts";

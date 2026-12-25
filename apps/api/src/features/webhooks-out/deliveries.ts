@@ -11,6 +11,7 @@ import { WEBHOOK_OUT_TIMEOUT_SECONDS } from "@ce/core/constants";
 import { toAppError } from "@ce/core/errors";
 import type { EventEnvelope } from "@ce/core/events";
 import type { Id } from "@ce/core/ids";
+import { MS_PER_SECOND } from "@ce/core/time";
 import {
   eq,
   webhookDeliveries,
@@ -25,8 +26,6 @@ import { giveUpAt, nextAttemptAt, secretNameOf, subjectOf } from "./model.ts";
 import { signedHeaders } from "./signing.ts";
 
 export type DeliveryRow = Row<typeof webhookDeliveries>;
-
-const MS_PER_SECOND = 1000;
 
 /** The JSON body of a delivery: the event's id, type, version, time, workspace, subject and ids. */
 export function bodyOf(

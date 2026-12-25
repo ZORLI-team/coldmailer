@@ -3,6 +3,7 @@
  * left, with what each waits for and about when it should go.
  */
 import { SEND_QUEUE_SHOWN } from "@ce/core/constants";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import {
   Button,
   Loading,
@@ -34,7 +35,7 @@ function Row({ email }: { email: WaitingEmail }) {
           secondary={
             email.campaignId === null ? undefined : (
               <TextLink asChild size="small">
-                <Link to="/campaigns/$id" params={{ id: email.campaignId }}>
+                <Link to={APP_ROUTES.campaign} params={{ id: email.campaignId }}>
                   {email.campaignName}
                 </Link>
               </TextLink>
@@ -105,7 +106,7 @@ export function WaitingEmails() {
       <h2 className="ui-title">{wtw("waiting.heading")}</h2>
       {body}
       <TextLink asChild standalone size="small">
-        <Link to="/schedule">{wtw("waiting.schedule")}</Link>
+        <Link to={APP_ROUTES.schedule}>{wtw("waiting.schedule")}</Link>
       </TextLink>
     </section>
   );

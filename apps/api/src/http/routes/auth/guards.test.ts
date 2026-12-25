@@ -2,6 +2,7 @@
 // the session-based caller resolver, with a fake BuildBase (F-011, CL-SEC-01).
 import { RECENT_SIGNIN_FOR_SENSITIVE_MINUTES, SESSION_CACHE_SECONDS } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
+import { MS_PER_SECOND, MS_PER_MINUTE } from "@ce/core/time";
 import { createRoute, z } from "@hono/zod-openapi";
 import { seedWorkspace } from "@ce/testing/seed";
 import { describe, expect, it } from "vitest";
@@ -10,9 +11,6 @@ import { defineRoute, register } from "../../registry.ts";
 import type { Api } from "../../types.ts";
 import { callerOf } from "../events/caller.ts";
 import { provision, useAuthApi } from "./fixtures/auth-api.ts";
-
-const MS_PER_SECOND = 1000;
-const MS_PER_MINUTE = 60 * MS_PER_SECOND;
 
 const okSchema = z.object({ workspaceId: z.string() });
 const callerSchema = z.object({ userId: z.string(), workspace: z.string() });

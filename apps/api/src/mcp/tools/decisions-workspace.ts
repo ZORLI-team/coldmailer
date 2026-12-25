@@ -7,6 +7,7 @@
  * all sending off, the main domain, a blank footer, reading private
  * mailboxes, and sharing a mailbox.
  */
+import { APP_ROUTES } from "@ce/core/app-routes";
 import {
   action,
   link,
@@ -19,10 +20,10 @@ import {
 } from "./decision-kinds.ts";
 import { settingNeedsPerson, sharesItem } from "./person-changes.ts";
 
-const INBOX = "/inbox";
-const MAILBOXES = "/mailboxes";
-const DOMAINS = "/mailboxes/domains";
-const SETTINGS = "/settings";
+const INBOX = APP_ROUTES.inbox;
+const MAILBOXES = APP_ROUTES.mailboxes;
+const DOMAINS = APP_ROUTES.domains;
+const SETTINGS = APP_ROUTES.settings;
 const WITHDRAW = {
   name: "withdraw_reply_draft",
   title: "Discard a reply draft, or undo its approval before it goes; nothing is sent",
@@ -45,7 +46,7 @@ export const WORKSPACE_DECISIONS: Readonly<Record<string, AgentDecision>> = Obje
   countThreads: tool("read", "get_inbox_counts"),
   getThread: tool("read", "get_thread"),
   searchThreads: tool("read", "search_threads"),
-  pickThreadIntent: write("/inbox?thread={id}", { name: "set_thread_intent" }),
+  pickThreadIntent: write(`${APP_ROUTES.inbox}?thread={id}`, { name: "set_thread_intent" }),
   // CR-139: the assignee may approve the thread's drafts.
   assignThread: never(WHY.approves),
   listSavedViews: read(),

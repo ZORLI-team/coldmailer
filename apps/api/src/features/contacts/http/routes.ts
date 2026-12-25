@@ -3,6 +3,8 @@
  * came from and what its last check found (`resources.read`, AC-F039-4).
  */
 import { AppError } from "@ce/core/errors";
+import { RESOURCES_READ } from "@ce/core/permissions";
+import { jsonResponse, signInRefusals } from "../../../http/routes/platform/responses.ts";
 import { companies, eq } from "@ce/db";
 import { createRoute } from "@hono/zod-openapi";
 import { createEventRuntime } from "../../../events/runtime.ts";
@@ -16,12 +18,7 @@ import { emailsOfCompany, peopleOfCompany } from "../store.ts";
 import { contactEmailListSchema, emailsQuerySchema } from "./schemas.ts";
 import { emailView } from "./views.ts";
 
-export const RESOURCES_READ = "resources.read";
 const TAGS = ["contacts"];
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
 
 let clock: () => number = Date.now;
 
@@ -42,9 +39,8 @@ export const listEmailsRoute = defineRoute({
     summary: "A company's people's addresses, with where each came from and its last check",
     request: { query: emailsQuerySchema },
     responses: {
-      200: json("The company's checked addresses, by address.", contactEmailListSchema),
-      401: errorResponse("Not signed in."),
-      403: errorResponse(`Missing \`${RESOURCES_READ}\`.`),
+      200: jsonResponse("The company's checked addresses, by address.", contactEmailListSchema),
+      ...signInRefusals(RESOURCES_READ),
       404: errorResponse("The workspace has no such company."),
     },
   }),

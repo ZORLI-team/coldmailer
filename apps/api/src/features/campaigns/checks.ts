@@ -21,7 +21,9 @@ import type { Logger } from "@ce/core/logger";
 import { slotsOf } from "@ce/core/templates";
 import type { EventRuntime } from "../../events/runtime.ts";
 import { DEFAULT_FIRST_EMAIL } from "../angles/template.ts";
-import { DOMAIN_ERRORS, domainSettings, sendingAllowed } from "../domains/index.ts";
+// From its own file: DOMAIN_PROBLEMS reads it as this file loads, inside an import cycle.
+import { DOMAIN_ERRORS } from "../domains/errors.ts";
+import { domainSettings, sendingAllowed } from "../domains/index.ts";
 import { missingMergeTags } from "../merge-tags/missing.ts";
 import { usableMailbox } from "../mailboxes/index.ts";
 import { completeFooter, sequenceDefinition, workspaceFooter } from "../sequences/index.ts";

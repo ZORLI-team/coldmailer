@@ -9,12 +9,12 @@
  */
 import { useSaaSAuth } from "@buildbase/sdk/react";
 import { REAUTH_QUIET_SECONDS } from "@ce/core/constants";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { useEffect, useRef } from "react";
 import { pendingRedirect } from "../../lib/pending-redirect.ts";
 import { onReauth } from "../../lib/reauth.ts";
 import { signInFailure } from "../../lib/sign-in-failure.ts";
 
-const MS_PER_SECOND = 1000;
 let last = 0;
 
 /** True when a fresh sign-in may start now; false within the quiet time of the last one. */

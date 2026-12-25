@@ -7,6 +7,8 @@
  * features are at hand.
  */
 import { AppError } from "@ce/core/errors";
+import { INSTANCE_SETTINGS_READ } from "@ce/core/permissions";
+import { jsonResponse, NOT_SIGNED_IN } from "../platform/responses.ts";
 import { createRoute } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { allowsOrigin } from "../../../config/index.ts";
@@ -37,7 +39,7 @@ import { defineRoute } from "../../registry.ts";
 import type { AppEnv } from "../../types.ts";
 import { errorResponse } from "../platform/error-schema.ts";
 import { signInReturnUrl } from "../setup/buildbase.ts";
-import { adminOf, DEPLOYMENT_READ, instanceSettingsOf } from "./overview.ts";
+import { adminOf, instanceSettingsOf } from "./overview.ts";
 import { checkParamsSchema, checkResultSchema } from "./schemas.ts";
 
 let clock: () => number = Date.now;
@@ -83,7 +85,7 @@ const probes: Record<DeploymentCheck, (c: Context<AppEnv>) => Promise<CheckDetai
 };
 
 export const runDeploymentCheckRoute = defineRoute({
-  permission: DEPLOYMENT_READ,
+  permission: INSTANCE_SETTINGS_READ,
   route: createRoute({
     method: "post",
     path: "/checks/{check}",
@@ -103,11 +105,8 @@ export const runDeploymentCheckRoute = defineRoute({
       "client is saved (`agentClientId`; not set up without one, CR-111). Nothing is changed.",
     request: { params: checkParamsSchema },
     responses: {
-      200: {
-        description: "The check ran; `status` says how it went.",
-        content: { "application/json": { schema: checkResultSchema } },
-      },
-      401: errorResponse("Not signed in."),
+      200: jsonResponse("The check ran; `status` says how it went.", checkResultSchema),
+      401: NOT_SIGNED_IN,
       403: errorResponse("Not an instance admin."),
     },
   }),

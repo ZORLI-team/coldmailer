@@ -10,6 +10,8 @@ import type { Schemas } from "@ce/client";
 import { Button, toast } from "@ce/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { CAMPAIGNS_LAUNCH } from "@ce/core/permissions";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { ConfirmDialog } from "../../../../components/confirm-dialog.tsx";
 import { WizardFooter, WizardQuestion } from "../../../../components/wizard/wizard-frame.tsx";
 import { sqw } from "../../../sequences/components/messages.ts";
@@ -99,7 +101,7 @@ export function ReviewStep({
         },
         onSuccess: () => {
           toast(lw("campaigns.launched", { name: draft.name }));
-          void navigate({ to: "/campaigns/$id", params: { id: draft.id } });
+          void navigate({ to: APP_ROUTES.campaign, params: { id: draft.id } });
         },
       },
     );
@@ -115,7 +117,7 @@ export function ReviewStep({
           onBack={step.back}
           later={
             <Button asChild>
-              <Link to="/campaigns/$id" params={{ id: draft.id }}>
+              <Link to={APP_ROUTES.campaign} params={{ id: draft.id }}>
                 {ct("later")}
               </Link>
             </Button>
@@ -128,7 +130,7 @@ export function ReviewStep({
                 setAsking(true);
               }}
             >
-              {lw("campaigns.launch")}
+              {lw(CAMPAIGNS_LAUNCH)}
             </Button>
           }
         />
@@ -160,7 +162,7 @@ export function ReviewStep({
         onOpenChange={setAsking}
         title={ct("review.confirmTitle", { name: draft.name })}
         text={ct("review.confirmText")}
-        confirmLabel={lw("campaigns.launch")}
+        confirmLabel={lw(CAMPAIGNS_LAUNCH)}
         busy={busy}
         onConfirm={launch}
       />

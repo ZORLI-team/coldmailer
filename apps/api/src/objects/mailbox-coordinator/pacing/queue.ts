@@ -8,9 +8,10 @@
  * time (stopped, paused) loses its place, and takes it again by its turn when
  * it does. Pure functions over the pacing state.
  */
+import { MS_PER_SECOND } from "@ce/core/time";
 import { opensFrom, Planner } from "./planner.ts";
 import type { PacingPolicy } from "./policy.ts";
-import { MS_PER_SECOND, type RampState } from "./ramp.ts";
+import { type RampState } from "./ramp.ts";
 import type { PacingState, Turn, Waiting } from "./state.ts";
 
 /** Sorts by turn: follow-ups, then who has waited longest; the key settles a tie. */

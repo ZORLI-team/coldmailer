@@ -6,6 +6,9 @@
  * the agent client (CR-111). No secret is ever answered.
  */
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import { INSTANCE_SETTINGS_READ } from "@ce/core/permissions";
+import { BUILDBASE_WEBHOOK_SECRET } from "../../../platform/setup/secrets.ts";
+import { jsonResponse, NOT_SIGNED_IN } from "../platform/responses.ts";
 import { createRoute } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { createEventRuntime } from "../../../events/runtime.ts";
@@ -26,11 +29,7 @@ import { errorResponse } from "../platform/error-schema.ts";
 import { statusOf } from "../setup/access.ts";
 import { deploymentSchema } from "./schemas.ts";
 
-export const DEPLOYMENT_READ = "instance_settings.read";
-export const DEPLOYMENT_UPDATE = "instance_settings.update";
-
 /** BuildBase's webhook signing secret in the instance vault (F-012). */
-const WEBHOOK_SECRET = "buildbase.webhook_secret";
 
 /** The signed-in instance admin; the guard already checked they are one. */
 export async function adminOf(c: Context<AppEnv>): Promise<string> {
@@ -60,7 +59,7 @@ export async function deploymentOf(c: Context<AppEnv>, setup: Setup, userId: str
     agentClientOf(placeOf(c)),
   ]);
   const masked = (name: string) => secrets.get(name)?.masked ?? null;
-  const webhook = secrets.get(WEBHOOK_SECRET);
+  const webhook = secrets.get(BUILDBASE_WEBHOOK_SECRET);
   return {
     vault: status.vault,
     buildbase:
@@ -89,7 +88,7 @@ export async function deploymentOf(c: Context<AppEnv>, setup: Setup, userId: str
 }
 
 export const readDeploymentRoute = defineRoute({
-  permission: DEPLOYMENT_READ,
+  permission: INSTANCE_SETTINGS_READ,
   route: createRoute({
     method: "get",
     path: "/",
@@ -101,11 +100,8 @@ export const readDeploymentRoute = defineRoute({
       "addresses, the webhook signing secret (masked), the vault, the billing mode " +
       "and Cloudflare for SaaS for tracking domains.",
     responses: {
-      200: {
-        description: "Every section as saved now.",
-        content: { "application/json": { schema: deploymentSchema } },
-      },
-      401: errorResponse("Not signed in."),
+      200: jsonResponse("Every section as saved now.", deploymentSchema),
+      401: NOT_SIGNED_IN,
       403: errorResponse("Not an instance admin."),
     },
   }),

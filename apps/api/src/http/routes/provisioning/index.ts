@@ -5,6 +5,4 @@
 import type { ApiRoute } from "../../registry.ts";
 import { backfillRoute } from "./backfill.ts";
 
-export { PROVISIONING_BACKFILL } from "./backfill.ts";
-
 export const provisioningRoutes: readonly ApiRoute[] = [backfillRoute];

@@ -8,6 +8,7 @@
  */
 import { Banner, Button } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { mxw } from "../../components/messages.ts";
 import type { MailboxHealth } from "../queries.ts";
 import { formatMoment } from "../../../../lib/format.ts";
@@ -45,7 +46,7 @@ function Actions({ mailboxes, busy, onResume, mayResume }: AttentionProps) {
         key={mailbox.id}
         actions={
           <Button asChild variant="caution">
-            <Link to="/mailboxes/connect">{mxw("mailboxes.reconnect")}</Link>
+            <Link to={APP_ROUTES.connectMailbox}>{mxw("mailboxes.reconnect")}</Link>
           </Button>
         }
       >

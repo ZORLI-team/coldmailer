@@ -1,4 +1,5 @@
 import { AppError } from "@ce/core/errors";
+import { MS_PER_DAY } from "@ce/core/time";
 import {
   createDatabase,
   mailboxCredentials,
@@ -25,7 +26,6 @@ import {
   type DemoWriter,
 } from "./writers.ts";
 const NOW = Date.UTC(2026, 10, 15);
-const DAY = 24 * 60 * 60 * 1000;
 const now = () => NOW;
 function setup() {
   const sqlite = sqliteD1();
@@ -178,7 +178,7 @@ describe("seedDemoDatabase", () => {
       checks?.dmarc.status,
     ]).toEqual(["pass", "pass", "pass", "missing"]);
     expect(await db.forInstance().select(sendingDomainRechecks)).toMatchObject([
-      { domainId: demoDomainId(), domainWorkspaceId: result.workspaceId, dueAt: NOW + DAY },
+      { domainId: demoDomainId(), domainWorkspaceId: result.workspaceId, dueAt: NOW + MS_PER_DAY },
     ]);
   });
   it("T-031 seeds the five demo threads in the demo mailbox: opened by the cold email, the reply in each", async () => {

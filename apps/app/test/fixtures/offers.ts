@@ -1,4 +1,5 @@
 /** The offer screens' answers in jsdom: the demo's InvoiceBot at version 2 with one approved answer. */
+import { MS_PER_DAY } from "@ce/core/time";
 import { API, json, readyRoutes, type Routes } from "./fake-api.ts";
 
 export const OFFER_ID = "ofr_01JD0000000000000000000001";
@@ -12,7 +13,6 @@ export const ADD_ANSWER = `POST ${API}/v1/offers/${OFFER_ID}/answers`;
 export const REMOVE_ANSWER = `DELETE ${API}/v1/offers/${OFFER_ID}/answers/1`;
 
 const NOW = Date.UTC(2026, 10, 16);
-const DAY = 24 * 60 * 60 * 1000;
 
 export const QUESTION = "Does InvoiceBot work with QuickBooks Online?";
 
@@ -31,7 +31,7 @@ export function offer(overrides: Record<string, unknown> = {}) {
     proofPoints: ["[Your proof point, from the offer]"],
     pricing: { text: "Pricing is shared on a call: [YOUR PRICE].", published: false },
     savedBy: "u1",
-    savedAt: NOW - DAY,
+    savedAt: NOW - MS_PER_DAY,
     answers: [
       {
         number: 1,
@@ -39,11 +39,11 @@ export function offer(overrides: Record<string, unknown> = {}) {
         answer: "Yes. It reads your invoices in QuickBooks Online.",
         draftId: null,
         savedBy: "u1",
-        savedAt: NOW - DAY,
+        savedAt: NOW - MS_PER_DAY,
       },
     ],
     usedForDrafts: true,
-    createdAt: NOW - 3 * DAY,
+    createdAt: NOW - 3 * MS_PER_DAY,
     ...overrides,
   };
 }

@@ -7,6 +7,7 @@
 import { DOMAIN_RECHECK_HOURS } from "@ce/core/constants";
 import { createEvent, EVENT_CATALOG } from "@ce/core/events";
 import { createIdFactory, type Id, type IdFactory } from "@ce/core/ids";
+import { MS_PER_HOUR } from "@ce/core/time";
 import {
   and,
   auditLog,
@@ -219,7 +220,6 @@ export const mailboxWriter: DemoWriter = {
     return 3;
   },
 };
-const MS_PER_HOUR = 60 * 60 * 1000;
 /** The demo's sending domain id: the same on every run. */
 export function demoDomainId(): Id<"dom"> {
   return createIdFactory({ now: () => DEMO_EPOCH, random: (bytes) => bytes.fill(2) })("dom");

@@ -13,6 +13,7 @@ import {
 } from "@ce/core/constants";
 import { createEvent, getEvent } from "@ce/core/events";
 import { newId, type Id } from "@ce/core/ids";
+import { MS_PER_HOUR, MS_PER_MINUTE, MS_PER_SECOND } from "@ce/core/time";
 import { eq, mailboxSyncs } from "@ce/db";
 import { gmailReply, newMessage } from "@ce/testing/fixtures/mime";
 import { runDurableObjectAlarm } from "cloudflare:test";
@@ -42,9 +43,6 @@ import {
 
 useInbound();
 
-const MS_PER_SECOND = 1000;
-const MS_PER_MINUTE = 60_000;
-const MS_PER_HOUR = 3_600_000;
 const TOPIC = "projects/zorli-demo/topics/gmail-push";
 
 function replyTo(mailbox: ReadableMailbox, cold: SentCold, text = "Tell me more.") {

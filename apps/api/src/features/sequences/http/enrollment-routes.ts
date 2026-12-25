@@ -6,6 +6,13 @@
  */
 import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
+import { CAMPAIGNS_LAUNCH, RESOURCES_READ } from "@ce/core/permissions";
+import {
+  jsonResponse,
+  jsonBody,
+  NOT_SIGNED_IN,
+  signInRefusals,
+} from "../../../http/routes/platform/responses.ts";
 import type { Database } from "@ce/db";
 import { createRoute } from "@hono/zod-openapi";
 import { defineRoute } from "../../../http/registry.ts";
@@ -24,7 +31,6 @@ import {
   pageQuerySchema,
   sequenceParamsSchema,
 } from "./schemas.ts";
-import { CAMPAIGNS_LAUNCH, RESOURCES_READ } from "./sequence-routes.ts";
 import { enrollmentsWithLook, enrollmentView, pageOf } from "./views.ts";
 
 /** The contact's stored time zone (CR-071); contacts are imported, so it is loaded on first use. */
@@ -40,11 +46,6 @@ async function storedTimeZone(
 }
 
 const TAGS = ["sequences"];
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-const signedOut = errorResponse("Not signed in.");
 
 export const enrolRoute = defineRoute({
   idempotent: true,
@@ -57,12 +58,12 @@ export const enrolRoute = defineRoute({
     summary: "Enrol a contact by email address; its first step waits for the send window",
     request: {
       params: sequenceParamsSchema,
-      body: { required: true, content: { "application/json": { schema: enrolInputSchema } } },
+      body: jsonBody(enrolInputSchema),
     },
     responses: {
-      201: json("The enrolment; its Workflow has started.", enrollmentSchema),
+      201: jsonResponse("The enrolment; its Workflow has started.", enrollmentSchema),
       400: errorResponse("The address, mailbox or time zone is not valid."),
-      401: signedOut,
+      401: NOT_SIGNED_IN,
       403: errorResponse(
         `Missing \`${CAMPAIGNS_LAUNCH}\`, or the mailbox is someone else's private one, cannot send, or is not in the pool of the campaign the sequence runs for.`,
       ),
@@ -113,9 +114,8 @@ export const listEnrollmentsRoute = defineRoute({
     summary: "A sequence's enrolments, newest first",
     request: { params: sequenceParamsSchema, query: pageQuerySchema },
     responses: {
-      200: json("A page of enrolments.", enrollmentPageSchema),
-      401: signedOut,
-      403: errorResponse(`Missing \`${RESOURCES_READ}\`.`),
+      200: jsonResponse("A page of enrolments.", enrollmentPageSchema),
+      ...signInRefusals(RESOURCES_READ),
       404: errorResponse("No such sequence in this workspace."),
     },
   }),
@@ -140,9 +140,8 @@ export const stopEnrollmentRoute = defineRoute({
     summary: "Stop an enrolment: no further step is sent",
     request: { params: enrollmentParamsSchema },
     responses: {
-      200: json("The enrolment, stopped (or as it ended before).", enrollmentSchema),
-      401: signedOut,
-      403: errorResponse(`Missing \`${CAMPAIGNS_LAUNCH}\`.`),
+      200: jsonResponse("The enrolment, stopped (or as it ended before).", enrollmentSchema),
+      ...signInRefusals(CAMPAIGNS_LAUNCH),
       404: errorResponse("No such enrolment in this workspace."),
     },
   }),

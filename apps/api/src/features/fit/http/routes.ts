@@ -5,6 +5,8 @@
  */
 import { AppError, isAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
+import { CAMPAIGNS_LAUNCH, RESOURCES_READ } from "@ce/core/permissions";
+import { jsonResponse, signInRefusals } from "../../../http/routes/platform/responses.ts";
 import { createRoute } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { createEventRuntime } from "../../../events/runtime.ts";
@@ -29,17 +31,7 @@ import {
 } from "./schemas.ts";
 import { fitView } from "./views.ts";
 
-export const RESOURCES_READ = "resources.read";
-export const MOVE_BACK = "campaigns.launch";
 const TAGS = ["fit"];
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-const refusals = (permission: string) => ({
-  401: errorResponse("Not signed in."),
-  403: errorResponse(`Missing \`${permission}\`.`),
-});
 
 async function fitContext(c: Context<AppEnv>) {
   const member = await signedInUser(c);
@@ -57,8 +49,8 @@ export const listRejectedRoute = defineRoute({
     summary: "The companies fit scoring rejected, newest first, each with its reason",
     request: { query: rejectedQuerySchema },
     responses: {
-      200: json("A page of rejected companies.", rejectedPageSchema),
-      ...refusals(RESOURCES_READ),
+      200: jsonResponse("A page of rejected companies.", rejectedPageSchema),
+      ...signInRefusals(RESOURCES_READ),
     },
   }),
   handler: async (c) => {
@@ -96,8 +88,8 @@ export const getFitRoute = defineRoute({
     summary: "Where one company stands for a persona (by default, the one last scored)",
     request: { params: companyParamsSchema, query: personaQuerySchema },
     responses: {
-      200: json("The company's fit.", fitSchema),
-      ...refusals(RESOURCES_READ),
+      200: jsonResponse("The company's fit.", fitSchema),
+      ...signInRefusals(RESOURCES_READ),
       404: errorResponse("The company has no fit score yet (`fit.not_found`)."),
     },
   }),
@@ -114,7 +106,7 @@ export const getFitRoute = defineRoute({
 });
 
 export const moveBackRoute = defineRoute({
-  permission: MOVE_BACK,
+  permission: CAMPAIGNS_LAUNCH,
   route: createRoute({
     method: "post",
     path: "/{companyId}/move-back",
@@ -123,8 +115,8 @@ export const moveBackRoute = defineRoute({
     summary: "Move a rejected company back: accepted by a person, its reason kept",
     request: { params: companyParamsSchema, query: personaQuerySchema },
     responses: {
-      200: json("The company's fit, accepted by a person.", fitSchema),
-      ...refusals(MOVE_BACK),
+      200: jsonResponse("The company's fit, accepted by a person.", fitSchema),
+      ...signInRefusals(CAMPAIGNS_LAUNCH),
       404: errorResponse("The company has no fit score yet (`fit.not_found`)."),
       409: errorResponse("The company is not rejected (`fit.not_rejected`)."),
     },

@@ -1,9 +1,9 @@
 // CR-139: the demo's messages move with the clock, as its enrolments and
 // counters do, so the newest reply is a day old whenever the demo is seeded.
 import { describe, expect, it } from "vitest";
+import { MS_PER_DAY } from "@ce/core/time";
 import { buildDemoData, demoDataAt } from "./build.ts";
 
-const MS_PER_DAY = 86_400_000;
 const timesOf = (data: ReturnType<typeof buildDemoData>) =>
   data.threads.flatMap((thread) => thread.messages.map((message) => Date.parse(message.sentAt)));
 

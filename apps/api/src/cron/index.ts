@@ -6,6 +6,7 @@
 import { OUTBOX_SWEEP_SECONDS } from "@ce/core/constants";
 import { toAppError } from "@ce/core/errors";
 import type { Logger } from "@ce/core/logger";
+import { SECONDS_PER_MINUTE } from "@ce/core/time";
 import type { WorkerBindings } from "../config/env.ts";
 import {
   createEventRuntime,
@@ -25,8 +26,6 @@ import { checkAlerts } from "../observability/alerts.ts";
 import { archivedWorkspacePurge } from "./archived-purge.ts";
 import { purgeOldEvents } from "./event-retention.ts";
 import { sweepOutbox } from "./outbox-sweep.ts";
-
-const SECONDS_PER_MINUTE = 60;
 
 /** The cron expression that runs every `seconds` (a whole number of minutes). */
 export function cronEvery(seconds: number): string {

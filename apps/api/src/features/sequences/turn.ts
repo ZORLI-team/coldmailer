@@ -5,9 +5,9 @@
  * out the same turns.
  */
 import { SEQUENCE_STEP_DELAY_MAX_DAYS } from "@ce/core/constants";
+import { MS_PER_DAY } from "@ce/core/time";
 import type { Turn } from "../../objects/mailbox-coordinator/index.ts";
 import type { EnrollmentRow, StepRow } from "./store.ts";
-import { MS_PER_DAY } from "./timing.ts";
 import type { SendWindow } from "./window.ts";
 
 /** How long after the step before it a step is due, in ms. */

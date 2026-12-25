@@ -2,6 +2,7 @@
 // budget, robots.txt, the R2 page cache and Browser Run as the fallback,
 // against the fake web and the fake Browser Run binding, with local R2.
 import { PAGE_CACHE_DAYS, RESEARCH_MAX_PAGES } from "@ce/core/constants";
+import { MS_PER_DAY } from "@ce/core/time";
 import { fakeBrowserRun } from "@ce/testing/browser";
 import { createFakeWeb } from "@ce/testing/fakes/web";
 import { FakeClock } from "@ce/testing/clock";
@@ -11,7 +12,6 @@ import { pageKey, r2PageCache } from "./cache.ts";
 import { readSite, type SiteReader } from "./fetcher.ts";
 import { RESEARCH_AGENT_TOKEN } from "./robots.ts";
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const TEXT =
   "<p>" + "Agencies on monthly retainers trust us with their billing. ".repeat(8) + "</p>";
 

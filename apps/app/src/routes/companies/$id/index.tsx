@@ -24,6 +24,8 @@ import {
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { APP_ROUTES } from "@ce/core/app-routes";
+import { CAMPAIGNS_LAUNCH } from "@ce/core/permissions";
 import { formatMoment } from "../../../lib/format.ts";
 import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
 import { ArchiveControl } from "../../../components/archive-control.tsx";
@@ -41,7 +43,7 @@ import { whyCompany } from "../../../components/places/reasons.ts";
 import { useWaitingLine } from "../../../components/waiting/waiting.ts";
 import { AccountPanel } from "../../../components/account/account-panel.tsx";
 import { Timeline } from "../../../components/account/timeline.tsx";
-import { CAMPAIGNS_LAUNCH, useHolds } from "../../../lib/access.ts";
+import { useHolds } from "../../../lib/access.ts";
 import { useCompany, type Company, type Person } from "../queries.ts";
 
 export const Route = createFileRoute("/companies/$id/")({
@@ -212,7 +214,7 @@ function CompanyScreen() {
   useCompaniesStyles();
   const { id } = Route.useParams();
   const company = useCompany(id);
-  const back = <Link to="/companies">{cow("companies.back")}</Link>;
+  const back = <Link to={APP_ROUTES.companies}>{cow("companies.back")}</Link>;
   let body;
   if (company.isPending) body = <Loading shape="page" label={cow("companies.loadingOne")} />;
   else if (company.isError) body = <ApiProblem area="companies" error={company.error} />;

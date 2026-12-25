@@ -4,6 +4,7 @@
  */
 import { List, ListRow, Loading, StatusChip, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { useEmailGroup, type EmailGroup } from "../../queries.ts";
 import { AnglePane } from "../angle-pane.tsx";
@@ -48,7 +49,7 @@ function Sample({ group, current }: { group: EmailGroup; current: string | undef
               )
             }
           >
-            <Link to="/review" search={{ group: group.id, contact: email.contactId }} />
+            <Link to={APP_ROUTES.review} search={{ group: group.id, contact: email.contactId }} />
           </ListRow>
         );
       })}
@@ -64,7 +65,7 @@ function Left({ group }: { group: EmailGroup }) {
       <ul>
         {group.left.map(({ contactId, companyName, why }) => (
           <li key={contactId}>
-            <Link to="/review" search={{ contact: contactId }}>
+            <Link to={APP_ROUTES.review} search={{ contact: contactId }}>
               {companyName}
             </Link>
             {`: ${whyOf(why)}`}
@@ -87,7 +88,7 @@ export function GroupReading({ id, contact }: { id: string; contact: string | un
       <section className="ce-review__list" aria-label={rw("group.label")}>
         <div className="ce-review__list-head">
           <TextLink asChild standalone size="small">
-            <Link to="/review">{rw("group.back")}</Link>
+            <Link to={APP_ROUTES.review}>{rw("group.back")}</Link>
           </TextLink>
           <h1 className="ui-display">
             {group.data === undefined

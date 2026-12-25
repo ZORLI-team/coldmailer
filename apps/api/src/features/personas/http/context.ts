@@ -9,9 +9,6 @@ import { createEventRuntime } from "../../../events/runtime.ts";
 import type { AppEnv } from "../../../http/types.ts";
 import { signedInUser } from "../../../platform/ownership/http/viewer.ts";
 
-export const RESOURCES_READ = "resources.read";
-export const PERSONAS_UPDATE = "offers.update";
-
 export async function personasOf(c: Context<AppEnv>) {
   const member = await signedInUser(c);
   const runtime = createEventRuntime(c.env);

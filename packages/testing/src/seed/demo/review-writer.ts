@@ -15,12 +15,12 @@ import {
   personaProposals,
   type ScopedQuery,
 } from "@ce/db";
+import { MS_PER_HOUR } from "@ce/core/time";
 import { demoResearchRunId } from "./research-writer.ts";
 import { DEMO_ENROLLMENTS } from "./sequences-data.ts";
 import { demoSequenceId } from "./sequences-writer.ts";
 import { demoMailboxId, type DemoWriteContext, type DemoWriter } from "./writers.ts";
 
-const MS_PER_HOUR = 60 * 60 * 1000;
 /** The person whose approval the demo records as edited. */
 const EDITED = "maya";
 /** The demo's calibration marks, by company name. */

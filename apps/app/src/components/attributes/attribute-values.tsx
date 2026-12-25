@@ -8,6 +8,7 @@
 import { Button, EmptyState, Loading, toast, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { ApiProblem } from "../problem/api-problem.tsx";
 import { useAttributeStyles } from "../../styles/screens/attributes.ts";
 import { atw, type AttributeWord } from "./messages.ts";
@@ -69,7 +70,7 @@ export function AttributeValues(props: AttributeValuesProps) {
             empty.action
           ) : settingsLink ? (
             <TextLink asChild>
-              <Link to="/settings/attributes">{atw("attributes.empty.link")}</Link>
+              <Link to={APP_ROUTES.attributes}>{atw("attributes.empty.link")}</Link>
             </TextLink>
           ) : undefined
         }

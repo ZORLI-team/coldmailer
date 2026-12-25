@@ -17,11 +17,6 @@ export interface EventSearch {
   readonly before?: string;
 }
 
-/** Holding `events.read` (docs/permissions.md). */
-export const EVENTS_READ = "events.read";
-/** Holding `dead_letters.replay`. */
-export const DEAD_LETTERS_REPLAY = "dead_letters.replay";
-
 export function useEvents(search: EventSearch, enabled: boolean) {
   return useListEvents({ query: search }, { enabled: useWorkspaceChosen() && enabled });
 }

@@ -13,10 +13,10 @@ import {
 } from "@ce/core/constants";
 import { SENIORITY_LEVELS } from "../model.ts";
 import { NAME_MAX_CHARACTERS } from "@ce/core/constants";
+import { idPattern } from "@ce/core/ids";
 
-const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
-const PERSONA_ID = new RegExp(`^prs_${ULID}$`);
-const OFFER_ID = new RegExp(`^ofr_${ULID}$`);
+const PERSONA_ID = idPattern("prs");
+const OFFER_ID = idPattern("ofr");
 
 export const personaParamsSchema = z.object({ id: z.string().regex(PERSONA_ID) });
 export const pageQuerySchema = z.object({

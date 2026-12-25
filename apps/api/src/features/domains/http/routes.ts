@@ -5,6 +5,14 @@
  * it. Members may look (`settings.read`); admins change (`settings.update`).
  */
 import { createRoute } from "@hono/zod-openapi";
+import { SETTINGS_READ, SETTINGS_UPDATE } from "@ce/core/permissions";
+import {
+  jsonResponse,
+  jsonBody,
+  NOT_SIGNED_IN,
+  missingPermission,
+  signInRefusals,
+} from "../../../http/routes/platform/responses.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { addDomain, removeDomain, setSelector } from "../changes.ts";
@@ -21,17 +29,10 @@ import {
   removedDomainSchema,
 } from "./schemas.ts";
 
-export const DOMAINS_READ = "settings.read";
-export const DOMAINS_UPDATE = "settings.update";
-
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-const forbidden = errorResponse("Missing the `settings.update` permission.");
+const forbidden = missingPermission(SETTINGS_UPDATE);
 
 export const listDomainsRoute = defineRoute({
-  permission: DOMAINS_READ,
+  permission: SETTINGS_READ,
   route: createRoute({
     method: "get",
     path: "/",
@@ -39,9 +40,11 @@ export const listDomainsRoute = defineRoute({
     tags: ["domains"],
     summary: "List the workspace's sending domains and their DNS checks",
     responses: {
-      200: json("The domains by name, with each record's result and fix.", domainListSchema),
-      401: errorResponse("Not signed in."),
-      403: errorResponse("Missing the `settings.read` permission."),
+      200: jsonResponse(
+        "The domains by name, with each record's result and fix.",
+        domainListSchema,
+      ),
+      ...signInRefusals(SETTINGS_READ),
     },
   }),
   handler: async (c) => {
@@ -51,7 +54,7 @@ export const listDomainsRoute = defineRoute({
 });
 
 export const addDomainRoute = defineRoute({
-  permission: DOMAINS_UPDATE,
+  permission: SETTINGS_UPDATE,
   route: createRoute({
     method: "post",
     path: "/",
@@ -59,12 +62,12 @@ export const addDomainRoute = defineRoute({
     tags: ["domains"],
     summary: "Add a sending domain and check its DNS records",
     request: {
-      body: { required: true, content: { "application/json": { schema: newDomainSchema } } },
+      body: jsonBody(newDomainSchema),
     },
     responses: {
-      201: json("The domain after its first check.", domainAnswerSchema),
+      201: jsonResponse("The domain after its first check.", domainAnswerSchema),
       400: errorResponse("Not a domain, or not a DKIM selector."),
-      401: errorResponse("Not signed in."),
+      401: NOT_SIGNED_IN,
       403: forbidden,
       409: errorResponse("The domain is already added."),
       422: errorResponse("The workspace holds the most sending domains it may."),
@@ -79,7 +82,7 @@ export const addDomainRoute = defineRoute({
 });
 
 export const updateDomainRoute = defineRoute({
-  permission: DOMAINS_UPDATE,
+  permission: SETTINGS_UPDATE,
   route: createRoute({
     method: "patch",
     path: "/{id}",
@@ -88,12 +91,12 @@ export const updateDomainRoute = defineRoute({
     summary: "Name the DKIM selector to check, then check again",
     request: {
       params: domainIdParamsSchema,
-      body: { required: true, content: { "application/json": { schema: domainChangesSchema } } },
+      body: jsonBody(domainChangesSchema),
     },
     responses: {
-      200: json("The domain after the check.", domainAnswerSchema),
+      200: jsonResponse("The domain after the check.", domainAnswerSchema),
       400: errorResponse("Not a DKIM selector."),
-      401: errorResponse("Not signed in."),
+      401: NOT_SIGNED_IN,
       403: forbidden,
       404: errorResponse("The workspace has no such domain."),
     },
@@ -108,7 +111,7 @@ export const updateDomainRoute = defineRoute({
 });
 
 export const checkDomainRoute = defineRoute({
-  permission: DOMAINS_UPDATE,
+  permission: SETTINGS_UPDATE,
   route: createRoute({
     method: "post",
     path: "/{id}/check",
@@ -117,8 +120,8 @@ export const checkDomainRoute = defineRoute({
     summary: "Check a sending domain's MX, SPF, DKIM and DMARC records now",
     request: { params: domainIdParamsSchema },
     responses: {
-      200: json("The domain after the check.", domainAnswerSchema),
-      401: errorResponse("Not signed in."),
+      200: jsonResponse("The domain after the check.", domainAnswerSchema),
+      401: NOT_SIGNED_IN,
       403: forbidden,
       404: errorResponse("The workspace has no such domain."),
     },
@@ -137,7 +140,7 @@ export const checkDomainRoute = defineRoute({
 });
 
 export const removeDomainRoute = defineRoute({
-  permission: DOMAINS_UPDATE,
+  permission: SETTINGS_UPDATE,
   route: createRoute({
     method: "delete",
     path: "/{id}",
@@ -147,8 +150,8 @@ export const removeDomainRoute = defineRoute({
     description: "Its mailboxes stop sending cold email until the domain is added again.",
     request: { params: domainIdParamsSchema },
     responses: {
-      200: json("The domain is removed.", removedDomainSchema),
-      401: errorResponse("Not signed in."),
+      200: jsonResponse("The domain is removed.", removedDomainSchema),
+      401: NOT_SIGNED_IN,
       403: forbidden,
       404: errorResponse("The workspace has no such domain."),
     },

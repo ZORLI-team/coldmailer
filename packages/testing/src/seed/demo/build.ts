@@ -5,6 +5,7 @@
  */
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import { createIdFactory, type IdFactory } from "@ce/core/ids";
+import { MS_PER_DAY } from "@ce/core/time";
 import { COMPANIES, CONTACTS, type CompanyKey } from "./companies.ts";
 import { OFFER, PERSONA } from "./offer.ts";
 import { THREADS } from "./threads.ts";
@@ -12,8 +13,6 @@ import type { DemoCompany, DemoContact, DemoData, DemoPerson, DemoThread } from 
 
 /** When the demo's ids say they were made: the day the research was saved. */
 export const DEMO_EPOCH = Date.UTC(2026, 9, 30);
-
-const MS_PER_DAY = 86_400_000;
 
 /**
  * The example as of `now`: every message moved by one amount so the newest

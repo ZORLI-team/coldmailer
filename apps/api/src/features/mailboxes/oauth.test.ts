@@ -3,6 +3,7 @@
 // app on the mailbox (AC-F018-1). On local D1, KV and the coordinator, with a
 // scripted connector standing in for Google.
 import { OAUTH_STATE_TTL_SECONDS } from "@ce/core/constants";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { errorOf } from "../../http/fixtures/http.ts";
@@ -28,8 +29,6 @@ import {
 } from "./fixtures/mailboxes-api.ts";
 
 useMailboxesApi();
-
-const MS_PER_SECOND = 1000;
 
 describe("connecting through OAuth", () => {
   it("AC-F018-1 starts with a one-time state and a PKCE S256 challenge, kept for OAUTH_STATE_TTL_SECONDS", async () => {

@@ -7,10 +7,17 @@
  * them (CR-128, `members.ts`).
  */
 import { createRoute } from "@hono/zod-openapi";
+import { RESOURCES_READ, THREADS_LABEL } from "@ce/core/permissions";
+import {
+  jsonResponse,
+  jsonBody,
+  NOT_SIGNED_IN,
+  signInRefusals,
+} from "../../../http/routes/platform/responses.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { attributesOf as valuesFor, checkEntity, clearValue, setValue } from "../values.ts";
-import { ATTRIBUTES_SET, attributesOf, entityOf, mayChange, RESOURCES_READ } from "./context.ts";
+import { attributesOf, entityOf, mayChange } from "./context.ts";
 import { checkMember } from "./members.ts";
 import {
   valueInputSchema,
@@ -22,13 +29,8 @@ import {
 import { valueView } from "./views.ts";
 
 const TAGS = ["attributes"];
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-const signedOut = errorResponse("Not signed in.");
 const forbidden = errorResponse(
-  `Missing \`${ATTRIBUTES_SET}\`; another member's also need \`settings.update\` (\`attribute.member_not_you\`).`,
+  `Missing \`${THREADS_LABEL}\`; another member's also need \`settings.update\` (\`attribute.member_not_you\`).`,
 );
 const missing = errorResponse(
   "No such attribute, company or contact in this workspace (`attribute.not_found`, `attribute.entity_not_found`).",
@@ -50,9 +52,11 @@ export const getAttributeValuesRoute = defineRoute({
     summary: "Read a company's, contact's or member's attributes, set or not",
     request: { params: valuesParamsSchema },
     responses: {
-      200: json("Every attribute in use for this kind of record, with its value.", valuesSchema),
-      401: signedOut,
-      403: errorResponse(`Missing \`${RESOURCES_READ}\`.`),
+      200: jsonResponse(
+        "Every attribute in use for this kind of record, with its value.",
+        valuesSchema,
+      ),
+      ...signInRefusals(RESOURCES_READ),
       404: missing,
     },
   }),
@@ -67,7 +71,7 @@ export const getAttributeValuesRoute = defineRoute({
 });
 
 export const setAttributeValueRoute = defineRoute({
-  permission: ATTRIBUTES_SET,
+  permission: THREADS_LABEL,
   route: createRoute({
     method: "put",
     path: "/values/{target}/{entityId}/{attributeId}",
@@ -77,11 +81,11 @@ export const setAttributeValueRoute = defineRoute({
       "Set one attribute of a company, contact or member; reply drafts and first emails read it",
     request: {
       params: valueParamsSchema,
-      body: { required: true, content: { "application/json": { schema: valueInputSchema } } },
+      body: jsonBody(valueInputSchema),
     },
     responses: {
-      200: json("The attribute with its value.", valueSchema),
-      401: signedOut,
+      200: jsonResponse("The attribute with its value.", valueSchema),
+      401: NOT_SIGNED_IN,
       403: forbidden,
       404: missingOnSet,
       409: errorResponse("The attribute is archived (`attribute.archived`)."),
@@ -106,7 +110,7 @@ export const setAttributeValueRoute = defineRoute({
 });
 
 export const clearAttributeValueRoute = defineRoute({
-  permission: ATTRIBUTES_SET,
+  permission: THREADS_LABEL,
   route: createRoute({
     method: "delete",
     path: "/values/{target}/{entityId}/{attributeId}",
@@ -115,8 +119,8 @@ export const clearAttributeValueRoute = defineRoute({
     summary: "Clear one attribute of a company, contact or member",
     request: { params: valueParamsSchema },
     responses: {
-      200: json("The attribute, now without a value.", valueSchema),
-      401: signedOut,
+      200: jsonResponse("The attribute, now without a value.", valueSchema),
+      401: NOT_SIGNED_IN,
       403: forbidden,
       404: missing,
       422: misfit,

@@ -4,6 +4,7 @@
 // the owner reconnects. Fake clock and a scripted refresher; no provider host.
 import { TOKEN_REFRESH_SKEW_SECONDS } from "@ce/core/constants";
 import { newId } from "@ce/core/ids";
+import { MS_PER_HOUR, MS_PER_SECOND } from "@ce/core/time";
 import { describe, expect, it } from "vitest";
 import {
   clock,
@@ -11,8 +12,6 @@ import {
   eventsOf,
   FAKE_CLIENT_SECRET,
   fireAlarm,
-  MS_PER_HOUR,
-  MS_PER_SECOND,
   provisionedWorkspace,
   providerApp,
   refreshed,

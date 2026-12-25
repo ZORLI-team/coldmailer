@@ -7,13 +7,13 @@
  */
 import { Loading, TextLink, WhyDisclosure } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
+import { CAMPAIGNS_LAUNCH } from "@ce/core/permissions";
 import { useHolds } from "../../lib/access.ts";
 import { ApiProblem } from "../problem/api-problem.tsx";
 import { tw } from "./messages.ts";
 import { useTrackingChanges, useTrackingControls } from "./queries.ts";
 import { TrackingForm } from "./tracking-form.tsx";
-
-const LAUNCH = "campaigns.launch";
 
 export interface StepTrackingProps {
   sequenceId: string;
@@ -24,7 +24,7 @@ export interface StepTrackingProps {
 export function StepTracking({ sequenceId, version, steps }: StepTrackingProps) {
   const controls = useTrackingControls();
   const changes = useTrackingChanges();
-  const mayChange = useHolds(LAUNCH) !== false;
+  const mayChange = useHolds(CAMPAIGNS_LAUNCH) !== false;
   let body;
   if (controls.isPending) body = <Loading shape="row" label={tw("tracking.loading")} />;
   else if (controls.isError) body = <ApiProblem area="sequences" error={controls.error} />;
@@ -64,7 +64,7 @@ export function StepTracking({ sequenceId, version, steps }: StepTrackingProps) 
       <span className="ce-step__title">{tw("tracking.steps.heading")}</span>
       <p className="ui-small">{tw("tracking.steps.why")}</p>
       <TextLink asChild>
-        <Link to="/settings/tracking-domains">{tw("tracking.settingsLink")}</Link>
+        <Link to={APP_ROUTES.trackingDomains}>{tw("tracking.settingsLink")}</Link>
       </TextLink>
       {body}
     </div>

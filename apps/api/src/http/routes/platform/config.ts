@@ -10,6 +10,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { siblingOrigin } from "@ce/core/deployment";
 import { AppError } from "@ce/core/errors";
+import { jsonResponse } from "./responses.ts";
 import { SETUP_ERRORS } from "../../../platform/setup/index.ts";
 import type { RuntimeConfigResult } from "../../../config/index.ts";
 import { HTTP_ERRORS } from "../../errors.ts";
@@ -61,10 +62,7 @@ export const configRoute = defineRoute({
     tags: ["platform"],
     summary: "Runtime config for the app",
     responses: {
-      200: {
-        description: "The deployment's public config.",
-        content: { "application/json": { schema: publicConfigSchema } },
-      },
+      200: jsonResponse("The deployment's public config.", publicConfigSchema),
       503: errorResponse(
         "First-run setup is not finished (`setup.required`; `details.setupUrl` is the app's setup page), or the deployment is not configured (`config.not_configured`; `details.missing` names what is missing).",
       ),

@@ -5,6 +5,7 @@
  * apps/api/openapi.json.
  */
 import { UNDO_WINDOW_SECONDS } from "@ce/core/constants";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { vi } from "vitest";
 import { API, json, readyRoutes, type Routes } from "./fake-api.ts";
 
@@ -20,7 +21,6 @@ export const DRAFT = id("drf", 1);
 export const FIRST_EMAIL = id("msg", 1);
 export const REPLY = id("msg", 2);
 const NOW = Date.UTC(2026, 10, 5, 9, 42);
-const MS_PER_SECOND = 1000;
 
 export function thread(overrides: Record<string, unknown> = {}) {
   return {

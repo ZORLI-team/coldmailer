@@ -7,7 +7,8 @@ import { AppError } from "../errors/app-error.ts";
 import { CORE_ERRORS } from "../errors/core-codes.ts";
 import { createUlidFactory, ULID_PATTERN, ulidTime, type UlidOptions } from "./ulid.ts";
 
-export { type RandomSource, type UlidOptions } from "./ulid.ts";
+export { ID_BODY_PATTERN, idPattern } from "../id-patterns/index.ts";
+export { ULID_PATTERN, type RandomSource, type UlidOptions } from "./ulid.ts";
 
 export const ID_PREFIXES = Object.freeze([
   "ws",

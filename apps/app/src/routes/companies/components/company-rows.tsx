@@ -15,6 +15,7 @@ import {
   TableRow,
   TextLink,
 } from "@ce/ui";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { cow, type CompaniesWord } from "./messages.ts";
 import { SignalChips } from "./site-signals.tsx";
 import { signalLabel } from "../../../components/site-signals/labels.ts";
@@ -49,7 +50,7 @@ function Rows({ items }: { items: readonly CompanySummary[] }) {
         <TableRow key={company.id}>
           <TableCell>
             <TextLink asChild size="label">
-              <Link to="/companies/$id" params={{ id: company.id }}>
+              <Link to={APP_ROUTES.company} params={{ id: company.id }}>
                 {company.name ?? company.domain}
               </Link>
             </TextLink>

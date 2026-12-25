@@ -3,6 +3,7 @@
 import { RAMP_START_PER_DAY } from "@ce/core/constants";
 import { env } from "cloudflare:workers";
 import { newId } from "@ce/core/ids";
+import { MS_PER_HOUR } from "@ce/core/time";
 import { describe, expect, it } from "vitest";
 import { coordinatorFor } from "../../objects/mailbox-coordinator/client.ts";
 import {
@@ -11,7 +12,6 @@ import {
   enrolled,
   logger,
   moveToMonday,
-  MS_PER_HOUR,
   provisionedWorkspace,
   runtime,
   sequenceIn,

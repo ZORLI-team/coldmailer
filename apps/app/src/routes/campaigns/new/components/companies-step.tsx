@@ -10,6 +10,7 @@
 import { Button } from "@ce/ui";
 import { ActionCard, ActionCardGrid } from "@ce/ui/patterns";
 import { Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { WizardFooter, WizardQuestion } from "../../../../components/wizard/wizard-frame.tsx";
 import { rw } from "../../../review/components/messages.ts";
 import { ResearchBody } from "../../../review/components/research/research-body.tsx";
@@ -60,12 +61,12 @@ export function CompaniesStep({
       <ActionCardGrid>
         <li>
           <ActionCard asChild title={ct("companies.import")} detail={ct("companies.importText")}>
-            <Link to="/companies/import" />
+            <Link to={APP_ROUTES.importCompanies} />
           </ActionCard>
         </li>
         <li>
           <ActionCard asChild title={ct("companies.find")} detail={ct("companies.findText")}>
-            <Link to="/companies/find" />
+            <Link to={APP_ROUTES.findCompanies} />
           </ActionCard>
         </li>
       </ActionCardGrid>

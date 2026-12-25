@@ -13,6 +13,7 @@ import {
 import { TASK_HELD_PER_WORKSPACE_MAX, TASK_SMALL_HELD_PER_AGENT_MAX } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
 import { isUnfinished, type TaskOutcomeCode, type TaskStatus } from "@ce/core/tasks";
+import { MS_PER_MINUTE } from "@ce/core/time";
 import { describe, expect, it } from "vitest";
 import { chances, CrowdAgent, Ledger } from "./fixtures/crowd.ts";
 import {
@@ -22,7 +23,6 @@ import {
   db,
   member,
   minute,
-  MINUTE,
   PAGE,
   privateThread,
   send,
@@ -40,7 +40,7 @@ const SEED = 185;
 /** After this many rounds nothing goes wrong any more, so the list must empty. */
 const STORMY_ROUNDS = 25;
 const ROUNDS_MAX = 160;
-const ROUND = 5 * MINUTE;
+const ROUND = 5 * MS_PER_MINUTE;
 const TIMEOUT = 180_000;
 
 type Task = typeof tasks.$inferSelect;

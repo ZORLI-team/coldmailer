@@ -4,6 +4,7 @@
  * is picked stays picked over the pages, and is added with one button.
  */
 import { IMPORT_ROWS_MAX } from "@ce/core/constants";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import {
   Button,
   Checkbox,
@@ -174,7 +175,7 @@ export function Results({ search }: { search: Search }) {
             ? null
             : fcw("find.addedSkipped", { count: add.data.skipped.length })}{" "}
           <TextLink asChild>
-            <Link to="/companies">{fcw("find.view")}</Link>
+            <Link to={APP_ROUTES.companies}>{fcw("find.view")}</Link>
           </TextLink>
         </Notice>
       )}

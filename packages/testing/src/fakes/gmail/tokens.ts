@@ -3,8 +3,8 @@
  * challenge, refresh tokens and access tokens. Every value is random and
  * fake; it opens only this in-memory fake.
  */
+import { MS_PER_SECOND } from "@ce/core/time";
 import type { Clock } from "../../clock/index.ts";
-import { MS_PER_SECOND } from "../../clock/index.ts";
 import { toBase64Url, textBytes } from "./headers.ts";
 
 import { FAKE_GOOGLE_ACCESS_TOKEN_SECONDS, FAKE_GOOGLE_CODE_SECONDS } from "./fixtures/google.ts";

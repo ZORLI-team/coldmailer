@@ -14,6 +14,7 @@ import { isAppError, toAppError } from "@ce/core/errors";
 import type { EventInput } from "@ce/core/events";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { and, asc, eq, lte, webhookEndpoints, webhookRetries, type Row } from "@ce/db";
 import { workerEnv, workerSecretsOf } from "../../config/index.ts";
 import { commitAndDispatch } from "../../events/publish.ts";
@@ -27,7 +28,6 @@ import { createVault } from "../../platform/vault/index.ts";
 import { webhookFetch } from "./network.ts";
 
 const SYSTEM = "system";
-const MS_PER_SECOND = 1000;
 /** The longest one run can take: every retry of a sweep waiting out its timeout. */
 const CLAIM_MS = WEBHOOK_RETRIES_PER_SWEEP * WEBHOOK_OUT_TIMEOUT_SECONDS * MS_PER_SECOND;
 

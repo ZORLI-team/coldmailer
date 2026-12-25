@@ -3,6 +3,7 @@
 // other starts with the campaign and persona the person was written to for.
 import { newId } from "@ce/core/ids";
 import type { TaskRuleContent } from "@ce/core/tasks";
+import { MS_PER_DAY, MS_PER_HOUR } from "@ce/core/time";
 import { campaigns, deadLetters, enrollments, threads } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import { deliver } from "../../../events/fixtures/messages.ts";
@@ -22,20 +23,9 @@ import {
   type Conversation,
 } from "../fixtures/replies.ts";
 import { addCompany, addContact, rulesFor, type RuleView } from "../fixtures/rules.ts";
-import {
-  answerOf,
-  DAY,
-  db,
-  decide,
-  publish,
-  readTask,
-  send,
-  type As,
-} from "../fixtures/tasks-api.ts";
+import { answerOf, db, decide, publish, readTask, send, type As } from "../fixtures/tasks-api.ts";
 
 useReplyTasks();
-
-const HOUR = 3_600_000;
 
 async function switchOn(
   person: As,
@@ -103,7 +93,7 @@ describe("when a reply asks to see something", () => {
   it("CR-185 the answer goes on without a demo that takes too long", async () => {
     const talk = await theyAskToSee();
     const { answers } = await byKind(talk);
-    await pass(24 * HOUR);
+    await pass(24 * MS_PER_HOUR);
     expect(await readTask(talk.owner, answers[0]?.id ?? "")).toMatchObject({ status: "open" });
   });
 
@@ -248,7 +238,7 @@ describe("the other starts", () => {
     const talk = await written();
     await switchOn(talk.owner, "find_someone_else");
     await happens(talk, "enrollment.completed", ended(talk));
-    await pass(7 * DAY);
+    await pass(7 * MS_PER_DAY);
     expect(await taskRows(talk.workspaceId)).toMatchObject([
       { title: "Find someone else at Northwind", blockedReason: "suggested", needsPerson: true },
     ]);
@@ -262,7 +252,7 @@ describe("the other starts", () => {
     await theyWrite(talk, "Sorry for the late answer. What does it cost?");
     await db().forWorkspace(workspaceId).update(threads, { contactId });
     await readAs(talk, "Question");
-    await pass(7 * DAY);
+    await pass(7 * MS_PER_DAY);
     const [task] = (await taskRows(workspaceId)).filter(({ ruleId }) => ruleId !== null);
     expect(task?.status).toBe("cancelled");
     const { history } = await readTask(talk.owner, task?.id ?? "");

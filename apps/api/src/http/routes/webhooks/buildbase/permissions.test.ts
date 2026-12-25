@@ -1,6 +1,7 @@
 // T-015: the permission keys in docs/permissions.md are exactly the keys the
 // routes check, and every protected route checks its key through BuildBase
 // (AC-F012-3), in a workspace provisioned by a signed webhook.
+import { INSTANCE_PERMISSIONS, WORKSPACE_PERMISSIONS } from "@ce/core/permissions";
 import { seedWorkspace } from "@ce/testing/seed";
 import { describe, expect, it } from "vitest";
 import app from "../../../../index.ts";
@@ -48,6 +49,11 @@ describe("docs/permissions.md", () => {
     const used = [...new Set(protectedRoutes().map((route) => route.permission))].sort();
     expect(used.length).toBeGreaterThan(0);
     expect([...documentedKeys()].sort()).toEqual(used);
+  });
+
+  it("AC-F012-3 lists exactly the keys of @ce/core/permissions", () => {
+    const keys = [...WORKSPACE_PERMISSIONS, ...INSTANCE_PERMISSIONS];
+    expect([...documentedKeys()].sort()).toEqual([...keys].sort());
   });
 });
 

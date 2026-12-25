@@ -8,8 +8,8 @@
  * page's HTML as it was read, never anything of ours.
  */
 import { PAGE_CACHE_DAYS, R2_DELETE_KEYS_MAX } from "@ce/core/constants";
+import { MS_PER_DAY } from "@ce/core/time";
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const HEX = 16;
 const HEX_WIDTH = 2;
 

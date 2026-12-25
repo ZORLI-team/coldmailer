@@ -4,6 +4,7 @@
 // keeps the saved one and BuildBase tests the result first. Fake values only.
 import { RECENT_SIGNIN_FOR_SENSITIVE_MINUTES } from "@ce/core/constants";
 import { newId } from "@ce/core/ids";
+import { MS_PER_MINUTE, MS_PER_SECOND } from "@ce/core/time";
 import { vaultEntries } from "@ce/db";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
@@ -16,8 +17,6 @@ const api = useDeploymentApi();
 const check = (session: string, name: string) => api.check(session, name);
 const saveBuildBase = (session: string, body: Record<string, string>) =>
   api.saveBuildBase(session, body);
-const MS_PER_MINUTE = 60_000;
-const MS_PER_SECOND = 1000;
 
 describe("PUT /v1/deployment/buildbase", () => {
   it("AC-F009-4 T-087 an instance admin changes BuildBase's details after setup; secrets left out are kept", async () => {

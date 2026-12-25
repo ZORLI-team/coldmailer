@@ -1,13 +1,4 @@
-/**
- * The send window (AC-F032-1): a step leaves only between the window's start
- * and end, on its days, in the prospect's time zone (SEND_WINDOW_START,
- * SEND_WINDOW_END, SEND_WINDOW_DAYS, or the workspace's `send_window`
- * settings). Pure functions over epoch milliseconds; time zones are IANA
- * names, read with the runtime's Intl data.
- */
-
-const MS_PER_MINUTE = 60_000;
-const MINUTES_PER_HOUR = 60;
+import { MINUTES_PER_HOUR, MS_PER_MINUTE } from "@ce/core/time";
 const DAY_NAMES = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 /** A week holds every day once, and one more for a window that closed today. */
 const DAYS_SEARCHED = DAY_NAMES.length + 1;

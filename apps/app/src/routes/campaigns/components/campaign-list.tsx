@@ -8,6 +8,7 @@
  * campaign's own screen, a person's click.
  */
 import { RESULTS_PERIOD_DAYS_DEFAULT } from "@ce/core/constants";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import {
   Button,
   StatusChip,
@@ -42,7 +43,7 @@ function Status({ campaign }: { campaign: CampaignSummary }) {
 function NameLink({ campaign }: { campaign: CampaignSummary }) {
   return (
     <TextLink asChild>
-      <Link id={nameId(campaign)} to="/campaigns/$id" params={{ id: campaign.id }}>
+      <Link id={nameId(campaign)} to={APP_ROUTES.campaign} params={{ id: campaign.id }}>
         {campaign.name}
       </Link>
     </TextLink>
@@ -82,7 +83,7 @@ function RowAction({ campaign }: { campaign: CampaignSummary }) {
     return (
       <Button asChild size="sm">
         <Link
-          to="/campaigns/new"
+          to={APP_ROUTES.newCampaign}
           search={{ draft: campaign.id }}
           aria-describedby={nameId(campaign)}
         >
@@ -92,7 +93,11 @@ function RowAction({ campaign }: { campaign: CampaignSummary }) {
     );
   return (
     <Button asChild size="sm" variant="quiet">
-      <Link to="/campaigns/$id" params={{ id: campaign.id }} aria-describedby={nameId(campaign)}>
+      <Link
+        to={APP_ROUTES.campaign}
+        params={{ id: campaign.id }}
+        aria-describedby={nameId(campaign)}
+      >
         {lw("list.open")}
       </Link>
     </Button>
@@ -130,7 +135,7 @@ function CampaignCards({
           {campaign.status === "draft" ? (
             <Button asChild className="ce-campaign-card__action">
               <Link
-                to="/campaigns/new"
+                to={APP_ROUTES.newCampaign}
                 search={{ draft: campaign.id }}
                 aria-describedby={nameId(campaign)}
               >

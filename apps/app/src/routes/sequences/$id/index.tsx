@@ -18,6 +18,7 @@ import {
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { AgentFill } from "../../../components/guide/agent-fill.tsx";
 import { gt } from "../../../components/guide/messages.ts";
 import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
@@ -76,7 +77,7 @@ function SequenceScreen() {
   const older = useSequence(id, viewing, viewing !== undefined);
   const changes = useSequenceChanges();
 
-  const back = <Link to="/sequences">{sqw("sequences.back")}</Link>;
+  const back = <Link to={APP_ROUTES.sequences}>{sqw("sequences.back")}</Link>;
   let body;
   if (current.isPending) body = <Loading shape="page" label={sqw("sequences.loading")} />;
   else if (current.isError) body = <ApiProblem area="sequences" error={current.error} />;

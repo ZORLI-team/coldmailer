@@ -16,8 +16,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ce/ui";
+import { MAILBOXES_SEND_SHARED, OWNERSHIP_MANAGE } from "@ce/core/permissions";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
-import { MAILBOXES_SEND_SHARED, OWNERSHIP_MANAGE, useHolds } from "../../../lib/access.ts";
+import { useHolds } from "../../../lib/access.ts";
 import { useTeamMembers } from "../../../lib/team-members.ts";
 import { useAssignThread, useMailboxes, type InboxThread, type Mailbox } from "../queries.ts";
 import { iw } from "./messages.ts";

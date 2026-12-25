@@ -4,6 +4,7 @@
  * new one, downloading a ready one, and deleting a person everywhere.
  */
 import { EXPORT_PROGRESS_REFRESH_SECONDS } from "@ce/core/constants";
+import { MS_PER_SECOND } from "@ce/core/time";
 import {
   useApiClient,
   useDeletePerson,
@@ -16,8 +17,6 @@ import { useWorkspaceChosen } from "../../../lib/workspace-chosen.ts";
 
 export type DataExport = Schemas.DataExport;
 export type DeletedPerson = Schemas.DeletedPerson;
-
-const MS_PER_SECOND = 1000;
 
 export function useExports() {
   return useListExports(undefined, {

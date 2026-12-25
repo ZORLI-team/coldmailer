@@ -3,9 +3,10 @@
 // after failing for WEBHOOK_OUT_MAX_HOURS, and turning it on starts afresh.
 // A retry whose delivery cannot be read is kept, not dropped. Fake hosts.
 import { RETRY_DELAYS_SECONDS, WEBHOOK_OUT_MAX_HOURS } from "@ce/core/constants";
+import { MS_PER_HOUR } from "@ce/core/time";
 import { webhookDeliveries, webhookRetries, type Database } from "@ce/db";
 import { describe, expect, it } from "vitest";
-import { added, deliveriesOf, endpointOf, HOUR, setUp } from "./fixtures/endpoints.ts";
+import { added, deliveriesOf, endpointOf, setUp } from "./fixtures/endpoints.ts";
 import {
   campaignLaunched,
   clock,
@@ -52,11 +53,11 @@ describe("an endpoint that keeps failing", () => {
     receiver.answer(500);
     await deliver(campaignLaunched(workspaceId));
     const context = webhookContext();
-    clock.advance(WEBHOOK_OUT_MAX_HOURS * HOUR);
+    clock.advance(WEBHOOK_OUT_MAX_HOURS * MS_PER_HOUR);
     for (let run = 0; run < RETRY_DELAYS_SECONDS.length + 2; run += 1) {
       receiver.answer(503);
       await retryWebhookDeliveries(context);
-      clock.advance(HOUR);
+      clock.advance(MS_PER_HOUR);
     }
     expect(await endpointOf(as, endpoint.id)).toMatchObject({
       enabled: false,

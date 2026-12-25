@@ -9,8 +9,6 @@ import { createEventRuntime } from "../../../events/runtime.ts";
 import type { AppEnv } from "../../../http/types.ts";
 import { signedInUser } from "../../../platform/ownership/http/viewer.ts";
 
-export const DATA_EXPORT = "data.export";
-
 export async function dataRightsOf(c: Context<AppEnv>) {
   const member = await signedInUser(c);
   return {

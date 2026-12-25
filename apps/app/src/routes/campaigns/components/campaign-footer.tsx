@@ -6,6 +6,7 @@
 import { CheckboxField, Field, Input, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { TagPicker } from "../../../components/merge-tags/tag-items.tsx";
 import {
   completeFooter,
@@ -118,7 +119,7 @@ export function CampaignFooterFields({
           )}
           {shared === null ? (
             <TextLink asChild standalone>
-              <Link to="/settings" hash="company-details">
+              <Link to={APP_ROUTES.settings} hash="company-details">
                 {lw("campaigns.rules.footerOnce")}
               </Link>
             </TextLink>

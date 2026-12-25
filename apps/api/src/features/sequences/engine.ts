@@ -29,6 +29,7 @@ import {
 } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
+import { MS_PER_DAY, MS_PER_HOUR, MS_PER_SECOND } from "@ce/core/time";
 import type { EventRuntime } from "../../events/runtime.ts";
 import { isWorkspaceActive } from "../../platform/provisioning/index.ts";
 import type { OutboundMessage, SendOutcome } from "../send/index.ts";
@@ -64,11 +65,9 @@ import {
   stopEnrollment,
   type ChangeContext,
 } from "./transitions.ts";
-import { MS_PER_DAY, MS_PER_HOUR } from "./timing.ts";
 import { dueAt, turnOf } from "./turn.ts";
 import { nextWindowOpening } from "./window.ts";
 
-const MS_PER_SECOND = 1000;
 const WAIT_MAX_MS = SEQUENCE_WAIT_MAX_DAYS * MS_PER_DAY;
 
 export interface EngineContext {

@@ -1,6 +1,7 @@
 /** `GET /openapi.json`: the generated OpenAPI document of every registered route. */
 import { createRoute, z } from "@hono/zod-openapi";
 import { defineRoute, PUBLIC, type ApiRoute } from "../../registry.ts";
+import { jsonResponse } from "./responses.ts";
 
 const documentSchema = z
   .record(z.string(), z.unknown())
@@ -18,10 +19,7 @@ export function openApiRoute(getDocument: () => object): ApiRoute {
       tags: ["platform"],
       summary: "This API's OpenAPI document",
       responses: {
-        200: {
-          description: "The OpenAPI document.",
-          content: { "application/json": { schema: documentSchema } },
-        },
+        200: jsonResponse("The OpenAPI document.", documentSchema),
       },
     }),
     handler: (c) => {

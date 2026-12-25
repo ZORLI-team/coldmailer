@@ -21,6 +21,7 @@
 import { SYNC_READS_PER_RUN } from "@ce/core/constants";
 import { isAppError, toAppError } from "@ce/core/errors";
 import { parseWith } from "@ce/core/validation";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { changeBatchSchema, MAIL_ERRORS, resyncResultSchema, type FetchedMail } from "@ce/adapters";
 import { gmailSyncPlan } from "@ce/adapters/mail/gmail";
 import { imapSyncPlan } from "@ce/adapters/mail/smtp-imap";
@@ -44,8 +45,6 @@ import {
   updateSyncState,
 } from "./sync-state.ts";
 import { keepWatch } from "./watch.ts";
-
-const MS_PER_SECOND = 1000;
 
 export interface SyncDeps {
   /** R2, for the raw copy of every stored message. */

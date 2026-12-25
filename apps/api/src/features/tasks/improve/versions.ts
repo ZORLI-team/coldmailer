@@ -5,8 +5,9 @@
  * everyone's mail and say nothing of it.
  */
 import { TASK_RESULTS_DAYS, TASK_TYPE_VERSIONS_SHOWN } from "@ce/core/constants";
+import { MS_PER_DAY } from "@ce/core/time";
 import { and, countAll, desc, eq, gt, taskTypeVersions, tasks } from "@ce/db";
-import { MS_PER_DAY, type Condition, type TaskContext } from "../context.ts";
+import { type Condition, type TaskContext } from "../context.ts";
 import { contentOf, typeOf, type TaskType } from "../types/store.ts";
 import { changedByPerson, ENDED, wentWrong } from "./cases.ts";
 

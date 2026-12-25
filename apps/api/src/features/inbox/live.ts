@@ -11,11 +11,11 @@ import { VISIBLE_MAILBOX_CACHE_SECONDS } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import { idSchema, type Id } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { z } from "zod";
 import type { LiveViewer } from "../../objects/workspace-live/client.ts";
 import { INBOX_ERRORS } from "./errors.ts";
 
-const MS_PER_SECOND = 1000;
 const TICKET_BYTES = 24;
 const TICKET_PREFIX = "inbox:live-ticket:";
 

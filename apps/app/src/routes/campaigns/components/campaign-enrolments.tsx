@@ -22,6 +22,7 @@ import {
   TableStack,
 } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { sqw } from "../../sequences/components/messages.ts";
 import { dateOf, stateOf } from "../../sequences/components/labels.ts";
 import { formatCount } from "../../../lib/format.ts";
@@ -63,7 +64,7 @@ export function CampaignEnrolments({
         text={lw("campaigns.enrolments.emptyText")}
         action={
           <Button asChild variant="secondary">
-            <Link to="/review">{lw("enrolments.review")}</Link>
+            <Link to={APP_ROUTES.review}>{lw("enrolments.review")}</Link>
           </Button>
         }
       />

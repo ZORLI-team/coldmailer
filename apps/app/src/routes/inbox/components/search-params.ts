@@ -5,6 +5,7 @@
  * they stand for. Kept apart from the data hooks so the route's search
  * check loads nothing else at start-up (APP_INITIAL_JS_MAX_KB).
  */
+import { idPattern } from "@ce/core/id-patterns";
 import type { Schemas } from "@ce/client";
 import { z } from "zod";
 
@@ -13,8 +14,8 @@ export type ViewFilters = Schemas.InboxViewFilters;
 export type InboxView = ViewFilters["view"];
 export type InboxFilter = ViewFilters["filter"];
 
-const MAILBOX_ID = /^mbx_[0-9A-HJKMNP-TV-Z]{26}$/;
-const THREAD_ID = /^thr_[0-9A-HJKMNP-TV-Z]{26}$/;
+const MAILBOX_ID = idPattern("mbx");
+const THREAD_ID = idPattern("thr");
 
 export const DEFAULT_VIEW: InboxView = "all";
 export const DEFAULT_FILTER: InboxFilter = "needs_reply";

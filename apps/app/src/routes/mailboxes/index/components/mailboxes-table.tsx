@@ -8,6 +8,7 @@
  * menu with its signature, a test email and reading it now (CR-163).
  */
 import { BOUNCE_PAUSE_WINDOW_DAYS } from "@ce/core/constants";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import {
   Button,
   Meter,
@@ -164,7 +165,7 @@ export function MailboxesTable({
                     mailbox.access === "full" ? (
                       <TextLink asChild>
                         <Link
-                          to="/inbox"
+                          to={APP_ROUTES.inbox}
                           search={{ mailbox: mailbox.id }}
                           aria-label={mxw("mailboxes.openInbox", { address: mailbox.address })}
                         >

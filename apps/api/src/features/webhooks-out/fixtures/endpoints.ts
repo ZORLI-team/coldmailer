@@ -3,7 +3,6 @@ import { expect } from "vitest";
 import { call, member, provisionedWorkspace, receiver, send, type As } from "./webhooks-api.ts";
 
 export const HOOK = "https://hooks.brightside.example/zorli";
-export const HOUR = 3_600_000;
 
 export interface EndpointJson {
   id: string;

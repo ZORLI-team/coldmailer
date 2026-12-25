@@ -6,6 +6,7 @@
  * an agent.
  */
 import { CALIBRATION_SAMPLE_SIZE } from "@ce/core/constants";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { ht, type HomeKey } from "./messages.ts";
 import {
   agentStep,
@@ -50,22 +51,22 @@ const DEFINITIONS: readonly Definition[] = [
   {
     // First: every step after it can be handed to the agent (CR-186).
     id: "agent",
-    start: { to: "/settings/connect-agent" },
-    open: { to: "/tasks" },
+    start: { to: APP_ROUTES.connectAgent },
+    open: { to: APP_ROUTES.tasks },
     outcome: (reads) => outcomeOf(reads.agents, agentStep),
     prompt: () => ht("prompt.agent"),
   },
   {
     id: "mailbox",
-    start: { to: "/mailboxes/connect" },
-    open: { to: "/mailboxes" },
+    start: { to: APP_ROUTES.connectMailbox },
+    open: { to: APP_ROUTES.mailboxes },
     outcome: (reads) => outcomeOf(reads.mailboxes, mailboxStep),
     prompt: () => ht("prompt.mailbox"),
   },
   {
     id: "domain",
-    start: { to: "/mailboxes/domains" },
-    open: { to: "/mailboxes/domains" },
+    start: { to: APP_ROUTES.domains },
+    open: { to: APP_ROUTES.domains },
     outcome: (reads) => outcomeOf(reads.domains, domainStep),
     prompt: (reads) => {
       const domain = reads.domains.data?.suggestions[0] ?? mailboxDomain(reads);
@@ -74,8 +75,8 @@ const DEFINITIONS: readonly Definition[] = [
   },
   {
     id: "offer",
-    start: { to: "/offers/new" },
-    open: { to: "/offers" },
+    start: { to: APP_ROUTES.newOffer },
+    open: { to: APP_ROUTES.offers },
     outcome: (reads) => outcomeOf(reads.offers, (page) => namedStep(page, "step.offer.todo")),
     prompt: (reads) => {
       const domain = reads.domains.data?.mainDomain ?? mailboxDomain(reads);
@@ -86,29 +87,29 @@ const DEFINITIONS: readonly Definition[] = [
   },
   {
     id: "persona",
-    start: { to: "/personas/new" },
-    open: { to: "/personas" },
+    start: { to: APP_ROUTES.newPersona },
+    open: { to: APP_ROUTES.personas },
     outcome: (reads) => outcomeOf(reads.personas, (page) => namedStep(page, "step.persona.todo")),
     prompt: () => ht("prompt.persona"),
   },
   {
     id: "sequence",
-    start: { to: "/sequences/new" },
-    open: { to: "/sequences" },
+    start: { to: APP_ROUTES.newSequence },
+    open: { to: APP_ROUTES.sequences },
     outcome: (reads) => outcomeOf(reads.sequences, (page) => namedStep(page, "step.sequence.todo")),
     prompt: () => ht("prompt.sequence"),
   },
   {
     id: "companies",
-    start: { to: "/companies/import" },
-    open: { to: "/companies" },
+    start: { to: APP_ROUTES.importCompanies },
+    open: { to: APP_ROUTES.companies },
     outcome: (reads) => outcomeOf(reads.companies, companiesStep),
     prompt: () => ht("prompt.companies"),
   },
   {
     id: "calibrate",
-    start: { to: "/personas" },
-    open: { to: "/personas" },
+    start: { to: APP_ROUTES.personas },
+    open: { to: APP_ROUTES.personas },
     outcome: (reads) =>
       outcomeOf(reads.personas, () => outcomeOf(reads.calibration, () => calibrationStep(reads))),
     prompt: (reads) => {
@@ -120,8 +121,8 @@ const DEFINITIONS: readonly Definition[] = [
   },
   {
     id: "campaign",
-    start: { to: "/campaigns/new" },
-    open: { to: "/campaigns" },
+    start: { to: APP_ROUTES.newCampaign },
+    open: { to: APP_ROUTES.campaigns },
     outcome: (reads) => outcomeOf(reads.campaigns, campaignStep),
     prompt: () => ht("prompt.campaign"),
   },

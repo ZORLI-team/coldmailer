@@ -1,5 +1,7 @@
 /** The agents at work, for people (CR-185), under `/v1/task-agents`: see, pause and limit them. */
 import { createRoute } from "@hono/zod-openapi";
+import { DRAFTS_APPROVE, RESOURCES_READ } from "@ce/core/permissions";
+import { jsonResponse, jsonBody, signInRefusals } from "../../../http/routes/platform/responses.ts";
 import { defineRoute, type ApiRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { agentsAtWork, pausesOf } from "../list.ts";
@@ -7,7 +9,7 @@ import type { TaskContext, TaskViewer } from "../context.ts";
 import { unattendedNow } from "../work/unattended.ts";
 import { changePause, limitAgent } from "../pause.ts";
 import { requestOf } from "./context.ts";
-import { body, DECIDE, forbidden, invalid, json, READ, signedOut, TAGS } from "./parts.ts";
+import { invalid, TAGS } from "./parts.ts";
 import {
   agentLimitSchema,
   agentParamsSchema,
@@ -27,7 +29,7 @@ async function agentsAnswer(context: TaskContext, viewer: TaskViewer) {
 }
 
 const listAgentsRoute = defineRoute({
-  permission: READ,
+  permission: RESOURCES_READ,
   route: createRoute({
     method: "get",
     path: "/",
@@ -35,9 +37,8 @@ const listAgentsRoute = defineRoute({
     tags: TAGS,
     summary: "See the agents at work: what each does now, and what is paused",
     responses: {
-      200: json("The agents that called lately, newest call first.", agentsSchema),
-      401: signedOut,
-      403: forbidden(READ),
+      200: jsonResponse("The agents that called lately, newest call first.", agentsSchema),
+      ...signInRefusals(RESOURCES_READ),
     },
   }),
   handler: async (c) => {
@@ -47,7 +48,7 @@ const listAgentsRoute = defineRoute({
 });
 
 const pauseRoute = defineRoute({
-  permission: DECIDE,
+  permission: DRAFTS_APPROVE,
   route: createRoute({
     method: "post",
     path: "/pause",
@@ -56,12 +57,11 @@ const pauseRoute = defineRoute({
     summary: "Pause or resume one agent, a person's agents, a type of task, or everything",
     description:
       "No new task is given out while paused. An agent may still hand in what it holds; take the task back to stop that.",
-    request: { body: body(pauseSchema) },
+    request: { body: jsonBody(pauseSchema) },
     responses: {
-      200: json("What is paused now.", pausesSchema),
+      200: jsonResponse("What is paused now.", pausesSchema),
       400: invalid,
-      401: signedOut,
-      403: forbidden(DECIDE),
+      ...signInRefusals(DRAFTS_APPROVE),
       404: errorResponse("No such agent or type (`task_agent.not_found`, `task_type.not_found`)."),
     },
   }),
@@ -73,19 +73,18 @@ const pauseRoute = defineRoute({
 });
 
 const limitRoute = defineRoute({
-  permission: DECIDE,
+  permission: DRAFTS_APPROVE,
   route: createRoute({
     method: "put",
     path: "/{agentId}/types",
     operationId: "limitTaskAgent",
     tags: TAGS,
     summary: "Limit an agent to some types of task",
-    request: { params: agentParamsSchema, body: body(agentLimitSchema) },
+    request: { params: agentParamsSchema, body: jsonBody(agentLimitSchema) },
     responses: {
-      200: json("The agents.", agentsSchema),
+      200: jsonResponse("The agents.", agentsSchema),
       400: invalid,
-      401: signedOut,
-      403: forbidden(DECIDE),
+      ...signInRefusals(DRAFTS_APPROVE),
       404: errorResponse("No such agent (`task_agent.not_found`)."),
     },
   }),

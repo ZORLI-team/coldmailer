@@ -12,11 +12,11 @@ import {
   RESEARCH_PAGE_REDIRECTS_MAX,
   RESEARCH_PAGE_TIMEOUT_SECONDS,
 } from "@ce/core/constants";
+import { MS_PER_SECOND } from "@ce/core/time";
 import type { PageFetch } from "../../../features/offers/index.ts";
 import { RESEARCH_USER_AGENT, type Robots } from "./robots.ts";
 import { onSite, pageAddress, robotsPath } from "./site.ts";
 
-const MS_PER_SECOND = 1000;
 const NOT_FOUND = 404;
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 const REFUSALS = new Set([401, 403, 429, 451]);

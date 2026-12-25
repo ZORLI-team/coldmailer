@@ -8,6 +8,7 @@
  * holds.
  */
 import { AppError, type ErrorCode } from "@ce/core/errors";
+import { ARCHIVABLE_KINDS, type ArchivableKind } from "@ce/core/kinds";
 import type { Id } from "@ce/core/ids";
 import {
   and,
@@ -32,8 +33,7 @@ import { visibleScope } from "../personas/visible.ts";
 import { SEQUENCE_ERRORS } from "../sequences/errors.ts";
 import { LIVE_STATUSES } from "../sequences/store.ts";
 
-export const ARCHIVABLE_KINDS = Object.freeze(["offer", "persona", "sequence", "company"] as const);
-export type ArchivableKind = (typeof ARCHIVABLE_KINDS)[number];
+export { ARCHIVABLE_KINDS, type ArchivableKind };
 
 /** Why an item may not be archived now. */
 export type InUse = "campaign" | "enrollments";

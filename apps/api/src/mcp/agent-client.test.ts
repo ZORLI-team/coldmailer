@@ -5,6 +5,7 @@
 // client's secret when one is saved, else the sign-in client's; `GET
 // /v1/mcp/me` answers the person behind an access token. Fake values only.
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { workerSecretsOf } from "../config/index.ts";
 import { API_ORIGIN, errorOf } from "../http/fixtures/http.ts";
 import {
@@ -28,7 +29,6 @@ const AGENT_ID = "fake-mcp-agent-client";
 const AGENT_SECRET = "fake-agent-client-secret-for-tests-7c21";
 const PROFILE_URL = `${API_ORIGIN}/v1/mcp/me`;
 const REVOKE_URL = `${API_ORIGIN}/v1/mcp/revoke`;
-const SECONDS = 1000;
 const AN_HOUR_SECONDS = 3600;
 
 function saveAgentClient(session: string, body: Record<string, string>) {
@@ -165,7 +165,7 @@ describe("the agent client (CR-111)", () => {
 
 describe("POST /v1/mcp/revoke (CR-111)", () => {
   async function revokeRequest(secret: string) {
-    const now = Math.floor(Date.now() / SECONDS);
+    const now = Math.floor(Date.now() / MS_PER_SECOND);
     const jwt = await platformJwt(
       {
         userId: "fake-user-1",
@@ -224,7 +224,7 @@ describe("GET /v1/mcp/me (CR-111)", () => {
       workspaceId: null,
       scopes: [],
     });
-    expect(body["expiresAt"]).toBeGreaterThan(Date.now() / SECONDS);
+    expect(body["expiresAt"]).toBeGreaterThan(Date.now() / MS_PER_SECOND);
     expect(Object.keys(body).sort()).toEqual(
       ["email", "expiresAt", "name", "scopes", "sub", "userId", "workspaceId"].sort(),
     );
@@ -243,7 +243,7 @@ describe("GET /v1/mcp/me (CR-111)", () => {
     const elsewhere = await agentToken(api, t.member, {
       resource: "https://elsewhere.example.com/mcp",
     });
-    const now = Math.floor(Date.now() / SECONDS);
+    const now = Math.floor(Date.now() / MS_PER_SECOND);
     const secret = await agentTokenSecret(workerSecretsOf(api.workerEnv).MASTER_KEY);
     const expired = await platformJwt(
       {

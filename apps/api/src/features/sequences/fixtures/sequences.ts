@@ -9,6 +9,7 @@
  * real mail host is reached.
  */
 import { newId, type Id } from "@ce/core/ids";
+import { MS_PER_DAY, MS_PER_HOUR } from "@ce/core/time";
 import type { EnrollmentValues } from "@ce/db";
 import { env } from "cloudflare:workers";
 import { runSequence } from "../../../workflows/sequence/run.ts";
@@ -30,12 +31,9 @@ import type { SequenceRunParams, SequenceRuns } from "../runs.ts";
 import type { EnrollmentRow } from "../store.ts";
 import { complianceFooterFor } from "./footer.ts";
 import { logger } from "./records.ts";
-import { MS_PER_DAY } from "../timing.ts";
 
 export { clock, db, queues, runtime, smtpMailbox, type TestMailbox };
 export { provisionedWorkspace, servers, useSend, API_BASE } from "../../send/fixtures/send.ts";
-
-export const MS_PER_HOUR = 3_600_000;
 
 /** The Monday at `hour` UTC on or after the clock's day, moved to; never back in time. */
 export function moveToMonday(hour: number): number {

@@ -2,6 +2,7 @@
 import { TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import type { Dimension, Measure, Period } from "../queries.ts";
 
 export interface ThreadsTarget {
@@ -28,7 +29,7 @@ export function ThreadLink({
   return (
     <TextLink asChild>
       <Link
-        to="/results/threads"
+        to={APP_ROUTES.resultsThreads}
         aria-label={label}
         search={{
           dimension: target.dimension,

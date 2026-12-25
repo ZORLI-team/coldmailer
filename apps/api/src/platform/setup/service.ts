@@ -34,7 +34,12 @@ import {
   type BuildBaseCredentialTest,
 } from "./credentials.ts";
 import { createAfterSetup } from "./after-setup.ts";
-import { BUILDBASE_API_TOKEN, BUILDBASE_CLIENT_SECRET, storeSecret } from "./secrets.ts";
+import {
+  BUILDBASE_API_TOKEN,
+  BUILDBASE_CLIENT_SECRET,
+  storeSecret,
+  BUILDBASE_WEBHOOK_SECRET,
+} from "./secrets.ts";
 import { createSetupCodeStore } from "./setup-code.ts";
 import { setupSections, isSetUp, type SetupState } from "./state.ts";
 import { createSetupStore, type SetupStore, type StoredSetup } from "./store.ts";
@@ -45,8 +50,7 @@ export { BUILDBASE_API_TOKEN, BUILDBASE_CLIENT_SECRET } from "./secrets.ts";
 /** The audit actor of a change made with the setup code or SETUP_TOKEN, before anyone can sign in. */
 export const SETUP_TOKEN_ACTOR = "setup_token";
 
-/** BuildBase's webhook signing secret in the instance vault, as `platform/provisioning` names it (F-012). */
-export const BUILDBASE_WEBHOOK_SECRET = "buildbase.webhook_secret";
+export { BUILDBASE_WEBHOOK_SECRET } from "./secrets.ts";
 
 export interface SetupOptions {
   runtime: EventRuntime;

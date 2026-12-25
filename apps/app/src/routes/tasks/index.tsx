@@ -7,10 +7,12 @@
 import { Button } from "@ce/ui";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { APP_ROUTES } from "@ce/core/app-routes";
+import { OFFERS_UPDATE } from "@ce/core/permissions";
 import { ListPage } from "../../components/layout/list-page.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { ScreenPart, ScreenTabs, type ScreenTab } from "../../components/layout/screen-tabs.tsx";
-import { OFFERS_UPDATE, useHolds } from "../../lib/access.ts";
+import { useHolds } from "../../lib/access.ts";
 import { usePersonName } from "../../lib/team-members.ts";
 import { useTasksStyles } from "../../styles/screens/tasks.ts";
 import { AddTask } from "./components/add-task.tsx";
@@ -75,7 +77,7 @@ function TasksScreen() {
           nameOf={nameOf}
           onClose={() => {
             void navigate({
-              to: "/tasks",
+              to: APP_ROUTES.tasks,
               search: { ...search, task: undefined },
               resetScroll: false,
             });

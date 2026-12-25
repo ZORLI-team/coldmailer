@@ -8,6 +8,13 @@
 import { createRoute } from "@hono/zod-openapi";
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import { parseId } from "@ce/core/ids";
+import { MAILBOXES_CONNECT, RESOURCES_READ } from "@ce/core/permissions";
+import {
+  jsonResponse,
+  jsonBody,
+  NOT_SIGNED_IN,
+  signInRefusals,
+} from "../../../http/routes/platform/responses.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { listVisible } from "../list.ts";
@@ -27,16 +34,8 @@ import {
   startOAuthSchema,
 } from "./schemas.ts";
 
-export const MAILBOXES_READ = "resources.read";
-export const MAILBOXES_CONNECT = "mailboxes.connect";
-
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-
 export const listMailboxesRoute = defineRoute({
-  permission: MAILBOXES_READ,
+  permission: RESOURCES_READ,
   route: createRoute({
     method: "get",
     path: "/",
@@ -44,9 +43,11 @@ export const listMailboxesRoute = defineRoute({
     tags: ["mailboxes"],
     summary: "List the mailboxes you connected and the ones shared with the workspace",
     responses: {
-      200: json("Your mailboxes and the workspace's shared ones, by address.", mailboxListSchema),
-      401: errorResponse("Not signed in."),
-      403: errorResponse("Missing the `resources.read` permission."),
+      200: jsonResponse(
+        "Your mailboxes and the workspace's shared ones, by address.",
+        mailboxListSchema,
+      ),
+      ...signInRefusals(RESOURCES_READ),
     },
   }),
   handler: async (c) => {
@@ -67,9 +68,8 @@ export const connectOptionsRoute = defineRoute({
       "The usable provider apps (the workspace's own by name, then the instance's), whether " +
       "this server can connect Google and SMTP and IMAP mailboxes, and the ports accepted.",
     responses: {
-      200: json("The apps and kinds of mailbox available.", connectOptionsSchema),
-      401: errorResponse("Not signed in."),
-      403: errorResponse("Missing the `mailboxes.connect` permission."),
+      200: jsonResponse("The apps and kinds of mailbox available.", connectOptionsSchema),
+      ...signInRefusals(MAILBOXES_CONNECT),
     },
   }),
   handler: async (c) => {
@@ -90,12 +90,12 @@ export const startOAuthRoute = defineRoute({
       "Saves a one-time state with a PKCE verifier for OAUTH_STATE_TTL_SECONDS and answers the " +
       "provider's sign-in page. The provider sends the person back to `/v1/mailboxes/oauth/callback`.",
     request: {
-      body: { required: true, content: { "application/json": { schema: startOAuthSchema } } },
+      body: jsonBody(startOAuthSchema),
     },
     responses: {
-      200: json("Where to send the person to sign in.", authorizationSchema),
+      200: jsonResponse("Where to send the person to sign in.", authorizationSchema),
       400: errorResponse("The request did not come from an app origin the API allows."),
-      401: errorResponse("Not signed in."),
+      401: NOT_SIGNED_IN,
       403: errorResponse("Missing `mailboxes.connect`, or the workspace is archived."),
       404: errorResponse("The workspace may use no such provider app."),
       422: errorResponse("The provider app is disabled, Broken or its secret has expired."),
@@ -129,12 +129,12 @@ export const connectSmtpRoute = defineRoute({
       "address is also checked: one check email is sent to it and looked for over IMAP; when " +
       "it is not found, 409 `mailbox.address_unproven` asks for the code that email carries.",
     request: {
-      body: { required: true, content: { "application/json": { schema: smtpMailboxSchema } } },
+      body: jsonBody(smtpMailboxSchema),
     },
     responses: {
-      201: json("The mailbox, connected or reconnected.", connectedSchema),
+      201: jsonResponse("The mailbox, connected or reconnected.", connectedSchema),
       400: errorResponse("A port other than 465 or 587 (SMTP) and 993 (IMAP)."),
-      401: errorResponse("Not signed in."),
+      401: NOT_SIGNED_IN,
       403: errorResponse(
         "Missing `mailboxes.connect`, a recent sign-in, or the workspace is archived.",
       ),
@@ -180,8 +180,8 @@ export const removeMailboxRoute = defineRoute({
       "the vault and frees its address.",
     request: { params: mailboxIdParamsSchema },
     responses: {
-      200: json("The mailbox is removed.", removedSchema),
-      401: errorResponse("Not signed in."),
+      200: jsonResponse("The mailbox is removed.", removedSchema),
+      401: NOT_SIGNED_IN,
       403: errorResponse("Missing `mailboxes.connect` or a recent sign-in, or not your mailbox."),
       404: errorResponse("The workspace has no such mailbox."),
     },

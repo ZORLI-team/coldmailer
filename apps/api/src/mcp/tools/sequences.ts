@@ -5,6 +5,7 @@
  * version, and only a campaign a person launched sends. Enrolling a contact
  * by hand starts email, so no tool does it.
  */
+import { idPattern } from "@ce/core/ids";
 import { z } from "zod";
 import { sequenceInputSchema } from "../../features/sequences/http/schemas.ts";
 import { startSequenceSchema } from "../../features/templates-library/http/schemas.ts";
@@ -13,7 +14,7 @@ import { APP_PATHS, linked } from "./links.ts";
 import { idOf } from "./offers.ts";
 import { templateId } from "./personas.ts";
 
-const SEQUENCE_ID = /^seq_[0-9A-HJKMNP-TV-Z]{26}$/;
+const SEQUENCE_ID = idPattern("seq");
 const sequenceId = z
   .string()
   .regex(SEQUENCE_ID)

@@ -10,6 +10,7 @@ import {
   TASK_TYPE_FAILING_MINUTES,
 } from "@ce/core/constants";
 import { newId } from "@ce/core/ids";
+import { MS_PER_MINUTE } from "@ce/core/time";
 import {
   and,
   desc,
@@ -23,7 +24,7 @@ import {
   taskPauses,
   type ScopedQuery,
 } from "@ce/db";
-import { MS_PER_MINUTE, type AgentRow, type TaskContext } from "../context.ts";
+import { type AgentRow, type TaskContext } from "../context.ts";
 
 const DEFAULT_NAME = "Agent";
 export const WORKSPACE_PAUSE = "workspace";

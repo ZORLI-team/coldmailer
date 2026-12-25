@@ -11,6 +11,7 @@
  */
 import { EmptyState, Loading, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { formatDate } from "../../lib/format.ts";
 import { AttributeValues } from "../attributes/attribute-values.tsx";
 import { atw } from "../attributes/messages.ts";
@@ -36,7 +37,7 @@ function Conversations({ account }: { account: Account }) {
           {account.threads.map((thread) => (
             <li key={thread.threadId} className="ce-account__item">
               <TextLink asChild>
-                <Link to="/inbox" search={{ thread: thread.threadId }}>
+                <Link to={APP_ROUTES.inbox} search={{ thread: thread.threadId }}>
                   {thread.subject}
                 </Link>
               </TextLink>

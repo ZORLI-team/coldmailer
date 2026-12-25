@@ -4,8 +4,14 @@
  * They need `offers.update`, as adding tasks does.
  */
 import { createRoute } from "@hono/zod-openapi";
+import { OFFERS_UPDATE } from "@ce/core/permissions";
+import {
+  jsonResponse,
+  jsonBody,
+  INVALID_BODY,
+  signInRefusals,
+} from "../../../http/routes/platform/responses.ts";
 import { defineRoute, type ApiRoute } from "../../../http/registry.ts";
-import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { r2PageCache } from "../../../workflows/research/fetch/cache.ts";
 import { offerPageFetch } from "../../offers/index.ts";
 import type { AgentRow } from "../context.ts";
@@ -25,16 +31,15 @@ import {
   outcomeSchema,
   resultSchema,
 } from "./work-schemas.ts";
-import { body, forbidden, json, signedOut, TAGS, WORK } from "./parts.ts";
+import { TAGS } from "./parts.ts";
 
 const answers = {
-  200: json(
+  200: jsonResponse(
     "What happened, in `code` and `message`, and what to do now, in `next_step`.",
     outcomeSchema,
   ),
-  400: errorResponse("The body is not valid."),
-  401: signedOut,
-  403: forbidden(WORK),
+  400: INVALID_BODY,
+  ...signInRefusals(OFFERS_UPDATE),
 };
 
 /** Runs `act` as the agent with this number, or answers that the product does not know it. */
@@ -52,7 +57,7 @@ async function asAgent(
 }
 
 const nextRoute = defineRoute({
-  permission: WORK,
+  permission: OFFERS_UPDATE,
   route: createRoute({
     method: "post",
     path: "/next",
@@ -61,7 +66,7 @@ const nextRoute = defineRoute({
     summary: "Take the next task, with everything needed to do it",
     description:
       "Picks the most urgent task this agent can do and holds it for that agent alone. The first answer gives the agent its number.",
-    request: { body: body(nextSchema) },
+    request: { body: jsonBody(nextSchema) },
     responses: answers,
   }),
   handler: async (c) => {
@@ -86,7 +91,7 @@ const nextRoute = defineRoute({
 });
 
 const resultRoute = defineRoute({
-  permission: WORK,
+  permission: OFFERS_UPDATE,
   route: createRoute({
     method: "post",
     path: "/{taskId}/result",
@@ -95,7 +100,7 @@ const resultRoute = defineRoute({
     summary: "Send a task's result, or save a part of it",
     description:
       "Every field is checked, and all problems come back at once. Fields that pass are kept. Sending the same result twice changes nothing.",
-    request: { params: taskParamsSchema, body: body(resultSchema) },
+    request: { params: taskParamsSchema, body: jsonBody(resultSchema) },
     responses: answers,
   }),
   handler: async (c) => {
@@ -112,7 +117,7 @@ const resultRoute = defineRoute({
 });
 
 const holdRoute = defineRoute({
-  permission: WORK,
+  permission: OFFERS_UPDATE,
   route: createRoute({
     method: "post",
     path: "/{taskId}/hold",
@@ -120,7 +125,7 @@ const holdRoute = defineRoute({
     tags: TAGS,
     summary: "Keep a task you are still working on",
     description: "Starts the hold again from now. Use it on work that takes long.",
-    request: { params: taskParamsSchema, body: body(holdSchema) },
+    request: { params: taskParamsSchema, body: jsonBody(holdSchema) },
     responses: answers,
   }),
   handler: async (c) => {
@@ -135,7 +140,7 @@ const holdRoute = defineRoute({
 });
 
 const giveBackRoute = defineRoute({
-  permission: WORK,
+  permission: OFFERS_UPDATE,
   route: createRoute({
     method: "post",
     path: "/{taskId}/give-back",
@@ -144,7 +149,7 @@ const giveBackRoute = defineRoute({
     summary: "Give a task back, saying why",
     description:
       "Another agent, a later try or a person goes on from what was saved. The note tells them what was tried.",
-    request: { params: taskParamsSchema, body: body(giveBackSchema) },
+    request: { params: taskParamsSchema, body: jsonBody(giveBackSchema) },
     responses: answers,
   }),
   handler: async (c) => {

@@ -4,9 +4,10 @@
 // and within their day's cap (AC-F021-2). Pure functions, fixed clock.
 import { RAMP_START_PER_DAY, SEND_SPACING_MIN_SECONDS } from "@ce/core/constants";
 import { newId } from "@ce/core/ids";
+import { MS_PER_DAY, MS_PER_SECOND } from "@ce/core/time";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PACING_POLICY } from "./policy.ts";
-import { dayOf, MS_PER_DAY, MS_PER_SECOND, reserve } from "./slots.ts";
+import { dayOf, reserve } from "./slots.ts";
 import { newPacingState, type PacingState } from "./state.ts";
 
 const START = Date.UTC(2100, 0, 4, 9);

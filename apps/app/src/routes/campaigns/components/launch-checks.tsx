@@ -7,6 +7,7 @@
  */
 import { Notice, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { tagToken } from "../../../components/merge-tags/tags.ts";
 import type { Campaign, LaunchCheck } from "../queries.ts";
 import { lw } from "./messages.ts";
@@ -54,7 +55,7 @@ function Fix({
     case "domain_not_added":
       return (
         <TextLink asChild standalone>
-          <Link to="/mailboxes/domains">
+          <Link to={APP_ROUTES.domains}>
             {lw("check.domain_not_added.fix", { domain: domainOf(mailbox) })}
           </Link>
         </TextLink>
@@ -62,7 +63,7 @@ function Fix({
     case "domain_failing":
       return (
         <TextLink asChild standalone>
-          <Link to="/mailboxes/domains" hash="records-to-fix">
+          <Link to={APP_ROUTES.domains} hash="records-to-fix">
             {lw("check.domain_failing.fix", { domain: domainOf(mailbox) })}
           </Link>
         </TextLink>
@@ -70,7 +71,7 @@ function Fix({
     case "main_domain_unset":
       return (
         <TextLink asChild standalone>
-          <Link to="/mailboxes/domains" hash="main-domain">
+          <Link to={APP_ROUTES.domains} hash="main-domain">
             {lw("check.main_domain_unset.fix")}
           </Link>
         </TextLink>
@@ -78,25 +79,25 @@ function Fix({
     case "mailbox_unusable":
       return (
         <TextLink asChild standalone>
-          <Link to="/mailboxes">{lw("check.mailbox_unusable.fix")}</Link>
+          <Link to={APP_ROUTES.mailboxes}>{lw("check.mailbox_unusable.fix")}</Link>
         </TextLink>
       );
     case "tags_empty":
       return (
         <TextLink asChild standalone>
           {check.mailboxId === null ? (
-            <Link to="/settings" hash="company-details">
+            <Link to={APP_ROUTES.settings} hash="company-details">
               {lw("check.tags_empty.company.fix")}
             </Link>
           ) : (
-            <Link to="/mailboxes">{lw("check.tags_empty.mailbox.fix")}</Link>
+            <Link to={APP_ROUTES.mailboxes}>{lw("check.tags_empty.mailbox.fix")}</Link>
           )}
         </TextLink>
       );
     case "sequence_slots":
       return (
         <TextLink asChild standalone>
-          <Link to="/sequences/$id" params={{ id: campaign.sequence.id }}>
+          <Link to={APP_ROUTES.sequence} params={{ id: campaign.sequence.id }}>
             {lw("check.sequence_slots.fix")}
           </Link>
         </TextLink>
@@ -105,13 +106,13 @@ function Fix({
       const words = lw(`check.${problem}.fix`);
       return campaign.status === "draft" ? (
         <TextLink asChild standalone>
-          <Link to="/campaigns/new" search={{ draft: campaign.id, step: "mailboxes" }}>
+          <Link to={APP_ROUTES.newCampaign} search={{ draft: campaign.id, step: "mailboxes" }}>
             {words}
           </Link>
         </TextLink>
       ) : (
         <TextLink asChild standalone>
-          <Link to="/campaigns/$id" params={{ id: campaign.id }} hash="campaign-rules">
+          <Link to={APP_ROUTES.campaign} params={{ id: campaign.id }} hash="campaign-rules">
             {words}
           </Link>
         </TextLink>

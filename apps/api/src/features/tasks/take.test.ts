@@ -1,17 +1,16 @@
 // CR-185: giving out tasks. Each goes to one agent, in the stored order, to an
 // agent that can do it and may see it; asking twice gives the same one.
 import { TASK_NEXT_WAIT_SECONDS } from "@ce/core/constants";
+import { MS_PER_DAY, MS_PER_MINUTE } from "@ce/core/time";
 import { describe, expect, it } from "vitest";
 import {
   addTask,
   answerOf,
   clock,
-  DAY,
   decide,
   field,
   member,
   minute,
-  MINUTE,
   privateThread,
   readTask,
   requestId,
@@ -44,7 +43,7 @@ describe("taking the next task", () => {
       },
     });
     expect(outcome.work?.fields.map(({ name }) => name)).toEqual(["answer"]);
-    expect(outcome.task?.held_until).toBe(new Date(clock.now() + 30 * MINUTE).toISOString());
+    expect(outcome.task?.held_until).toBe(new Date(clock.now() + 30 * MS_PER_MINUTE).toISOString());
     expect(outcome.reference).toMatch(/^cor_/);
   });
 
@@ -85,12 +84,12 @@ describe("taking the next task", () => {
     const { person } = await team();
     const expected: string[] = [];
     const plain = await addTask(person);
-    clock.advance(MINUTE);
-    const later = await addTask(person, { dueAt: clock.now() + DAY });
-    const sooner = await addTask(person, { dueAt: clock.now() + MINUTE });
+    clock.advance(MS_PER_MINUTE);
+    const later = await addTask(person, { dueAt: clock.now() + MS_PER_DAY });
+    const sooner = await addTask(person, { dueAt: clock.now() + MS_PER_MINUTE });
     const urgent = await addTask(person, { priority: "urgent" });
     const top = await addTask(person, { priority: "top" });
-    clock.advance(MINUTE);
+    clock.advance(MS_PER_MINUTE);
     const youngest = await addTask(person);
     for (let round = 0; round < 6; round += 1) expected.push((await new Worker(person).take()).id);
     expect(expected).toEqual([top, urgent, sooner, later, plain, youngest].map(({ id }) => id));
@@ -103,7 +102,7 @@ describe("taking the next task", () => {
     await answerOf(send("PATCH", `/v1/task-types/${lookup?.id ?? ""}`, person, change));
     const low = await addTask(person);
     const chosen = await addTask(person, { priority: "low" });
-    clock.advance(2 * DAY);
+    clock.advance(2 * MS_PER_DAY);
     await minute();
     expect((await readTask(person, low.id)).priority).toBe("normal");
     expect((await readTask(person, chosen.id)).priority).toBe("low");
@@ -210,7 +209,7 @@ describe("taking the next task", () => {
       retry_after_seconds: TASK_NEXT_WAIT_SECONDS,
       message: "The next tasks are being prepared. Ask again in a moment.",
     });
-    clock.advance(2 * MINUTE);
+    clock.advance(2 * MS_PER_MINUTE);
     expect(await worker.ask()).toMatchObject({ code: "task.none_ready", next_step: "stop" });
   });
 

@@ -12,6 +12,7 @@ import { createRoute } from "@hono/zod-openapi";
 import { setupOf } from "../../../platform/setup/index.ts";
 import { defineRoute, PUBLIC } from "../../registry.ts";
 import { publicSetupStatusSchema } from "./schemas.ts";
+import { jsonResponse } from "../platform/responses.ts";
 
 export const setupStatusRoute = defineRoute({
   permission: PUBLIC,
@@ -22,10 +23,10 @@ export const setupStatusRoute = defineRoute({
     tags: ["setup"],
     summary: "Where first-run setup stands, without the setup code",
     responses: {
-      200: {
-        description: "Where setup stands; the setup code, if just issued, is in the Worker's logs.",
-        content: { "application/json": { schema: publicSetupStatusSchema } },
-      },
+      200: jsonResponse(
+        "Where setup stands; the setup code, if just issued, is in the Worker's logs.",
+        publicSetupStatusSchema,
+      ),
     },
   }),
   handler: async (c) => {

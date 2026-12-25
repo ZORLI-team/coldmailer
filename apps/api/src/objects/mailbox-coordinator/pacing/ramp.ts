@@ -4,11 +4,9 @@
  * on (a pause does not climb it, CR-139), never above the warmed cap; and the
  * random gap between two sends. Pure functions.
  */
+import { MS_PER_DAY, MS_PER_SECOND } from "@ce/core/time";
 import type { PacingPolicy } from "./policy.ts";
 import type { PacingState, RampDays } from "./state.ts";
-
-export const MS_PER_SECOND = 1000;
-export const MS_PER_DAY = 86_400_000;
 
 /** The UTC day a time falls on, counted from the epoch. */
 export function dayOf(time: number): number {

@@ -16,13 +16,13 @@ import {
   type ScopedRepository,
   type SelectOptions,
 } from "@ce/db";
+import { EVENTS_READ } from "@ce/core/permissions";
+import { jsonResponse, signInRefusals } from "../platform/responses.ts";
 import { defineRoute } from "../../registry.ts";
 import { errorResponse } from "../platform/error-schema.ts";
 import { callerOf } from "./caller.ts";
 import { decodeCursor, pageOf } from "./cursor.ts";
 import { eventPageSchema, eventQuerySchema, eventRecord } from "./schemas.ts";
-
-export const EVENTS_READ = "events.read";
 
 type EventQuery = ReturnType<typeof eventQuerySchema.parse>;
 type SQL = NonNullable<SelectOptions["where"]>;
@@ -69,13 +69,9 @@ export const listEventsRoute = defineRoute({
     summary: "Search the workspace's events",
     request: { query: eventQuerySchema },
     responses: {
-      200: {
-        description: "A page of events, newest first.",
-        content: { "application/json": { schema: eventPageSchema } },
-      },
+      200: jsonResponse("A page of events, newest first.", eventPageSchema),
       400: errorResponse("A filter or the cursor is invalid."),
-      401: errorResponse("Not signed in."),
-      403: errorResponse("Missing the `events.read` permission."),
+      ...signInRefusals(EVENTS_READ),
     },
   }),
   handler: async (c) => {

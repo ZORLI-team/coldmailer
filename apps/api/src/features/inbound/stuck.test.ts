@@ -2,6 +2,7 @@
 // never sent again automatically; when the sync reads its copy in the
 // mailbox's Sent folder, it is settled `sent` with `message.sent`.
 import { SEND_RECONCILE_HOURS, SEND_STUCK_MINUTES } from "@ce/core/constants";
+import { MS_PER_HOUR, MS_PER_MINUTE } from "@ce/core/time";
 import { eq, messages } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import {
@@ -16,9 +17,6 @@ import {
 } from "./fixtures/inbound.ts";
 
 useInbound();
-
-const MS_PER_MINUTE = 60_000;
-const MS_PER_HOUR = 3_600_000;
 
 describe("a stuck send", () => {
   it("CR-050 its Sent copy settles a message left sending", async () => {

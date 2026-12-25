@@ -6,6 +6,7 @@
  * (settings.update).
  */
 import { MERGE_TAG_VALUE_MAX_CHARACTERS } from "@ce/core/constants";
+import { SETTINGS_UPDATE } from "@ce/core/permissions";
 import { Button, Field, Input, Sheet, SheetClose, SheetContent, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { CustomTags } from "../../../../components/merge-tags/custom-tags.tsx";
@@ -19,7 +20,7 @@ import {
 import { TagPicker } from "../../../../components/merge-tags/tag-items.tsx";
 import { filledTags, tagsReady, tagToken } from "../../../../components/merge-tags/tags.ts";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
-import { SETTINGS_UPDATE, useHolds } from "../../../../lib/access.ts";
+import { useHolds } from "../../../../lib/access.ts";
 import {
   COMPLIANCE_FOOTER_SECTION,
   footerOf,

@@ -3,6 +3,7 @@
 // resources (AC-F013-1), sharing (AC-F013-2), member-leave transfers
 // (AC-F013-3) and private mailboxes (AC-F013-4).
 import { RECENT_SIGNIN_FOR_SENSITIVE_MINUTES } from "@ce/core/constants";
+import { MS_PER_MINUTE } from "@ce/core/time";
 import type { FakeUser } from "@ce/testing/buildbase";
 import { mailboxes } from "@ce/db";
 import { seedWorkspace } from "@ce/testing/seed";
@@ -20,7 +21,6 @@ import { storedWorkspace } from "../../provisioning/index.ts";
 import { auditOf, claim, rowsOf } from "../fixtures/ownership.ts";
 
 const api = useWebhooksApi();
-const MS_PER_MINUTE = 60_000;
 
 const KEYS = {
   admin: [

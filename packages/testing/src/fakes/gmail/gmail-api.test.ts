@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { FakeClock, MS_PER_SECOND } from "../../clock/index.ts";
+import { MS_PER_SECOND } from "@ce/core/time";
+import { FakeClock } from "../../clock/index.ts";
 import { fromBase64Url, toBase64Url, textBytes } from "./headers.ts";
 import { createFakeGmail, FAKE_GOOGLE_ACCESS_TOKEN_SECONDS, GOOGLE_JWKS_URL } from "./index.ts";
 

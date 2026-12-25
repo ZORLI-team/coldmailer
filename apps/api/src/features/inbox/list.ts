@@ -5,7 +5,7 @@
  * adds its conditions to the same query.
  */
 import { INBOX_PAGE_SIZE } from "@ce/core/constants";
-import type { Id } from "@ce/core/ids";
+import { ID_BODY_PATTERN, type Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
 import {
   and,
@@ -33,7 +33,7 @@ export interface ThreadPage {
 }
 
 /** `<last activity ms>:<thread id>`, the keyset of a page's last thread. */
-export const CURSOR_PATTERN = /^(\d{1,15}):(thr_[0-9A-HJKMNP-TV-Z]{26})$/;
+export const CURSOR_PATTERN = new RegExp(`^(\\d{1,15}):(thr_${ID_BODY_PATTERN})$`);
 
 function cursorOf(row: InboxThreadRow): string {
   return `${row.lastActivityAt}:${row.threadId}`;

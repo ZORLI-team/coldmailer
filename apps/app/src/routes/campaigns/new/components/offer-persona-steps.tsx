@@ -10,6 +10,7 @@ import { Button, TextLink } from "@ce/ui";
 import { ChoiceCards } from "@ce/ui/patterns";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { TwoWays } from "../../../../components/guide/two-ways.tsx";
 import { WizardFooter, WizardQuestion } from "../../../../components/wizard/wizard-frame.tsx";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
@@ -57,7 +58,7 @@ export function OfferStep({
           text={ct("offer.emptyText")}
           action={
             <Button asChild variant="primary">
-              <Link to="/offers/new">{ct("offer.write")}</Link>
+              <Link to={APP_ROUTES.newOffer}>{ct("offer.write")}</Link>
             </Button>
           }
           prompt={ct("prompt.offer")}
@@ -155,7 +156,7 @@ export function PersonaStep({
           text={ct("persona.emptyText")}
           action={
             <Button asChild variant="primary">
-              <Link to="/personas/new">{ct("persona.build")}</Link>
+              <Link to={APP_ROUTES.newPersona}>{ct("persona.build")}</Link>
             </Button>
           }
           prompt={ct("prompt.persona")}
@@ -176,7 +177,7 @@ export function PersonaStep({
             }))}
           />
           <TextLink asChild standalone>
-            <Link to="/personas/new">{ct("persona.another")}</Link>
+            <Link to={APP_ROUTES.newPersona}>{ct("persona.another")}</Link>
           </TextLink>
         </>
       )}

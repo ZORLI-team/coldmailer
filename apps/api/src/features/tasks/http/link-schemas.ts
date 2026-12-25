@@ -1,10 +1,11 @@
 /** What a task waits for, in requests and answers (CR-185). */
 import { TASK_CHAIN_MAX, TASK_WAIT_MAX_DAYS, TASK_WAITS_FOR_MAX } from "@ce/core/constants";
 import { TASK_IF_AWAITED_FAILS, TASK_STATUSES } from "@ce/core/tasks";
+import { MS_PER_DAY, MS_PER_MINUTE } from "@ce/core/time";
+import { idPattern } from "@ce/core/ids";
 import { z } from "@hono/zod-openapi";
-import { MS_PER_DAY, MS_PER_MINUTE } from "../context.ts";
 
-const taskId = z.string().regex(/^tsk_[0-9A-HJKMNP-TV-Z]{26}$/);
+const taskId = z.string().regex(idPattern("tsk"));
 
 export const waitsForSchema = z
   .strictObject({

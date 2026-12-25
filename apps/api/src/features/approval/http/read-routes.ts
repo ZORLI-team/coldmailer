@@ -4,9 +4,10 @@
  * anyone who may read the thread (`threads.read_shared`).
  */
 import { createRoute } from "@hono/zod-openapi";
+import { THREADS_READ_SHARED } from "@ce/core/permissions";
+import { jsonResponse, NOT_SIGNED_IN } from "../../../http/routes/platform/responses.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { defineRoute } from "../../../http/registry.ts";
-import { THREADS_READ } from "../../inbox/http/index.ts";
 import { readDraft, readThreadDraft, readVersions } from "../read.ts";
 import { approvalOf } from "./context.ts";
 import {
@@ -20,13 +21,12 @@ import {
   versionsQuerySchema,
 } from "./schemas.ts";
 
-const signedOut = errorResponse("Not signed in.");
 const forbidden = errorResponse(
   "Missing the `threads.read_shared` permission, or the mailbox is private.",
 );
 
 export const threadDraftRoute = defineRoute({
-  permission: THREADS_READ,
+  permission: THREADS_READ_SHARED,
   route: createRoute({
     method: "get",
     path: "/",
@@ -35,12 +35,12 @@ export const threadDraftRoute = defineRoute({
     summary: "Read a thread's newest reply draft",
     request: { query: threadDraftQuerySchema },
     responses: {
-      200: {
-        description: "The draft with its current text, or null when the thread has none.",
-        content: { "application/json": { schema: threadDraftAnswerSchema } },
-      },
+      200: jsonResponse(
+        "The draft with its current text, or null when the thread has none.",
+        threadDraftAnswerSchema,
+      ),
       400: errorResponse("The thread id is invalid."),
-      401: signedOut,
+      401: NOT_SIGNED_IN,
       403: forbidden,
       404: errorResponse("There is no such thread you may see."),
     },
@@ -52,7 +52,7 @@ export const threadDraftRoute = defineRoute({
 });
 
 export const getDraftRoute = defineRoute({
-  permission: THREADS_READ,
+  permission: THREADS_READ_SHARED,
   route: createRoute({
     method: "get",
     path: "/{id}",
@@ -63,12 +63,9 @@ export const getDraftRoute = defineRoute({
       "The current text, the checks it failed, the newest text that was drafted, the newest approval with its difference, and whether you may approve it.",
     request: { params: draftParamsSchema },
     responses: {
-      200: {
-        description: "The draft.",
-        content: { "application/json": { schema: draftAnswerSchema } },
-      },
+      200: jsonResponse("The draft.", draftAnswerSchema),
       400: errorResponse("The id is invalid."),
-      401: signedOut,
+      401: NOT_SIGNED_IN,
       403: forbidden,
       404: errorResponse("There is no such draft you may see."),
     },
@@ -80,7 +77,7 @@ export const getDraftRoute = defineRoute({
 });
 
 export const draftVersionsRoute = defineRoute({
-  permission: THREADS_READ,
+  permission: THREADS_READ_SHARED,
   route: createRoute({
     method: "get",
     path: "/{id}/versions",
@@ -91,12 +88,9 @@ export const draftVersionsRoute = defineRoute({
       "Every version written: by an agent, a rewrite (with the instruction) or a person's edit.",
     request: { params: draftParamsSchema, query: versionsQuerySchema },
     responses: {
-      200: {
-        description: "A page of versions, INBOX_PAGE_SIZE at most.",
-        content: { "application/json": { schema: versionPageSchema } },
-      },
+      200: jsonResponse("A page of versions, INBOX_PAGE_SIZE at most.", versionPageSchema),
       400: errorResponse("The id or the cursor is invalid."),
-      401: signedOut,
+      401: NOT_SIGNED_IN,
       403: forbidden,
       404: errorResponse("There is no such draft you may see."),
     },

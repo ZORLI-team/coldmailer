@@ -1,3 +1,4 @@
+import { MS_PER_SECOND } from "@ce/core/time";
 /**
  * How a delivery is signed (AC-F048-1). Each endpoint has its own secret
  * (`whsec_` and 32 random bytes, base64url), kept in the workspace's vault.
@@ -8,7 +9,6 @@
  */
 export const SECRET_PREFIX = "whsec_";
 const SECRET_BYTES = 32;
-const MS_PER_SECOND = 1000;
 
 export const WEBHOOK_HEADERS = Object.freeze({
   // Identifiers, not the brand: receivers check these names, so changing one breaks them (CR-152).

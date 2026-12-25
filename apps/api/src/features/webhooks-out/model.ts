@@ -8,9 +8,8 @@
  */
 import { RETRY_DELAYS_SECONDS, WEBHOOK_OUT_MAX_HOURS } from "@ce/core/constants";
 import { isLocalHost } from "@ce/core/deployment";
+import { MS_PER_HOUR, MS_PER_SECOND } from "@ce/core/time";
 
-const MS_PER_SECOND = 1000;
-const MS_PER_HOUR = 3_600_000;
 const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
 
 function parsed(input: string): URL | null {

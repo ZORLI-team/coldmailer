@@ -1,11 +1,12 @@
 /** Request and answer schemas of `/v1/tracking-domains` (F-045). */
+import { idPattern } from "@ce/core/ids";
 import { z } from "@hono/zod-openapi";
 import { TRACKING_PROBLEMS } from "../model.ts";
 
 export const trackingDomainIdParamsSchema = z.object({
   id: z
     .string()
-    .regex(/^dom_[0-9A-HJKMNP-TV-Z]{26}$/)
+    .regex(idPattern("dom"))
     .openapi({ param: { name: "id", in: "path" }, example: "dom_01JD0000000000000000000001" }),
 });
 

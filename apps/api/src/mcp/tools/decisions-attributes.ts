@@ -9,9 +9,10 @@
  * archiving keeps the values and restoring brings them back, and a cleared
  * value can be set again, so none is destructive.
  */
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { action, read, write, type AgentDecision } from "./decision-kinds.ts";
 
-const SCREEN = "/settings/attributes";
+const SCREEN = APP_ROUTES.attributes;
 const ATTRIBUTES = {
   name: "manage_attributes",
   title:
