@@ -7,12 +7,12 @@
 import { toAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import { quoteUntrusted, UNTRUSTED_TEXT_RULE } from "@ce/core/untrusted";
-import { ANSWER_REPLY, READ_REPLY } from "@ce/core/tasks";
-import { eq, messages, taskTypes, triageResults } from "@ce/db";
+import { ANSWER_REPLY, NUDGE_QUIET, READ_REPLY } from "@ce/core/tasks";
+import { drafts, eq, messages, taskTypes, triageResults } from "@ce/db";
 import { arrivedAt } from "../../drafting/draft.ts";
 import { buildContext } from "../../drafting/context/build.ts";
 import type { DraftingContext, ResultItem } from "../../drafting/context/layers.ts";
-import { renderContext } from "../../drafting/context/render.ts";
+import { renderContext, WENT_QUIET } from "../../drafting/context/render.ts";
 import type { DraftBasis } from "../../drafting/store.ts";
 import { INTENT_TABLE, type TriageIntent } from "../../triage/intents.ts";
 import { readStored, type BlobReader } from "../../triage/read.ts";
@@ -85,15 +85,30 @@ export async function basisOf(context: WorkContext, task: TaskRow): Promise<Draf
   };
 }
 
+/** Whether the task writes to someone who went quiet (CR-196), at first or on a person's words. */
+async function isNudge(context: WorkContext, task: TaskRow): Promise<boolean> {
+  if (task.rewrite === null) return (await typeKeyOf(context, task)) === NUDGE_QUIET;
+  const [draft] = await context.repository.select(drafts, {
+    where: eq(drafts.id, task.rewrite.draftId),
+    limit: 1,
+  });
+  return draft?.isNudge === true;
+}
+
 /** What an answer is written from and checked against; null when the reply asks for none now. */
 export async function answerContext(
   context: WorkContext,
   task: TaskRow,
 ): Promise<{ basis: DraftBasis; context: DraftingContext } | null> {
   const { repository, blobs, workspaceId } = context;
-  const basis = await basisOf(context, task);
-  if (basis === null) return null;
-  const built = await buildContext({ repository, blobs }, { ...basis, workspaceId });
+  const asked = await basisOf(context, task);
+  if (asked === null) return null;
+  const nudge = await isNudge(context, task);
+  const basis = nudge ? { ...asked, mode: "short" as const } : asked;
+  const built = await buildContext(
+    { repository, blobs },
+    { ...basis, ...(nudge ? { intent: WENT_QUIET } : {}), workspaceId },
+  );
   const results = await resultsOf(context, task);
   return { basis, context: { ...built.context, results } };
 }
@@ -157,7 +172,7 @@ async function read(context: WorkContext, task: TaskRow): Promise<string | null>
   if (task.ruleId !== null) return await toRead(context, task);
   const key = await typeKeyOf(context, task);
   if (key === READ_REPLY) return await toRead(context, task);
-  return key === ANSWER_REPLY ? await toAnswer(context, task) : null;
+  return key === ANSWER_REPLY || key === NUDGE_QUIET ? await toAnswer(context, task) : null;
 }
 
 /** What the task's agent works from; null for any other kind of task, or when the mail is gone. */

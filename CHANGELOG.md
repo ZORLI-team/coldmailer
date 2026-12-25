@@ -6,6 +6,10 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- A nudge for people who showed interest and went quiet (CR-196). Four days after your answer, your agent writes one short message in the same conversation. It waits in the inbox until you approve it.
+  - Each reply of theirs gets one nudge at most. There is none when either of you wrote since, or a meeting is booked.
+  - It starts with answers you send from now on. Switch it off under **Settings**, **Task types**: **Nudge someone who went quiet**.
+  - API: `nudge` in a draft, the event `conversation.quiet`, and the cause `nudge` of `draft.created`. Self-hosters: migration `0078_nudges` adds two columns and replaces an index. No new resource, permission or console step.
 - Find companies in a built-in list (CR-195). **Companies**, **Find companies** searches businesses that have a website by what they do, country, region and town. Pick the ones you want and add them; companies you have already and your do-not-contact list are left out.
   - Your agent can do the same with `find_companies`, and saves what it finds with each company's name, kind of business and place.
   - The list does not know company size, and a kind of business can be wrong, so research checks each company's own site as before.

@@ -61,6 +61,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   SEQUENCE_BLOCKED_RETRY_HOURS: policy(6, "hours", "fixed"),
   INBOX_UNREAD_HOLD_MINUTES: policy(45, "minutes", "fixed"),
   NOT_NOW_FOLLOW_UP_DAYS: policy(60, "days", "fixed"),
+  NUDGE_AFTER_DAYS: policy(4, "days", "fixed"),
   SEQUENCES_PAGE_SIZE: policy(50, "rows", "fixed"),
   SEND_STUCK_MINUTES: policy(15, "minutes", "fixed"),
   SEND_RECONCILE_HOURS: policy(24, "hours", "fixed"),

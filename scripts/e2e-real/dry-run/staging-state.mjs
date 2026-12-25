@@ -201,6 +201,7 @@ export function draftAnswer(state, draft) {
       unanswerable: [],
       sources: {},
     },
+    nudge: false,
     drafted: { version: 1, body: draft.body },
     approval: draft.approval,
     canApprove: draft.status === "needs_approval",

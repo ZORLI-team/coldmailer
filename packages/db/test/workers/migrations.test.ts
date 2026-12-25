@@ -223,6 +223,7 @@ describe("migrations on local D1", () => {
       "0075_no_built_in_ai.sql",
       "0076_research_findings.sql",
       "0077_why_now.sql",
+      "0078_nudges.sql",
     ]);
   });
 

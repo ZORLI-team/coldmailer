@@ -28,6 +28,7 @@ function summaryOf(type: TaskType): string {
 const PRODUCT_WORK = [
   "read_reply",
   "answer_reply",
+  "nudge_quiet",
   "research_company",
   "write_first_email",
 ] as const;

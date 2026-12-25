@@ -87,7 +87,11 @@ async function basisFor(context: ApprovalContext, threadId: string): Promise<Dra
   if (AUTOMATIC.includes(label.intent))
     throw new AppError(APPROVAL_ERRORS.automaticReply, { details: { intent: label.intent } });
   const [answered] = await repository.select(drafts, {
-    where: and(eq(drafts.messageId, newest.id), eq(drafts.isHolding, false)),
+    where: and(
+      eq(drafts.messageId, newest.id),
+      eq(drafts.isHolding, false),
+      eq(drafts.isNudge, false),
+    ),
     limit: 1,
   });
   if (answered !== undefined)
@@ -135,6 +139,7 @@ async function startFromBody(
     failedChecks: written.failedChecks,
     outdatedAt: null,
     isHolding: false,
+    isNudge: false,
   } satisfies Omit<Row<typeof drafts>, "workspaceId" | "createdAt" | "updatedAt">;
   const event = draftEvent(scopeOf(context), "draft.created", row, {
     messageId: basis.messageId,

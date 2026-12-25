@@ -122,4 +122,20 @@ export const TRIAGE_EVENTS = Object.freeze({
     }),
     { topic: "ai" },
   ),
+  /**
+   * Someone who showed interest wrote nothing for NUDGE_AFTER_DAYS after our
+   * answer (CR-196). `messageId` is their last reply. Subject: `thread:<id>`.
+   */
+  conversationQuiet: defineEvent(
+    "conversation.quiet",
+    1,
+    z.strictObject({
+      threadId: idSchema("thr"),
+      mailboxId: idSchema("mbx"),
+      messageId: idSchema("msg"),
+      contactId: idSchema("ct").nullable(),
+      dueOn: day,
+    }),
+    { topic: "ai" },
+  ),
 });
