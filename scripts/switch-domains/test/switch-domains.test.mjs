@@ -194,6 +194,23 @@ describe("scripts/switch-domains.mjs", () => {
     assert.deepEqual(account.calls, []);
     assert.equal(siblingApiHost("zorli-app.example.com"), "zorli-api.example.com");
     assert.equal(hostProblem("App.example.com/x") !== null, true);
+    assert.equal(hostProblem("localhost") !== null, true);
+  });
+
+  it("CR-188 takes an app on the bare domain, with its API on the api subdomain", async () => {
+    const account = fakeAccount();
+    const bare = ["--app-host", "example.com", "--api-host", "api.example.com", "--dry-run"];
+    const { code, output } = await run(bare, account);
+    assert.equal(code, 0, output);
+    assert.match(output, /would attach +example\.com -> zorli-app/);
+    const wrong = await run(["--app-host", "example.com", "--api-host", "example.com"], account);
+    assert.equal(wrong.code, 2);
+  });
+
+  it("CR-188 keeps the old addresses working: both app origins, and workers.dev stays on for the API", () => {
+    const steps = consoleSteps(APP, API).join("\n");
+    assert.match(steps, /APP_ORIGINS to https:\/\/app\.example\.com and the old app address/);
+    assert.match(steps, /Keep workers\.dev on for the API Worker/);
   });
 
   it("AC-F051-3 stops on a host with a DNS record or another Worker's domain, attaching nothing", async () => {

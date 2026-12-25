@@ -44,6 +44,7 @@ describe("the App Worker", () => {
       ["https://zorli-app.zorli.workers.dev/config.json", "https://zorli-api.zorli.workers.dev"],
       ["https://app.example.com/config.json", "https://api.example.com"],
       ["https://app-staging.example.com/", "https://api-staging.example.com"],
+      ["https://example.com/config.json", "https://api.example.com"],
     ] as const) {
       const response = appConfigAnswer(undefined, app);
       expect(response.status, app).toBe(200);

@@ -13,6 +13,15 @@ describe("siblingOrigin", () => {
     }
   });
 
+  it("CR-188 an app on a bare domain finds the API on its api subdomain", () => {
+    expect(siblingOrigin("https://example.com/config.json", "app")).toBe("https://api.example.com");
+    expect(siblingOrigin("https://app.com", "app")).toBe("https://api.app.com");
+    // The API's own address never says that the app is on the bare domain.
+    expect(siblingOrigin("https://api.example.com", "api")).toBe("https://app.example.com");
+    expect(siblingOrigin("https://example.com", "api")).toBeNull();
+    expect(siblingOrigin("http://example.com", "app")).toBeNull();
+  });
+
   it("CR-156 answers null for an address with no such part, a port, plain http or none", () => {
     for (const address of [
       "https://mail.example.com",

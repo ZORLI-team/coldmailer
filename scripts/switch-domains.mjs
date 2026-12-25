@@ -40,7 +40,8 @@ Attaches <app-host> to the Worker <prefix>-app and <api-host> to <prefix>-api
 as Cloudflare custom domains, then checks that the app, the API and sign-in's
 cross-origin rules answer on the new hosts. Both hosts must be in one zone of
 your account, named so the app's first label has "app" where the API's has
-"api" (app.example.com and api.example.com). Needs CLOUDFLARE_API_TOKEN in
+"api" (app.example.com and api.example.com), or the app on the bare domain
+(example.com and api.example.com). Needs CLOUDFLARE_API_TOKEN in
 your shell (Workers Scripts Edit; Zone Read, DNS Edit and Workers Routes
 Edit on the zone; docs/DOMAINS.md).
 
@@ -111,7 +112,7 @@ export async function switchDomains(io) {
       "--api-host",
       apiHost === siblingApiHost(appHost)
         ? null
-        : `the app on ${appHost} looks for its API on ${siblingApiHost(appHost) ?? 'no host (its first label has no "app")'}; name the hosts alike, as app.example.com and api.example.com`,
+        : `the app on ${appHost} looks for its API on ${siblingApiHost(appHost) ?? 'no host (its first label has no "app")'}; name the hosts alike, as app.example.com (or example.com) and api.example.com`,
     ],
   ].filter(([, problem]) => problem !== null);
   if (problems.length > 0) {

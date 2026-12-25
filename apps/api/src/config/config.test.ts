@@ -173,6 +173,30 @@ describe("runtime config", () => {
     expect(offSite).toEqual({ ok: false, missing: ["APP_ORIGINS"] });
   });
 
+  it("AC-F007-4 CR-188 APP_ORIGINS may name the app of each address the API answers on, and each allows only its own", () => {
+    const vars = {
+      BUILDBASE_ORG_ID: VALID.BUILDBASE_ORG_ID,
+      BUILDBASE_CLIENT_ID: VALID.BUILDBASE_CLIENT_ID,
+      APP_ORIGINS: "https://example.com,https://mail-app.you.workers.dev",
+    };
+    const originsAt = (requestUrl: string, more: Record<string, string> = {}) => {
+      const result = readRuntimeConfig({ ...vars, ...more }, DEFAULT_BUILDBASE_SERVER_URL, {
+        requestUrl,
+        savedAppOrigins: ["https://mail-app.you.workers.dev"],
+      });
+      return result.ok ? result.config.appOrigins : result.missing;
+    };
+    expect(originsAt("https://api.example.com/v1/x")).toEqual(["https://example.com"]);
+    expect(originsAt("https://mail-api.you.workers.dev/v1/x")).toEqual([
+      "https://mail-app.you.workers.dev",
+    ]);
+    expect(originsAt("https://api.elsewhere.net/v1/x")).toEqual(["APP_ORIGINS"]);
+    // One fixed address: an origin on another site is still refused.
+    expect(
+      originsAt("https://api.example.com/v1/x", { API_BASE_URL: "https://api.example.com" }),
+    ).toEqual(["APP_ORIGINS"]);
+  });
+
   it("AC-F007-4 D-024 the derived default allows only https origins on the API's own registrable domain", () => {
     const workers = derivedOriginPolicy("https://zorli-api.zorli.workers.dev");
     expect(allowsOrigin(workers, "https://zorli-app.zorli.workers.dev")).toBe(true);

@@ -112,6 +112,24 @@ function exactPolicy(
   return { source, origins: Object.freeze([...new Set(origins)]), site: null };
 }
 
+/**
+ * The APP_ORIGINS list for the address this request reached (CR-188). Without
+ * an API_BASE_URL override the API answers on several addresses at once, such
+ * as workers.dev and the instance's own domain while it moves, so the list may
+ * name the app of each and only those on this address's site count. With the
+ * override there is one address, and an origin on another site is a mistake.
+ */
+function variablePolicy(
+  vars: WorkerVariables,
+  listed: readonly string[],
+  apiBaseUrl: string,
+): AppOriginPolicy | null {
+  if (isSet(vars.API_BASE_URL)) return exactPolicy("variable", listed, apiBaseUrl);
+  const apiHost = new URL(apiBaseUrl).hostname;
+  const here = listed.filter((origin) => sameSite(new URL(origin).hostname, apiHost));
+  return here.length === 0 ? null : exactPolicy("variable", here, apiBaseUrl);
+}
+
 /** The app origins: APP_ORIGINS, else setup's saved list, else the derived default. */
 function originPolicyOf(
   vars: WorkerVariables,
@@ -120,7 +138,7 @@ function originPolicyOf(
 ): AppOriginPolicy | null {
   if (isSet(vars.APP_ORIGINS)) {
     const parsed = originListSchema.safeParse(vars.APP_ORIGINS);
-    return parsed.success ? exactPolicy("variable", parsed.data, apiBaseUrl) : null;
+    return parsed.success ? variablePolicy(vars, parsed.data, apiBaseUrl) : null;
   }
   const saved = context.savedAppOrigins ?? [];
   if (saved.length > 0) {
