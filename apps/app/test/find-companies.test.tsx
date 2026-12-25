@@ -25,6 +25,7 @@ const found = (name: string, extra: Record<string, unknown> = {}) => ({
   industry: "Dental clinic",
   location: "Albany, NY, United States",
   places: 1,
+  size: null,
   inWorkspace: false,
   ...extra,
 });
@@ -36,6 +37,7 @@ function routes(extra: Routes = {}): Routes {
         ready: true,
         release: "2026-12-16.0",
         attribution: "Test data",
+        sizes: ["1-10", "11-50"],
         countries: [
           { code: "US", companies: 5 },
           { code: "GB", companies: 2 },
@@ -132,11 +134,14 @@ describe("Find companies", () => {
     expect(screen.getAllByText("Already in your companies")).toHaveLength(3);
   });
 
-  it("CR-195 narrows by region, shown with its towns, and town; all that are new are picked at once", async () => {
+  it("CR-195 CR-196 narrows by region, shown with its towns, town and company size; all that are new are picked at once", async () => {
     const network = installNetwork(
       routes({
-        [`${SEARCH}&region=NY&town=Albany`]: () =>
-          json(200, { items: [found("Kiln Dental"), found("Lumen Dental")], next: null }),
+        [`${SEARCH}&region=NY&town=Albany&size=11-50`]: () =>
+          json(200, {
+            items: [found("Kiln Dental", { size: "11-50" }), found("Lumen Dental")],
+            next: null,
+          }),
       }),
     );
     renderAppAt("/companies/find");
@@ -144,6 +149,7 @@ describe("Find companies", () => {
     await choose("Region", "lakeside", /07: Lakeside/);
     await choose("Region", "buffalo", /New York/);
     await userEvent.type(screen.getByRole("textbox", { name: "Town" }), " Albany ");
+    await choose("Company size", "11-50", /11-50 people/);
     await search();
     await userEvent.click(await screen.findByRole("checkbox", { name: "Choose all that are new" }));
     expect(screen.getByRole("button", { name: "Add 2 companies" })).toBeTruthy();
@@ -170,7 +176,13 @@ describe("Find companies", () => {
       routes({
         [LIST]: () => json(200, { items: [], next: null }),
         [DIRECTORY]: () =>
-          json(200, { ready: false, release: null, attribution: null, countries: [] }),
+          json(200, {
+            ready: false,
+            release: null,
+            attribution: null,
+            sizes: [],
+            countries: [],
+          }),
       }),
     );
     renderAppAt("/companies/find");

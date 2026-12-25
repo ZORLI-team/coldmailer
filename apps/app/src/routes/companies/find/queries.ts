@@ -12,6 +12,7 @@ import {
 import { useWorkspaceChosen } from "../../../lib/workspace-chosen.ts";
 
 export type Country = Schemas.CompanyDirectoryCountry;
+export type CompanySize = Schemas.CompanyDirectory["sizes"][number];
 export type Found = Schemas.CompanyDirectoryResults["items"][number];
 
 export interface Search {
@@ -20,6 +21,8 @@ export interface Search {
   /** "" for the whole country. */
   readonly region: string;
   readonly town: string;
+  /** "" for any size. */
+  readonly size: CompanySize | "";
 }
 
 export function useDirectory() {
@@ -31,7 +34,7 @@ export function useDirectoryCountry(country: string) {
   return useGetCompanyDirectoryCountry({ path: { country } }, { enabled });
 }
 
-export function useFoundPage({ country, kind, region, town }: Search, cursor: string | null) {
+export function useFoundPage({ country, kind, region, town, size }: Search, cursor: string | null) {
   return useSearchCompanyDirectory(
     {
       path: { country },
@@ -39,6 +42,7 @@ export function useFoundPage({ country, kind, region, town }: Search, cursor: st
         kind: [kind],
         ...(region === "" ? {} : { region }),
         ...(town === "" ? {} : { town }),
+        ...(size === "" ? {} : { size: [size] }),
         ...(cursor === null ? {} : { cursor }),
       },
     },

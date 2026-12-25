@@ -6,9 +6,11 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- Company size in Find companies (CR-196). When the list has sizes, the search has a **Company size** filter, each company shows its size where it is known, and industries such as "Computer software" stand beside the kinds of business. `find_companies` takes `sizes`.
+  - Self-hosters: download People Data Labs' free company list yourself and run `node scripts/company-directory.mjs --sizes <file>`. Without it everything works as before. See docs/self-hosting/company-list.md.
 - Find companies in a built-in list (CR-195). **Companies**, **Find companies** searches businesses that have a website by what they do, country, region and town. Pick the ones you want and add them; companies you have already and your do-not-contact list are left out.
   - Your agent can do the same with `find_companies`, and saves what it finds with each company's name, kind of business and place.
-  - The list does not know company size, and a kind of business can be wrong, so research checks each company's own site as before.
+  - Without the file of CR-196 the list does not know company size, and a kind of business can be wrong, so research checks each company's own site as before.
   - Self-hosters: the screen says there is no list until you load one with `node scripts/company-directory.mjs`. [company-list.md](docs/self-hosting/company-list.md) has the steps. It uses the bucket you have; no new resource, permission, key or migration.
 - Replies are followed through (CR-191).
   - When someone says to write to a colleague instead, the colleague is saved at the company, also when the reply gives only a name. They wait with the company's new people until you ask for their first email, and nothing goes out before you approve it.

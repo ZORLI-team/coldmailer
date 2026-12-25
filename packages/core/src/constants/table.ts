@@ -100,6 +100,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   DIRECTORY_BLOCK_ROWS: policy(10000, "rows", "fixed"),
   DIRECTORY_CONFIDENCE_MIN: policy(0.5, "share", "fixed"),
   DIRECTORY_PLACES_PER_WEBSITE_MAX: policy(25, "places", "fixed"),
+  DIRECTORY_REGION_MATCHES_MIN: policy(3, "companies", "fixed"),
   DIRECTORY_BLOCKS_PER_SEARCH: policy(60, "blocks", "fixed"),
   D1_BOUND_PARAMETERS_MAX: policy(100, "parameters", "fixed"),
   RESEARCH_PAGE_TIMEOUT_SECONDS: policy(10, "seconds", "fixed"),
