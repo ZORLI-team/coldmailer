@@ -2,12 +2,11 @@
  * `GET /v1/results` (F-043): the counters of one campaign (or every one)
  * over the last N UTC days, summed per group, with names for the groups:
  * personas and mailboxes by their current names, angles and subject lines by
- * the text kept with the count, steps by position, models by provider and model.
+ * the text kept with the count, steps by position, writers by their name.
  * Only `result_counts` is read, so the answer costs at most
  * RESULTS_COUNT_ROWS_MAX rows whatever was sent; a longer period is
  * answered partly (`partial`). Opens and clicks are not in it (AC-F043-1).
  */
-import { modelProviders } from "@ce/adapters/models";
 import { RESULTS_COUNT_ROWS_MAX } from "@ce/core/constants";
 import {
   and,
@@ -23,6 +22,7 @@ import {
   sumOf,
   type ScopedRepository,
 } from "@ce/db";
+import { PERSON_WRITER } from "../approval/store.ts";
 import { busyDomains } from "./domains.ts";
 import { ALL_CAMPAIGNS, NO_CAMPAIGN, dayOf, type ResultDimension } from "./keys.ts";
 import { topSubjects } from "./subjects.ts";
@@ -58,7 +58,7 @@ export interface ModelGroup {
   key: string;
   kind: "reply" | "first_email";
   model: string;
-  /** The model's name for people, from its provider's manifest. */
+  /** Who wrote them, for people: the agent's name, or the model's for old drafts. */
   label: string;
   drafts: number;
   unedited: number;
@@ -172,17 +172,15 @@ async function namesOf(
 }
 
 /**
- * A model's name for people: its label in the installed provider's manifest
- * ("Workers AI, large"), else the provider's name and the model id, else the
- * key as stored (a provider no longer installed).
+ * Who wrote it, for people: the agent's name, "A person" for a task a person
+ * did, and the model's own id for drafts from before the built-in AI was
+ * removed (CR-186).
  */
 export function modelLabelOf(model: string): string {
   const split = model.indexOf("/");
   if (split <= 0) return model;
-  const manifest = modelProviders.find(model.slice(0, split));
-  if (manifest === null) return model;
-  const id = model.slice(split + 1);
-  return manifest.models.find((entry) => entry.id === id)?.label ?? `${manifest.name}, ${id}`;
+  const writer = model.slice(split + 1);
+  return model.startsWith(`${PERSON_WRITER}/`) || writer === PERSON_WRITER ? "A person" : writer;
 }
 
 const bySent = (a: RateGroup, b: RateGroup) => b.sent - a.sent || a.label.localeCompare(b.label);

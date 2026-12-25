@@ -18,7 +18,7 @@ import { REPLY_LABELS, type ReplyLabel } from "./replies.ts";
 
 /** What can start a rule. */
 export const TASK_RULE_STARTS = Object.freeze([
-  /** A reply has its label, from an agent, the built-in AI, fixed words or a person. */
+  /** A reply has its label, from an agent, fixed words or a person. */
   "reply_labelled",
   /** Research accepted a company for a persona, or a person moved it back. */
   "company_fits",

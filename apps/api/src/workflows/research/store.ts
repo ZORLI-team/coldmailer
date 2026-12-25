@@ -19,7 +19,7 @@ import {
   type ScopedQuery,
   type ScopedRepository,
 } from "@ce/db";
-import type { Extraction } from "./extract/extract.ts";
+import type { Extraction } from "./extract/pages.ts";
 import type { FailureReason, ThinReason } from "./events.ts";
 import type { ResearchRunParams } from "./params.ts";
 

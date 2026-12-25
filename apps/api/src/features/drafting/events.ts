@@ -8,6 +8,7 @@
 import type { Id } from "@ce/core/ids";
 import type { Row, drafts } from "@ce/db";
 
+/** The last of them, `question_unanswered`, `wrong_language` and `no_next_step`, are on drafts from before CR-186 only. */
 export const DRAFT_CHECKS = Object.freeze([
   "prospect_claim_uncited",
   "product_claim_unmatched",
@@ -25,6 +26,7 @@ export const DRAFT_CHECKS = Object.freeze([
 ] as const);
 export type DraftCheck = (typeof DRAFT_CHECKS)[number];
 
+/** All but `check_failed` are on drafts from before CR-186 only, which had no text. */
 export const DRAFT_INPUT_REASONS = Object.freeze([
   "check_failed",
   "invalid_output",

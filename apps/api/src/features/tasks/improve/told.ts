@@ -4,7 +4,7 @@
  * hold a prospect's, so they are quoted as someone else's.
  */
 import { TASK_NOTE_MAX_CHARACTERS, TASK_SENT_MAX_CHARACTERS } from "@ce/core/constants";
-import { quoteUntrusted } from "@ce/core/models";
+import { quoteUntrusted } from "@ce/core/untrusted";
 import { FIRST_EMAIL_SLOTS, REPLY_LABELS, type TaskAnswers } from "@ce/core/tasks";
 import {
   and,

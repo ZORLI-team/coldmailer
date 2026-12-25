@@ -40,7 +40,7 @@ export interface PersonaResearchPart {
 /**
  * How the persona uses site signals (CR-141), by catalog code or an own
  * signal's id (CR-180): a company whose pages lacked a required one, or
- * showed an excluded one, is turned away before the model; each boosted one
+ * showed an excluded one, is turned away by it; each boosted one
  * its pages show adds to the score.
  */
 export interface PersonaSiteSignalPart {

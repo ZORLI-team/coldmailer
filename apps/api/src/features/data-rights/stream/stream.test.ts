@@ -17,12 +17,12 @@ import {
   provisionedWorkspace,
   send,
   unzip,
-  useAgent,
+  useDataRights,
 } from "../fixtures/data-rights.ts";
 import { seededCompany, seededPerson } from "../fixtures/people.ts";
 import type { MultipartLimits } from "./multipart.ts";
 
-useAgent();
+useDataRights();
 
 // R2's smallest part outside the last; Miniflare checks it as R2 does.
 const MIB = 1024 * 1024;

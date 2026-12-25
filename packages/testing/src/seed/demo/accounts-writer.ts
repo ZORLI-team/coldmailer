@@ -58,7 +58,7 @@ export const accountsWriter: DemoWriter = {
       threadId: thread?.id ?? null,
       messageId: first?.id ?? id,
       mailboxId: demoMailboxId(),
-      origin: "model" as const,
+      origin: "agent" as const,
       promptVersion: "accounts.commitments.suggest.v1",
       commitmentId: null,
       dedupeKey: `${first?.id ?? id}:${row.kind}`,

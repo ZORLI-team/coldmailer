@@ -46,7 +46,7 @@ The service ships with safeguards that you may not work around: a one-click unsu
 
 ## 7. Optional services
 
-AI model providers other than Workers AI are off until you turn them on with your own account or key. Your use of them is governed by your agreement with each provider. We are not responsible for them.
+We run no AI model. Research and writing are done by the AI agent you connect with your own account, such as Claude, ChatGPT or Cursor. Your use of it is governed by your agreement with its provider. We are not responsible for it.
 
 ## 8. Suspension
 

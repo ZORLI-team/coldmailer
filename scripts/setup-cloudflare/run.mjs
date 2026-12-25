@@ -36,9 +36,9 @@ import {
 export const DEFAULT_PREFIX = "zorli";
 export const USAGE = `Usage: node scripts/setup-cloudflare.mjs [--prefix <name>] [--account-id <id>] [--location <hint>] [--dry-run] [--deploy]
 
-Creates the D1 database, R2 bucket, KV namespace, Queues, Vectorize index and
-AI Gateway the Workers need in your Cloudflare account (what exists is kept),
-writes apps/api/${SELF_HOST_CONFIG} and apps/app/${SELF_HOST_CONFIG}, and with
+Creates the D1 database, R2 bucket, KV namespace and Queues the Workers need in
+your Cloudflare account (what exists is kept), writes
+apps/api/${SELF_HOST_CONFIG} and apps/app/${SELF_HOST_CONFIG}, and with
 --deploy deploys both Workers (D1 migrations first), which creates the Durable
 Object namespaces and Workflows. Needs CLOUDFLARE_API_TOKEN in your shell
 (permissions: docs/self-hosting/README.md).
@@ -242,7 +242,6 @@ export async function setupCloudflare(io) {
   io.say(
     `  - Open https://${prefix}-app.${host} and follow the setup page; the setup code is in ${apiWorker}'s logs (\`pnpm --filter @ce/api exec wrangler tail ${apiWorker}\`).`,
   );
-  io.say(`  - Settings, AI models, AI Gateway: account id ${account}, gateway id ${prefix}.`);
   return 0;
 }
 

@@ -6,7 +6,6 @@
 import { auditLog, draftApprovals, drafts, eq, outboxEvents } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import { useWebhooksApi } from "../../http/routes/webhooks/buildbase/fixtures/webhooks-api.ts";
-import { keepBuiltInAi } from "../../platform/provisioning/fixtures/built-in-ai.ts";
 import { database } from "../inbox/fixtures/inbox.ts";
 import { labelled, storedThread, type StoredThread } from "../inbox/fixtures/threads.ts";
 import { mailboxOf, team, waitingDraftIn, type Team } from "./fixtures/team.ts";
@@ -100,20 +99,14 @@ describe("starting a reply draft", () => {
     expect(await code(again)).toBe("approval.draft_open");
   });
 
-  it("T-088 without a text, the drafting pipeline writes it; with no model it needs input", async () => {
+  it("CR-186 refuses a request with no text: nothing here writes one", async () => {
     const t = await team(api);
-    await keepBuiltInAi(database(), t.workspaceId);
     const thread = await repliedThread(t, t.member, "personal", "not_now");
     const response = await start(t, t.member, thread.threadId, {
       instruction: "Offer a call next month.",
     });
-    expect(response.status).toBe(201);
-    const { draft } = await response.json<DraftAnswer>();
-    expect(draft.status).toBe("needs_input");
-    const [row] = await database()
-      .forWorkspace(t.workspaceId)
-      .select(drafts, { where: eq(drafts.id, draft.id) });
-    expect(row).toMatchObject({ statusReason: "no_model", replyMode: "short" });
+    expect(response.status).toBe(400);
+    expect(await code(response)).toBe("validation.invalid_input");
   });
 
   it("T-088 refuses a thread with an open draft, naming it", async () => {

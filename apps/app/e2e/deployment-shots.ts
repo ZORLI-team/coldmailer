@@ -26,7 +26,6 @@ export const SECTIONS = {
   origins: { heading: "App addresses", test: "Test App addresses" },
   webhook: { heading: "Webhook signing secret", test: "Test Webhook signing secret" },
   provisioning: { heading: "Workspace provisioning", test: "Test Organisation API token" },
-  gateway: { heading: "AI Gateway", test: "Test AI Gateway" },
   tracking: { heading: "Tracking domains", test: "Test Tracking domains" },
   billing: { heading: "Billing", test: "Test Billing" },
   mcp: {

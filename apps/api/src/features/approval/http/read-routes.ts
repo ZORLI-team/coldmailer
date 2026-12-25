@@ -60,7 +60,7 @@ export const getDraftRoute = defineRoute({
     tags: ["drafts"],
     summary: "Read a reply draft",
     description:
-      "The current text, the checks it failed, the newest text the model wrote, the newest approval with its difference, and whether you may approve it.",
+      "The current text, the checks it failed, the newest text that was drafted, the newest approval with its difference, and whether you may approve it.",
     request: { params: draftParamsSchema },
     responses: {
       200: {
@@ -88,7 +88,7 @@ export const draftVersionsRoute = defineRoute({
     tags: ["drafts"],
     summary: "List a draft's versions, newest first",
     description:
-      "Every version written: by the model (with its model and prompt version), a rewrite (with the instruction) or a person's edit.",
+      "Every version written: by an agent, a rewrite (with the instruction) or a person's edit.",
     request: { params: draftParamsSchema, query: versionsQuerySchema },
     responses: {
       200: {

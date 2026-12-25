@@ -55,7 +55,6 @@ describe("the settings page", () => {
       "Finding prospects",
       "Attributes",
       "Agents and API keys",
-      "AI",
       "Appearance",
       "This instance",
     ]);
@@ -96,7 +95,6 @@ describe("the settings page", () => {
 describe("every settings screen", () => {
   for (const [path, title] of [
     ["/settings/provider-apps", "Provider apps"],
-    ["/settings/models", "AI models"],
     ["/settings/contact-finding", "Contact finding"],
     ["/settings/tracking-domains", "Tracking domains"],
     ["/settings/developers", "Developers"],
@@ -137,7 +135,7 @@ describe("Settings: deployment in the new layout", () => {
     await openScreen();
     const head = pageHead();
     await userEvent.click(within(head).getByRole("button", { name: "Test all" }));
-    await within(head).findByText("Passed: 6. Failed: 1. Not set up: 2.");
+    await within(head).findByText("Passed: 6. Failed: 1. Not set up: 1.");
     for (const name of ["Vault key", "Web app sign-in (BuildBase)", "Billing"]) {
       const region = section(name);
       const sectionHead = region.querySelector(".ce-deployment__head");

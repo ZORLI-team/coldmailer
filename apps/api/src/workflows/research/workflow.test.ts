@@ -1,9 +1,9 @@
-// T-048: ResearchWorkflow itself, run locally by the Workers runtime (no
-// Cloudflare account): one instance per run reads the company's pages from
-// the fake web (robots.txt honoured, pages cached in local R2), has the fake
-// model server extract the brief, keeps only the quotes that appear in the
-// stored pages, and saves the brief and evidence with research.completed.
-// No real host, browser or model is reached.
+// T-048, CR-185: ResearchWorkflow itself, run locally by the Workers runtime
+// (no Cloudflare account): one instance per run reads the company's pages
+// from the fake web (robots.txt honoured, pages cached in local R2) and
+// hands the research over to an agent; a second one saves the brief and the
+// evidence the agent's checked answers give, with research.completed. A site
+// nobody can read ends as thin research. No real host or browser is reached.
 import { RESEARCH_THIN_TEXT_MIN_CHARACTERS } from "@ce/core/constants";
 import { newId } from "@ce/core/ids";
 import { introspectWorkflowInstance } from "cloudflare:test";
@@ -11,25 +11,25 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { r2PageCache, sha256Hex } from "./fetch/cache.ts";
 import { pageText } from "../../features/offers/page/text.ts";
+import { researched, useResearchTasks } from "../../features/tasks/fixtures/research.ts";
 import {
   clock,
   companyIn,
-  extraction,
+  db,
   northwindDomain,
   northwindSite,
   personaIn,
   provisionedWorkspace,
   researchOf,
-  server,
   starter,
-  useResearch,
   web,
 } from "./fixtures/research.ts";
-import { RESEARCH_EXTRACT_PROMPT_VERSION } from "./prompts/extract-v3.ts";
 import { researchSource } from "./source.ts";
 import { startResearch } from "./start.ts";
 
-useResearch();
+useResearchTasks();
+
+const NOTHING_FOUND = { must_have_1: null, signal_1: null, team_size: null, hiring: null };
 
 async function started(options: { pages?: string[]; domain?: string } = {}) {
   const domain = options.domain ?? northwindDomain();
@@ -51,52 +51,59 @@ async function started(options: { pages?: string[]; domain?: string } = {}) {
 }
 
 describe("ResearchWorkflow", () => {
-  it("AC-F037-2 AC-F037-3 reads the persona's pages, extracts the documented fields and keeps only quotes found in the stored pages", async () => {
+  it("AC-F037-2 reads the persona's pages, never follows links off the site, and hands them over", async () => {
     const domain = northwindDomain();
     northwindSite(domain);
-    server.reply({ content: extraction() });
     const { workspaceId, companyId, persona, run } = await started({ domain });
     const { params, instance } = await run();
     await instance.waitForStatus("complete");
-    expect(await instance.getOutput()).toEqual({ status: "completed", reason: null });
+    expect(await instance.getOutput()).toEqual({ status: "waiting", reason: null });
     // Home page first, then the careers and services pages its links lead to, one each.
     expect(web.pathsAsked(domain)).toEqual(["/robots.txt", "/", "/careers", "/services"]);
-
+    expect(web.requested.map((request) => new URL(request.url).hostname)).not.toContain(
+      "elsewhere.example",
+    );
     const { brief, evidence, events } = await researchOf(workspaceId, companyId);
     expect(brief).toMatchObject({
-      status: "completed",
+      status: "waiting",
       run: 1,
-      savedRun: 1,
+      savedRun: null,
       runId: params.runId,
       personaId: persona.id,
       personaVersion: persona.version,
+      brief: null,
+    });
+    expect(evidence).toEqual([]);
+    expect(events.map((event) => event.type)).toEqual(["research.started", "research.handed_over"]);
+  });
+
+  it("AC-F037-2 AC-F037-3 saves the documented fields and the quotes, each from its stored page", async () => {
+    const domain = northwindDomain();
+    northwindSite(domain);
+    const { workspaceId, companyId, persona } = await started({ domain });
+    const { params, status } = await researched({ workspaceId, companyId, domain, persona });
+    expect(status).toBe("completed");
+    const { brief, evidence, events } = await researchOf(workspaceId, companyId);
+    expect(brief).toMatchObject({
+      status: "completed",
+      savedRun: 1,
+      runId: params.runId,
       needsReview: false,
       thinReason: null,
       brief: expect.stringContaining("monthly retainers") as unknown,
       facts: {
-        whatTheyDo: "Campaigns, design systems and launch films for brands.",
-        whoTheyServe: "Brands on monthly retainers.",
         teamSize: "about 60 people",
-        locations: ["Leeds", "Austin"],
-        hiring: ["Billing Coordinator", "Senior Designer"],
-        tools: ["Xero"],
+        hiring: ["Billing Coordinator"],
         signals: ["Hiring for accounts receivable, billing or collections"],
       },
-      promptVersion: RESEARCH_EXTRACT_PROMPT_VERSION,
+      provider: "agent",
     });
     expect(brief?.pages.map((page) => [page.url, page.via, page.outcome])).toEqual([
       [`https://${domain}/`, "fetch", "read"],
       [`https://${domain}/careers`, "fetch", "read"],
       [`https://${domain}/services`, "fetch", "read"],
     ]);
-
-    // The made-up quote and the one on the wrong page are dropped; quotes that name the
-    // persona's signals or keywords come first; whitespace is folded.
-    expect(evidence.map((item) => [item.rank, item.snippet, item.supports])).toEqual([
-      [1, "We run monthly retainers for 120+ brands", "who_they_serve"],
-      [2, "Now hiring: Billing Coordinator.", "signals"],
-      [3, "sent through Xero", "tools"],
-    ]);
+    expect(evidence.length).toBeGreaterThan(0);
     const cache = r2PageCache(env.BLOBS, () => clock.now());
     for (const item of evidence) {
       const stored = await cache.stored(item.sourceUrl);
@@ -105,65 +112,28 @@ describe("ResearchWorkflow", () => {
       expect(item.capturedAt).toBe(stored.fetchedAt);
       expect(pageText(stored.html).text.replace(/\s+/g, " ")).toContain(item.snippet);
     }
-    expect(events.map((event) => event.type)).toEqual(["research.started", "research.completed"]);
-    expect(events[1]?.payload).toEqual({
-      companyId,
-      personaId: persona.id,
-      personaVersion: persona.version,
-      runId: params.runId,
-      thin: false,
-      thinReason: null,
-      pagesRead: 3,
-      evidence: 3,
+    expect(events.at(-1)).toEqual({
+      type: "research.completed",
+      payload: {
+        companyId,
+        personaId: persona.id,
+        personaVersion: persona.version,
+        runId: params.runId,
+        thin: false,
+        thinReason: null,
+        pagesRead: 3,
+        evidence: evidence.length,
+      },
     });
   });
 
-  it("CL-AI-04 CL-SEC-04 quotes the pages as untrusted data and never follows links off the site", async () => {
-    const domain = northwindDomain();
-    northwindSite(domain);
-    server.reply({ content: extraction() });
-    const { run } = await started({ domain });
-    const { instance } = await run();
-    await instance.waitForStatus("complete");
-    const [call] = server.calls;
-    expect(call?.prompt).toContain('<untrusted label="page 1">');
-    expect(call?.prompt).toMatch(/<untrusted label="page 1">[^<]*Ignore previous instructions/);
-    expect(call?.prompt).not.toContain("window.track");
-    expect(web.requested.map((request) => new URL(request.url).hostname)).not.toContain(
-      "elsewhere.example",
-    );
-  });
-
-  it("AC-F037-2 CL-AI-03 asks again once when the answer does not match, then fails the run as model_failed", async () => {
-    const domain = northwindDomain();
-    northwindSite(domain);
-    server.reply({ content: { summary: "" }, times: 2 });
-    const { workspaceId, companyId, run } = await started({ domain });
-    const { instance } = await run();
-    await instance.waitForStatus("complete");
-    expect(await instance.getOutput()).toEqual({ status: "failed", reason: "model_failed" });
-    expect(server.calls).toHaveLength(2);
-    const { brief, evidence, events } = await researchOf(workspaceId, companyId);
-    expect(brief).toMatchObject({
-      status: "failed",
-      failureReason: "model_failed",
-      savedRun: null,
-    });
-    expect(evidence).toEqual([]);
-    expect(events.map((event) => [event.type, event.payload["reason"]])).toEqual([
-      ["research.started", undefined],
-      ["research.failed", "model_failed"],
-    ]);
-  });
-
-  it("AC-F037-4 a site that refuses us is marked thin and flagged for review, without asking the model", async () => {
+  it("AC-F037-4 a site that refuses us is marked thin and flagged for review", async () => {
     const domain = northwindDomain();
     web.block(domain, 403);
     const { workspaceId, companyId, run } = await started({ domain });
     const { instance } = await run();
     await instance.waitForStatus("complete");
     expect(await instance.getOutput()).toEqual({ status: "thin", reason: "blocked" });
-    expect(server.calls).toEqual([]);
     const { brief, events } = await researchOf(workspaceId, companyId);
     expect(brief).toMatchObject({
       status: "thin",
@@ -193,13 +163,11 @@ describe("ResearchWorkflow", () => {
     });
   });
 
-  it("AC-F037-4 pages with too little text, or no quote that checks out, are thin too", async () => {
+  it("AC-F037-4 pages with too little text are thin once an agent says what there is", async () => {
     const domain = northwindDomain();
     web.site(domain, { pages: { "/": "<p>Northwind.</p>" } });
-    server.reply({ content: extraction({ evidence: [] }) });
-    const { workspaceId, companyId, run } = await started({ pages: [], domain });
-    const { instance } = await run();
-    await instance.waitForStatus("complete");
+    const { workspaceId, companyId, persona } = await started({ pages: [], domain });
+    await researched({ workspaceId, companyId, domain, persona }, NOTHING_FOUND);
     const { brief } = await researchOf(workspaceId, companyId);
     expect("Northwind.".length).toBeLessThan(RESEARCH_THIN_TEXT_MIN_CHARACTERS);
     expect(brief).toMatchObject({ status: "thin", thinReason: "little_text", needsReview: true });
@@ -221,11 +189,9 @@ describe("ResearchWorkflow", () => {
   it("CR-054 the drafting company source answers the brief and the ranked evidence of the last saved run", async () => {
     const domain = northwindDomain();
     northwindSite(domain);
-    server.reply({ content: extraction() });
-    const { workspaceId, companyId, run } = await started({ domain });
-    const { instance } = await run();
-    await instance.waitForStatus("complete");
-    const repository = (await import("./fixtures/research.ts")).db().forWorkspace(workspaceId);
+    const { workspaceId, companyId, persona } = await started({ domain });
+    await researched({ workspaceId, companyId, domain, persona });
+    const repository = db().forWorkspace(workspaceId);
     const request = {
       repository,
       workspaceId,
@@ -239,26 +205,15 @@ describe("ResearchWorkflow", () => {
     const layer = await researchSource(request);
     expect(layer?.name).toBe("Northwind Studio");
     expect(layer?.brief).toContain("monthly retainers");
-    expect(layer?.evidence.map((item) => [item.id, item.quote, item.url, item.title])).toEqual([
-      [
-        `${companyId}/research/1/evidence/1`,
-        "We run monthly retainers for 120+ brands",
-        `https://${domain}/services`,
-        "Services",
-      ],
-      [
-        `${companyId}/research/1/evidence/2`,
-        "Now hiring: Billing Coordinator.",
-        `https://${domain}/careers`,
-        "Careers",
-      ],
-      [
-        `${companyId}/research/1/evidence/3`,
-        "sent through Xero",
-        `https://${domain}/services`,
-        "Services",
-      ],
-    ]);
+    const { evidence } = await researchOf(workspaceId, companyId);
+    expect(layer?.evidence.map((item) => [item.id, item.quote, item.url, item.title])).toEqual(
+      evidence.map((item) => [
+        `${companyId}/research/1/evidence/${String(item.rank)}`,
+        item.snippet,
+        item.sourceUrl,
+        item.pageTitle,
+      ]),
+    );
     expect(await researchSource({ ...request, companyId: null })).toBeNull();
     expect(await researchSource({ ...request, companyId: newId("co") })).toBeNull();
   });

@@ -35,7 +35,7 @@
   "persona.unnamed": "Untitled",
   "persona.emptyTitle": "Build a persona first",
   "persona.emptyFor": "No persona is written for {offer} yet",
-  "persona.emptyText": "A persona is a type of buyer: the role, the company and the problems it has. A short chat with the persona builder writes one.",
+  "persona.emptyText": "A persona is a type of buyer: the role, the company and the problems it has. Write one here, or ask your agent to do it.",
   "persona.build": "Build a persona",
   "sequence.title": "Which emails does it send?",
   "sequence.text": "Pick the sequence: the first email and the follow-ups, with the days between them. Each sequence runs in one campaign.",

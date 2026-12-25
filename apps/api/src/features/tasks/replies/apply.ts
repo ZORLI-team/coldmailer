@@ -20,7 +20,7 @@ import {
 import { z } from "zod";
 import { AGENT_TEXT, AGENT_WRITER } from "../../approval/written.ts";
 import { PERSON_EDIT, PERSON_WRITER } from "../../approval/store.ts";
-import { agentReplyFailures, writtenOnce } from "../../drafting/agent-reply.ts";
+import { agentReplyFailures, draftAnswerOf } from "../../drafting/agent-reply.ts";
 import { landReply } from "../../drafting/draft.ts";
 import type { BatchSink } from "../../drafting/store.ts";
 import { labelMessage } from "../../inbox/intent.ts";
@@ -117,10 +117,14 @@ async function applyAnswer(
   const author = await authorOf(context, task);
   // A person's own text is theirs to judge.
   const failures = author.person ? [] : agentReplyFailures(reply, built.context);
-  const generation = writtenOnce(reply, failures, author.person ? PERSON_WRITER : AGENT_WRITER);
-  const promptVersion = author.person ? PERSON_EDIT : AGENT_TEXT;
+  const written = {
+    answer: draftAnswerOf(reply),
+    failures,
+    writer: author.person ? PERSON_WRITER : AGENT_WRITER,
+    promptVersion: author.person ? PERSON_EDIT : AGENT_TEXT,
+  };
   if (task.rewrite !== null) {
-    await landRewrite({ repository, sink }, task, { ...built, generation, promptVersion });
+    await landRewrite({ repository, sink }, task, { ...built, written });
     return;
   }
   await landReply(
@@ -129,12 +133,7 @@ async function applyAnswer(
         // An earlier reply that is still owed an answer is not what this text answers.
         messageId !== basis.messageId
           ? null
-          : {
-              context: built.context,
-              generation,
-              requestedBy: author.userId,
-              promptVersion,
-            },
+          : { context: built.context, written, requestedBy: author.userId },
       ),
     repository,
     sink,

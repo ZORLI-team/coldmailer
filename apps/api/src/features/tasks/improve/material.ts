@@ -8,7 +8,7 @@ import {
   TASK_IMPROVE_CASES_SHOWN,
   TASK_IMPROVE_EARLIER_SHOWN,
 } from "@ce/core/constants";
-import { UNTRUSTED_TEXT_RULE } from "@ce/core/models";
+import { UNTRUSTED_TEXT_RULE } from "@ce/core/untrusted";
 import { fieldsReadOf, wantsChange, WRITE_FIRST_EMAIL } from "@ce/core/tasks";
 import { and, desc, emailGroups, eq, inArray, isNotNull, lt, tasks } from "@ce/db";
 import type { TaskContext, TaskRow } from "../context.ts";

@@ -42,7 +42,6 @@ describe("Settings: deployment", () => {
       "App addresses",
       "Webhook signing secret",
       "Workspace provisioning",
-      "AI Gateway",
       "Tracking domains",
       "Billing",
       "AI agents (MCP): BuildBase agent client",
@@ -80,11 +79,11 @@ describe("Settings: deployment", () => {
       "BuildBase refused the org API token for a background call.",
     );
     expect(within(provisioning).getByText("Failed")).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Test AI Gateway" }));
-    await within(section("AI Gateway")).findByText("No AI Gateway is named.");
-    expect(within(section("AI Gateway")).getByText("Not set up")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Test Tracking domains" }));
+    await within(section("Tracking domains")).findByText("Tracking domains are not set up.");
+    expect(within(section("Tracking domains")).getByText("Not set up")).toBeTruthy();
     expect(network.sent(check("vault"))).toHaveLength(1);
-    expect(network.sent(check("tracking"))).toHaveLength(0);
+    expect(network.sent(check("billing"))).toHaveLength(0);
     expect(await violations()).toEqual([]);
   });
 
@@ -92,14 +91,13 @@ describe("Settings: deployment", () => {
     const network = installNetwork(routes());
     await openScreen();
     await userEvent.click(screen.getByRole("button", { name: "Test all" }));
-    await screen.findByText("Passed: 6. Failed: 1. Not set up: 2.");
+    await screen.findByText("Passed: 6. Failed: 1. Not set up: 1.");
     for (const name of [
       "vault",
       "buildbase",
       "app_origins",
       "webhook_secret",
       "api_token",
-      "model_gateway",
       "tracking",
       "billing",
       "mcp",
@@ -123,14 +121,13 @@ describe("Settings: deployment", () => {
     await within(section("Vault key")).findByText("Reference cor_test");
   });
 
-  it("T-087 the tracking and AI Gateway sections show what is saved and lead to their own screens", async () => {
+  it("T-087 the tracking section shows what is saved and leads to its own screen", async () => {
     installNetwork(
       routes({
         [DEPLOYMENT]: () =>
           json(
             200,
             overview({
-              modelGateway: { accountId: "0123456789abcdef0123456789abcdef", gatewayId: "cm" },
               tracking: {
                 configured: true,
                 zoneName: "deploy.example",
@@ -147,16 +144,8 @@ describe("Settings: deployment", () => {
         "Zone deploy.example, CNAME target track.deploy.example, token ••••9c1d.",
       ),
     ).toBeTruthy();
-    expect(
-      within(section("AI Gateway")).getByText(
-        "Account 0123456789abcdef0123456789abcdef, gateway cm.",
-      ),
-    ).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open tracking domains" }).getAttribute("href")).toBe(
       "/settings/tracking-domains",
-    );
-    expect(screen.getByRole("link", { name: "Open models" }).getAttribute("href")).toBe(
-      "/settings/models",
     );
   });
 

@@ -3,9 +3,9 @@
 // are not in the context, claims without a source, invented figures, and
 // first emails that break the workspace's lint. Code only; no model.
 import { describe, expect, it } from "vitest";
+import type { AngleAnswer } from "./answer.ts";
 import { checkAngle, failedChecks } from "./check/checker.ts";
 import { angleContext, cleanAngle } from "./fixtures/context.ts";
-import { angleAnswerSchema, type AngleAnswer } from "./schema.ts";
 
 type Claim = AngleAnswer["claims"][number];
 
@@ -47,20 +47,6 @@ describe("the angle checks", () => {
       ["ofr_01JQ0000000000000000000000/v1/fact/2"],
       ["ofr_01JQ0000000000000000000000/v1/fact/1"],
     ]);
-  });
-
-  it("AC-F040-1 the answer is validated JSON: use case, pain, slot texts and claims with their sources", () => {
-    expect(angleAnswerSchema.safeParse(cleanAngle()).success).toBe(true);
-    expect(angleAnswerSchema.safeParse({ ...cleanAngle(), pain: undefined }).success).toBe(false);
-    expect(angleAnswerSchema.safeParse({ ...cleanAngle(), use_case: "" }).success).toBe(false);
-    const badSlot = { ...cleanAngle(), slots: [{ name: "Opener!", text: "Hi" }] };
-    expect(angleAnswerSchema.safeParse(badSlot).success).toBe(false);
-    const badLabel = withClaim({
-      text: "x",
-      about: "prospect",
-      sources: [{ label: "evidence 1", quote: "x" }],
-    });
-    expect(angleAnswerSchema.safeParse(badLabel).success).toBe(false);
   });
 
   it("AC-F040-2 a quote that is not word for word in the stored evidence fails, even when close", () => {

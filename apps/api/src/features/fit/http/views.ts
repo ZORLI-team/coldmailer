@@ -1,4 +1,4 @@
-/** The fit row as the API answers it: the model, provider and prompt stay inside. */
+/** The fit row as the API answers it: who answered and how stay inside. */
 import { FIT_TURN_AWAY_RULES, type FitTurnAwayRule } from "@ce/core/fit";
 import type { FitRow } from "../store.ts";
 

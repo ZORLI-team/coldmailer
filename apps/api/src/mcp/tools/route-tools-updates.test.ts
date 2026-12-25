@@ -16,13 +16,6 @@ import { answered, APP, OFFER, outreachTeam, refusal } from "../fixtures/outreac
 const api = useWebhooksApi();
 
 const PAUSE = "sending_pause";
-const WORKERS_AI = {
-  provider: "workers-ai",
-  model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-  capabilities: ["chat", "structured"],
-  keySource: "platform",
-};
-
 type Json = Record<string, unknown>;
 
 async function pauseSetting(token: string): Promise<{ version: number; value: Json }> {
@@ -90,24 +83,6 @@ describe("Reading a settings section over MCP", () => {
 });
 
 describe("the other new updates over MCP", () => {
-  it("CR-125 choose_model saves a profile with maxTokens and removes it, by action", async () => {
-    const t = await outreachTeam(api);
-    const saved = await answered(api, t.ownerToken, "choose_model", {
-      action: "save",
-      body: { level: "workspace", scopeId: null, task: "drafting", maxTokens: 512, ...WORKERS_AI },
-    });
-    expect(saved["profile"]).toMatchObject({ task: "drafting", maxTokens: 512 });
-    expect(saved["app_url"]).toBe(`${APP}/settings/models`);
-    const removed = await answered(api, t.ownerToken, "choose_model", {
-      action: "remove",
-      level: "workspace",
-      task: "drafting",
-    });
-    expect(removed["removed"]).toBe(true);
-    const none = await callTool(api, t.ownerToken, "choose_model", { level: "workspace" });
-    expect(refusal(none)).toMatchObject({ code: "bad_request", details: { field: "action" } });
-  });
-
   it("CR-125 a domain comes off do-not-contact, and an offer is shared, as the person", async () => {
     const t = await outreachTeam(api);
     await answered(api, t.memberToken, "import_do_not_contact", {

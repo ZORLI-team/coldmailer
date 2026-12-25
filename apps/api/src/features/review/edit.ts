@@ -1,14 +1,15 @@
 /**
  * Improving a first email before anyone decides on it (CR-163): new text
- * for some of its AI slots, kept on the angle beside what the model wrote.
+ * for some of its AI slots, kept on the angle beside what was written.
  * Nothing is approved or sent: the review list shows the new text, and a
  * person approves it, or rejects the angle, as before.
  *
- * The text is held to the checks that code can make of the model's: every
+ * The text is held to the checks that code can make of any text: every
  * slot known and filled, the first-email lint, and no figure that is in
  * none of the stored sources, so an agent cannot add an invented number to
  * an email a person then approves at a glance. A person may still write
- * what they know as they approve. Setting every slot back to the model's
+ * what they know as they approve. Setting every slot back to what was
+ * written
  * text takes the edit away.
  */
 import { AppError } from "@ce/core/errors";

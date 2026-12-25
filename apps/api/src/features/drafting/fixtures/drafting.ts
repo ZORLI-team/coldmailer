@@ -1,30 +1,37 @@
 /**
  * Drafting's Workers test harness, on triage's (local D1 and R2, a fake
- * clock, recording queues, the fake SMTP and IMAP servers and the fake model
- * server behind a fake Workers AI binding): a prospect's reply is read,
- * triaged with a scripted label and drafted with scripted answers. Model
- * answers are told apart by their system prompt. The offer and company
- * layers come from sources a test defines, as offers and research will.
- * No test reaches Workers AI, a model provider or a real mail host.
+ * clock, recording queues, the fake SMTP and IMAP servers) and the task
+ * API's: a prospect's reply is read, labelled and answered by a scripted
+ * agent (./agent.ts). The offer and company layers come from sources a test
+ * defines, as offers and research do. No test reaches a real mail host.
  */
 import type { Id } from "@ce/core/ids";
 import { asc, draftVersions, drafts, eq } from "@ce/db";
-import type { ChatRequest } from "@ce/testing/models";
-import { afterEach } from "vitest";
-import { draftingSources, type SourceAnswers } from "../context/sources.ts";
+import { afterAll, afterEach, beforeAll } from "vitest";
+import { setInboxClock } from "../../inbox/http/context.ts";
+import { useMailboxesApi } from "../../mailboxes/fixtures/mailboxes-api.ts";
+import { useTasksOnly } from "../../tasks/fixtures/tasks-api.ts";
+import { setTasksClock } from "../../tasks/index.ts";
 import {
+  clock,
   connectedSmtp,
   db,
   later,
   provisionedWorkspace,
   replyTo,
-  runHandlers,
   sendCold,
-  server,
   useTriage,
   type ReadableMailbox,
   type SentCold,
 } from "../../triage/fixtures/triage.ts";
+import { draftingSources, type SourceAnswers } from "../context/sources.ts";
+import {
+  forgetScript,
+  labelAs,
+  runHandlers,
+  type ScriptedAnswer,
+  type ScriptedLabel,
+} from "./agent.ts";
 
 export {
   clock,
@@ -32,20 +39,30 @@ export {
   eventsOfType,
   later,
   logs,
-  modelCalls,
-  modelsContext,
   queues,
   replyTo,
-  runHandlers,
-  server,
-  usageRows,
 } from "../../triage/fixtures/triage.ts";
+export { draftWith, labelAs, OWNER, runHandlers } from "./agent.ts";
 
 const removers: (() => void)[] = [];
 
 export function useDrafting(): void {
+  useMailboxesApi();
+  // After the API's, so that the mail servers are triage's.
   useTriage();
+  useTasksOnly();
+  // The mail harness has a clock of its own, which everything here goes by.
+  const previous: { tasks?: () => number; inbox?: () => number } = {};
+  beforeAll(() => {
+    previous.tasks = setTasksClock(() => clock.now());
+    previous.inbox = setInboxClock(() => clock.now());
+  });
+  afterAll(() => {
+    if (previous.tasks !== undefined) setTasksClock(previous.tasks);
+    if (previous.inbox !== undefined) setInboxClock(previous.inbox);
+  });
   afterEach(() => {
+    forgetScript();
     for (const remove of removers.splice(0)) remove();
   });
 }
@@ -58,38 +75,14 @@ export function defineSource<Layer extends keyof SourceAnswers>(
   removers.push(draftingSources.define(layer, `test-${layer}`, () => Promise.resolve(answer)));
 }
 
-const asks = (marker: string) => (request: ChatRequest) =>
-  JSON.stringify(request.messages).includes(marker);
-const isTriage = asks("You label replies");
-const isDrafting = asks("You draft replies");
-
-export function triageAnswer(overrides: Record<string, unknown> = {}) {
-  return {
-    intent: "interested",
-    confidence: 0.93,
-    summary: "Asks whether it works with QuickBooks Online.",
-    questions: ["Does it work with QuickBooks Online?"],
-    proposed_times: [],
-    return_date: null,
-    referral: null,
-    follow_up_date: null,
-    language: "en",
-    ...overrides,
-  };
-}
-
-/** A draft that passes every check against `offerFacts()` and `companyFacts()`. */
-export function draftAnswer(overrides: Record<string, unknown> = {}) {
+/** An answer that passes every check against `offerFacts()` and `companyFacts()`. */
+export function draftAnswer(overrides: Partial<ScriptedAnswer> = {}): ScriptedAnswer {
   return {
     body: "Hi Priya,\n\nThanks for the quick reply. Yes, InvoiceBot works with QuickBooks Online and stops each reminder the moment a client pays.\n\nWould a short call next week work? You can pick a time here: https://cal.example/sam/intro",
-    language: "en",
-    next_step: "Book a short call",
-    questions: [{ id: "Q1", answered: true, source_layer: "offer" }],
-    claims: [
-      { text: "InvoiceBot works with QuickBooks Online", about: "product", sources: ["F2"] },
-      { text: "chasing invoices is part of the role", about: "prospect", sources: ["M2"] },
+    facts: [
+      { fact: "InvoiceBot works with QuickBooks Online", label: "F2" },
+      { fact: "chasing invoices is part of the role", label: "M2" },
     ],
-    unanswerable: [],
     ...overrides,
   };
 }
@@ -135,16 +128,6 @@ export function companyFacts(): SourceAnswers["company"] {
   };
 }
 
-/** Scripts the triage label of the next reply. */
-export function labelAs(overrides: Record<string, unknown> = {}): void {
-  server.reply({ match: isTriage, content: triageAnswer(overrides) });
-}
-
-/** Scripts the drafting model's next answers, in order. */
-export function draftWith(...answers: Record<string, unknown>[]): void {
-  for (const content of answers) server.reply({ match: isDrafting, content });
-}
-
 export interface RepliedThread {
   readonly workspaceId: Id<"ws">;
   readonly mailbox: ReadableMailbox;
@@ -157,7 +140,7 @@ export const REPLY =
 /** A cold email, the prospect's reply read and triaged; `triage.completed` waits to be handled. */
 export async function triagedReply(
   text = REPLY,
-  label: Record<string, unknown> = {},
+  label: Partial<ScriptedLabel> = {},
 ): Promise<RepliedThread> {
   const workspaceId = (await provisionedWorkspace()).workspaceId;
   const mailbox = await connectedSmtp(workspaceId);
@@ -187,9 +170,4 @@ export async function versionRows(workspaceId: Id<"ws">, draftId: string) {
       where: eq(draftVersions.draftId, draftId),
       orderBy: [asc(draftVersions.version)],
     });
-}
-
-/** The drafting model calls this test made. */
-export function draftingCalls() {
-  return server.calls.filter((call) => JSON.stringify(call.body).includes("You draft replies"));
 }

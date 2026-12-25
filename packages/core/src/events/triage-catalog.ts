@@ -45,13 +45,17 @@ export const TRIAGE_ACTION_VALUES = Object.freeze([
 /** Whether a reply is drafted, and how (docs/REFERENCE.md, "Draft a reply"). */
 export const TRIAGE_REPLY_VALUES = Object.freeze(["full", "short", "none"] as const);
 
-/** Why a person must pick the intent. */
+/** Whose turn it is to say what a reply is. */
 export const TRIAGE_REVIEW_REASONS = Object.freeze([
+  /** An agent of the workspace: a task asks for it (CR-185). */
+  "agent",
+  /** A person: agents do not read replies here (CR-186). */
+  "person",
+  // Only on rows from before the built-in AI was removed (CR-186).
   "low_confidence",
   "invalid_output",
   "no_model",
   "spend_cap",
-  "agent",
 ] as const);
 
 const day = z.iso.date();
@@ -66,8 +70,8 @@ const ids = {
 export const TRIAGE_EVENTS = Object.freeze({
   /**
    * A message from outside was labelled: by the header rules (`rules`, for
-   * bounces, auto-replies and unsubscribe mail), the classifier (`model`) at
-   * or above TRIAGE_CONFIDENCE_MIN, or a person. `actions` are what the
+   * bounces, auto-replies and unsubscribe mail), an agent or a person
+   * (`model` is the built-in AI of before CR-186). `actions` are what the
    * intent table asks of the features that own them; `resumeOn` is the day
    * an out-of-office pause ends, `followUpOn` the day of a not-now follow-up.
    */
@@ -87,10 +91,9 @@ export const TRIAGE_EVENTS = Object.freeze({
     { topic: "ai" },
   ),
   /**
-   * The thread is labelled Needs a look: the classifier was not sure enough
-   * (`low_confidence`, with its best guess), could not answer, or the
-   * workspace's agents read replies instead (`agent`, CR-185). Nothing
-   * automatic runs until a person picks the intent.
+   * The thread is labelled Needs a look: the header rules did not say what
+   * it is, so an agent (`agent`, CR-185) or a person (`person`) is to.
+   * Nothing automatic runs until one does.
    */
   triageNeedsReview: defineEvent(
     "triage.needs_review",

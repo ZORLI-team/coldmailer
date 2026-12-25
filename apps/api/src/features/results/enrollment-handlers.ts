@@ -2,7 +2,7 @@
  * Results' handlers for the enrolment and review events (F-043, CR-059,
  * CR-076): `enrollment.started` records what the enrolment's rates are
  * grouped by; `angle.approved` adds the approved angle to it and counts the
- * first email toward its model's unedited share. Both are idempotent: the
+ * first email toward its writer's unedited share. Both are idempotent: the
  * rows are keyed by enrolment and by contact and run, and the runtime
  * records each event once per handler (CL-EVENT-03).
  */

@@ -5,8 +5,6 @@ import { anySignalSchema } from "../../site-signals/index.ts";
 import {
   FIT_SCORE_MAX,
   FIT_THRESHOLD_DEFAULT,
-  OFFER_LIST_ITEMS_MAX,
-  OFFER_TEXT_MAX_CHARACTERS,
   OWN_SIGNALS_MAX,
   PERSONA_LIST_ITEMS_MAX,
   PERSONA_TEXT_MAX_CHARACTERS,
@@ -160,24 +158,6 @@ export const personaVersionInputSchema = personaInputSchema
     }),
   })
   .openapi("PersonaVersionInput");
-
-const offerText = z.string().trim().max(OFFER_TEXT_MAX_CHARACTERS);
-const offerItems = z.array(offerText).max(OFFER_LIST_ITEMS_MAX).default([]);
-
-export const personaDraftInputSchema = z
-  .strictObject({
-    offer: z
-      .strictObject({
-        name: offerText.min(1),
-        oneLiner: offerText.min(1),
-        valueProps: offerItems,
-        proofPoints: offerItems,
-      })
-      .openapi({ description: "What the offer says, saved or still a draft." }),
-  })
-  .openapi("PersonaDraftInput");
-
-export const personaDraftSchema = z.object({ persona: personaInputSchema }).openapi("PersonaDraft");
 
 const listShape = z.object({ values: z.array(z.string()), why: z.string().nullable() });
 

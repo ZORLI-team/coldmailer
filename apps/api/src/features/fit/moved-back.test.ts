@@ -2,16 +2,16 @@
 // researched again, so its contacts and angles reach review.
 import { eq, researchBriefs } from "@ce/db";
 import { describe, expect, it } from "vitest";
+import { settle } from "../tasks/fixtures/research.ts";
 import {
   db,
-  extraction,
-  fitAnswer,
+  doResearch,
   fitRecordOf,
   member,
   researched,
   researchSetUp,
   send,
-  server,
+  TURNED_AWAY,
   useResearch,
 } from "./fixtures/fit.ts";
 
@@ -35,15 +35,15 @@ async function finishedBrief(workspaceId: Parameters<typeof member>[0], companyI
 describe("a moved-back company researched again", () => {
   it("CR-139 stays accepted by the person under the new run", async () => {
     const setUp = await researchSetUp();
-    server.reply({ content: extraction() });
-    server.reply({ match: /^The persona:/, content: fitAnswer(41, "Mostly one-off projects.") });
-    const first = await researched(setUp);
+    const first = await researched(setUp, TURNED_AWAY(setUp));
     const as = member(setUp.workspaceId);
-    // Moving it back researches it again; the model would reject it again.
-    server.reply({ content: extraction() });
-    server.reply({ match: /^The persona:/, content: fitAnswer(41, "Mostly one-off projects.") });
+    // Moving it back researches it again; the same answers would turn it away again.
     expect((await send("POST", `/v1/fit/${setUp.companyId}/move-back`, as)).status).toBe(200);
+    await finishedBrief(setUp.workspaceId, setUp.companyId);
+    await settle(setUp);
+    await doResearch(setUp, TURNED_AWAY(setUp));
     const brief = await finishedBrief(setUp.workspaceId, setUp.companyId);
+    expect(brief.status).toBe("completed");
     expect(brief.runId).not.toBe(first.params.runId);
     const { row } = await fitRecordOf(setUp.workspaceId, setUp.companyId);
     expect(row).toMatchObject({

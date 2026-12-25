@@ -21,13 +21,7 @@ describe("data rights helpers", () => {
     const names = workspaceTables().map((table) => table.name);
     expect(names).toEqual([...names].sort());
     expect(new Set(names).size).toBe(names.length);
-    for (const name of [
-      "contacts",
-      "messages",
-      "audit_log",
-      "data_exports",
-      "persona_agent_conversations",
-    ])
+    for (const name of ["contacts", "messages", "audit_log", "data_exports"])
       expect(names).toContain(name);
   });
 

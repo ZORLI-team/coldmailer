@@ -10,7 +10,7 @@ import { DEFAULT_LINT_LIMITS } from "@ce/core/templates";
 import type { AttributesLayer } from "../../drafting/index.ts";
 import type { AngleContext } from "../context.ts";
 import { labelled } from "../context.ts";
-import type { AngleAnswer } from "../schema.ts";
+import type { AngleAnswer } from "../answer.ts";
 import { DEFAULT_FIRST_EMAIL } from "../template.ts";
 
 const COMPANY = "co_01JQ0000000000000000000000";

@@ -1,8 +1,7 @@
 /**
  * Offers (T-089, CR-112): what the workspace sells, read and written through
  * `/v1/offers` as the person. Saving an offer changes what reply drafts may
- * claim; it sends nothing. Drafting one from a product page reads the page
- * and runs a model (hosted mode charges credits) and saves nothing.
+ * claim; it sends nothing.
  */
 import { z } from "zod";
 import { offerInputSchema } from "../../features/offers/http/schemas.ts";

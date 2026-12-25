@@ -12,7 +12,20 @@ import { ANGLE_CHECK_EVAL_ACCURACY_MIN, ANGLE_CHECK_EVAL_MIN_CASES } from "@ce/c
 import { parseWith } from "@ce/core/validation";
 import { z } from "zod";
 import { ANGLE_CHECKS, type AngleCheck } from "./events.ts";
-import { angleAnswerSchema } from "./schema.ts";
+
+/** An angle as a case writes it (`AngleAnswer`). */
+const answerSchema = z.object({
+  use_case: z.string().min(1),
+  pain: z.string().min(1),
+  slots: z.array(z.object({ name: z.string(), text: z.string() })),
+  claims: z.array(
+    z.object({
+      text: z.string().min(1),
+      about: z.enum(["prospect", "product"]),
+      sources: z.array(z.object({ label: z.string(), quote: z.string() })),
+    }),
+  ),
+});
 
 export const angleEvalCaseSchema = z.object({
   id: z.string().min(1),
@@ -20,7 +33,7 @@ export const angleEvalCaseSchema = z.object({
   kind: z.string().min(1),
   note: z.string().optional(),
   /** The answer, over a clean answer's fields. */
-  answer: angleAnswerSchema.partial(),
+  answer: answerSchema.partial(),
   /** The checks it should fail; empty for a clean answer. */
   expect: z.array(z.enum(ANGLE_CHECKS)),
   /** Changes to the base context. */

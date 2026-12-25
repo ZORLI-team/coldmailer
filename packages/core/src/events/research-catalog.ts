@@ -26,7 +26,7 @@ export const RESEARCH_THIN_REASONS = Object.freeze([
   "unreachable",
   /** The pages read hold less than RESEARCH_THIN_TEXT_MIN_CHARACTERS of text. */
   "little_text",
-  /** No snippet the model quoted appears in the stored pages. */
+  /** No snippet quoted appears in the stored pages. */
   "no_evidence",
 ] as const);
 
@@ -34,7 +34,7 @@ export const RESEARCH_THIN_REASONS = Object.freeze([
 export const RESEARCH_FAILURE_REASONS = Object.freeze([
   /** The workspace was archived; its runs stop (AC-F012-2). */
   "workspace_archived",
-  /** The model's answer failed validation twice, or no model can be reached. */
+  /** Only on runs from before the built-in AI was removed (CR-186). */
   "model_failed",
   /** The Workflow could not be started. */
   "not_started",
@@ -46,6 +46,8 @@ export const RESEARCH_FAILURE_REASONS = Object.freeze([
   "no_credits",
   /** An agent was to do it, and the task was cancelled (CR-185). */
   "task_cancelled",
+  /** Agents do not research companies here: the type of task is switched off (CR-186). */
+  "switched_off",
 ] as const);
 
 /** Why a research batch stopped before every company it queued was researched. */
@@ -58,6 +60,8 @@ export const RESEARCH_BATCH_STOP_REASONS = Object.freeze([
   "stopped_by_person",
   /** The persona version it researched for is gone. */
   "persona_gone",
+  /** Agents do not research companies here: the type of task is switched off (CR-186). */
+  "switched_off",
 ] as const);
 
 const run = {

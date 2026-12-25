@@ -3,7 +3,7 @@
  * is their edit and ready for approval. Text a person's agent wrote (an MCP
  * tool call, marked with WRITTEN_BY_HEADER) is stored as the agent's, not
  * the person's, and held to drafting's code checks: when one fails, the
- * draft needs the person's input, as a model draft that fails would.
+ * draft needs the person's input.
  */
 import type { Id } from "@ce/core/ids";
 import type { DraftBasis, DraftCheck } from "../drafting/index.ts";

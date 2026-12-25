@@ -1,11 +1,12 @@
 /**
- * What a workspace's agents do in place of the built-in AI (CR-185): the
- * `agent_work` settings section. Agents read and answer replies and research
- * companies from the start (CR-186); switching the setting or one task type
- * off gives that step back to the built-in AI until that AI is removed.
+ * How a workspace's agents do its work (CR-185): the `agent_work` settings
+ * section holds the reply that goes out while an answer takes long. Agents
+ * read and answer replies, research companies and write first emails in
+ * every workspace (CR-186); switching one of those task types off leaves
+ * that step to a person.
  */
 import { TASK_HOLDING_REPLY_MAX_CHARACTERS } from "@ce/core/constants";
-import { RESEARCH_COMPANY, WRITE_FIRST_EMAIL, type ReplyTaskKey } from "@ce/core/tasks";
+import type { RESEARCH_COMPANY, ReplyTaskKey, WRITE_FIRST_EMAIL } from "@ce/core/tasks";
 import { and, eq, isNotNull, settings, taskTypes, type ScopedRepository } from "@ce/db";
 import { z } from "zod";
 import { defineSettingsSection } from "../../../platform/settings/index.ts";
@@ -14,11 +15,8 @@ export const agentWorkSection = defineSettingsSection({
   key: "agent_work",
   scope: "workspace",
   description:
-    "What the workspace's own agents do as tasks in place of the built-in AI: reading replies, writing the answers, and researching companies.",
+    "How the workspace's own agents do its work: the short reply that waits for approval first when an answer takes long.",
   schema: z.strictObject({
-    replies: z.boolean().default(true),
-    /** Researching companies, and writing the first emails to those that fit. */
-    research: z.boolean().default(true),
     /** What goes out for approval first when an answer takes long; null: nothing does. */
     holdingReply: z
       .string()
@@ -29,7 +27,7 @@ export const agentWorkSection = defineSettingsSection({
       .nullable()
       .default(null),
   }),
-  defaults: { replies: true, research: true, holdingReply: null },
+  defaults: { holdingReply: null },
 });
 
 /** The section, read straight from D1. */
@@ -42,17 +40,11 @@ export async function agentWorkOf(repository: ScopedRepository) {
   return parsed.success ? parsed.data : agentWorkSection.defaults;
 }
 
-const ABOUT_COMPANIES = [RESEARCH_COMPANY, WRITE_FIRST_EMAIL] as const;
-const isAboutCompanies = (key: string): boolean =>
-  (ABOUT_COMPANIES as readonly string[]).includes(key);
+/** The work of the product's own that agents do: each is a task type that can be switched off. */
+type AgentWork = ReplyTaskKey | typeof RESEARCH_COMPANY | typeof WRITE_FIRST_EMAIL;
 
-/** Whether agents do this kind of work. */
-export async function agentsDo(
-  repository: ScopedRepository,
-  key: ReplyTaskKey | (typeof ABOUT_COMPANIES)[number],
-): Promise<boolean> {
-  const { replies, research } = await agentWorkOf(repository);
-  if (!(isAboutCompanies(key) ? research : replies)) return false;
+/** Whether agents do this kind of work: its task type is not switched off. */
+export async function agentsDo(repository: ScopedRepository, key: AgentWork): Promise<boolean> {
   const [off] = await repository.select(taskTypes, {
     where: and(eq(taskTypes.key, key), isNotNull(taskTypes.archivedAt)),
     limit: 1,

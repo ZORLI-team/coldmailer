@@ -18,6 +18,7 @@ import {
   providerApps,
   threadParticipants,
   threads,
+  type Row,
 } from "@ce/db";
 import { env } from "cloudflare:workers";
 import { deliver } from "../../../events/fixtures/messages.ts";
@@ -169,15 +170,31 @@ export function consumer() {
 
 const delivered = new Set<string>();
 
-/** Delivers the queued events of these types in the workspace to the Worker's handlers, once each. */
+/** An outbox row as its queue carries it. */
+export function eventOf(row: Row<typeof outboxEvents>) {
+  const { id, type, version, occurredAt, workspaceId, subject, actor } = row;
+  const { correlationId, causationId } = row;
+  const payload = row.payload as Record<string, unknown>;
+  return {
+    id,
+    type,
+    version,
+    occurredAt,
+    workspaceId,
+    subject,
+    actor,
+    correlationId,
+    causationId,
+    payload,
+  };
+}
+
+/** Delivers the workspace's events of these types to the Worker's handlers, once each. */
 export async function runHandlers(workspaceId: Id<"ws">, types: readonly string[]) {
   const runtime = consumer();
-  const due = queues
-    .all()
-    .filter(
-      (event) =>
-        event.workspaceId === workspaceId && types.includes(event.type) && !delivered.has(event.id),
-    );
+  const due = (await eventsOfType(workspaceId, types))
+    .map(eventOf)
+    .filter(({ id }) => !delivered.has(id));
   for (const event of due) {
     delivered.add(event.id);
     await deliver(runtime, event);

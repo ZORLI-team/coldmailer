@@ -2,7 +2,7 @@
 // waits with no agent running. The Cron job's read goes across workspaces, so each test looks
 // only at its own workspace's events.
 import type { EventEnvelope } from "@ce/core/events";
-import { eq, outboxEvents, settings } from "@ce/db";
+import { eq, outboxEvents } from "@ce/db";
 import { createLogger } from "@ce/core/logger";
 import { newId, type Id } from "@ce/core/ids";
 import { env } from "cloudflare:workers";
@@ -47,7 +47,6 @@ describe("agents do the work from the start", () => {
   it("CR-186 a workspace that chose nothing gives replies, research and first emails to agents", async () => {
     const { workspaceId } = await team();
     const repository = db().forWorkspace(workspaceId);
-    await repository.delete(settings, eq(settings.section, "agent_work"));
     for (const key of [
       "read_reply",
       "answer_reply",

@@ -20,8 +20,6 @@ export interface WorkerBindings {
   QUEUE_TRACKING: Queue;
   QUEUE_DELIVERY: Queue;
   QUEUE_SYSTEM: Queue;
-  /** Workers AI: only the deployed Worker has it (CR-051). */
-  AI?: unknown;
   /** Rate limiters (T-063, CR-144), read through `rateLimiterOf`. */
   MCP_RATE_LIMITER?: RateLimit;
   API_RATE_LIMITER?: RateLimit;

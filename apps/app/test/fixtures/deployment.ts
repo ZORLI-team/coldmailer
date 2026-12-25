@@ -24,7 +24,6 @@ export function overview(overrides: Record<string, unknown> = {}) {
     appOrigins: { source: "settings", origins: ["https://app.example.com"], site: null },
     webhookSecret: { masked: "••••beef", updatedAt: 1 },
     billing: { mode: "self_host", version: 2 },
-    modelGateway: { accountId: null, gatewayId: null },
     agentClient: { clientId: null, clientSecret: null },
     tracking: { configured: false, zoneName: null, cnameTarget: null, masked: null },
     ...overrides,
@@ -60,16 +59,6 @@ export const PASSING: Routes = {
       {
         code: "buildbase.api_token_refused",
         message: "BuildBase refused the org API token for a background call.",
-      },
-    ),
-  [check("model_gateway")]: () =>
-    result(
-      "model_gateway",
-      "off",
-      {},
-      {
-        code: "deployment.gateway_not_set",
-        message: "No AI Gateway is named.",
       },
     ),
   [check("tracking")]: () =>

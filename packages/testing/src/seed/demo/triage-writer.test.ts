@@ -25,7 +25,7 @@ describe("demo triage", () => {
         status: "completed",
         intent: thread.intent,
         confidence: thread.confidence,
-        source: "model",
+        source: "agent",
         summary: thread.summary,
       });
     }

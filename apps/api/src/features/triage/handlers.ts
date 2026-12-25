@@ -3,9 +3,7 @@
  * `src/events/handlers/index.ts`: on `message.stored` for mail from outside,
  * the message is triaged once. Idempotent: the triage row and its event
  * commit with the processed mark, a message that already has a row is left
- * alone, and suppressing an address twice changes nothing. A retryable
- * model failure retries the event; a permanent one labels the thread Needs
- * a look.
+ * alone, and suppressing an address twice changes nothing.
  */
 import type { EventEnvelope } from "@ce/core/events";
 import { idSchema } from "@ce/core/ids";
@@ -28,21 +26,15 @@ const storedPayload = z.object({
   bounce: z.boolean(),
 });
 
-/** What triage runs with in the Worker: the model layer, R2 and the event runtime. */
+/** What triage runs with in the Worker: R2 and the event runtime. */
 async function depsFor(context: HandlerContext): Promise<TriageDeps> {
-  // Loaded on first use: these features import the event runtime, which
-  // imports the handler registry, so static imports would be circular.
-  const { createModelRunner, modelsContextFor } = await import("../models/index.ts");
+  // Loaded on first use: the event runtime imports the handler registry, so a
+  // static import would be circular.
   const { createEventRuntime } = await import("../../events/runtime.ts");
   const env = await workerEnv();
   const overrides = coordinatorOverrides();
   const now = overrides.now;
-  const models = modelsContextFor(
-    { ...env, MASTER_KEY: overrides.masterKey ?? env.MASTER_KEY },
-    { logger: context.logger, ...(now === undefined ? {} : { now }) },
-  );
   return {
-    runner: createModelRunner(models),
     blobs: env.BLOBS,
     logger: context.logger,
     suppression: () =>

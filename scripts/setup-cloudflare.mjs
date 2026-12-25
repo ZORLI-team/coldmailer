@@ -3,7 +3,7 @@
 /**
  * `node scripts/setup-cloudflare.mjs` (T-066, F-051): sets up a self-hosted
  * instance in your own Cloudflare account. It creates every resource the
- * Workers need (D1, R2, KV, Queues, Vectorize, AI Gateway; Durable Object
+ * Workers need (D1, R2, KV, Queues; Durable Object
  * namespaces and Workflows are made by the first deploy, which `--deploy`
  * runs, migrations first), writes `wrangler.self-host.jsonc` for the API and
  * the app, and prints what it did. `--dry-run` only reads. `--help` explains

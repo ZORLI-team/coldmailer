@@ -2,7 +2,7 @@
 /**
  * The stand-in's answers about the deployment rather than the round trip:
  * the sender mailbox and its health, the instance's test mode setting, and
- * which models triage and drafting use. The scenario decides each.
+ * which agents are at work. The scenario decides each.
  */
 import {
   DAILY_CAP_WARMED,
@@ -22,19 +22,6 @@ import { failure } from "./staging-state.mjs";
 export function stagingReads({ clock, state, scenario }) {
   const { mailbox } = state;
   const status = scenario.mailbox === "missing" ? null : scenario.mailbox;
-  const profile = /** @type {const} */ ({
-    level: "instance",
-    scopeId: null,
-    task: null,
-    provider: "workers-ai",
-    model: "@cf/meta/llama-3.1-8b-instruct",
-    capabilities: ["chat", "structured"],
-    keySource: "platform",
-    temperature: null,
-    maxTokens: null,
-    pricing: null,
-  });
-
   /**
    * @param {string} operationId
    * @param {{ params: Record<string, string>, body: any }} input
@@ -155,30 +142,28 @@ export function stagingReads({ clock, state, scenario }) {
           },
         };
       }
-      case "getModels": {
-        const uses = { ...profile, source: "default" };
-        const task = (/** @type {"triage" | "drafting"} */ name) => ({
-          task: name,
-          needs: ["structured"],
-          uses,
-          calls: 0,
-          costMicros: 0,
-        });
+      case "listTaskAgents": {
+        const agent = {
+          id: "tag_01J0000000000000000000000A",
+          name: "Claude",
+          userId: "usr_1",
+          tools: [],
+          typeIds: null,
+          state: "working",
+          pausedAt: null,
+          pausedBy: null,
+          lastSeenAt: clock.now(),
+          tasks: [],
+          doneToday: 0,
+          sentBackToday: 0,
+        };
         return {
           status: 200,
           body: {
-            providers: [],
-            transport: { gateway: false, binding: scenario.modelRuns },
-            profiles: [],
-            tasks: [task("triage"), task("drafting")],
-            usage: {
-              period: new Date(clock.now()).toISOString().slice(0, 7),
-              spentMicros: 0,
-              capMicros: null,
-              ratio: null,
-              alert: false,
-              reached: false,
-            },
+            items: scenario.agentAtWork ? [agent] : [],
+            pauses: { workspace: false, types: [], people: [] },
+            connected: scenario.agentAtWork,
+            waiting: 0,
           },
         };
       }

@@ -3,8 +3,8 @@
  * send counts toward its sending domain's daily volume; a cold email sent
  * by a sequence step (idempotency key `<enrolment>:<position>`, CR-059)
  * counts as sent for its enrolment's campaign, persona, angle and subject
- * line, its step and its mailbox; an approved reply counts toward its model's share of
- * drafts sent without edits. Each message is counted once.
+ * line, its step and its mailbox; an approved reply counts toward its writer's
+ * share of drafts sent without edits. Each message is counted once.
  */
 import type { EventEnvelope } from "@ce/core/events";
 import { idSchema } from "@ce/core/ids";

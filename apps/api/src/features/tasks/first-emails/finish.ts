@@ -1,6 +1,6 @@
 /**
  * Putting an agent's first email in Review (CR-185): checked once more
- * against what is stored now, and saved as the built-in AI's would be. A
+ * against what is stored now, and saved. A
  * reopened task writes over its earlier email while nobody has decided on
  * it; after a decision nothing changes.
  */
@@ -55,14 +55,18 @@ export async function saveFirstEmail(context: WorkContext, task: TaskRow): Promi
     ? { ...read, failures: read.failures.filter(({ check }) => NEEDED.has(check)) }
     : read;
   const model = author.person ? "person" : await modelOf(context, task);
-  const attempt = { attempt: 1, answer, reading, provider: FIRST_EMAIL_AGENT, model };
   await saveAngle(
     { runtime, logger },
     { workspaceId, actor: author.userId, correlationId },
     {
       base: email.base,
-      writing: { attempts: [attempt], failure: null },
-      promptVersion: writtenBy(task.typeVersion),
+      written: {
+        answer,
+        reading,
+        provider: FIRST_EMAIL_AGENT,
+        model,
+        promptVersion: writtenBy(task.typeVersion),
+      },
     },
     earlier === null ? undefined : replaceAngleQuery,
   );

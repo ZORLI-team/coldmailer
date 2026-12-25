@@ -46,7 +46,6 @@ describe("GET /v1/deployment", () => {
         updatedAt: expect.any(Number) as unknown,
       },
       billing: { mode: "self_host", version: 0 },
-      modelGateway: { accountId: null, gatewayId: null },
       agentClient: { clientId: null, clientSecret: null },
       tracking: { configured: false, zoneName: null, cnameTarget: null, masked: null },
     });
@@ -90,10 +89,6 @@ describe("POST /v1/deployment/checks/{check}", () => {
 
   it("T-087 a section not set up yet is off, with what to do", async () => {
     const { admin } = await api.sessions();
-    expect(await check(admin, "model_gateway")).toMatchObject({
-      status: "off",
-      problem: { code: "deployment.gateway_not_set" },
-    });
     expect(await check(admin, "tracking")).toMatchObject({
       status: "off",
       problem: { code: "tracking_domain.not_configured" },
@@ -166,27 +161,6 @@ describe("POST /v1/deployment/checks/{check}", () => {
     });
     saas.tokens.clear();
     expect((await check(admin, "tracking")).status).toBe("fail");
-  });
-
-  it("T-087 the AI Gateway check passes once one is named", async () => {
-    const { admin } = await api.sessions();
-    const saved = await api.call(
-      "/v1/settings/model_gateway/instance",
-      admin,
-      fromApp({
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          value: { accountId: "0123456789abcdef0123456789abcdef", gatewayId: "zorli" },
-          version: 0,
-        }),
-      }),
-    );
-    expect(saved.status).toBe(200);
-    expect(await check(admin, "model_gateway")).toMatchObject({
-      status: "pass",
-      details: { accountId: "0123456789abcdef0123456789abcdef", gatewayId: "zorli" },
-    });
   });
 
   it("T-087 only an instance admin may run a check", async () => {

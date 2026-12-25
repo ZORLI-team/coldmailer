@@ -11,8 +11,7 @@ import { useTaskTypesStyles } from "../../../styles/screens/task-types.ts";
 import { useTaskAgents, useTaskTypes, useTypeChanges, type TaskType } from "../../tasks/queries.ts";
 import { SettingsHeader } from "../components/settings-header.tsx";
 import { ttw } from "./components/messages.ts";
-import { ReplyWork } from "./components/reply-work.tsx";
-import { ResearchWork } from "./components/research-work.tsx";
+import { HoldingReply } from "./components/holding-reply.tsx";
 
 export const Route = createFileRoute("/settings/task-types/")({
   component: TaskTypesScreen,
@@ -26,10 +25,18 @@ function summaryOf(type: TaskType): string {
   });
 }
 
-/** Tasks about replies are added by the product, so nobody is told they can add one. */
-function doneWord(on: boolean, addable: boolean) {
-  if (addable) return on ? "switchedOn" : "switchedOff";
-  return on ? "replyTypeOn" : "replyTypeOff";
+const PRODUCT_WORK = [
+  "read_reply",
+  "answer_reply",
+  "research_company",
+  "write_first_email",
+] as const;
+
+/** Work the product hands to agents says what happens without them; other types are added by hand. */
+function doneWord(on: boolean, key: string | null) {
+  const work = PRODUCT_WORK.find((each) => each === key);
+  if (work === undefined) return on ? "switchedOn" : "switchedOff";
+  return on ? "agentsAgain" : (`off.${work}` as const);
 }
 
 function TypeRow({
@@ -65,7 +72,7 @@ function TypeRow({
                 { path: { typeId: id }, body: { version, on: next } },
                 {
                   onSuccess: () => {
-                    toast(ttw(doneWord(next, type.addable), { type: name }));
+                    toast(ttw(doneWord(next, type.key), { type: name }));
                   },
                 },
               );
@@ -132,8 +139,7 @@ function TaskTypesScreen() {
       {holds === false ? <p className="ui-small">{ttw("readOnly")}</p> : null}
       <ApiProblem area="tasks" error={changes.change.error} />
       {body}
-      <ResearchWork />
-      <ReplyWork />
+      <HoldingReply />
     </div>
   );
 }

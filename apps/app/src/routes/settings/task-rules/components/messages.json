@@ -54,7 +54,7 @@
   "labels": "Labels of the reply",
   "wantsToSee": "They ask to see something, such as a demo or a sample",
   "needsAgents": "This works only while agents read and answer replies.",
-  "needsAgentsText": "The built-in AI does not tell whether someone asks to see something, and its answers do not wait for tasks. Switch replies to agents under Task types.",
+  "needsAgentsText": "Read a reply or Answer a reply is off. Switch both on under Task types.",
   "personas": "Personas",
   "campaigns": "Campaigns",
   "choicesFailed": "The list could not be loaded. What was picked before stays.",

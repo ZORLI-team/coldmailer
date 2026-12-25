@@ -1,5 +1,5 @@
 /**
- * Suggested from your sent mail (CR-131): commitments the workspace's model
+ * Suggested from your sent mail (CR-131): commitments an agent
  * read in messages we sent that the fixed rules missed, or that re-reading
  * old mail found. Reply drafts ignore them until someone keeps one: Keep
  * opens a dialog to correct the words, the kind and the figure first (the

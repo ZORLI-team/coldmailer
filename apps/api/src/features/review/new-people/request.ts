@@ -3,7 +3,7 @@
  * research (CR-175): the ones named, or everyone waiting who has a place
  * (`find.ts`), at most NEW_PEOPLE_MAX. Each person is one
  * `angle.requested`, written from the research queue (`handler.ts`), so a
- * request calls no model itself. Asking again for someone whose email is
+ * request writes nothing itself. Asking again for someone whose email is
  * written changes nothing.
  */
 import { AppError } from "@ce/core/errors";

@@ -1,5 +1,5 @@
 /**
- * Reading commitments out of text we wrote, without a model (CR-124):
+ * Reading commitments out of text we wrote by fixed rules (CR-124):
  * prices (a currency and an amount, with the period or unit after it),
  * discounts (a percentage off), terms (payment days, trial days, contract
  * length), and sentences that promise something or name a next step,

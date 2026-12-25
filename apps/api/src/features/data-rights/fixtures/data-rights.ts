@@ -1,7 +1,6 @@
 /**
- * The data rights Workers test harness, on the persona agent's (the
- * mailboxes harness's guards, caller and provisioned workspaces; the fake
- * model server; the agents on their Durable Objects): a scan of every table
+ * The data rights Workers test harness, on the mailboxes harness's (guards,
+ * caller and provisioned workspaces): a scan of every table
  * for rows that mention a person, the outbox events of a workspace as the
  * queue would carry them, the export job and archive handler run as the
  * queue would, and a zip reader. Fake values only.
@@ -14,23 +13,17 @@ import { env } from "cloudflare:workers";
 import { runHandler } from "../../../events/run-handler.ts";
 import { createEventRuntime } from "../../../events/runtime.ts";
 import { clock, db } from "../../mailboxes/fixtures/mailboxes-api.ts";
-import { conversationForgetter } from "../conversations.ts";
 import { exportWriter } from "../export-job.ts";
 import type { MultipartLimits } from "../stream/multipart.ts";
 
 export {
-  BLANK,
   checked,
-  created,
   member,
-  NO_CHANGES,
   provisionedWorkspace,
   send,
-  server,
-  tell,
-  useAgent,
+  useMailboxesApi as useDataRights,
   type As,
-} from "../../../agents/persona-builder/fixtures/agent.ts";
+} from "../../mailboxes/fixtures/mailboxes-api.ts";
 
 export const quiet = createLogger({ correlationId: newId("cor"), sink: () => undefined });
 
@@ -111,17 +104,6 @@ export async function exported(
     event,
     exportWriter({ blobs: () => Promise.resolve(blobs), limits }),
     attempts,
-    quiet,
-  );
-}
-
-/** Runs the persona conversations handler on `workspace.archived`, as the queue would. */
-export async function archived(event: EventEnvelope) {
-  return await runHandler(
-    runtime(),
-    event,
-    conversationForgetter({ namespace: () => Promise.resolve(env.PERSONA_BUILDER) }),
-    1,
     quiet,
   );
 }

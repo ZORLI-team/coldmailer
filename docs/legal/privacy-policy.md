@@ -54,16 +54,16 @@ We do not sell personal data, we do not build a shared contact database, and we 
 
 ## 6. AI features
 
-Research, drafting and reply suggestions use AI models. By default these run on Cloudflare Workers AI through Cloudflare AI Gateway. A workspace may instead add its own key for another model provider (for example Anthropic, OpenAI or an OpenAI-compatible service); the workspace's prompts, which can include prospect data and email text, then go to that provider under the workspace's own account with it. Nothing an AI writes is sent without a person approving it, unless a workspace turns on autopilot for a reply type.
+We run no AI model. Research, first emails and reply drafts are written by the AI agent a member connects with their own account (for example Claude, ChatGPT or Cursor). What the agent reads to do that work, which can include prospect data and email text, goes to its provider under the member's or the customer's own agreement with it. Nothing an agent writes is sent without a person approving it.
 
 ## 7. Who else handles data (sub-processors)
 
 | Provider | What for | When |
 | --- | --- | --- |
-| Cloudflare, Inc. | Hosting, database, file storage, queues, AI models (Workers AI) and AI Gateway, tracking domains | Always |
+| Cloudflare, Inc. | Hosting, database, file storage, queues, reading web pages (Browser Run), tracking domains | Always |
 | BuildBase `[legal entity]` | Sign-in, workspaces, roles, billing, credits, notifications, agent sign-in | Always |
 | Google (Gmail) | Sending and reading mail in the mailboxes users connect | Only when a user connects that kind of mailbox; the user's own account with that provider |
-| Model providers other than Workers AI | AI features (section 6) | Only if a workspace adds its own key |
+| The provider of the AI agent a member connects | AI features (section 6) | Only when a member connects an agent; the member's own account with that provider |
 | Any SMTP or IMAP host | Sending and reading mail | Only when a user connects such a mailbox |
 
 The optional services act on the workspace's own account and key. `[Lawyer to decide which of these are our sub-processors and which are third parties the customer engages directly.]` We will give `[30]` days' notice of a new sub-processor at `[link]`.
@@ -113,7 +113,7 @@ We will post changes here and tell users by email `[number]` days before a mater
 ## Questions for the reviewing lawyer
 
 1. Which privacy laws apply (for example GDPR, UK GDPR, CCPA/CPRA, other US state laws, PIPEDA), and does the policy need region-specific sections?
-2. Are the optional, customer-keyed services (model providers, Google) our sub-processors or the customer's own processors?
+2. Are the optional, customer-connected services (AI agents, Google) our sub-processors or the customer's own processors?
 3. Do we owe prospects a notice of our own (for example under GDPR Article 14), or does the customer's notice cover it?
 4. Retention periods marked `[period]`, and whether the export file lifetime (7 days) suits.
 5. Whether tracking opens and clicks needs consent in any market beyond France, and whether the defaults should change.

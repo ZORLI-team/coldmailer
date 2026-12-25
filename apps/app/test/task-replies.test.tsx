@@ -1,5 +1,5 @@
-// Replies as tasks (CR-185) on the screens: the switch that gives replies to
-// agents, the types that belong to replies, and why the product cancelled a
+// Replies as tasks (CR-185) on the screens: what switching a type
+// off does, the short reply of a slow answer, the types that belong to replies, and why the product cancelled a
 // task, from a scripted network.
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -40,7 +40,7 @@ async function violations(): Promise<string[]> {
 }
 
 const SAVE = `PUT ${API}/v1/settings/agent_work`;
-const SWITCH = "On: Agents read and answer replies";
+const LABEL = "Short reply when an answer takes long";
 
 const readReply = (change: Partial<Schemas.TaskType> = {}) =>
   taskType({
@@ -60,97 +60,42 @@ const readReply = (change: Partial<Schemas.TaskType> = {}) =>
   });
 const withReplies = () => json(200, { items: [taskType(), readReply()], next: null });
 
-describe("who does the replies", () => {
-  it("CR-185 gives replies to agents, and back, with the version that was read", async () => {
-    let now = agentWork(false, 3);
+describe("switching off a type of the product's own work", () => {
+  const SWITCH = `PATCH ${API}/v1/task-types/${MAKE}`;
+
+  it("CR-186 says what happens without agents, and that they do it again", async () => {
+    let now = readReply();
     const network = installNetwork(
       taskRoutes({
-        [AGENT_WORK]: () => json(200, now),
-        [SAVE]: () => json(200, (now = agentWork(true, 4))),
+        [TYPES]: () => json(200, { items: [now], next: null }),
+        [SWITCH]: () => json(200, (now = readReply({ on: !now.on }))),
       }),
     );
     renderAppAt("/settings/task-types");
-    const part = within(await screen.findByRole("region", { name: "Replies" }));
-    await part.findByText(/The built-in AI reads replies/);
-    await userEvent.click(part.getByRole("switch", { name: SWITCH }));
-    await screen.findByText("New replies are tasks for your agents.");
-    await part.findByText(/Every answer waits in the inbox for a person's approval/);
-    expect(network.sent(SAVE)[0]?.body).toEqual({ value: { replies: true }, version: 3 });
-    expect(await violations()).toEqual([]);
-  });
-
-  it("CR-185 says so when someone else changed it first, and shows what is true", async () => {
-    let replies = false;
-    installNetwork(
-      taskRoutes({
-        [AGENT_WORK]: () => json(200, agentWork(replies)),
-        [SAVE]: () => {
-          replies = true;
-          return apiError(409, "resource.conflict");
-        },
-      }),
+    await userEvent.click(await screen.findByRole("switch", { name: "On: Read a reply" }));
+    await screen.findByText(
+      "Read a reply is off. A person picks what each new reply means, in the inbox.",
     );
-    renderAppAt("/settings/task-types");
-    await userEvent.click(await screen.findByRole("switch", { name: SWITCH }));
-    expect(await screen.findByRole("alert")).toBeTruthy();
-    expect(await screen.findByRole("switch", { name: SWITCH, checked: true })).toBeTruthy();
-  });
-
-  it("CR-185 someone who may not change settings reads who does it, with no switch", async () => {
-    installNetwork(taskRoutes({ [ACCESS]: () => access("offers.update") }));
-    renderAppAt("/settings/task-types");
-    await screen.findByText(/The built-in AI reads replies/);
-    await screen.findByRole("switch", { name: "On: Look something up" });
-    expect(screen.queryByRole("switch", { name: SWITCH })).toBeNull();
-  });
-});
-
-describe("who does the research", () => {
-  it("CR-185 gives research to agents, and leaves who does the replies as it is", async () => {
-    const { setting } = agentWork(true, 5);
-    let now = { setting };
-    const network = installNetwork(
-      taskRoutes({
-        [AGENT_WORK]: () => json(200, now),
-        [SAVE]: () => {
-          now = {
-            setting: { ...setting, value: { replies: true, research: true } as never, version: 6 },
-          };
-          return json(200, now);
-        },
-      }),
-    );
-    renderAppAt("/settings/task-types");
-    const part = within(await screen.findByRole("region", { name: "Research and first emails" }));
-    await part.findByText(/The built-in AI researches companies/);
     await userEvent.click(
-      part.getByRole("switch", { name: "On: Agents research companies and write first emails" }),
+      await screen.findByRole("switch", { name: "On: Read a reply", checked: false }),
     );
-    await screen.findByText("New research and first emails are tasks for your agents.");
-    await part.findByText(/Every quote is checked/);
-    expect(network.sent(SAVE)[0]?.body).toEqual({
-      value: { replies: true, research: true },
-      version: 5,
-    });
-    expect(await violations()).toEqual([]);
+    await screen.findByText("Read a reply is on. Agents do this step again.");
+    expect(network.sent(SWITCH).map((each) => each.body)).toMatchObject([
+      { on: false },
+      { on: true },
+    ]);
   });
 });
 
 describe("the short reply when an answer takes long", () => {
-  const holding = (holdingReply: string | null, version = 3) => {
-    const { setting } = agentWork(true, version);
-    return json(200, { setting: { ...setting, value: { replies: true, holdingReply } } });
-  };
-  const LABEL = "Short reply when an answer takes long";
-
   it("CR-185 is written once, and taken away by emptying it", async () => {
-    let now: string | null = null;
+    let now = agentWork(null, 3);
     const network = installNetwork(
       taskRoutes({
-        [AGENT_WORK]: () => holding(now),
+        [AGENT_WORK]: () => json(200, now),
         [SAVE]: () => {
-          now = now === null ? "Working on it." : null;
-          return holding(now);
+          now = now.setting.version === 3 ? agentWork("Working on it.", 4) : agentWork(null, 5);
+          return json(200, now);
         },
       }),
     );
@@ -159,20 +104,39 @@ describe("the short reply when an answer takes long", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save the short reply" }));
     await screen.findByText("Saved.");
     expect(network.sent(SAVE)[0]?.body).toEqual({
-      value: { replies: true, holdingReply: "Working on it." },
+      value: { holdingReply: "Working on it." },
       version: 3,
     });
     const text = await screen.findByDisplayValue("Working on it.");
+    expect(await violations()).toEqual([]);
     await userEvent.clear(text);
     await userEvent.click(screen.getByRole("button", { name: "Save the short reply" }));
     await screen.findByText("No short reply goes out.");
     expect(network.sent(SAVE)[1]?.body).toMatchObject({ value: { holdingReply: null } });
   });
 
-  it("CR-185 is not asked for while the built-in AI answers", async () => {
-    installNetwork(taskRoutes());
+  it("CR-185 says so when someone else changed it first, and shows what is true", async () => {
+    let now = agentWork(null);
+    installNetwork(
+      taskRoutes({
+        [AGENT_WORK]: () => json(200, now),
+        [SAVE]: () => {
+          now = agentWork("Theirs.", 2);
+          return apiError(409, "resource.conflict");
+        },
+      }),
+    );
     renderAppAt("/settings/task-types");
-    await screen.findByText(/The built-in AI reads replies/);
+    await userEvent.type(await screen.findByRole("textbox", { name: LABEL }), "Mine.");
+    await userEvent.click(screen.getByRole("button", { name: "Save the short reply" }));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(await screen.findByDisplayValue("Theirs.")).toBeTruthy();
+  });
+
+  it("CR-185 is not asked of someone who may not change settings", async () => {
+    installNetwork(taskRoutes({ [ACCESS]: () => access("offers.update") }));
+    renderAppAt("/settings/task-types");
+    await screen.findByRole("switch", { name: "On: Look something up" });
     expect(screen.queryByRole("textbox", { name: LABEL })).toBeNull();
   });
 });
@@ -248,7 +212,9 @@ describe("the types about replies", () => {
     );
     renderAppAt("/settings/task-types");
     await userEvent.click(await screen.findByRole("switch", { name: "On: Read a reply" }));
-    await screen.findByText("Read a reply is off. The built-in AI does this step again.");
+    await screen.findByText(
+      "Read a reply is off. A person picks what each new reply means, in the inbox.",
+    );
   });
 });
 

@@ -43,9 +43,6 @@ export const deploymentSchema = z
     billing: z
       .strictObject({ mode: z.enum(BILLING_MODES), version: z.number().int() })
       .openapi({ description: "The instance settings section `billing`, with its version." }),
-    modelGateway: z
-      .strictObject({ accountId: z.string().nullable(), gatewayId: z.string().nullable() })
-      .openapi({ description: "The AI Gateway named on Settings: models; null ids when none." }),
     agentClient: z.strictObject({ clientId: z.string().nullable(), clientSecret: masked }).openapi({
       description:
         "The BuildBase auth client AI agents sign in with (CR-111), its secret only masked; null id when none is saved.",

@@ -26,9 +26,10 @@ export const DRAFT_CHECK_VALUES = Object.freeze([
   "no_next_step",
 ] as const);
 
-/** Why a draft needs a person's input: its checks failed twice, or no model could write it. */
+/** Why a draft needs a person's input: its checks failed. */
 export const DRAFT_INPUT_REASONS = Object.freeze([
   "check_failed",
+  // Only on rows from before the built-in AI was removed (CR-186).
   "invalid_output",
   "no_model",
   "spend_cap",
@@ -51,7 +52,7 @@ export const DRAFTING_EVENTS = Object.freeze({
    * A drafting run ended: the draft's current version passed every check
    * (`needs_approval`) or needs a person (`needs_input`, with the reason
    * and, for `check_failed`, the checks the last version failed). `version`
-   * is 0 when no model could write one. `messageId` is the prospect's
+   * is at least 1. `messageId` is the prospect's
    * message it answers.
    */
   draftCreated: defineEvent(

@@ -8,15 +8,13 @@ import { describe, expect, it } from "vitest";
 import {
   clock,
   db,
-  extraction,
-  fitAnswer,
   fitRecordOf,
   member,
   provisionedWorkspace,
   researched,
   researchSetUp,
   send,
-  server,
+  TURNED_AWAY,
   useResearch,
 } from "./fixtures/fit.ts";
 
@@ -36,9 +34,9 @@ interface FitAnswer {
 describe("/v1/fit", () => {
   it("AC-F038-3 a rejected company keeps its reason and a person moves it back", async () => {
     const setUp = await researchSetUp();
-    server.reply({ content: extraction() });
-    server.reply({ match: /^The persona:/, content: fitAnswer(41, "Mostly one-off projects.") });
-    await researched(setUp);
+    await researched(setUp, TURNED_AWAY(setUp));
+    const reason = (await fitRecordOf(setUp.workspaceId, setUp.companyId)).row?.reason ?? "";
+    expect(reason).toContain("Retainers start at three months");
     const as = member(setUp.workspaceId);
 
     const list = await send("GET", "/v1/fit/rejected", as);
@@ -49,7 +47,7 @@ describe("/v1/fit", () => {
         {
           companyId: setUp.companyId,
           status: "rejected",
-          score: 41,
+          rule: "must_have",
           // Named for the list (CR-139); this member cannot see the persona.
           companyName: "Northwind Studio",
           companyDomain: setUp.domain,
@@ -64,21 +62,20 @@ describe("/v1/fit", () => {
     expect((await theirs.json<{ items: { personaName: string | null }[] }>()).items).toMatchObject([
       { personaName: "Agency finance lead" },
     ]);
-    expect(page.items[0]?.reason).toBe("Mostly one-off projects.");
+    expect(page.items[0]?.reason).toBe(reason);
 
     const moved = await send("POST", `/v1/fit/${setUp.companyId}/move-back`, as);
     expect(moved.status).toBe(200);
     expect(await moved.json<FitAnswer>()).toMatchObject({
       status: "accepted",
       source: "person",
-      score: 41,
-      reason: "Mostly one-off projects.",
+      reason,
       movedBackBy: as.userId,
       movedBackAt: expect.any(Number) as unknown,
     });
     const { events } = await fitRecordOf(setUp.workspaceId, setUp.companyId);
     expect(events.find((event) => event.payload["source"] === "person")).toMatchObject({
-      payload: { status: "accepted", source: "person", runId: null, score: 41 },
+      payload: { status: "accepted", source: "person", runId: null },
       actor: as.userId,
     });
     // It leaves the rejected list; moving it again is refused.

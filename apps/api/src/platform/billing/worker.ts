@@ -3,10 +3,9 @@
  * section (read through the settings cache), BuildBase's billing routes
  * with the service credential from setup, and a workspace's BuildBase id
  * from its provisioning record. The Worker's bindings come from
- * `cloudflare:workers`, so research, drafting, the persona agent, the MCP
- * tools, mailboxes and tracking reach billing the same way. The runtime
+ * `cloudflare:workers`, so research, the MCP tools, mailboxes and tracking reach billing the same way. The runtime
  * modules are loaded on first use: they import the event runtime, which
- * imports the handler registry, which imports drafting.
+ * imports the handler registry.
  *
  * Tests replace any part with `setBillingOverrides` (a mode, a BuildBase
  * over the fake, the id lookup, the clock).

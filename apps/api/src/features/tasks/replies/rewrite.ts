@@ -5,7 +5,7 @@
  * it; the new version takes its place only if they did none of these.
  */
 import { TASK_ANSWER_REPLY_HOURS } from "@ce/core/constants";
-import { quoteUntrusted } from "@ce/core/models";
+import { quoteUntrusted } from "@ce/core/untrusted";
 import { ANSWER_REPLY, UNFINISHED_TASK_STATUSES } from "@ce/core/tasks";
 import {
   and,
@@ -21,7 +21,7 @@ import {
   type ScopedRepository,
 } from "@ce/db";
 import { addWorkingHours } from "../../approval/working-hours.ts";
-import type { Generation } from "../../drafting/generate.ts";
+import type { CheckedAnswer } from "../../drafting/answer.ts";
 import type { DraftingContext } from "../../drafting/context/layers.ts";
 import { latestVersionOf, writeRun, type DraftBasis } from "../../drafting/store.ts";
 import type { TaskContext, TaskRow } from "../context.ts";
@@ -116,8 +116,7 @@ export async function landRewrite(
   run: {
     readonly basis: DraftBasis;
     readonly context: DraftingContext;
-    readonly generation: Generation;
-    readonly promptVersion: string;
+    readonly written: CheckedAnswer;
   },
 ): Promise<void> {
   const { rewrite } = task;

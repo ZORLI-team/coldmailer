@@ -14,11 +14,11 @@ import {
   provisionedWorkspace,
   quiet,
   send,
-  useAgent,
+  useDataRights,
 } from "./fixtures/data-rights.ts";
 import { exportExpirer } from "./retention.ts";
 
-useAgent();
+useDataRights();
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;

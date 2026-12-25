@@ -111,6 +111,6 @@ The agent uses `manage_account_memory` (`list_suggestions`, `confirm_suggestion`
 - Approving and sending a reply, and approving a first email in Review.
 - Launching or resuming a campaign.
 - Typing an SMTP and IMAP mailbox's password.
-- Every admin setting: deployment, models, provider apps, API keys, webhooks, tracking domains, billing, members and roles.
+- Every admin setting: deployment, provider apps, API keys, webhooks, tracking domains, billing, members and roles.
 
 The agent sees only the mailboxes and threads you see and does only what your role allows. Tools that cost credits, such as research, say so first. The full list of tools is in [Connect an agent](../self-hosting/connect-an-agent.md#what-an-agent-can-do).

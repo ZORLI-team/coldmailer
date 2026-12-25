@@ -153,9 +153,6 @@ export const campaignSchema = z
     mailboxIds: z.array(z.string()),
     subjects: z.array(z.string()),
     footer: footerSchema.nullable(),
-    models: z.array(
-      z.object({ task: z.string().nullable(), provider: z.string(), model: z.string() }),
-    ),
     checks: z.array(checkSchema),
     ready: z.boolean().openapi({ description: "True when every launch check passes." }),
   })

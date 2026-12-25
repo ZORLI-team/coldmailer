@@ -1,16 +1,14 @@
 /**
- * Research's Workers test harness, on the model layer's (the mailboxes
- * harness's guards, caller, fake clock, recording queues and provisioned
- * workspaces; the fake model server behind a fake Workers AI binding): the
+ * Research's Workers test harness, on the mailboxes harness's (guards,
+ * caller, fake clock, recording queues and provisioned workspaces): the
  * fake web from @ce/testing in place of the Worker's `fetch`, the fake
- * Browser Run binding (or none), the run's clock and vault key, companies
- * and personas made as their features make them, and a model answer in the
- * extraction's shape. Local R2 holds the page cache. No real host, browser
- * or model is reached. Fake values only.
+ * Browser Run binding (or none), the run's clock, and companies and
+ * personas made as their features make them. Local R2 holds the page cache.
+ * No real host or browser is reached. Fake values only.
  */
 import { newId, type Id } from "@ce/core/ids";
 import { createLogger } from "@ce/core/logger";
-import { asc, companies, eq, evidence, outboxEvents, researchBriefs } from "@ce/db";
+import { and, asc, companies, eq, evidence, outboxEvents, researchBriefs } from "@ce/db";
 import { fakeBrowserRun } from "@ce/testing/browser";
 import { createFakeWeb } from "@ce/testing/fakes/web";
 import { env } from "cloudflare:workers";
@@ -21,30 +19,27 @@ import {
   db,
   member,
   provisionedWorkspace,
+  queues,
   send,
-  server,
-  useModels,
-} from "../../../features/models/fixtures/models.ts";
-import { queues } from "../../../features/mailboxes/fixtures/mailboxes-api.ts";
+  useMailboxesApi,
+} from "../../../features/mailboxes/fixtures/mailboxes-api.ts";
 import { CONTENT } from "../../../features/personas/fixtures/personas.ts";
-import { randomMasterKey } from "../../../platform/vault/fixtures/vault.ts";
 import { setResearchOverrides, type ResearchOverrides } from "../overrides.ts";
 import { workflowResearchRuns } from "../runs.ts";
 import type { ResearchStarter } from "../start.ts";
 
-export { clock, db, member, provisionedWorkspace, queues, send, server };
+export { clock, db, member, provisionedWorkspace, queues, send };
 
 export const web = createFakeWeb();
 export const browser = fakeBrowserRun();
 export const researchLogs: string[] = [];
 
 export function useResearch(options: { browser?: boolean } = {}): void {
-  useModels();
+  useMailboxesApi();
   let previous: ResearchOverrides | null = null;
   beforeAll(() => {
     previous = setResearchOverrides({
       now: () => clock.now(),
-      masterKey: randomMasterKey(),
       logSink: (_level, line) => researchLogs.push(line),
       runtime: { producers: queues.producers },
       fetch: web.fetch,
@@ -144,34 +139,18 @@ export function northwindSite(domain: string, robots?: string): void {
   });
 }
 
-/** What the model answers for Northwind: the fields and quotes (pages 2 and 3 are careers and services; one quote is made up, one names the wrong page). */
-export function extraction(overrides: Record<string, unknown> = {}): Record<string, unknown> {
-  return {
-    summary:
-      "Creative studio of about 60 people on monthly retainers, hiring a billing coordinator.",
-    what_they_do: "Campaigns, design systems and launch films for brands.",
-    who_they_serve: "Brands on monthly retainers.",
-    team_size: "about 60 people",
-    locations: ["Leeds", "Austin"],
-    hiring: ["Billing Coordinator", "Senior Designer"],
-    tools: ["Xero"],
-    signals: ["Hiring for accounts receivable, billing or collections"],
-    evidence: [
-      { page: 3, quote: "sent   through\nXero", supports: "tools" },
-      { page: 3, quote: "We run monthly retainers for 120+ brands", supports: "who_they_serve" },
-      { page: 2, quote: "Now hiring: Billing Coordinator.", supports: "signals" },
-      { page: 3, quote: "We chase every unpaid invoice for you", supports: "what_they_do" },
-      { page: 2, quote: "We run monthly retainers for 120+ brands", supports: "who_they_serve" },
-    ],
-    ...overrides,
-  };
-}
-
-/** The company's brief, its evidence (best first) and its research events, oldest first. */
-export async function researchOf(workspaceId: Id<"ws">, companyId: Id<"co">) {
+/** The company's brief (the persona's, when named), its evidence (best first) and its research events, oldest first. */
+export async function researchOf(
+  workspaceId: Id<"ws">,
+  companyId: Id<"co">,
+  personaId?: Id<"prs">,
+) {
   const workspace = db().forWorkspace(workspaceId);
   const [brief] = await workspace.select(researchBriefs, {
-    where: eq(researchBriefs.companyId, companyId),
+    where: and(
+      eq(researchBriefs.companyId, companyId),
+      personaId === undefined ? undefined : eq(researchBriefs.personaId, personaId),
+    ),
   });
   const kept = await workspace.select(evidence, {
     where: eq(evidence.companyId, companyId),

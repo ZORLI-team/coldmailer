@@ -2,14 +2,13 @@
  * `GET /v1/deployment`: every setup section an instance admin may change
  * after setup (T-087): BuildBase's details with its two secrets only masked,
  * the app addresses, the webhook signing secret (masked), the vault, the
- * billing mode, the AI Gateway, Cloudflare for SaaS for tracking domains and
+ * billing mode, Cloudflare for SaaS for tracking domains and
  * the agent client (CR-111). No secret is ever answered.
  */
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import { createRoute } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { createEventRuntime } from "../../../events/runtime.ts";
-import { modelGatewaySection } from "../../../features/models/index.ts";
 import { saasConnection, trackingOf } from "../../../features/tracking-domains/index.ts";
 import { BILLING_SECTION_KEY, billingSection } from "../../../platform/billing/index.ts";
 import { agentClientOf, placeOf } from "../../../mcp/index.ts";
@@ -53,11 +52,10 @@ export function instanceSettingsOf(c: Context<AppEnv>) {
 export async function deploymentOf(c: Context<AppEnv>, setup: Setup, userId: string) {
   const stored = await setup.store.readFresh();
   const settings = instanceSettingsOf(c);
-  const [status, secrets, billing, gateway, tracking, agentClient] = await Promise.all([
+  const [status, secrets, billing, tracking, agentClient] = await Promise.all([
     statusOf(c, { setup, actor: { via: "admin", userId }, stored }),
     setup.savedSecrets(),
     settings.read(BILLING_SECTION_KEY),
-    settings.value(modelGatewaySection),
     saasConnection(trackingOf(c)),
     agentClientOf(placeOf(c)),
   ]);
@@ -80,7 +78,6 @@ export async function deploymentOf(c: Context<AppEnv>, setup: Setup, userId: str
       mode: billingSection.schema.parse(billing.value).mode,
       version: billing.version,
     },
-    modelGateway: { accountId: gateway.accountId, gatewayId: gateway.gatewayId },
     agentClient,
     tracking: {
       configured: tracking.configured,
@@ -101,8 +98,8 @@ export const readDeploymentRoute = defineRoute({
     summary: "Read every setup section of this instance",
     description:
       "For instance admins after setup: BuildBase's details (secrets only masked), the app " +
-      "addresses, the webhook signing secret (masked), the vault, the billing mode, the AI " +
-      "Gateway and Cloudflare for SaaS for tracking domains.",
+      "addresses, the webhook signing secret (masked), the vault, the billing mode " +
+      "and Cloudflare for SaaS for tracking domains.",
     responses: {
       200: {
         description: "Every section as saved now.",

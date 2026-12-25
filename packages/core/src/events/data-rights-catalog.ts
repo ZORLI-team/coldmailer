@@ -55,7 +55,8 @@ export const DATA_RIGHTS_EVENTS = Object.freeze({
       drafts: count,
       trackingEvents: count,
       enrollments: count,
-      personaConversations: count,
+      /** Only on events from before the built-in persona agent was removed (CR-186). */
+      personaConversations: count.optional(),
     }),
   ),
 });

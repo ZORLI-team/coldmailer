@@ -70,7 +70,6 @@ const SETUP_CODES: Readonly<Record<string, WordKey>> = {
   "deployment.origin_not_allowed": "setup.problem.originNotAllowed",
   "deployment.webhook_secret_missing": "setup.problem.webhookSecretMissing",
   "deployment.webhook_signature_failed": "setup.problem.webhookSignatureFailed",
-  "deployment.gateway_not_set": "setup.problem.gatewayNotSet",
 };
 
 export const PROBLEMS = {
@@ -170,35 +169,13 @@ export const PROBLEMS = {
       "ownership.not_owner": "mailboxes.problem.notOwner",
     },
   },
-  models: {
-    title: "models.problemTitle",
-    codes: { "auth.forbidden": "models.forbidden", [RECENT_SIGN_IN]: "models.recentSignIn" },
-  },
   offers: {
     title: "offers.problemTitle",
     codes: {
       "auth.forbidden": "offers.forbidden",
       "offer.version_changed": "offers.versionChanged",
       "offer.address_refused": "offers.addressRefused",
-      "offer.page_unreachable": "offers.pageUnreachable",
-      "offer.draft_failed": "offers.draftFailed",
       "offer.answers_full": "offers.answersFull",
-    },
-  },
-  personaAgent: {
-    title: "personas.problemTitle",
-    codes: {
-      "auth.forbidden": "personas.forbidden",
-      "persona.not_found": "personas.notFound",
-      "persona.version_changed": "personas.versionChanged",
-      "persona.offer_not_found": "personas.offerNotFound",
-      "site_signal.unknown": "personas.signalGone",
-      "ownership.in_use": "personas.share.inUse",
-      "persona_agent.busy": "personas.agent.busy",
-      "persona_agent.reply_failed": "personas.agent.replyFailed",
-      "validation.invalid_input": "personas.agent.invalidDraft",
-      "dependency.unavailable": "personas.agent.unavailable",
-      "model.unavailable": "personas.agent.unavailable",
     },
   },
   personas: {
@@ -209,7 +186,6 @@ export const PROBLEMS = {
       "persona.version_changed": "personas.versionChanged",
       "persona.offer_not_found": "personas.offerNotFound",
       "site_signal.unknown": "personas.signalGone",
-      "persona.draft_failed": "personas.draftFailed",
       "ownership.in_use": "personas.share.inUse",
     },
   },

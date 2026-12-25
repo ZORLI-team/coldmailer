@@ -2,7 +2,7 @@
  * What an enrolment's results are grouped by (F-043): its campaign (the
  * campaign running its sequence), the persona that campaign targets (or,
  * outside campaigns, the persona of the angle approved for it), and the
- * approved angle: its use case and the model that wrote it. Kept in
+ * approved angle: its use case and who wrote it. Kept in
  * `result_enrollments`, written when `enrollment.started` is handled and
  * worked out again here whenever a later event finds it missing or
  * without its angle (the approval commits after the enrolment, CR-076).

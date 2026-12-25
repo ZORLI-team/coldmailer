@@ -1,9 +1,8 @@
-// CR-185: a company is researched by the workspace's agents, with no model
-// of the product's: the pages are saved, an agent fills in the persona's
+// CR-185: a company is researched by the workspace's agents: the pages are saved, an agent fills in the persona's
 // form, and the product decides from the checked answers whether it fits.
 import { companies, contacts, eq } from "@ce/db";
 import { describe, expect, it } from "vitest";
-import { researchOf, server, web } from "../../../workflows/research/fixtures/research.ts";
+import { researchOf, web } from "../../../workflows/research/fixtures/research.ts";
 import {
   answers,
   ASKING,
@@ -69,10 +68,9 @@ describe("a company an agent researches", () => {
     expect(work.material).toContain('<untrusted label="page 2">');
     expect(work.material).toContain("Now hiring: Billing Coordinator.");
     expect(work.material).toContain("Job titles to look for: Head of Finance");
-    expect(server.calls).toEqual([]);
   });
 
-  it("CR-185 its checked answers become the brief, the quotes and the fit, and no model is asked", async () => {
+  it("CR-185 its checked answers become the brief, the quotes and the fit", async () => {
     const each = await study();
     const { runId } = await research(each);
     const asked = web.requested.length;
@@ -109,7 +107,6 @@ describe("a company an agent researches", () => {
     expect(await fitFor(each)).toMatchObject({ status: "accepted", source: "answers", rule: null });
     // The site was read once, before the agent.
     expect(web.requested).toHaveLength(asked);
-    expect(server.calls).toEqual([]);
   });
 
   it("CR-185 the same event delivered twice changes nothing", async () => {

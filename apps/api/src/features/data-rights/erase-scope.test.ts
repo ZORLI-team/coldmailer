@@ -5,11 +5,11 @@ import { newId } from "@ce/core/ids";
 import { accountIntroductions, eq, messages, threadParticipants, threads } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import { db } from "../mailboxes/fixtures/mailboxes-api.ts";
-import { member, provisionedWorkspace, send, useAgent } from "./fixtures/data-rights.ts";
+import { member, provisionedWorkspace, send, useDataRights } from "./fixtures/data-rights.ts";
 import { seededCompany, seededPeople } from "./fixtures/people.ts";
 import { MAILBOX } from "./fixtures/rows.ts";
 
-useAgent();
+useDataRights();
 
 describe("what deleting a person leaves", () => {
   it("CR-139 keeps a thread they were only copied on, and a namesake introduced at another company", async () => {

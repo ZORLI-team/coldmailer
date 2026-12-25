@@ -23,7 +23,10 @@ export const ANGLE_CHECKS = Object.freeze([
 ] as const);
 export type AngleCheck = (typeof ANGLE_CHECKS)[number];
 
-/** Why an angle is flagged for a person, as `angle.drafted` v2 lists them. */
+/**
+ * Why an angle is flagged for a person, as `angle.drafted` v2 lists them. All but `check_failed` are
+ * on first emails from before CR-186 only, which had no text.
+ */
 export const ANGLE_FLAG_REASONS = Object.freeze([
   "check_failed",
   "invalid_output",

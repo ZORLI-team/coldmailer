@@ -17,7 +17,7 @@ export const groupParamsSchema = z.object({
 
 const writtenWith = z.string().openapi({
   description:
-    "What the emails were written with: `write_first_email.v3` for version 3 of the agents' task type, or a prompt of the built-in AI.",
+    "What the emails were written with: `write_first_email.v3` for version 3 of the agents' task type.",
 });
 
 const summary = {

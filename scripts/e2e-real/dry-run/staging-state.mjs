@@ -24,7 +24,7 @@ export function failure(status, code, message) {
  *   pauseReason: null, resumeAt: null, stopReason: "replied" | null, stepsSent: number,
  *   lastSentAt: number | null, createdAt: number, endedAt: number | null, needsALook: boolean }} Enrolment
  * @typedef {{ messageId: string, status: "completed" | "needs_review", intent: string | null,
- *   confidence: number | null, source: "model", reviewReason: string | null, summary: string | null,
+ *   confidence: number | null, source: "agent" | null, reviewReason: string | null, summary: string | null,
  *   questions: string[] }} Triage
  * @typedef {{ id: string, enrolmentId: string, subject: string, prospect: string, sentId: string,
  *   storedId: string, messages: Message[], triage: Triage | null }} Thread

@@ -27,7 +27,7 @@ import type { DraftCheck } from "../events.ts";
 
 export interface CommitmentFailure {
   readonly check: DraftCheck;
-  /** The value that contradicts, for the regeneration prompt. Never logged. */
+  /** The value that contradicts, for whoever writes it again. Never logged. */
   readonly detail: string;
 }
 

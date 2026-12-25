@@ -38,12 +38,12 @@ Gate tasks (T-020, T-042, T-055, T-070) end a phase. Walk checklist CL-GATE, wri
 - Variables and secrets live in Cloudflare, set by a person in the dashboard (Workers variables and secrets, and the build settings of Workers Builds). You never see them, never ask for them, and never write a real value into code, docs, tests or commits.
 - When a task needs a new variable or secret, add its name and purpose to `docs/staging.md` and raise a change request so a person sets it.
 - Cloudflare resources (decision D-020): when a task creates or configures Cloudflare resources, pass the owner's token from the `CLF_ADMIN_TOKEN` environment variable to Wrangler for that command only, for example `CLOUDFLARE_API_TOKEN="$CLF_ADMIN_TOKEN" pnpm --filter @ce/api exec wrangler d1 list`. Never print, log or store the token, and never write it into code, docs, tests or commits. Create only what the task names; never delete or change a resource you did not create in that task. If the variable is missing, mark the task `blocked`.
-- Build and test everything against the fakes in `@ce/testing` and Cloudflare's local simulator. Local `.dev.vars` files hold fake values only. Workers AI and Vectorize are never called in tests.
+- Build and test everything against the fakes in `@ce/testing` and Cloudflare's local simulator. Local `.dev.vars` files hold fake values only. The product calls no AI model (CR-186); do not add one.
 - Staging runs on workers.dev (decision D-019); never email a real prospect from staging.
 
 ## Forward development
 
-- Add new files; touch old ones only at extension points (the registries in `docs/ARCHITECTURE.md`): routes, event handlers, adapters, model providers, MCP tools, settings sections, nav items, DB schema index.
+- Add new files; touch old ones only at extension points (the registries in `docs/ARCHITECTURE.md`): routes, event handlers, adapters, MCP tools, settings sections, nav items, DB schema index.
 - Migrations are append-only. Events never change meaning (add a new version). The API only grows. Shared packages change by adding exports, not by changing signatures.
 - No drive-by refactors: note improvements in `CHANGE-REQUESTS.md` and leave the code alone.
 
@@ -61,7 +61,7 @@ Gate tasks (T-020, T-042, T-055, T-070) end a phase. Walk checklist CL-GATE, wri
 
 ## Allowed outside services
 
-Cloudflare for everything the product runs on; BuildBase for sign-in, workspaces, roles, billing, credits, notifications and agent sign-in; the user's own mail providers (Google, any SMTP or IMAP host); the user's own scheduling tool (Cal.com or Calendly, D-026), off until they connect it; and optional adapters that stay off until a user adds their own key (model providers through AI Gateway). Nothing else: no analytics, error trackers, outside CDNs, font services, queues, databases or storage.
+Cloudflare for everything the product runs on; BuildBase for sign-in, workspaces, roles, billing, credits, notifications and agent sign-in; the user's own mail providers (Google, any SMTP or IMAP host); the user's own scheduling tool (Cal.com or Calendly, D-026), off until they connect it; and the AI agents people connect themselves, which call us. Nothing else: no analytics, error trackers, outside CDNs, font services, queues, databases or storage.
 
 ## Definition of done
 

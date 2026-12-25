@@ -1,7 +1,7 @@
 /**
  * A person changing a draft before approving it (F-030): editing its text,
  * which stores a new version written by the person (kept apart from the
- * model's for the edited-versus-drafted difference) and makes it ready for
+ * agent's for the edited-versus-drafted difference) and makes it ready for
  * approval; and discarding it (`draft.discarded`, reason `person`). Only a
  * draft that waits (being written, needs input, needs approval) can be
  * edited or discarded; an approved one is undone first. Rewrites on an

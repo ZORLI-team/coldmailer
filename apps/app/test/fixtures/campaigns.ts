@@ -49,7 +49,6 @@ export function campaign(overrides: Record<string, unknown> = {}) {
     mailboxIds: [MAILBOX_ID],
     subjects: ["{{ai:subject}}", "Payment reminders at {{company}}"],
     footer: FOOTER,
-    models: [],
     checks: [
       { key: "pool", mailboxId: null, ok: true, problem: null, slots: [] },
       { key: "mailbox", mailboxId: MAILBOX_ID, ok: true, problem: null, slots: [] },

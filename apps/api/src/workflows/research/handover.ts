@@ -1,5 +1,5 @@
 /**
- * Research done by the workspace's agents (CR-185), in place of the model.
+ * Research done by the workspace's agents (CR-185).
  * The run saves the company's pages, then ends its Workflow with the brief
  * `waiting`: a task may take days, and nothing runs meanwhile. When the
  * task ends, a second instance goes on from its answers (`agentAnswers`)
@@ -24,8 +24,7 @@ import {
 } from "@ce/core/constants";
 import type { ResearchFacts, ResearchPage } from "@ce/db";
 import { snippetOf, type KeptEvidence, type SourcePage } from "./extract/evidence.ts";
-import type { Extraction } from "./extract/extract.ts";
-import { EVIDENCE_FIELDS } from "./extract/schema.ts";
+import type { Extraction } from "./extract/pages.ts";
 import { sha256Hex } from "./fetch/cache.ts";
 
 /** Who wrote the brief, as its row keeps it: an agent, and the version of the task type it followed. */
@@ -44,8 +43,20 @@ const list = (answers: TaskAnswers, name: string): string[] => {
     : [];
 };
 
+/** The fields of the brief itself. */
+const BRIEF_FIELDS = [
+  "summary",
+  "what_they_do",
+  "who_they_serve",
+  "team_size",
+  "locations",
+  "hiring",
+  "tools",
+  "signals",
+] as const;
+
 const KNOWN: ReadonlySet<string> = new Set([
-  ...EVIDENCE_FIELDS,
+  ...BRIEF_FIELDS,
   "people",
   COMPANY_NAME.name,
   TIME_ZONE.name,
@@ -122,7 +133,7 @@ export interface AgentResearch {
   readonly turnedDown: string | null;
 }
 
-/** An agent's answers as what the model's extraction would have given. */
+/** What research found, from an agent's checked answers. */
 export async function extractionFrom(
   { asks, answers, agent, typeVersion, turnedDown }: AgentResearch,
   sources: readonly SourcePage[],

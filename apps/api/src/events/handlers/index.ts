@@ -5,7 +5,6 @@
  */
 import {
   accountLinker,
-  commitmentSuggester,
   introductionLinker,
   accountSource,
   companyDomainDirectory,
@@ -78,7 +77,7 @@ import { retentionRescheduler } from "../../features/tracking/retention-change.t
 import { WEBHOOK_EVENT_TYPES, webhookDeliverer } from "../../features/webhooks-out/index.ts";
 import { closedContactGuard, triageOutcomes } from "../../features/contacts/outcomes/index.ts";
 import { enrollmentGuards } from "../../features/sequences/guards.ts";
-import { conversationForgetter, exportWriter } from "../../features/data-rights/index.ts";
+import { exportWriter } from "../../features/data-rights/index.ts";
 import {
   answerStarted,
   replyAnswered,
@@ -148,8 +147,6 @@ export const handlers = createHandlerRegistry()
   .on("thread.matched", liveNotifier())
   // Account memory (CR-124): link the thread's company and people, introductions and commitments.
   .on("thread.matched", accountLinker())
-  // Then the model reads what we sent for commitments the rules missed, as suggestions (CR-131).
-  .on("thread.matched", commitmentSuggester())
   .on("triage.completed", liveNotifier())
   .on("triage.needs_review", liveNotifier())
   // Reply drafting (T-035): outdate waiting drafts on a new reply, draft once it is triaged.
@@ -248,9 +245,8 @@ export const handlers = createHandlerRegistry()
   .on("tracking.open_recorded", trackingClassifier())
   .on("tracking.click_recorded", trackingClassifier())
   .on("triage.completed", replyUpgrader())
-  // Data rights (T-065): the export job, and an archived workspace's persona agent conversations.
-  .on("export.requested", exportWriter())
-  .on("workspace.archived", conversationForgetter());
+  // Data rights (T-065): the export job.
+  .on("export.requested", exportWriter());
 
 // Rules that add tasks (CR-185): each event that can start one.
 for (const type of RULE_EVENTS) handlers.on(type, ruleRunner());

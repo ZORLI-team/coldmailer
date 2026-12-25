@@ -2,7 +2,6 @@
 import { archiveRoutes } from "../../archiving/routes.ts";
 import type { ApiRoute } from "../../../http/registry.ts";
 import { addAnswerRoute, removeAnswerRoute } from "./answer-routes.ts";
-import { draftOfferRoute } from "./draft-route.ts";
 import {
   createOfferRoute,
   getOfferRoute,
@@ -15,7 +14,6 @@ export { OFFERS_UPDATE } from "./context.ts";
 export const offerRoutes: readonly ApiRoute[] = [
   listOffersRoute,
   createOfferRoute,
-  draftOfferRoute,
   getOfferRoute,
   saveOfferRoute,
   addAnswerRoute,

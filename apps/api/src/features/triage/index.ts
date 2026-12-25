@@ -1,10 +1,10 @@
 /**
- * Triage (F-027): every message from outside is labelled once, on
- * `message.stored`. Header rules come first (bounces, automatic replies,
- * mail to the unsubscribe address); then the classifier reads the reply's
- * newest text as quoted data through the model runner; below
- * TRIAGE_CONFIDENCE_MIN the thread is labelled Needs a look. The row is in
- * `triage_results`. For the features that follow:
+ * Triage (F-027): every message from outside is labelled once. On
+ * `message.stored` header rules come first (bounces, automatic replies,
+ * mail to the unsubscribe address), then a plain request to stop. Any other
+ * reply is read by an agent of the workspace as a task (CR-185), or by a
+ * person where agents do not read replies: its thread needs a look until
+ * then. The row is in `triage_results`. For the features that follow:
  *
  * - the inbox (T-034, T-037) shows each thread's newest `triage_results`
  *   row (status, intent, summary) and lists `needs_review` threads as
@@ -21,9 +21,8 @@
  *
  * Unsubscribe replies are suppressed here, account-wide (`suppressAddress`).
  */
-export { classifyReply, decide, decideAutomatic, type Decision } from "./classify.ts";
 export { cleanReply } from "./clean.ts";
-export { pickEvalSet, scoreTriage, setProblems, type EvalScore } from "./eval.ts";
+export type { Decision } from "./decision.ts";
 export { TRIAGE_ERRORS } from "./errors.ts";
 export { triager, TRIAGE_HANDLERS } from "./handlers.ts";
 export {
@@ -35,8 +34,6 @@ export {
   type TriageAction,
   type TriageIntent,
 } from "./intents.ts";
-export { CLASSIFY_PROMPT_VERSION } from "./prompts/classify-v1.ts";
 export { headerVerdict, isAutomatic } from "./rules.ts";
-export { classifierAnswerSchema, type ClassifierAnswer } from "./schema.ts";
 export { whoAskedToStop } from "./who-asked.ts";
 export { triageMessage, type TriageDeps } from "./triage.ts";

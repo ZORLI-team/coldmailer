@@ -1,20 +1,10 @@
 /**
  * How campaigns are answered (F-042): the campaign with the names of its
- * offer, persona and sequence, its pool, A/B subject lines, footer, the
- * model profiles saved for it (Settings: models, level `campaign`) and,
+ * offer, persona and sequence, its pool, A/B subject lines, footer and,
  * for one campaign, its launch checks.
  */
 import type { Id } from "@ce/core/ids";
-import {
-  and,
-  eq,
-  inJsonList,
-  modelProfiles,
-  offers,
-  personas,
-  sequences,
-  type Database,
-} from "@ce/db";
+import { inJsonList, offers, personas, sequences, type Database } from "@ce/db";
 import type { LaunchCheck } from "./checks.ts";
 import { poolOf, type CampaignRow } from "./store.ts";
 
@@ -80,7 +70,7 @@ export function campaignSummary(row: CampaignRow, names: CampaignNames) {
   };
 }
 
-/** One campaign in full: the summary, its pool, subjects, footer, models and checks. */
+/** One campaign in full: the summary, its pool, subjects, footer and checks. */
 export async function campaignView(
   db: Database,
   workspaceId: Id<"ws">,
@@ -88,22 +78,12 @@ export async function campaignView(
   checks: readonly LaunchCheck[],
 ) {
   const names = await namesFor(db, workspaceId, [row]);
-  const [pool, models] = await Promise.all([
-    poolOf(db, workspaceId, row.id),
-    db.forWorkspace(workspaceId).select(modelProfiles, {
-      where: and(eq(modelProfiles.level, "campaign"), eq(modelProfiles.scopeId, row.id)),
-    }),
-  ]);
+  const pool = await poolOf(db, workspaceId, row.id);
   return {
     ...campaignSummary(row, names),
     mailboxIds: pool.map((entry) => entry.mailboxId),
     subjects: row.subjects,
     footer: row.footer,
-    models: models.map((model) => ({
-      task: model.task,
-      provider: model.provider,
-      model: model.model,
-    })),
     checks: checks.map((each) => ({
       key: each.key,
       mailboxId: each.mailboxId,

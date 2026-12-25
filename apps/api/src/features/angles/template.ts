@@ -5,7 +5,7 @@
  * email: a subject, an opener that names what the evidence shows, a bridge
  * from the pain to the offer and one plain ask. `writeAngle` takes any
  * template, so a campaign can write angles for its sequence's first step.
- * Data slots come from the contact and the company, never from the model.
+ * Data slots come from the contact and the company, never from the writer.
  */
 import type { AngleTemplate } from "@ce/db";
 

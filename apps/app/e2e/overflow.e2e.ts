@@ -43,7 +43,6 @@ const SCREENS = [
   "/settings/deployment",
   "/settings/developers",
   "/settings/events",
-  "/settings/models",
   "/settings/provider-apps",
   "/settings/task-rules",
   "/settings/task-rules/new",

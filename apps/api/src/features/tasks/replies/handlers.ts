@@ -11,7 +11,7 @@
  * - `task.late`: the workspace's holding reply is put up for approval;
  * - `contact.suppressed`: no more work about someone who gets no more mail.
  *
- * The task to answer is added by drafting, in place of the model's draft.
+ * The task to answer is added by drafting.
  * Idempotent: a message has one task of each kind, and a task that ended
  * is left alone.
  */

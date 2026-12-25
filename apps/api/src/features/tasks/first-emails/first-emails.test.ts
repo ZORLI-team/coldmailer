@@ -1,11 +1,11 @@
 // CR-185: the first emails of a company that fits are written by the
 // workspace's agents, with no model of the product's: one task for each
-// person, checked as the built-in AI's emails are, then waiting in Review.
+// person, checked, then waiting in Review.
 import { MAX_CONTACTS_PER_COMPANY } from "@ce/core/constants";
 import { describe, expect, it } from "vitest";
 import { campaignOf } from "../../campaigns/fixtures/campaigns.ts";
 import { sequenceFor } from "../../review/fixtures/review.ts";
-import { researchOf, server } from "../../../workflows/research/fixtures/research.ts";
+import { researchOf } from "../../../workflows/research/fixtures/research.ts";
 import {
   addPerson,
   anglesIn,
@@ -14,16 +14,17 @@ import {
   toWriteTo,
   written,
 } from "../fixtures/first-emails.ts";
-import {
-  answers,
-  letAgentsResearch,
-  research,
-  researchedAs,
-  settle,
-  useResearchTasks,
-} from "../fixtures/research.ts";
+import { answers, research, researchedAs, settle, useResearchTasks } from "../fixtures/research.ts";
 import { takeWork } from "../fixtures/replies.ts";
-import { answerOf, clock, decide, MINUTE, refusedWith, send } from "../fixtures/tasks-api.ts";
+import {
+  answerOf,
+  clock,
+  decide,
+  MINUTE,
+  refusedWith,
+  send,
+  switchOff,
+} from "../fixtures/tasks-api.ts";
 
 useResearchTasks();
 
@@ -54,7 +55,6 @@ describe("a first email an agent writes", () => {
     expect(work.material).toContain("Now hiring: Billing Coordinator.");
     expect(work.material).toContain("InvoiceBot");
     expect(work.material).toContain("Operations Director");
-    expect(server.calls).toEqual([]);
   });
 
   it("CR-186 shows how the campaign that sends it words the email around the agent's texts", async () => {
@@ -73,7 +73,7 @@ describe("a first email an agent writes", () => {
     expect(work.material).toContain(`Subject: Late invoices at {{company}}\n${body}`);
   });
 
-  it("CR-185 its checked result waits in Review with its sources, and no model is asked", async () => {
+  it("CR-185 its checked result waits in Review with its sources", async () => {
     const each = await toWriteTo();
     const outcome = await researchedAs(each, written());
     expect(outcome.code, outcome.message).toBe("task.accepted");
@@ -94,7 +94,6 @@ describe("a first email an agent writes", () => {
     expect(queue.items.map(({ contactId }) => contactId)).toEqual([each.contactId]);
     const { events } = await researchOf(each.workspaceId, each.companyId);
     expect(events.filter(({ type }) => type === "research.completed")).toHaveLength(1);
-    expect(server.calls).toEqual([]);
   });
 
   it("CR-185 what breaks a rule is refused with the field to put right", async () => {
@@ -194,11 +193,11 @@ describe("which first emails are asked for", () => {
     expect(second).toMatchObject({ status: "open", runId: again.runId });
   });
 
-  it("CR-185 with the switch off the product's model writes them as before", async () => {
+  it("CR-186 with the task type switched off none is asked for", async () => {
     const each = await prospect();
-    await letAgentsResearch(each.workspaceId, false);
+    await switchOff(each.person, "write_first_email");
     await research(each);
-    expect(server.calls.length).toBeGreaterThan(0);
+    await researchedAs(each, answers(each));
     expect(await emailTasks(each)).toEqual([]);
   });
 });

@@ -6,11 +6,11 @@ import { describe, expect, it } from "vitest";
 const packageDir = join(import.meta.dirname, "..");
 const repoRoot = join(packageDir, "../..");
 
-/** Starts `pnpm run dev` in @ce/testing on free ports and waits for both ready lines. */
-async function startDev(): Promise<{ urls: string[]; stop: () => void }> {
+/** Starts `pnpm run dev` in @ce/testing on a free port and waits for its ready line. */
+async function startDev(): Promise<{ url: string; stop: () => void }> {
   const child = spawn("pnpm", ["run", "dev"], {
     cwd: packageDir,
-    env: { ...process.env, FAKE_BUILDBASE_PORT: "0", FAKE_MODELS_PORT: "0" },
+    env: { ...process.env, FAKE_BUILDBASE_PORT: "0" },
     detached: true,
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -18,11 +18,11 @@ async function startDev(): Promise<{ urls: string[]; stop: () => void }> {
     if (child.pid !== undefined && child.exitCode === null) process.kill(-child.pid, "SIGTERM");
   };
   let output = "";
-  const urls = await new Promise<string[]>((resolve, reject) => {
+  const url = await new Promise<string>((resolve, reject) => {
     child.stdout.on("data", (chunk: Buffer) => {
       output += chunk.toString();
-      const found = [...output.matchAll(/ready at (http:\/\/[\d.:]+)/g)].map((m) => m[1] ?? "");
-      if (found.length === 2) resolve(found);
+      const found = /ready at (http:\/\/[\d.:]+)/.exec(output)?.[1];
+      if (found !== undefined) resolve(found);
     });
     child.stderr.on("data", (chunk: Buffer) => {
       output += chunk.toString();
@@ -31,19 +31,17 @@ async function startDev(): Promise<{ urls: string[]; stop: () => void }> {
       reject(new Error(`pnpm dev exited with ${String(code)}: ${output}`));
     });
   });
-  return { urls, stop };
+  return { url, stop };
 }
 
 describe("pnpm dev", () => {
-  it("AC-F001-1 pnpm dev starts the fakes on local ports with no outside accounts", async () => {
-    const { urls, stop } = await startDev();
+  it("AC-F001-1 pnpm dev starts the fake on a local port with no outside accounts", async () => {
+    const { url: buildbase, stop } = await startDev();
     try {
-      const [buildbase = "", models = ""] = urls;
       expect(await (await fetch(`${buildbase}/health`)).json()).toEqual({
         ok: true,
         fake: "buildbase",
       });
-      expect(await (await fetch(`${models}/health`)).json()).toEqual({ ok: true, fake: "models" });
 
       // A seeded demo person signs in through the fake hosted page, over HTTP.
       const request = await fetch(`${buildbase}/api/v1/auth/request`, {

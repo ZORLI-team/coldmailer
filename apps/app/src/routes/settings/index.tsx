@@ -21,7 +21,6 @@ import { CompanySettings } from "./company/components/company-row.tsx";
 import { DataRightsSettings } from "./data-rights/components/data-rights-section.tsx";
 import { BookingSettings } from "./booking/components/booking-row.tsx";
 import { ProspectingSettings } from "./contact-finding/components/prospecting-row.tsx";
-import { ModelsSettings } from "./models/components/models-row.tsx";
 import { ProviderAppsSettings } from "./provider-apps/components/provider-apps-row.tsx";
 import { ReplyVoiceSettings } from "./reply-voice/components/reply-voice-row.tsx";
 import { SendingSettings } from "./sending/components/sending-row.tsx";
@@ -49,7 +48,6 @@ function SettingsScreen() {
       <AttributesSettings />
       <DataRightsSettings />
       <AgentSettings />
-      <ModelsSettings />
       <AppearanceSettings />
       <InstanceSettings />
     </div>

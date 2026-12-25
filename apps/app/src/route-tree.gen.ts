@@ -53,7 +53,6 @@ import { Route as SettingsContactFindingIndexRouteImport } from "./routes/settin
 import { Route as SettingsDeploymentIndexRouteImport } from "./routes/settings/deployment/index";
 import { Route as SettingsDevelopersIndexRouteImport } from "./routes/settings/developers/index";
 import { Route as SettingsEventsIndexRouteImport } from "./routes/settings/events/index";
-import { Route as SettingsModelsIndexRouteImport } from "./routes/settings/models/index";
 import { Route as SettingsProviderAppsIndexRouteImport } from "./routes/settings/provider-apps/index";
 import { Route as SettingsTaskRulesIndexRouteImport } from "./routes/settings/task-rules/index";
 import { Route as SettingsTaskTypesIndexRouteImport } from "./routes/settings/task-types/index";
@@ -283,11 +282,6 @@ const SettingsEventsIndexRoute = SettingsEventsIndexRouteImport.update({
   path: "/settings/events/",
   getParentRoute: () => rootRouteImport,
 } as any);
-const SettingsModelsIndexRoute = SettingsModelsIndexRouteImport.update({
-  id: "/settings/models/",
-  path: "/settings/models/",
-  getParentRoute: () => rootRouteImport,
-} as any);
 const SettingsProviderAppsIndexRoute = SettingsProviderAppsIndexRouteImport.update({
   id: "/settings/provider-apps/",
   path: "/settings/provider-apps/",
@@ -374,7 +368,6 @@ export interface FileRoutesByFullPath {
   "/settings/deployment/": typeof SettingsDeploymentIndexRoute;
   "/settings/developers/": typeof SettingsDevelopersIndexRoute;
   "/settings/events/": typeof SettingsEventsIndexRoute;
-  "/settings/models/": typeof SettingsModelsIndexRoute;
   "/settings/provider-apps/": typeof SettingsProviderAppsIndexRoute;
   "/settings/task-rules/": typeof SettingsTaskRulesIndexRoute;
   "/settings/task-types/": typeof SettingsTaskTypesIndexRoute;
@@ -429,7 +422,6 @@ export interface FileRoutesByTo {
   "/settings/deployment": typeof SettingsDeploymentIndexRoute;
   "/settings/developers": typeof SettingsDevelopersIndexRoute;
   "/settings/events": typeof SettingsEventsIndexRoute;
-  "/settings/models": typeof SettingsModelsIndexRoute;
   "/settings/provider-apps": typeof SettingsProviderAppsIndexRoute;
   "/settings/task-rules": typeof SettingsTaskRulesIndexRoute;
   "/settings/task-types": typeof SettingsTaskTypesIndexRoute;
@@ -485,7 +477,6 @@ export interface FileRoutesById {
   "/settings/deployment/": typeof SettingsDeploymentIndexRoute;
   "/settings/developers/": typeof SettingsDevelopersIndexRoute;
   "/settings/events/": typeof SettingsEventsIndexRoute;
-  "/settings/models/": typeof SettingsModelsIndexRoute;
   "/settings/provider-apps/": typeof SettingsProviderAppsIndexRoute;
   "/settings/task-rules/": typeof SettingsTaskRulesIndexRoute;
   "/settings/task-types/": typeof SettingsTaskTypesIndexRoute;
@@ -542,7 +533,6 @@ export interface FileRouteTypes {
     | "/settings/deployment/"
     | "/settings/developers/"
     | "/settings/events/"
-    | "/settings/models/"
     | "/settings/provider-apps/"
     | "/settings/task-rules/"
     | "/settings/task-types/"
@@ -597,7 +587,6 @@ export interface FileRouteTypes {
     | "/settings/deployment"
     | "/settings/developers"
     | "/settings/events"
-    | "/settings/models"
     | "/settings/provider-apps"
     | "/settings/task-rules"
     | "/settings/task-types"
@@ -652,7 +641,6 @@ export interface FileRouteTypes {
     | "/settings/deployment/"
     | "/settings/developers/"
     | "/settings/events/"
-    | "/settings/models/"
     | "/settings/provider-apps/"
     | "/settings/task-rules/"
     | "/settings/task-types/"
@@ -708,7 +696,6 @@ export interface RootRouteChildren {
   SettingsDeploymentIndexRoute: typeof SettingsDeploymentIndexRoute;
   SettingsDevelopersIndexRoute: typeof SettingsDevelopersIndexRoute;
   SettingsEventsIndexRoute: typeof SettingsEventsIndexRoute;
-  SettingsModelsIndexRoute: typeof SettingsModelsIndexRoute;
   SettingsProviderAppsIndexRoute: typeof SettingsProviderAppsIndexRoute;
   SettingsTaskRulesIndexRoute: typeof SettingsTaskRulesIndexRoute;
   SettingsTaskTypesIndexRoute: typeof SettingsTaskTypesIndexRoute;
@@ -1029,13 +1016,6 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof SettingsEventsIndexRouteImport;
       parentRoute: typeof rootRouteImport;
     };
-    "/settings/models/": {
-      id: "/settings/models/";
-      path: "/settings/models";
-      fullPath: "/settings/models/";
-      preLoaderRoute: typeof SettingsModelsIndexRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
     "/settings/provider-apps/": {
       id: "/settings/provider-apps/";
       path: "/settings/provider-apps";
@@ -1140,7 +1120,6 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsDeploymentIndexRoute: SettingsDeploymentIndexRoute,
   SettingsDevelopersIndexRoute: SettingsDevelopersIndexRoute,
   SettingsEventsIndexRoute: SettingsEventsIndexRoute,
-  SettingsModelsIndexRoute: SettingsModelsIndexRoute,
   SettingsProviderAppsIndexRoute: SettingsProviderAppsIndexRoute,
   SettingsTaskRulesIndexRoute: SettingsTaskRulesIndexRoute,
   SettingsTaskTypesIndexRoute: SettingsTaskTypesIndexRoute,

@@ -14,7 +14,6 @@ import { shootCompanies } from "./companies-shots.ts";
 import { shootDevelopers } from "./developers-shots.ts";
 import { shootInbox } from "./inbox-shots.ts";
 import { shootMailboxes } from "./mailboxes-shots.ts";
-import { shootModels } from "./models-shots.ts";
 import { shootOffers } from "./offers-shots.ts";
 import { shootPersonas } from "./personas-shots.ts";
 import { RESEARCH_WIDTHS, shootResearch } from "./research-shots.ts";
@@ -221,8 +220,6 @@ try {
     () => admin.newPage(),
     (state, open) => shoot(asAdmin, "sending-domains", state, open),
   );
-  // Settings: models (F-026): the demo's tasks, spend and keys, then adding a key.
-  await shootModels(stack, (state, open) => shoot(asAdmin, "models", state, open));
   // The inbox (F-028, F-030): the demo's replies, a draft to approve, one that needs input.
   // T-094: the inbox, review and campaigns at 375, 834 and 1280 px.
   await shootInbox(stack, (state, open, widths = RESPONSIVE_WIDTHS) =>

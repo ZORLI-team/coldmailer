@@ -1,14 +1,12 @@
 /**
- * Starting a reply draft on request (T-088, CR-110): a thread with no open
- * draft gets one for its newest triaged message from the prospect, from
- * the person's own text (the checks an edited text gets; it lands as Needs
- * approval) or written by drafting's pipeline (`draftOnRequest`), following
- * their instruction when they give one. It is the person's (or their
- * agent's) request, so it needs what editing a draft needs: `drafts.approve`
- * and the mailbox rule of `access.ts`. It never approves or sends: the
- * draft waits for a person's approval as every draft does. Audited
- * (`draft.requested`), with `draft.created` emitted as drafting does
- * (cause `rewrite`: a person's instruction, not triage).
+ * Starting a reply draft (T-088, CR-110): a thread with no open draft gets
+ * one for its newest labelled message from the prospect, from the person's
+ * own text (the checks an edited text gets; it lands as Needs approval) or
+ * their agent's (held to drafting's code checks). It needs what editing a
+ * draft needs: `drafts.approve` and the mailbox rule of `access.ts`. It
+ * never approves or sends: the draft waits for a person's approval as every
+ * draft does. Audited (`draft.requested`), with `draft.created` emitted as
+ * drafting does (cause `rewrite`: a person's request, not triage).
  */
 import { AppError, CORE_ERRORS, isAppError } from "@ce/core/errors";
 import { newId, type Id } from "@ce/core/ids";
@@ -25,9 +23,8 @@ import {
   type DraftReplyMode,
   type Row,
 } from "@ce/db";
-import { ANSWER_REPLY } from "@ce/core/tasks";
-import type { DraftBasis, DraftRequest, Landed } from "../drafting/index.ts";
-import { agentsDo } from "../tasks/replies/setting.ts";
+import { detailsOf } from "../drafting/answer.ts";
+import type { DraftBasis } from "../drafting/index.ts";
 import { INTENT_TABLE, type TriageIntent } from "../triage/index.ts";
 import { auditRow, dispatchAll, scopeOf, type ApprovalContext } from "./approve.ts";
 import { authorizeApproval } from "./access.ts";
@@ -47,13 +44,8 @@ const AUTOMATIC: readonly string[] = ["auto_reply", "out_of_office"];
 export interface StartRequest {
   readonly threadId: string;
   /** The reply's text, written by the person or their agent. */
-  readonly body: string | null;
-  /** What the drafting model should do, when it writes the reply. */
-  readonly instruction: string | null;
+  readonly body: string;
 }
-
-/** Drafting's pipeline, as the route runs it with the request's model runner. */
-export type DraftWriter = (request: DraftRequest) => Promise<Landed>;
 
 function modeOf(intent: string): DraftReplyMode {
   const row = Object.hasOwn(INTENT_TABLE, intent) ? INTENT_TABLE[intent as TriageIntent] : null;
@@ -163,14 +155,7 @@ async function startFromBody(
       attempt: 1,
       status: written.version.status,
       body,
-      details: {
-        language: null,
-        nextStep: "",
-        questions: [],
-        claims: [],
-        unanswerable: [],
-        sources: {},
-      },
+      details: detailsOf(),
       failedChecks: written.failedChecks,
       trims: [],
       instruction: null,
@@ -196,35 +181,10 @@ async function startFromBody(
 export async function startDraft(
   context: ApprovalContext,
   request: StartRequest,
-  write: DraftWriter,
 ): Promise<Id<"drf">> {
   const basis = await basisFor(context, request.threadId);
   try {
-    if (request.body !== null) return await startFromBody(context, basis, request.body);
-    if (
-      await agentsDo(
-        context.runtime.db.forWorkspace(context.approver.viewer.workspaceId),
-        ANSWER_REPLY,
-      )
-    )
-      throw new AppError(APPROVAL_ERRORS.textNeeded);
-    const landed = await write({
-      basis,
-      instruction: request.instruction,
-      alongside: (draft) => [
-        requested(
-          context,
-          { id: draft.draftId },
-          {
-            status: draft.status,
-            version: draft.version,
-            written: "model",
-            instruction: request.instruction !== null,
-          },
-        ),
-      ],
-    });
-    return landed.draftId;
+    return await startFromBody(context, basis, request.body);
   } catch (error) {
     // A draft for the same message was written a moment ago (by triage, or another request).
     if (isAppError(error) && error.code === CORE_ERRORS.conflict.code)

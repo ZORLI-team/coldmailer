@@ -6,7 +6,7 @@ export const BILLING_ERRORS = Object.freeze({
     kind: "permanent",
     status: 402,
     description:
-      "This workspace has run out of credits for AI work. Buy more credits in the workspace's billing settings, then try again.",
+      "This workspace has run out of credits for reading company sites. Buy more credits in the workspace's billing settings, then try again.",
   }),
   featureNotInPlan: defineErrorCode("billing.feature_not_in_plan", {
     kind: "permanent",

@@ -1,9 +1,7 @@
 // T-035: the draft checker's evaluation (CL-AI-05) runs in `pnpm verify`.
 // Each labelled case is a draft against the base context with the case's
 // changes; the checker must find exactly the labelled checks for
-// DRAFT_CHECK_EVAL_ACCURACY_MIN of the cases. Since G1 (CR-054, T-049) the
-// floor applies to the synthetic set only; the owner's real set
-// (data/eval/drafting/*.jsonl) is scored by `pnpm eval:real`. The synthetic
+// DRAFT_CHECK_EVAL_ACCURACY_MIN of the cases (CR-054, T-049). The synthetic
 // set also holds fabrications the checker cannot see (a claim left out of
 // the claims list with no figure), so the floor is not met by labelling the
 // set after the code.
@@ -12,8 +10,8 @@ import { describe, expect, it } from "vitest";
 import { checkDraft, failedChecks } from "./check/checker.ts";
 import { caseProblems, parseEvalCases, scoreChecks, type EvalCase } from "./eval.ts";
 import type { DraftCheck } from "./events.ts";
-import { draftingContextOf } from "../fit/eval/drafting-context.ts";
 import { cleanAnswer } from "./fixtures/context.ts";
+import { draftingContextOf } from "./fixtures/eval-context.ts";
 
 const SYNTHETIC = import.meta.glob<string>("../../../../../data/eval/synthetic/drafting/*.jsonl", {
   query: "?raw",
@@ -44,7 +42,7 @@ describe("draft checker evaluation", () => {
       DRAFT_CHECK_EVAL_ACCURACY_MIN,
     );
     expect(score.passed).toBe(true);
-    // Clean drafts are never refused: a false alarm costs a regeneration and a person's time.
+    // Clean drafts are never refused: a false alarm costs an agent another try and a person's time.
     expect(score.clean.correct).toBe(score.clean.total);
   });
 

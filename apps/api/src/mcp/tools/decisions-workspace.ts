@@ -1,11 +1,11 @@
 /**
  * Agent decisions (CR-122) for the inbox, reply drafts, mailboxes, sending
- * domains, models, notifications, events and workspace settings. Every
- * update that neither sends email nor takes a secret is an agent's
- * (CR-125): discarding a draft or undoing its approval, choosing models,
- * un-sharing, and workspace settings, except the changes `person-changes.ts`
- * keeps for a person (CR-139): turning Pause all sending off, the spend cap,
- * the main domain, a blank footer, reading private mailboxes, and sharing a mailbox.
+ * domains, notifications, events and workspace settings. Every update that
+ * neither sends email nor takes a secret is an agent's (CR-125): discarding
+ * a draft or undoing its approval, un-sharing, and workspace settings, except
+ * the changes `person-changes.ts` keeps for a person (CR-139): turning Pause
+ * all sending off, the main domain, a blank footer, reading private
+ * mailboxes, and sharing a mailbox.
  */
 import {
   action,
@@ -22,13 +22,11 @@ import { settingNeedsPerson, sharesItem } from "./person-changes.ts";
 const INBOX = "/inbox";
 const MAILBOXES = "/mailboxes";
 const DOMAINS = "/mailboxes/domains";
-const MODELS = "/settings/models";
 const SETTINGS = "/settings";
 const WITHDRAW = {
   name: "withdraw_reply_draft",
   title: "Discard a reply draft, or undo its approval before it goes; nothing is sent",
 };
-const MODEL = { name: "choose_model", title: "Choose or clear the model for a slot" };
 // CR-127: saving and removing a view share one tool, so attributes fit within MCP_TOOLS_MAX.
 const SAVED_VIEW = { name: "manage_saved_view", title: "Save or remove one of your inbox views" };
 
@@ -100,12 +98,6 @@ export const WORKSPACE_DECISIONS: Readonly<Record<string, AgentDecision>> = Obje
   writeSendingDomainRecords: write(DOMAINS, { name: "write_domain_records", openWorld: true }),
   saveCloudflareToken: link(DOMAINS, WHY.secret),
   forgetCloudflareToken: link(DOMAINS, WHY.secret),
-  // AI models (T-032): choosing models is an agent's too (CR-125); keys are typed in the app.
-  getModels: read(),
-  saveModelProfile: write(MODELS, { group: action(MODEL, "save") }),
-  removeModelProfile: write(MODELS, { group: action(MODEL, "remove") }),
-  saveModelProviderKey: link(MODELS, WHY.secret),
-  forgetModelProviderKey: link(MODELS, WHY.secret),
   // Events and dead letters (T-007).
   listEvents: read(),
   getEvent: read(),

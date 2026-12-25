@@ -32,7 +32,6 @@ import { contactEmailsWriter } from "./contact-emails-writer.ts";
 import { draftsWriter } from "./drafts-writer.ts";
 import { fitWriter } from "./fit-writer.ts";
 import { inboxWriter } from "./inbox-writer.ts";
-import { modelsWriter } from "./models-writer.ts";
 import { offersWriter } from "./offers-writer.ts";
 import { personasWriter } from "./personas-writer.ts";
 import { researchWriter } from "./research-writer.ts";
@@ -285,7 +284,6 @@ export const DEMO_WRITERS: readonly DemoWriter[] = [
   mailboxWriter,
   sendingDomainWriter,
   threadsWriter,
-  modelsWriter,
   triageWriter,
   inboxWriter,
   draftsWriter,

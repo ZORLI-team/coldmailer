@@ -45,8 +45,8 @@ describe("seed helpers", () => {
 });
 
 describe("serveFakes", () => {
-  it("serves both fakes on local ports for the SDK over real HTTP", async () => {
-    const fakes = await serveFakes({ buildbasePort: 0, modelsPort: 0, seed: seedDemo });
+  it("serves the fake BuildBase on a local port for the SDK over real HTTP", async () => {
+    const fakes = await serveFakes({ buildbasePort: 0, seed: seedDemo });
     try {
       expect(fakes.buildbase.baseUrl).toBe(fakes.urls.buildbase);
       const owner = [...fakes.buildbase.state.users.values()][0];
@@ -57,9 +57,6 @@ describe("serveFakes", () => {
       });
       const workspaces = await sdk.withSession(sessionId).workspace.list();
       expect(workspaces.map((w) => w.name)).toEqual(["Founder workspace", "Team workspace"]);
-
-      const health = await fetch(`${fakes.urls.models}/health`);
-      expect(health.status).toBe(200);
     } finally {
       await fakes.close();
     }
@@ -68,7 +65,7 @@ describe("serveFakes", () => {
 
 describe("serveFakes in a browser", () => {
   it("AC-F001-1 T-077 the fake BuildBase answers browsers across origins, so the app signs in under pnpm dev", async () => {
-    const fakes = await serveFakes({ buildbasePort: 0, modelsPort: 0, seed: seedDemo });
+    const fakes = await serveFakes({ buildbasePort: 0, seed: seedDemo });
     try {
       const preflight = await fetch(`${fakes.urls.buildbase}/api/v1/auth/request`, {
         method: "OPTIONS",
@@ -89,7 +86,7 @@ describe("serveFakes in a browser", () => {
     } finally {
       await fakes.close();
     }
-    const plain = await serveFakes({ buildbasePort: 0, modelsPort: 0, cors: false });
+    const plain = await serveFakes({ buildbasePort: 0, cors: false });
     try {
       const health = await fetch(`${plain.urls.buildbase}/health`, {
         headers: { Origin: "http://localhost:5173" },

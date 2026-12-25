@@ -2,8 +2,8 @@
 // stored (no request of its own) for every catalog signal, keeps each
 // observation, present or absent, puts the quotable present ones after the
 // page's own evidence (CR-170), and the companies list filters by
-// them. The angle prompt names a signal's evidence. Fake values only: the
-// fake web, the fake model server, local D1 and R2.
+// them. A first email's material names a signal's evidence. Fake values
+// only: the fake web, local D1 and R2.
 import {
   RESEARCH_EVIDENCE_MAX,
   RESEARCH_SNIPPET_MAX_CHARACTERS,
@@ -14,26 +14,15 @@ import { detectSiteSignals, SITE_SIGNAL_CODES } from "@ce/core/site-signals";
 import { asc, eq, siteSignals } from "@ce/db";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import {
-  ANGLE_PROMPT,
-  angleExtraction,
-  angleSetUp,
-  cleanAngle,
-  db,
-  FIT_PROMPT,
-  fitAnswer,
-  researched,
-  server,
-  useContacts,
-  useResearch,
-} from "../angles/fixtures/angles.ts";
-import { angleContext } from "../angles/fixtures/context.ts";
+import { angleSetUp, db, researched, useContacts, useResearch } from "../angles/fixtures/angles.ts";
+import { angleContext, cleanAngle } from "../angles/fixtures/context.ts";
 import { checkAngle, failedChecks } from "../angles/check/checker.ts";
-import { ANGLE_SYSTEM, angleUserMessage } from "../angles/prompts/angle-v6.ts";
-import { member, send } from "../models/fixtures/models.ts";
+import { ANGLE_RULES, angleMaterial } from "../angles/material.ts";
+import { member, send } from "../mailboxes/fixtures/mailboxes-api.ts";
+import { takeEmail } from "../tasks/fixtures/first-emails.ts";
 import { CAREERS, SERVICES, web } from "../../workflows/research/fixtures/research.ts";
 import { r2PageCache } from "../../workflows/research/fetch/cache.ts";
-import type { Extraction } from "../../workflows/research/extract/extract.ts";
+import type { Extraction } from "../../workflows/research/extract/pages.ts";
 import { signalLabelOf, withSignalEvidence } from "../../workflows/research/signals.ts";
 import { companyIn, researchOf } from "../../workflows/research/fixtures/research.ts";
 
@@ -57,9 +46,6 @@ async function signalSetUp() {
   web.site(setUp.domain, {
     pages: { "/": HOME, "/services": SERVICES, "/careers": CAREERS_WITH_BOARD },
   });
-  server.reply({ content: angleExtraction() });
-  server.reply({ match: FIT_PROMPT, content: fitAnswer(82) });
-  server.reply({ match: ANGLE_PROMPT, content: cleanAngle() });
   const run = await researched(setUp);
   return { ...setUp, run };
 }
@@ -82,7 +68,7 @@ async function listed(workspaceId: Id<"ws">, query: string) {
 describe("site signals", () => {
   it("CR-141 a research run observes every catalog signal on its stored pages, with no request of its own, each present one quoted from the stored page", async () => {
     const { workspaceId, companyId, domain, run } = await signalSetUp();
-    expect(run.output).toMatchObject({ status: "completed" });
+    expect(run.status).toBe("completed");
     // Only the pages research reads anyway: no request for the job board or the ad tag.
     expect(web.pathsAsked(domain)).toEqual(["/robots.txt", "/", "/careers", "/services"]);
 
@@ -111,27 +97,30 @@ describe("site signals", () => {
   });
 
   it("CR-170 the page's own evidence comes first, a quotable signal follows it named as one, and an ad tag is neither offered nor asked for", async () => {
-    const { workspaceId, companyId, domain } = await signalSetUp();
+    const { workspaceId, companyId, domain, persona } = await signalSetUp();
     const { evidence } = await researchOf(workspaceId, companyId);
     expect(evidence.map((item) => [item.rank, item.supports])).toEqual([
       [1, "signals"],
-      [2, "who_they_serve"],
-      [3, "signal:hiring_board"],
+      [2, "must_have"],
+      [3, "team_size"],
+      [4, "hiring"],
+      [5, "signal:hiring_board"],
     ]);
-    expect(evidence[2]).toMatchObject({
+    expect(evidence.at(-1)).toMatchObject({
       sourceUrl: `https://${domain}/careers`,
       snippet: `<a href="https://boards.greenhouse.io/northwind">`,
     });
-    const [call] = server.calls.filter((each) => ANGLE_PROMPT.test(each.prompt));
-    expect(call?.prompt).toContain(
-      `E3 (site signal: Hiring (links a job board), in the page's code): <a href="https://boards.greenhouse.io/northwind">`,
+    const { material } = (await takeEmail({ workspaceId, userId: persona.actor })).work;
+    const rules = ANGLE_RULES.join(" ");
+    expect(material).toContain(
+      `E5 (site signal: Hiring (links a job board), in the page's code): <a href="https://boards.greenhouse.io/northwind">`,
     );
-    expect(call?.prompt).toContain("E1: Now hiring: Billing Coordinator.");
-    expect(call?.prompt).not.toContain("AW-123456789");
-    expect(call?.prompt).not.toMatch(/google ads/i);
-    expect(ANGLE_SYSTEM).not.toMatch(/google ads|ad tag|open the email with it/i);
-    expect(ANGLE_SYSTEM).toContain("Open the email with evidence about what the company sells");
-    expect(ANGLE_SYSTEM).toContain("Use one only when it supports the pain you name");
+    expect(material).toContain("E4: Now hiring: Billing Coordinator.");
+    expect(material).not.toContain("AW-123456789");
+    expect(material).not.toMatch(/google ads/i);
+    expect(rules).not.toMatch(/google ads|ad tag|open the email with it/i);
+    expect(rules).toContain("Open the email with evidence about what the company sells");
+    expect(rules).toContain("Use one only when it supports the pain you name");
   });
 
   it("CR-141 at most SITE_SIGNAL_EVIDENCE_MAX signals join the evidence, and a site builder never does", () => {
@@ -167,6 +156,7 @@ describe("site signals", () => {
       model: "fake",
       provider: "fake",
       promptVersion: "fake",
+      readHash: "0".repeat(64),
       thinReason: null,
     };
     const page = {
@@ -266,7 +256,7 @@ describe("site signals", () => {
       signal: "Has a Google Ads tag",
     };
     const context = angleContext({ evidence: [signal] });
-    expect(angleUserMessage(context)).toContain(
+    expect(angleMaterial(context)).toContain(
       "E1 (site signal: Has a Google Ads tag, in the page's code): <script",
     );
     const answer = cleanAngle();

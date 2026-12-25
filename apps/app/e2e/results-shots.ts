@@ -2,7 +2,7 @@
  * The results screenshots (F-043, D-024), with the demo seeded: three weeks
  * of the demo campaign measured by replies (totals, the reply rate by
  * persona, by angle, by step, by mailbox, and drafts sent without edits by
- * model), and the threads behind the persona's positive replies, which
+ * writer), and the threads behind the persona's positive replies, which
  * open in the inbox. Nothing is changed.
  */
 import type { Page } from "playwright";
@@ -16,7 +16,7 @@ export async function openResults(stack: Stack, page: Page): Promise<void> {
   await page.goto(`${stack.appOrigin}/results`);
   await page.getByRole("heading", { level: 1, name: "Results" }).waitFor();
   await page
-    .getByRole("table", { name: "Drafts and the share sent without edits, by drafting model" })
+    .getByRole("table", { name: "Drafts and the share sent without edits, by who wrote them" })
     .waitFor();
 }
 

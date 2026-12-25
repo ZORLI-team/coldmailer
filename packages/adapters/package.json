@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-only",
-  "description": "Mail and model adapters. The only place provider SDKs or HTTP APIs are called.",
+  "description": "Mail, address and scheduling adapters. The only place provider SDKs or HTTP APIs are called.",
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",

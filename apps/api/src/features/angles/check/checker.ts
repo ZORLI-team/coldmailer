@@ -18,15 +18,15 @@
  * - the first email, as the prospect would read it, passes the workspace's
  *   first-email lint (FIRST_EMAIL_MAX_WORDS, FIRST_EMAIL_MAX_LINKS).
  *
- * The answer is model output: it is only read, never run.
+ * The answer is an agent's output: it is only read, never run.
  */
 import { lintFirstEmail, renderTemplate, slotsOf, type RenderedText } from "@ce/core/templates";
 import type { AngleClaim } from "@ce/db";
 import { appearsIn, snippetOf } from "../../../workflows/research/extract/evidence.ts";
 import { figuresOf, flat } from "../../drafting/check/text.ts";
+import type { AngleAnswer } from "../answer.ts";
 import type { AngleContext, LabelledText } from "../context.ts";
 import type { AngleCheck } from "../events.ts";
-import type { AngleAnswer } from "../schema.ts";
 
 export interface AngleCheckFailure {
   readonly check: AngleCheck;

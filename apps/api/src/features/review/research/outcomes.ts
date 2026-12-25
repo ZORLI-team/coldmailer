@@ -10,6 +10,7 @@ export const BATCH_STOP_REASONS = Object.freeze([
   "workspace_archived",
   "stopped_by_person",
   "persona_gone",
+  "switched_off",
 ] as const);
 export type BatchStopReason = (typeof BATCH_STOP_REASONS)[number];
 

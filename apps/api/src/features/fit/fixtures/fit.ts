@@ -1,39 +1,37 @@
 /**
- * Fit scoring's Workers test harness, on research's (the fake web, the
- * fake model server behind a fake Workers AI binding, the fake clock and
- * provisioned workspaces): companies as an import adds them, with what it
- * named about them, a research run driven through the ResearchWorkflow, and
- * the company's fit row and events. No real host or model is reached. Fake
- * values only.
+ * Fit scoring's Workers test harness, on research's (the fake web, the fake
+ * clock and provisioned workspaces) and the tasks': companies as an import
+ * adds them, with what it named about them, a research run driven through
+ * the ResearchWorkflow with an agent that fills in the form, and the
+ * company's fit row and events. No real host is reached. Fake values only.
  */
 import { newId, type Id } from "@ce/core/ids";
 import { asc, companies, eq, fitScores, outboxEvents } from "@ce/db";
-import { introspectWorkflowInstance } from "cloudflare:test";
-import { env } from "cloudflare:workers";
 import {
   db,
   northwindDomain,
   northwindSite,
   personaIn,
   provisionedWorkspace,
-  starter,
 } from "../../../workflows/research/fixtures/research.ts";
-import { startResearch } from "../../../workflows/research/start.ts";
 
 export {
   clock,
   db,
-  extraction,
   member,
   northwindDomain,
   northwindSite,
   personaIn,
   provisionedWorkspace,
   send,
-  server,
-  useResearch,
   web,
 } from "../../../workflows/research/fixtures/research.ts";
+export {
+  doResearch,
+  researched,
+  TURNED_AWAY,
+  useResearchTasks as useResearch,
+} from "../../tasks/fixtures/research.ts";
 
 export interface Imported {
   readonly employees?: number | null;
@@ -76,20 +74,6 @@ export async function researchSetUp(imported: Imported = {}, pages?: string[]) {
   return { domain, workspaceId, companyId, persona };
 }
 
-/** Runs one research run of the company to its end; answers its output and run id. */
-export async function researched(setUp: Awaited<ReturnType<typeof researchSetUp>>) {
-  const params = await startResearch(starter(), {
-    workspaceId: setUp.workspaceId,
-    companyId: setUp.companyId,
-    personaId: setUp.persona.id,
-    actor: setUp.persona.actor,
-    correlationId: newId("cor"),
-  });
-  const instance = await introspectWorkflowInstance(env.RESEARCH_WORKFLOW, params.runId);
-  await instance.waitForStatus("complete");
-  return { params, output: await instance.getOutput() };
-}
-
 /** The company's fit row and its `company.scored` events, oldest first. */
 export async function fitRecordOf(workspaceId: Id<"ws">, companyId: Id<"co">) {
   const workspace = db().forWorkspace(workspaceId);
@@ -107,15 +91,4 @@ export async function fitRecordOf(workspaceId: Id<"ws">, companyId: Id<"co">) {
       correlationId: event.correlationId,
     }));
   return { row: row ?? null, events };
-}
-
-/** What the model answers for fit: a score and a one-line reason. */
-export function fitAnswer(
-  score: number,
-  reason = "Agency on monthly retainers, hiring billing.",
-): {
-  score: number;
-  reason: string;
-} {
-  return { score, reason };
 }

@@ -35,8 +35,6 @@ function blank(value: unknown): boolean {
 
 /** Why each guarded section's change is a person's, given its new value. */
 const GUARDED: Readonly<Record<string, (value: unknown) => string | undefined>> = {
-  // The models section holds the monthly AI spend cap.
-  models: () => "The AI spend cap and the providers members may use are a person's",
   // The main domain keeps everyday email out of cold campaigns.
   sending_domains: () => "The main domain protects everyday email",
   compliance_footer: (value) =>

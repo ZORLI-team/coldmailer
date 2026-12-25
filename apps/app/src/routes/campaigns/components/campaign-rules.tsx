@@ -3,10 +3,9 @@
  * rules): which mailboxes it sends from (its pool; each new enrolment takes
  * the least busy one that can send), the first email's subject lines tested
  * against each other (A/B; their slots read as chips and are added from a
- * menu, CR-123 UI-13), the footer every email ends with (postal
- * address and opt-out line; needed to launch, AC-F042-1), and the model it
- * writes with. Saved together; an archived campaign's rules are read only
- * (T-080).
+ * menu, CR-123 UI-13), and the footer every email ends with (postal
+ * address and opt-out line; needed to launch, AC-F042-1). Saved together;
+ * an archived campaign's rules are read only (T-080).
  */
 import { CAMPAIGN_SUBJECTS_MAX } from "@ce/core/constants";
 import { Button, CheckboxField, Field, Input, toast } from "@ce/ui";
@@ -122,14 +121,6 @@ export function CampaignRules({ campaign, mailboxes, update }: CampaignRulesProp
         );
       })}
       <CampaignFooterFields choice={footer} disabled={archived} />
-      <div className="ce-sequence__rule">
-        <span className="ce-step__title">{lw("campaigns.rules.model")}</span>
-        <span className="ui-small">
-          {campaign.models.length === 0
-            ? lw("campaigns.rules.modelDefault")
-            : campaign.models.map((model) => `${model.provider} ${model.model}`).join(", ")}
-        </span>
-      </div>
       <ApiProblem area="campaigns" error={update.error} />
       {archived ? (
         <span className="ui-small">{lw("campaigns.rules.archived")}</span>

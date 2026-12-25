@@ -7,45 +7,21 @@
  * - `drafting.drafts_outdated` on `message.stored`: a new message from the
  *   prospect moves the thread's waiting drafts back to drafting.
  *
- * Idempotent: rows and events commit with the processed mark, a message
- * that already has its draft for the same intent is left alone, and a
- * version number is unique per draft. A retryable model failure retries
- * the event; a permanent one lands the draft as Needs your input.
+ * Idempotent: rows and events commit with the processed mark, and a message
+ * that already has its draft for the same intent is left alone.
  *
- * In hosted mode (F-050, AC-F050-1) credits are held before drafting and
- * settled at the Workers AI tokens it used; without enough credits the draft
- * lands as Needs your input with the spend cap reason, as when the
- * workspace's AI spend cap is reached, and no model is asked.
- *
- * Where the workspace's agents answer replies (CR-185), a task is added in
- * place of the model's draft, and nothing is charged.
+ * The text is an agent's (CR-185): a task is added here, and the draft lands
+ * when it is done. With that task type switched off, a person writes it.
  */
-import { BILLING_DRAFT_CREDITS } from "@ce/core/constants";
-import { isAppError } from "@ce/core/errors";
 import type { EventEnvelope } from "@ce/core/events";
 import { idSchema } from "@ce/core/ids";
 import { ANSWER_REPLY } from "@ce/core/tasks";
 import { parseWith } from "@ce/core/validation";
 import { eq, messages } from "@ce/db";
 import { z } from "zod";
-import { workerEnv } from "../../config/index.ts";
 import type { EventHandler, HandlerContext } from "../../events/registry.ts";
-import { coordinatorOverrides } from "../../objects/mailbox-coordinator/overrides.ts";
-import {
-  BILLING_ERRORS,
-  creditsRefusedRunner,
-  workerBilling,
-} from "../../platform/billing/index.ts";
-import type { ModelRunner } from "../models/index.ts";
 import { agentsDo } from "../tasks/replies/setting.ts";
-import {
-  arrivedAt,
-  draftReply,
-  landReply,
-  outdateDrafts,
-  type DraftingDeps,
-  type ReplyWriter,
-} from "./draft.ts";
+import { arrivedAt, landReply, outdateDrafts, type ReplyWriter } from "./draft.ts";
 import type { BatchSink } from "./store.ts";
 
 export const DRAFTING_HANDLERS = Object.freeze({
@@ -69,24 +45,6 @@ const storedPayload = z.object({
   direction: z.enum(["inbound", "outbound"]),
   bounce: z.boolean(),
 });
-
-/** What drafting runs with in the Worker: the model layer and R2. */
-async function depsFor(
-  context: HandlerContext,
-  wrap: (runner: ModelRunner) => ModelRunner,
-): Promise<DraftingDeps> {
-  // Loaded on first use: the model layer imports the event runtime, which
-  // imports the handler registry, so a static import would be circular.
-  const { createModelRunner, modelsContextFor } = await import("../models/index.ts");
-  const env = await workerEnv();
-  const overrides = coordinatorOverrides();
-  const now = overrides.now;
-  const models = modelsContextFor(
-    { ...env, MASTER_KEY: overrides.masterKey ?? env.MASTER_KEY },
-    { logger: context.logger, ...(now === undefined ? {} : { now }) },
-  );
-  return { runner: wrap(createModelRunner(models)), blobs: env.BLOBS, logger: context.logger };
-}
 
 /** The handler's batch as drafting writes to it. */
 export function sinkOf(context: HandlerContext): BatchSink {
@@ -131,24 +89,10 @@ export function drafter(): EventHandler {
       });
       const workspaceId = workspaceOf(event);
       const triaged = { ...payload, workspaceId, correlationId: event.correlationId };
-      if (await agentsDo(context.repository, ANSWER_REPLY)) {
-        await landReply(askAgent(event, context), context.repository, sinkOf(context), triaged);
-        return;
-      }
-      const draft = (wrap: (runner: ModelRunner) => ModelRunner) =>
-        draftReply(() => depsFor(context, wrap), context.repository, sinkOf(context), triaged);
-      const work = {
-        key: `draft:${event.id}`,
-        credits: BILLING_DRAFT_CREDITS,
-        description: "Reply draft",
-      };
-      try {
-        await workerBilling().charge(workspaceId, work, (charge) => draft(charge.runner));
-      } catch (error) {
-        if (!isAppError(error) || error.code !== BILLING_ERRORS.insufficientCredits.code)
-          throw error;
-        await draft(creditsRefusedRunner);
-      }
+      const write = (await agentsDo(context.repository, ANSWER_REPLY))
+        ? askAgent(event, context)
+        : null;
+      await landReply(write, context.repository, sinkOf(context), triaged);
     },
   } satisfies EventHandler);
 }

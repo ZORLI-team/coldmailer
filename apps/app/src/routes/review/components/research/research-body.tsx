@@ -29,6 +29,7 @@ const SKIP_REASONS = [
   "stopped_by_person",
   "workspace_archived",
   "persona_gone",
+  "switched_off",
 ] as const;
 
 function waitingText(research: PersonaResearch): string {

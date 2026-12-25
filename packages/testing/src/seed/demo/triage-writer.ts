@@ -1,6 +1,6 @@
 /**
  * The demo inbox's triage labels (T-033): each demo thread's reply labelled
- * with the example's intent, confidence and summary, by the classifier, with
+ * with the example's intent, confidence and summary, by the demo agent, with
  * the actions the intent table (docs/REFERENCE.md) gives it. Rows only, as
  * triage stores them; rewritten on every seed.
  */
@@ -28,7 +28,7 @@ function rowOf(thread: DemoThread) {
       status: "completed" as const,
       intent: thread.intent,
       confidence: thread.confidence,
-      source: "model" as const,
+      source: "agent" as const,
       reviewReason: null,
       summary: thread.summary,
       details: {
@@ -40,7 +40,7 @@ function rowOf(thread: DemoThread) {
         language: "en",
       },
       actions: [...DEMO_TRIAGE_ACTIONS[thread.intent]],
-      promptVersion: "triage.classify.v1",
+      promptVersion: null,
     },
   ];
 }

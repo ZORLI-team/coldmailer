@@ -142,7 +142,6 @@ describe("the route tools", () => {
       "answer_persona_proposal",
       "archive_or_restore_item",
       "calibrate_persona",
-      "choose_model",
       "manage_account_memory",
       "manage_attributes",
       "manage_offer_answers",
@@ -188,9 +187,8 @@ describe("Pause all sending (CR-125)", () => {
     });
   });
 
-  it("CR-139 the spend cap, main domain, a blank footer, private mailbox reads and sharing a mailbox are a person's", () => {
+  it("CR-139 the main domain, a blank footer, private mailbox reads and sharing a mailbox are a person's", () => {
     const set = (section: string, value: unknown) => ({ section, body: { value, version: 1 } });
-    expect(settingNeedsPerson(set("models", { monthlySpendCapUsd: null }))).toMatch(/spend cap/);
     expect(settingNeedsPerson(set("sending_domains", { mainDomain: null }))).toMatch(/main domain/);
     const footer = { postalAddress: "1 Main St", optOutLine: "Reply stop" };
     expect(settingNeedsPerson(set("compliance_footer", footer))).toBeUndefined();

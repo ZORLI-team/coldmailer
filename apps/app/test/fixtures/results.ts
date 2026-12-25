@@ -9,8 +9,8 @@ export const THREAD_ID = "thr_01JD0000000000000000000001";
 export const CONTACT_ID = "ct_01JD0000000000000000000001";
 export const COMPANY_ID = "co_01JD0000000000000000000001";
 export const ANGLE_KEY = "hiring a billing role";
-export const MODEL = "workers-ai/@cf/meta/llama-3.3-70b-instruct-fp8-fast";
-export const MODEL_LABEL = "Workers AI, large";
+export const WRITER = "agent/Claude";
+export const WRITER_LABEL = "Claude";
 
 const NOW = Date.UTC(2026, 10, 17);
 
@@ -122,18 +122,18 @@ export function results(overrides: Record<string, unknown> = {}) {
     byCampaign: [],
     byModel: [
       {
-        key: `reply:${MODEL}`,
+        key: `reply:${WRITER}`,
         kind: "reply",
-        model: MODEL,
-        label: MODEL_LABEL,
+        model: WRITER,
+        label: WRITER_LABEL,
         drafts: 48,
         unedited: 25,
       },
       {
-        key: `first_email:${MODEL}`,
+        key: `first_email:${WRITER}`,
         kind: "first_email",
-        model: MODEL,
-        label: MODEL_LABEL,
+        model: WRITER,
+        label: WRITER_LABEL,
         drafts: 60,
         unedited: 41,
       },

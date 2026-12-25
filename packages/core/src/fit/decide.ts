@@ -10,8 +10,9 @@ export const FIT_STATUSES = Object.freeze(["accepted", "rejected", "unscored"] a
 export type FitStatus = (typeof FIT_STATUSES)[number];
 
 /**
- * Who decided: a hard rule, the model's score, a person moving it back, or
- * the checked answers of a research form (CR-185).
+ * Who decided: a hard rule, the checked answers of a research form (CR-185), or
+ * a person moving it back. `model` is only on scores from before the built-in
+ * AI was removed (CR-186).
  */
 export const FIT_SOURCES = Object.freeze(["rules", "model", "person", "answers"] as const);
 export type FitSource = (typeof FIT_SOURCES)[number];

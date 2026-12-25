@@ -5,7 +5,7 @@
  */
 import { DRAFT_REPLY_MAX_WORDS } from "@ce/core/constants";
 import type { DraftingContext } from "../context/layers.ts";
-import type { DraftAnswer } from "../schema.ts";
+import type { DraftAnswer } from "../answer.ts";
 
 export const SIGNATURE = "Sam Rivera\nInvoiceBot";
 
@@ -117,14 +117,10 @@ export function contextFixture(overrides: Partial<DraftingContext> = {}): Drafti
 export function cleanAnswer(overrides: Partial<DraftAnswer> = {}): DraftAnswer {
   return {
     body: "Hi Priya,\n\nYes, InvoiceBot works with QuickBooks Online, and set up takes 15 minutes.\n\nWould a short call help? Pick a time: https://cal.example/sam",
-    language: "en",
-    next_step: "Book a short call",
-    questions: [{ id: "Q1", answered: true, source_layer: "offer" }],
     claims: [
       { text: "InvoiceBot works with QuickBooks Online", about: "product", sources: ["F2"] },
       { text: "set up takes 15 minutes", about: "product", sources: ["F3"] },
     ],
-    unanswerable: [],
     ...overrides,
   };
 }

@@ -213,7 +213,7 @@ describe("Connect an agent", () => {
     expect(within(can).getByText(/Start connecting a Google mailbox/)).toBeTruthy();
     expect(within(can).getByText(/draft campaigns/)).toBeTruthy();
     const never = screen.getByRole("region", { name: "Always you, here" });
-    expect(within(can).getByText(/pause all sending, sending rules, models/)).toBeTruthy();
+    expect(within(can).getByText(/pause all sending, sending rules, sharing/)).toBeTruthy();
     expect(within(never).getByText(/Every password, secret and key/)).toBeTruthy();
     expect(within(never).getByText(/Turning pause all sending off/)).toBeTruthy();
   });

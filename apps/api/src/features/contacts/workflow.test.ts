@@ -15,11 +15,10 @@ import {
   contactHosts,
   contactSetUp,
   dns,
-  extraction,
+  LITTLE_SAID,
   knownPerson,
   peopleOf,
   researched,
-  server,
   useContacts,
   useResearch,
   type ContactSetUp,
@@ -30,17 +29,15 @@ useContacts();
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
-/** Research the agency: the extraction keeps no quote, so fit is left to a person and no fit call is made. */
+/** Researches the agency: its pages do not answer the persona's question, and a person lets it through. */
 async function run(setUp: ContactSetUp) {
-  server.reply({ content: extraction({ evidence: [] }) });
-  return await researched({ ...setUp, persona: setUp.persona });
+  return await researched(setUp, LITTLE_SAID);
 }
 
 describe("contact finding in the research run", () => {
   it("AC-F039-1 finds people on the saved team page first, at most MAX_CONTACTS_PER_COMPANY matching the persona", async () => {
     const setUp = await contactSetUp();
-    const { output } = await run(setUp);
-    expect(output).toMatchObject({ status: "thin" });
+    await run(setUp);
     const { people, emails } = await peopleOf(setUp.workspaceId, setUp.companyId);
     // The first three in page order whose titles the persona names; the Senior Designer matches
     // neither a title nor a seniority, Lena Fischer is past the cap, and the page's own

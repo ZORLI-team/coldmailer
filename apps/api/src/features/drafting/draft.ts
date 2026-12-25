@@ -11,11 +11,10 @@
  * absence notice, an automatic reply, a bounce) give the draft back the
  * state it waited in, since they change nothing it says.
  *
- * Who writes is the caller's: drafting's model, or an agent (CR-185), whose
- * text comes later, so its writer first answers that there is none yet.
+ * Who writes is the caller's: an agent's text comes later (CR-185), so its
+ * writer first answers that there is none yet.
  */
 import type { Id } from "@ce/core/ids";
-import type { Logger } from "@ce/core/logger";
 import {
   and,
   desc,
@@ -27,13 +26,9 @@ import {
   type Row,
   type ScopedRepository,
 } from "@ce/db";
-import type { ModelRunner } from "../models/index.ts";
-import type { BlobReader } from "../triage/read.ts";
-import { buildContext } from "./context/build.ts";
+import type { CheckedAnswer } from "./answer.ts";
 import type { DraftingContext } from "./context/layers.ts";
-import type { DraftingSources } from "./context/sources.ts";
 import { emitOutdated } from "./events.ts";
-import { generateDraft, type Generation } from "./generate.ts";
 import { CLOSING_INTENTS, newerTakesOver, owedReply } from "./owed.ts";
 import {
   latestVersionOf,
@@ -43,13 +38,6 @@ import {
   type DraftRow,
   type Landed,
 } from "./store.ts";
-
-export interface DraftingDeps {
-  readonly runner: ModelRunner;
-  readonly blobs: BlobReader;
-  readonly logger: Logger;
-  readonly sources?: DraftingSources | undefined;
-}
 
 export interface TriagedReply {
   readonly workspaceId: Id<"ws">;
@@ -66,9 +54,8 @@ export interface TriagedReply {
 /** A reply's text with what it was written from. */
 export interface WrittenReply {
   readonly context: DraftingContext;
-  readonly generation: Generation;
+  readonly written: CheckedAnswer;
   readonly requestedBy: string;
-  readonly promptVersion?: string | undefined;
 }
 
 /** Writes the text of `reply`; null when it is not written now. */
@@ -121,43 +108,13 @@ function settle(
   }
 }
 
-/** Drafting's own writer: the context layers, the model and its checks. */
-const modelWriter =
-  (load: () => Promise<DraftingDeps>, repository: ScopedRepository): ReplyWriter =>
-  async (reply) => {
-    const { runner, blobs, logger, sources } = await load();
-    const { context } = await buildContext({ repository, blobs, sources }, reply);
-    const generation = await generateDraft(
-      runner,
-      {
-        workspaceId: reply.workspaceId,
-        scope: { mailboxId: reply.mailboxId },
-        actor: null,
-        correlationId: reply.correlationId,
-      },
-      context,
-    );
-    logger.info("drafting.drafted", {
-      failure: generation.failure,
-      attempts: generation.attempts.length,
-      trims: context.trims.length,
-    });
-    return { context, generation, requestedBy: "system" };
-  };
-
-/** Drafts (or redrafts, discards or restores) the thread's reply after triage; null when nothing was written. */
-export async function draftReply(
-  load: () => Promise<DraftingDeps>,
-  repository: ScopedRepository,
-  sink: BatchSink,
-  reply: TriagedReply,
-): Promise<Landed | null> {
-  return await landReply(modelWriter(load, repository), repository, sink, reply);
-}
-
-/** As `draftReply`, with the text from `write`. */
+/**
+ * Has the thread's reply written (or written again, discarded or restored)
+ * after triage; null when nothing was written. `write` is null where a
+ * person writes every answer.
+ */
 export async function landReply(
-  write: ReplyWriter,
+  write: ReplyWriter | null,
   repository: ScopedRepository,
   sink: BatchSink,
   reply: TriagedReply,
@@ -190,6 +147,11 @@ export async function landReply(
   )
     return null;
   const mode = reply.reply;
+  if (write === null) {
+    // Nobody is asked: what waited for an older message makes room for a person's own answer.
+    settle(repository, sink, open, SUPERSEDED);
+    return null;
+  }
   const written = await write({ ...reply, mode });
   if (written === null) return null;
   if (existing !== null && existing.messageId !== reply.messageId && existing.status !== "drafting")

@@ -1,5 +1,5 @@
 /**
- * What the words of a reply say when no model reads it (CR-185): that an
+ * What the words of a reply say to the rules (CR-185): that an
  * automatic reply is an absence notice, which pauses follow-ups for
  * OUT_OF_OFFICE_PAUSE_DAYS, and that someone may be asking to stop, so an
  * agent reads that reply first. Neither decides more than that.

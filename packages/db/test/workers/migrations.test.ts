@@ -56,13 +56,9 @@ const TABLES = [
   "mailboxes",
   "meetings",
   "messages",
-  "model_profiles",
-  "model_spend",
-  "model_usage",
   "offer_versions",
   "offers",
   "outbox_events",
-  "persona_agent_conversations",
   "persona_proposals",
   "persona_versions",
   "personas",
@@ -224,6 +220,7 @@ describe("migrations on local D1", () => {
       "0072_email_groups.sql",
       "0073_type_suggestions.sql",
       "0074_agents_do_the_work.sql",
+      "0075_no_built_in_ai.sql",
     ]);
   });
 

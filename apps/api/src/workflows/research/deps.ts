@@ -2,19 +2,13 @@
  * What research runs with outside a request: the Worker's bindings, an
  * event runtime and logger on the tests' overrides, the R2 page cache, the
  * Worker's own `fetch` and its `BROWSER` binding when it has one (only the
- * deployed `staging` Worker does; T-045), and the model runner
- * (`createModelRunner(modelsContextFor(env))`, CL-AI-01). Tests replace the
- * clock, the vault key, the `fetch` (a fake web) and Browser Run.
+ * deployed `staging` Worker does; T-045). Tests replace the clock, the
+ * `fetch` (a fake web) and Browser Run.
  */
 import type { Logger } from "@ce/core/logger";
 import type { WorkerBindings } from "../../config/env.ts";
 import { workerEnv } from "../../config/index.ts";
 import { createEventRuntime, loggerFor, type EventRuntime } from "../../events/runtime.ts";
-import {
-  createModelRunner,
-  modelsContextFor,
-  type ModelRunner,
-} from "../../features/models/index.ts";
 import type { PageFetch } from "../../features/offers/index.ts";
 import { r2PageCache } from "./fetch/cache.ts";
 import type { SiteReader } from "./fetch/fetcher.ts";
@@ -23,7 +17,6 @@ import type { ResearchRunParams } from "./params.ts";
 import { workflowResearchRuns, type ResearchRuns } from "./runs.ts";
 
 export type ResearchBindings = WorkerBindings & {
-  MASTER_KEY?: string;
   RESEARCH_WORKFLOW: Workflow<ResearchRunParams>;
   BROWSER?: BrowserRun;
 };
@@ -32,7 +25,6 @@ export interface ResearchContext {
   readonly runtime: EventRuntime;
   readonly logger: Logger;
   readonly site: SiteReader;
-  readonly runner: ModelRunner;
 }
 
 const workerFetch: PageFetch = (input, init) => fetch(input, init);
@@ -59,10 +51,6 @@ export function researchContextOn(
     companyId: params.companyId,
     runId: params.runId,
   });
-  const models = modelsContextFor(
-    { ...env, MASTER_KEY: overrides.masterKey ?? env.MASTER_KEY },
-    { correlationId: params.correlationId, now: runtime.now, logger },
-  );
   const browser = overrides.browser === undefined ? (env.BROWSER ?? null) : overrides.browser;
   return Object.freeze({
     runtime,
@@ -72,7 +60,6 @@ export function researchContextOn(
       browser,
       cache: r2PageCache(env.BLOBS, runtime.now),
     },
-    runner: createModelRunner(models),
   });
 }
 

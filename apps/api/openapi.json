@@ -704,16 +704,6 @@
             "additionalProperties": false,
             "description": "The instance settings section `billing`, with its version."
           },
-          "modelGateway": {
-            "type": "object",
-            "properties": {
-              "accountId": { "type": ["string", "null"] },
-              "gatewayId": { "type": ["string", "null"] }
-            },
-            "required": ["accountId", "gatewayId"],
-            "additionalProperties": false,
-            "description": "The AI Gateway named on Settings: models; null ids when none."
-          },
           "agentClient": {
             "type": "object",
             "properties": {
@@ -749,7 +739,6 @@
           "appOrigins",
           "webhookSecret",
           "billing",
-          "modelGateway",
           "agentClient",
           "tracking"
         ],
@@ -766,7 +755,6 @@
               "api_token",
               "app_origins",
               "webhook_secret",
-              "model_gateway",
               "tracking",
               "billing",
               "mcp"
@@ -1558,230 +1546,6 @@
         "required": ["received", "outcome"],
         "additionalProperties": false
       },
-      "ModelsOverview": {
-        "type": "object",
-        "properties": {
-          "providers": {
-            "type": "array",
-            "items": { "$ref": "#/components/schemas/ModelProvider" }
-          },
-          "transport": {
-            "type": "object",
-            "properties": { "gateway": { "type": "boolean" }, "binding": { "type": "boolean" } },
-            "required": ["gateway", "binding"]
-          },
-          "profiles": { "type": "array", "items": { "$ref": "#/components/schemas/ModelProfile" } },
-          "tasks": { "type": "array", "items": { "$ref": "#/components/schemas/ModelTaskUse" } },
-          "usage": {
-            "type": "object",
-            "properties": {
-              "period": { "type": "string", "example": "2026-11" },
-              "spentMicros": { "type": "integer" },
-              "capMicros": { "type": ["integer", "null"] },
-              "ratio": { "type": ["number", "null"] },
-              "alert": { "type": "boolean" },
-              "reached": { "type": "boolean" }
-            },
-            "required": ["period", "spentMicros", "capMicros", "ratio", "alert", "reached"]
-          }
-        },
-        "required": ["providers", "transport", "profiles", "tasks", "usage"]
-      },
-      "ModelProvider": {
-        "type": "object",
-        "properties": {
-          "id": { "type": "string" },
-          "name": { "type": "string" },
-          "capabilities": {
-            "type": "array",
-            "items": { "type": "string", "enum": ["chat", "structured", "embed", "tools"] }
-          },
-          "key": { "type": "string", "enum": ["none", "optional", "required"] },
-          "models": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": { "type": "string" },
-                "label": { "type": "string" },
-                "capabilities": {
-                  "type": "array",
-                  "items": { "type": "string", "enum": ["chat", "structured", "embed", "tools"] }
-                },
-                "pricing": { "$ref": "#/components/schemas/ModelPricing" }
-              },
-              "required": ["id", "label", "capabilities", "pricing"]
-            }
-          },
-          "keys": {
-            "type": "object",
-            "properties": {
-              "workspace": { "type": ["string", "null"] },
-              "instance": { "type": ["string", "null"] }
-            },
-            "required": ["workspace", "instance"]
-          }
-        },
-        "required": ["id", "name", "capabilities", "key", "models", "keys"]
-      },
-      "ModelPricing": {
-        "type": ["object", "null"],
-        "properties": {
-          "inputUsdPerMillion": { "type": "number" },
-          "outputUsdPerMillion": { "type": "number" }
-        },
-        "required": ["inputUsdPerMillion", "outputUsdPerMillion"],
-        "description": "Estimated US dollars per million tokens."
-      },
-      "ModelProfile": {
-        "type": "object",
-        "properties": {
-          "level": {
-            "type": "string",
-            "enum": ["request", "campaign", "mailbox", "member", "workspace", "instance"]
-          },
-          "scopeId": { "type": ["string", "null"] },
-          "task": {
-            "type": ["string", "null"],
-            "enum": ["triage", "drafting", "research", "chat", "embedding", null]
-          },
-          "provider": { "type": "string" },
-          "model": { "type": "string" },
-          "capabilities": {
-            "type": "array",
-            "items": { "type": "string", "enum": ["chat", "structured", "embed", "tools"] }
-          },
-          "keySource": { "type": "string", "enum": ["platform", "workspace", "instance"] },
-          "temperature": { "type": ["number", "null"] },
-          "maxTokens": { "type": ["integer", "null"] },
-          "pricing": { "$ref": "#/components/schemas/ModelPricing" }
-        },
-        "required": [
-          "level",
-          "scopeId",
-          "task",
-          "provider",
-          "model",
-          "capabilities",
-          "keySource",
-          "temperature",
-          "maxTokens",
-          "pricing"
-        ]
-      },
-      "ModelTaskUse": {
-        "type": "object",
-        "properties": {
-          "task": {
-            "type": "string",
-            "enum": ["triage", "drafting", "research", "chat", "embedding"]
-          },
-          "needs": {
-            "type": "array",
-            "items": { "type": "string", "enum": ["chat", "structured", "embed", "tools"] }
-          },
-          "uses": {
-            "allOf": [
-              { "$ref": "#/components/schemas/ModelProfile" },
-              {
-                "type": ["object", "null"],
-                "properties": {
-                  "source": { "type": "string", "enum": ["workspace", "instance", "default"] }
-                },
-                "required": ["source"]
-              }
-            ],
-            "description": "The model the workspace uses for the task; null when none can do it."
-          },
-          "calls": { "type": "integer" },
-          "costMicros": { "type": "integer" }
-        },
-        "required": ["task", "needs", "uses", "calls", "costMicros"]
-      },
-      "NewModelProfile": {
-        "type": "object",
-        "properties": {
-          "level": { "type": "string", "enum": ["campaign", "mailbox", "member", "workspace"] },
-          "scopeId": {
-            "type": ["string", "null"],
-            "minLength": 1,
-            "maxLength": 64,
-            "description": "The campaign, mailbox or member id; null at the workspace level."
-          },
-          "task": {
-            "type": ["string", "null"],
-            "enum": ["triage", "drafting", "research", "chat", "embedding", null],
-            "description": "The task it is for; null for every task."
-          },
-          "provider": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "example": "workers-ai" },
-          "model": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200,
-            "example": "@cf/meta/llama-3.1-8b-instruct-fast"
-          },
-          "capabilities": {
-            "type": "array",
-            "items": { "type": "string", "enum": ["chat", "structured", "embed", "tools"] },
-            "minItems": 1
-          },
-          "keySource": {
-            "type": "string",
-            "enum": ["platform", "workspace", "instance"],
-            "description": "`platform`: Workers AI on this Cloudflare account; `workspace` or `instance`: the key saved for the provider there."
-          },
-          "temperature": { "type": ["number", "null"], "minimum": 0, "maximum": 2 },
-          "maxTokens": { "type": ["integer", "null"], "exclusiveMinimum": 0 },
-          "pricing": { "$ref": "#/components/schemas/ModelPricing" }
-        },
-        "required": ["level", "scopeId", "task", "provider", "model", "capabilities", "keySource"],
-        "additionalProperties": false
-      },
-      "ModelProviderKeyState": {
-        "type": "object",
-        "properties": {
-          "provider": { "type": "string" },
-          "masked": { "type": ["string", "null"] }
-        },
-        "required": ["provider", "masked"]
-      },
-      "ModelProviderKey": {
-        "type": "object",
-        "properties": { "key": { "type": "string", "minLength": 1, "maxLength": 500 } },
-        "required": ["key"],
-        "additionalProperties": false
-      },
-      "NewInstanceModelProfile": {
-        "type": "object",
-        "properties": {
-          "task": {
-            "type": ["string", "null"],
-            "enum": ["triage", "drafting", "research", "chat", "embedding", null]
-          },
-          "provider": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "example": "workers-ai" },
-          "model": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200,
-            "example": "@cf/meta/llama-3.1-8b-instruct-fast"
-          },
-          "capabilities": {
-            "type": "array",
-            "items": { "type": "string", "enum": ["chat", "structured", "embed", "tools"] },
-            "minItems": 1
-          },
-          "keySource": {
-            "type": "string",
-            "enum": ["platform", "workspace", "instance"],
-            "description": "`platform`: Workers AI on this Cloudflare account; `workspace` or `instance`: the key saved for the provider there."
-          },
-          "temperature": { "type": ["number", "null"], "minimum": 0, "maximum": 2 },
-          "maxTokens": { "type": ["integer", "null"], "exclusiveMinimum": 0 },
-          "pricing": { "$ref": "#/components/schemas/ModelPricing" }
-        },
-        "required": ["task", "provider", "model", "capabilities", "keySource"],
-        "additionalProperties": false
-      },
       "InboxThreadPage": {
         "type": "object",
         "properties": {
@@ -2297,14 +2061,9 @@
             "minLength": 1,
             "maxLength": 4000,
             "description": "The reply's text. It passes the checks an edited text does and is ready for approval."
-          },
-          "instruction": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 500,
-            "description": "Without `body`: what the drafting model should do. It writes the reply with the same context and checks as any draft."
           }
         },
+        "required": ["body"],
         "additionalProperties": false
       },
       "SequencePage": {
@@ -3084,49 +2843,6 @@
         "required": ["name", "oneLiner", "productUrl", "valueProps", "proofPoints", "pricing"],
         "additionalProperties": false
       },
-      "OfferDraft": {
-        "type": "object",
-        "properties": {
-          "offer": {
-            "type": "object",
-            "properties": {
-              "name": { "type": "string" },
-              "oneLiner": { "type": "string" },
-              "productUrl": { "type": ["string", "null"] },
-              "valueProps": { "type": "array", "items": { "type": "string" } },
-              "proofPoints": { "type": "array", "items": { "type": "string" } },
-              "pricing": {
-                "type": "object",
-                "properties": {
-                  "text": { "type": ["string", "null"] },
-                  "published": { "type": "boolean" }
-                },
-                "required": ["text", "published"]
-              }
-            },
-            "required": ["name", "oneLiner", "productUrl", "valueProps", "proofPoints", "pricing"],
-            "description": "The drafted content; not saved."
-          },
-          "page": {
-            "type": "object",
-            "properties": { "url": { "type": "string" }, "title": { "type": ["string", "null"] } },
-            "required": ["url", "title"]
-          }
-        },
-        "required": ["offer", "page"]
-      },
-      "OfferDraftInput": {
-        "type": "object",
-        "properties": {
-          "productUrl": {
-            "type": "string",
-            "maxLength": 2000,
-            "example": "https://invoicebot.example"
-          }
-        },
-        "required": ["productUrl"],
-        "additionalProperties": false
-      },
       "OfferVersionInput": {
         "allOf": [
           { "$ref": "#/components/schemas/OfferInput" },
@@ -3746,40 +3462,6 @@
         ],
         "additionalProperties": false
       },
-      "PersonaDraft": {
-        "type": "object",
-        "properties": { "persona": { "$ref": "#/components/schemas/PersonaInput" } },
-        "required": ["persona"]
-      },
-      "PersonaDraftInput": {
-        "type": "object",
-        "properties": {
-          "offer": {
-            "type": "object",
-            "properties": {
-              "name": { "type": "string", "minLength": 1, "maxLength": 1000 },
-              "oneLiner": { "type": "string", "minLength": 1, "maxLength": 1000 },
-              "valueProps": {
-                "type": "array",
-                "items": { "type": "string", "maxLength": 1000 },
-                "maxItems": 10,
-                "default": []
-              },
-              "proofPoints": {
-                "type": "array",
-                "items": { "type": "string", "maxLength": 1000 },
-                "maxItems": 10,
-                "default": []
-              }
-            },
-            "required": ["name", "oneLiner"],
-            "additionalProperties": false,
-            "description": "What the offer says, saved or still a draft."
-          }
-        },
-        "required": ["offer"],
-        "additionalProperties": false
-      },
       "PersonaVersionInput": {
         "allOf": [
           { "$ref": "#/components/schemas/PersonaInput" },
@@ -3796,535 +3478,6 @@
             "additionalProperties": false
           }
         ]
-      },
-      "PersonaAgentConversation": {
-        "type": "object",
-        "properties": {
-          "messages": {
-            "type": "array",
-            "items": { "$ref": "#/components/schemas/PersonaAgentChatMessage" }
-          },
-          "draft": { "$ref": "#/components/schemas/PersonaAgentDraft" }
-        },
-        "required": ["messages", "draft"]
-      },
-      "PersonaAgentChatMessage": {
-        "type": "object",
-        "properties": {
-          "number": { "type": "integer", "exclusiveMinimum": 0 },
-          "from": { "type": "string", "enum": ["person", "agent"] },
-          "text": { "type": "string" },
-          "at": { "type": "integer" },
-          "pages": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "url": { "type": "string" },
-                "title": { "type": ["string", "null"] }
-              },
-              "required": ["url", "title"]
-            },
-            "description": "The pages the agent read for this answer."
-          },
-          "changed": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "name",
-                "titles",
-                "seniority",
-                "companies",
-                "signals",
-                "keywords",
-                "negatives",
-                "pains",
-                "disqualifiers",
-                "research"
-              ]
-            },
-            "description": "The parts of the draft this answer changed."
-          }
-        },
-        "required": ["number", "from", "text", "at", "pages", "changed"]
-      },
-      "PersonaAgentDraft": {
-        "type": ["object", "null"],
-        "properties": {
-          "name": { "type": "string" },
-          "offerId": { "type": ["string", "null"] },
-          "titles": {
-            "type": "object",
-            "properties": {
-              "values": { "type": "array", "items": { "type": "string" } },
-              "why": { "type": ["string", "null"] }
-            },
-            "required": ["values", "why"]
-          },
-          "seniority": {
-            "type": "object",
-            "properties": {
-              "values": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "enum": [
-                    "founder",
-                    "c_level",
-                    "vice_president",
-                    "head",
-                    "director",
-                    "manager",
-                    "individual"
-                  ]
-                }
-              },
-              "why": { "type": ["string", "null"] }
-            },
-            "required": ["values", "why"]
-          },
-          "companies": {
-            "type": "object",
-            "properties": {
-              "industries": { "type": "array", "items": { "type": "string" } },
-              "employeesMin": { "type": ["integer", "null"] },
-              "employeesMax": { "type": ["integer", "null"] },
-              "locations": { "type": "array", "items": { "type": "string" } },
-              "why": { "type": ["string", "null"] }
-            },
-            "required": ["industries", "employeesMin", "employeesMax", "locations", "why"]
-          },
-          "signals": {
-            "type": "object",
-            "properties": {
-              "values": { "type": "array", "items": { "type": "string" } },
-              "why": { "type": ["string", "null"] }
-            },
-            "required": ["values", "why"]
-          },
-          "keywords": {
-            "type": "object",
-            "properties": {
-              "values": { "type": "array", "items": { "type": "string" } },
-              "why": { "type": ["string", "null"] }
-            },
-            "required": ["values", "why"]
-          },
-          "negatives": {
-            "type": "object",
-            "properties": {
-              "values": { "type": "array", "items": { "type": "string" } },
-              "why": { "type": ["string", "null"] }
-            },
-            "required": ["values", "why"]
-          },
-          "pains": {
-            "type": "object",
-            "properties": {
-              "values": { "type": "array", "items": { "type": "string" } },
-              "why": { "type": ["string", "null"] }
-            },
-            "required": ["values", "why"]
-          },
-          "disqualifiers": {
-            "type": "object",
-            "properties": {
-              "values": { "type": "array", "items": { "type": "string" } },
-              "why": { "type": ["string", "null"] }
-            },
-            "required": ["values", "why"]
-          },
-          "research": {
-            "type": "object",
-            "properties": {
-              "pages": { "type": "array", "items": { "type": "string" } },
-              "maxPages": { "type": "integer" },
-              "fitThreshold": { "type": "integer" },
-              "why": { "type": ["string", "null"] }
-            },
-            "required": ["pages", "maxPages", "fitThreshold", "why"]
-          }
-        },
-        "required": [
-          "name",
-          "offerId",
-          "titles",
-          "seniority",
-          "companies",
-          "signals",
-          "keywords",
-          "negatives",
-          "pains",
-          "disqualifiers",
-          "research"
-        ],
-        "description": "The persona draft as the agent left it; a person saves it as a version."
-      },
-      "PersonaAgentMessage": {
-        "type": "object",
-        "properties": {
-          "text": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 2000,
-            "example": "We want agencies that bill clients every month. Skip anyone under 10 people."
-          },
-          "draft": { "$ref": "#/components/schemas/PersonaAgentDraftInput" }
-        },
-        "required": ["text"],
-        "additionalProperties": false
-      },
-      "PersonaAgentDraftInput": {
-        "type": "object",
-        "properties": {
-          "name": { "type": "string", "maxLength": 200 },
-          "offerId": {
-            "type": ["string", "null"],
-            "pattern": "^ofr_[0-9A-HJKMNP-TV-Z]{26}$",
-            "description": "The offer this persona is for (an offer in the workspace), or null."
-          },
-          "titles": {
-            "type": "object",
-            "properties": {
-              "values": {
-                "type": "array",
-                "items": { "type": "string", "minLength": 1, "maxLength": 200 },
-                "maxItems": 20
-              },
-              "why": {
-                "type": ["string", "null"],
-                "maxLength": 500,
-                "description": "Why this part is what it is, in a sentence or two."
-              }
-            },
-            "required": ["values", "why"],
-            "additionalProperties": false,
-            "description": "Job titles to write to."
-          },
-          "seniority": {
-            "type": "object",
-            "properties": {
-              "values": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "enum": [
-                    "founder",
-                    "c_level",
-                    "vice_president",
-                    "head",
-                    "director",
-                    "manager",
-                    "individual"
-                  ]
-                },
-                "maxItems": 7
-              },
-              "why": {
-                "type": ["string", "null"],
-                "maxLength": 500,
-                "description": "Why this part is what it is, in a sentence or two."
-              }
-            },
-            "required": ["values", "why"],
-            "additionalProperties": false,
-            "description": "Seniority levels to write to."
-          },
-          "companies": {
-            "type": "object",
-            "properties": {
-              "industries": {
-                "type": "array",
-                "items": { "type": "string", "minLength": 1, "maxLength": 200 },
-                "maxItems": 20
-              },
-              "employeesMin": {
-                "type": ["integer", "null"],
-                "minimum": 0,
-                "description": "Fewest staff; null for no floor."
-              },
-              "employeesMax": {
-                "type": ["integer", "null"],
-                "minimum": 0,
-                "description": "Most staff; null for no ceiling."
-              },
-              "locations": {
-                "type": "array",
-                "items": { "type": "string", "minLength": 1, "maxLength": 200 },
-                "maxItems": 20,
-                "description": "Countries or regions."
-              },
-              "why": {
-                "type": ["string", "null"],
-                "maxLength": 500,
-                "description": "Why this part is what it is, in a sentence or two."
-              }
-            },
-            "required": ["industries", "employeesMin", "employeesMax", "locations", "why"],
-            "additionalProperties": false,
-            "description": "Which companies fit."
-          },
-          "signals": {
-            "type": "object",
-            "properties": {
-              "values": {
-                "type": "array",
-                "items": { "type": "string", "minLength": 1, "maxLength": 200 },
-                "maxItems": 20
-              },
-              "why": {
-                "type": ["string", "null"],
-                "maxLength": 500,
-                "description": "Why this part is what it is, in a sentence or two."
-              }
-            },
-            "required": ["values", "why"],
-            "additionalProperties": false,
-            "description": "Buying signals: what suggests a company needs the offer now."
-          },
-          "keywords": {
-            "type": "object",
-            "properties": {
-              "values": {
-                "type": "array",
-                "items": { "type": "string", "minLength": 1, "maxLength": 200 },
-                "maxItems": 20
-              },
-              "why": {
-                "type": ["string", "null"],
-                "maxLength": 500,
-                "description": "Why this part is what it is, in a sentence or two."
-              }
-            },
-            "required": ["values", "why"],
-            "additionalProperties": false,
-            "description": "Words that mark a fitting company on its own pages."
-          },
-          "negatives": {
-            "type": "object",
-            "properties": {
-              "values": {
-                "type": "array",
-                "items": { "type": "string", "minLength": 1, "maxLength": 200 },
-                "maxItems": 20
-              },
-              "why": {
-                "type": ["string", "null"],
-                "maxLength": 500,
-                "description": "Why this part is what it is, in a sentence or two."
-              }
-            },
-            "required": ["values", "why"],
-            "additionalProperties": false,
-            "description": "Negative keywords: words that mark a company that does not fit."
-          },
-          "pains": {
-            "type": "object",
-            "properties": {
-              "values": {
-                "type": "array",
-                "items": { "type": "string", "minLength": 1, "maxLength": 200 },
-                "maxItems": 20
-              },
-              "why": {
-                "type": ["string", "null"],
-                "maxLength": 500,
-                "description": "Why this part is what it is, in a sentence or two."
-              }
-            },
-            "required": ["values", "why"],
-            "additionalProperties": false,
-            "description": "The problems the offer solves for these people."
-          },
-          "disqualifiers": {
-            "type": "object",
-            "properties": {
-              "values": {
-                "type": "array",
-                "items": { "type": "string", "minLength": 1, "maxLength": 200 },
-                "maxItems": 20
-              },
-              "why": {
-                "type": ["string", "null"],
-                "maxLength": 500,
-                "description": "Why this part is what it is, in a sentence or two."
-              }
-            },
-            "required": ["values", "why"],
-            "additionalProperties": false,
-            "description": "Skip when: what rules a company out."
-          },
-          "research": {
-            "type": "object",
-            "properties": {
-              "pages": {
-                "type": "array",
-                "items": { "type": "string", "minLength": 1, "maxLength": 200 },
-                "maxItems": 20,
-                "description": "The pages research looks for, such as the careers page."
-              },
-              "maxPages": { "type": "integer", "minimum": 1, "maximum": 8, "default": 8 },
-              "fitThreshold": { "type": "integer", "minimum": 0, "maximum": 100, "default": 60 },
-              "why": {
-                "type": ["string", "null"],
-                "maxLength": 500,
-                "description": "Why this part is what it is, in a sentence or two."
-              }
-            },
-            "required": ["pages", "why"],
-            "additionalProperties": false,
-            "description": "How research reads each company, and the fit score that qualifies it."
-          },
-          "siteSignals": {
-            "type": "object",
-            "properties": {
-              "required": {
-                "type": "array",
-                "items": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "enum": [
-                        "google_ads",
-                        "meta_pixel",
-                        "linkedin_insight",
-                        "tiktok_pixel",
-                        "online_booking",
-                        "live_chat",
-                        "hiring_board",
-                        "wordpress",
-                        "shopify",
-                        "wix",
-                        "squarespace",
-                        "webflow",
-                        "hubspot",
-                        "tag_manager"
-                      ]
-                    },
-                    {
-                      "type": "string",
-                      "pattern": "^sgn_[0-7][0-9A-HJKMNP-TV-Z]{25}$",
-                      "description": "The id of a site signal the workspace defined, from the list."
-                    }
-                  ]
-                },
-                "maxItems": 34,
-                "default": [],
-                "description": "Codes a company's pages must show; one whose pages were read and lacked it is turned away."
-              },
-              "excluded": {
-                "type": "array",
-                "items": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "enum": [
-                        "google_ads",
-                        "meta_pixel",
-                        "linkedin_insight",
-                        "tiktok_pixel",
-                        "online_booking",
-                        "live_chat",
-                        "hiring_board",
-                        "wordpress",
-                        "shopify",
-                        "wix",
-                        "squarespace",
-                        "webflow",
-                        "hubspot",
-                        "tag_manager"
-                      ]
-                    },
-                    {
-                      "type": "string",
-                      "pattern": "^sgn_[0-7][0-9A-HJKMNP-TV-Z]{25}$",
-                      "description": "The id of a site signal the workspace defined, from the list."
-                    }
-                  ]
-                },
-                "maxItems": 34,
-                "default": [],
-                "description": "Codes a company's pages must not show; one that shows it is turned away."
-              },
-              "boosted": {
-                "type": "array",
-                "items": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "enum": [
-                        "google_ads",
-                        "meta_pixel",
-                        "linkedin_insight",
-                        "tiktok_pixel",
-                        "online_booking",
-                        "live_chat",
-                        "hiring_board",
-                        "wordpress",
-                        "shopify",
-                        "wix",
-                        "squarespace",
-                        "webflow",
-                        "hubspot",
-                        "tag_manager"
-                      ]
-                    },
-                    {
-                      "type": "string",
-                      "pattern": "^sgn_[0-7][0-9A-HJKMNP-TV-Z]{25}$",
-                      "description": "The id of a site signal the workspace defined, from the list."
-                    }
-                  ]
-                },
-                "maxItems": 34,
-                "default": [],
-                "description": "Codes that add SITE_SIGNAL_BOOST_POINTS each to the fit score when shown."
-              },
-              "why": {
-                "type": ["string", "null"],
-                "maxLength": 500,
-                "description": "Why this part is what it is, in a sentence or two."
-              }
-            },
-            "required": ["why"],
-            "additionalProperties": false,
-            "description": "How fit scoring uses site signals (CR-141), by code from the catalog or by the id of a signal the workspace defined (CR-180). Left out of a new version, the previous version's rules are kept."
-          },
-          "mustHaves": {
-            "type": "object",
-            "properties": {
-              "values": {
-                "type": "array",
-                "items": { "type": "string", "minLength": 1, "maxLength": 200 },
-                "maxItems": 20
-              },
-              "why": {
-                "type": ["string", "null"],
-                "maxLength": 500,
-                "description": "Why this part is what it is, in a sentence or two."
-              }
-            },
-            "required": ["values", "why"],
-            "additionalProperties": false,
-            "description": "What a company must have, each as a short statement a page could show, such as `Sells online`. Left out of a new version, the previous version's are kept."
-          }
-        },
-        "required": [
-          "name",
-          "offerId",
-          "titles",
-          "seniority",
-          "companies",
-          "signals",
-          "keywords",
-          "negatives",
-          "pains",
-          "disqualifiers",
-          "research"
-        ],
-        "additionalProperties": false,
-        "description": "The persona as the editor holds it now, saved or not (its name may still be blank); the agent works on it. Left out, the agent works on the draft it last wrote, else the persona's current version, else an empty persona."
       },
       "PersonaTemplateList": {
         "type": "object",
@@ -7641,7 +6794,7 @@
           "source": {
             "type": "string",
             "enum": ["rules", "model", "person", "answers"],
-            "description": "Who decided: a hard rule (`rule` names it), the model's score, or a person who moved it back."
+            "description": "Who decided: a hard rule (`rule` names it), the checked answers of the research (`answers`), or a person who moved it back; `model` on old scores."
           },
           "score": { "type": ["integer", "null"], "minimum": 0, "maximum": 100 },
           "threshold": { "type": "integer", "minimum": 0, "maximum": 100 },
@@ -8164,7 +7317,7 @@
                 "campaignName": { "type": "string" },
                 "writtenWith": {
                   "type": "string",
-                  "description": "What the emails were written with: `write_first_email.v3` for version 3 of the agents' task type, or a prompt of the built-in AI."
+                  "description": "What the emails were written with: `write_first_email.v3` for version 3 of the agents' task type."
                 },
                 "emails": { "type": "integer" }
               },
@@ -8195,7 +7348,7 @@
                 "campaignName": { "type": "string" },
                 "writtenWith": {
                   "type": "string",
-                  "description": "What the emails were written with: `write_first_email.v3` for version 3 of the agents' task type, or a prompt of the built-in AI."
+                  "description": "What the emails were written with: `write_first_email.v3` for version 3 of the agents' task type."
                 },
                 "emails": { "type": "integer" },
                 "startedAt": { "type": "integer" }
@@ -8236,7 +7389,7 @@
           "campaignName": { "type": "string" },
           "writtenWith": {
             "type": "string",
-            "description": "What the emails were written with: `write_first_email.v3` for version 3 of the agents' task type, or a prompt of the built-in AI."
+            "description": "What the emails were written with: `write_first_email.v3` for version 3 of the agents' task type."
           },
           "emails": { "type": "integer" },
           "startedAt": { "type": "integer" },
@@ -8508,7 +7661,14 @@
           },
           "stopReason": {
             "type": ["string", "null"],
-            "enum": ["no_credits", "workspace_archived", "stopped_by_person", "persona_gone", null]
+            "enum": [
+              "no_credits",
+              "workspace_archived",
+              "stopped_by_person",
+              "persona_gone",
+              "switched_off",
+              null
+            ]
           },
           "requestedAt": { "type": "integer" },
           "finishedAt": { "type": ["integer", "null"] },
@@ -8772,18 +7932,6 @@
           "mailboxIds": { "type": "array", "items": { "type": "string" } },
           "subjects": { "type": "array", "items": { "type": "string" } },
           "footer": { "$ref": "#/components/schemas/CampaignFooter" },
-          "models": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "task": { "type": ["string", "null"] },
-                "provider": { "type": "string" },
-                "model": { "type": "string" }
-              },
-              "required": ["task", "provider", "model"]
-            }
-          },
           "checks": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/CampaignLaunchCheck" }
@@ -8805,7 +7953,6 @@
           "mailboxIds",
           "subjects",
           "footer",
-          "models",
           "checks",
           "ready"
         ]
@@ -9206,7 +8353,7 @@
           "model": { "type": "string", "description": "`<provider>/<model>`." },
           "label": {
             "type": "string",
-            "description": "The model's name for people, such as `Workers AI, large`."
+            "description": "Who wrote them, for people: the agent's name, `A person`, or the model of old drafts."
           },
           "drafts": { "type": "integer" },
           "unedited": { "type": "integer" }
@@ -9874,7 +9021,6 @@
           "enrollments": { "type": "integer", "minimum": 0 },
           "trackingEvents": { "type": "integer", "minimum": 0 },
           "webhookDeliveries": { "type": "integer", "minimum": 0 },
-          "personaConversations": { "type": "integer", "minimum": 0 },
           "pages": { "type": "integer", "minimum": 0 }
         },
         "required": [
@@ -9887,7 +9033,6 @@
           "enrollments",
           "trackingEvents",
           "webhookDeliveries",
-          "personaConversations",
           "pages"
         ]
       },
@@ -9901,12 +9046,6 @@
             "description": "One of the person's addresses; every address of their contact goes too."
           },
           "contactId": { "type": "string", "pattern": "^ct_[0-9A-HJKMNP-TV-Z]{26}$" },
-          "userId": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200,
-            "description": "A member (BuildBase user id) whose persona agent conversations are deleted."
-          },
           "researchPages": {
             "type": "boolean",
             "default": false,
@@ -10273,11 +9412,11 @@
             "schema": {
               "type": "string",
               "pattern": "^[a-z][a-z0-9_]*$",
-              "description": "The settings section. A workspace's sections: `agent_work`, `company_details`, `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`.",
+              "description": "The settings section. A workspace's sections: `agent_work`, `company_details`, `compliance_footer`, `contact_finding`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`.",
               "example": "send_window"
             },
             "required": true,
-            "description": "The settings section. A workspace's sections: `agent_work`, `company_details`, `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`.",
+            "description": "The settings section. A workspace's sections: `agent_work`, `company_details`, `compliance_footer`, `contact_finding`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`.",
             "name": "section",
             "in": "path"
           }
@@ -10326,11 +9465,11 @@
             "schema": {
               "type": "string",
               "pattern": "^[a-z][a-z0-9_]*$",
-              "description": "The settings section. A workspace's sections: `agent_work`, `company_details`, `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`.",
+              "description": "The settings section. A workspace's sections: `agent_work`, `company_details`, `compliance_footer`, `contact_finding`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`.",
               "example": "send_window"
             },
             "required": true,
-            "description": "The settings section. A workspace's sections: `agent_work`, `company_details`, `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`.",
+            "description": "The settings section. A workspace's sections: `agent_work`, `company_details`, `compliance_footer`, `contact_finding`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`.",
             "name": "section",
             "in": "path"
           }
@@ -10399,11 +9538,11 @@
             "schema": {
               "type": "string",
               "pattern": "^[a-z][a-z0-9_]*$",
-              "description": "The settings section. A workspace's sections: `agent_work`, `company_details`, `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`.",
+              "description": "The settings section. A workspace's sections: `agent_work`, `company_details`, `compliance_footer`, `contact_finding`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`.",
               "example": "send_window"
             },
             "required": true,
-            "description": "The settings section. A workspace's sections: `agent_work`, `company_details`, `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`.",
+            "description": "The settings section. A workspace's sections: `agent_work`, `company_details`, `compliance_footer`, `contact_finding`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`.",
             "name": "section",
             "in": "path"
           }
@@ -10452,11 +9591,11 @@
             "schema": {
               "type": "string",
               "pattern": "^[a-z][a-z0-9_]*$",
-              "description": "The settings section. A workspace's sections: `agent_work`, `company_details`, `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`.",
+              "description": "The settings section. A workspace's sections: `agent_work`, `company_details`, `compliance_footer`, `contact_finding`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`.",
               "example": "send_window"
             },
             "required": true,
-            "description": "The settings section. A workspace's sections: `agent_work`, `company_details`, `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`.",
+            "description": "The settings section. A workspace's sections: `agent_work`, `company_details`, `compliance_footer`, `contact_finding`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`.",
             "name": "section",
             "in": "path"
           }
@@ -10930,7 +10069,7 @@
         "operationId": "getDeployment",
         "tags": ["deployment"],
         "summary": "Read every setup section of this instance",
-        "description": "For instance admins after setup: BuildBase's details (secrets only masked), the app addresses, the webhook signing secret (masked), the vault, the billing mode, the AI Gateway and Cloudflare for SaaS for tracking domains.",
+        "description": "For instance admins after setup: BuildBase's details (secrets only masked), the app addresses, the webhook signing secret (masked), the vault, the billing mode and Cloudflare for SaaS for tracking domains.",
         "x-permission": "instance_settings.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "responses": {
@@ -10960,7 +10099,7 @@
         "operationId": "runDeploymentCheck",
         "tags": ["deployment"],
         "summary": "Test one setup section",
-        "description": "Runs a live check of one section and answers whether it passed, is not set up yet, or failed and why. `vault`: MASTER_KEY opens the vault. `buildbase`: BuildBase accepts the saved details (first-run setup's credential test). `api_token`: the org API token reads the organisation's workspaces (the provisioning backfill's read). `app_origins`: the calling app address is allowed. `webhook_secret`: the signing secret is saved and a delivery signed with it passes the webhook's signature check. `model_gateway`: an AI Gateway is named. `tracking`: the saved Cloudflare token reads its zone. `billing`: the billing mode reads. `mcp`: the MCP endpoint answers its server card and its protected-resource metadata, which names it and BuildBase (T-088), and a BuildBase agent client is saved (`agentClientId`; not set up without one, CR-111). Nothing is changed.",
+        "description": "Runs a live check of one section and answers whether it passed, is not set up yet, or failed and why. `vault`: MASTER_KEY opens the vault. `buildbase`: BuildBase accepts the saved details (first-run setup's credential test). `api_token`: the org API token reads the organisation's workspaces (the provisioning backfill's read). `app_origins`: the calling app address is allowed. `webhook_secret`: the signing secret is saved and a delivery signed with it passes the webhook's signature check. `tracking`: the saved Cloudflare token reads its zone. `billing`: the billing mode reads. `mcp`: the MCP endpoint answers its server card and its protected-resource metadata, which names it and BuildBase (T-088), and a BuildBase agent client is saved (`agentClientId`; not set up without one, CR-111). Nothing is changed.",
         "x-permission": "instance_settings.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
@@ -10973,7 +10112,6 @@
                 "api_token",
                 "app_origins",
                 "webhook_secret",
-                "model_gateway",
                 "tracking",
                 "billing",
                 "mcp"
@@ -12701,471 +11839,6 @@
         }
       }
     },
-    "/v1/models": {
-      "get": {
-        "operationId": "getModels",
-        "tags": ["models"],
-        "summary": "What models this workspace uses, the providers it may use, and this month's spend",
-        "x-permission": "settings.read",
-        "security": [{ "session": [] }, { "apiKey": [] }],
-        "responses": {
-          "200": {
-            "description": "Providers, profiles, the model of each task, and usage.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/ModelsOverview" } }
-            }
-          },
-          "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "403": {
-            "description": "Missing the `settings.read` permission.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          }
-        }
-      }
-    },
-    "/v1/models/profiles": {
-      "put": {
-        "operationId": "saveModelProfile",
-        "tags": ["models"],
-        "summary": "Choose the model for the workspace, a campaign, a mailbox or a member",
-        "x-permission": "settings.update",
-        "security": [{ "session": [] }, { "apiKey": [] }],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": { "schema": { "$ref": "#/components/schemas/NewModelProfile" } }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The profile as saved.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": { "profile": { "$ref": "#/components/schemas/ModelProfile" } },
-                  "required": ["profile"]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The body is not a model profile.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "403": {
-            "description": "Missing the `settings.update` permission.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "404": {
-            "description": "The workspace has no such mailbox.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "422": {
-            "description": "The provider is not installed, cannot do what the profile claims, or members may not use it.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          }
-        }
-      },
-      "delete": {
-        "operationId": "removeModelProfile",
-        "tags": ["models"],
-        "summary": "Remove the model chosen for one slot, so the next level applies",
-        "x-permission": "settings.update",
-        "security": [{ "session": [] }, { "apiKey": [] }],
-        "parameters": [
-          {
-            "schema": { "type": "string", "enum": ["campaign", "mailbox", "member", "workspace"] },
-            "required": true,
-            "name": "level",
-            "in": "query"
-          },
-          {
-            "schema": { "type": "string", "minLength": 1, "maxLength": 64 },
-            "required": false,
-            "name": "scopeId",
-            "in": "query"
-          },
-          {
-            "schema": {
-              "type": "string",
-              "enum": ["triage", "drafting", "research", "chat", "embedding"]
-            },
-            "required": false,
-            "name": "task",
-            "in": "query"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Whether there was a profile to remove.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": { "removed": { "type": "boolean" } },
-                  "required": ["removed"]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The slot is not valid.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "403": {
-            "description": "Missing the `settings.update` permission.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          }
-        }
-      }
-    },
-    "/v1/models/keys/{provider}": {
-      "put": {
-        "operationId": "saveModelProviderKey",
-        "tags": ["models"],
-        "summary": "Save this workspace's key for a model provider",
-        "x-permission": "settings.update",
-        "security": [{ "session": [] }, { "apiKey": [] }],
-        "x-recent-sign-in": true,
-        "parameters": [
-          {
-            "schema": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "example": "anthropic" },
-            "required": true,
-            "name": "provider",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": { "schema": { "$ref": "#/components/schemas/ModelProviderKey" } }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The key is saved; only its masked form is answered.",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/ModelProviderKeyState" }
-              }
-            }
-          },
-          "400": {
-            "description": "The body is not a key.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "403": {
-            "description": "Missing `settings.update`, or the sign-in is not recent enough.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "422": {
-            "description": "No such provider is installed, or it takes no key.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "503": {
-            "description": "MASTER_KEY cannot open the vault.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          }
-        }
-      },
-      "delete": {
-        "operationId": "forgetModelProviderKey",
-        "tags": ["models"],
-        "summary": "Forget this workspace's key for a model provider",
-        "x-permission": "settings.update",
-        "security": [{ "session": [] }, { "apiKey": [] }],
-        "x-recent-sign-in": true,
-        "parameters": [
-          {
-            "schema": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "example": "anthropic" },
-            "required": true,
-            "name": "provider",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "No key is kept for the provider here.",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/ModelProviderKeyState" }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "403": {
-            "description": "Missing `settings.update`, or the sign-in is not recent enough.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "422": {
-            "description": "No such provider is installed, or it takes no key.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          }
-        }
-      }
-    },
-    "/v1/models/instance/profiles": {
-      "put": {
-        "operationId": "saveInstanceModelProfile",
-        "tags": ["models"],
-        "summary": "Choose the instance's model, the default of every workspace",
-        "x-permission": "instance_settings.update",
-        "security": [{ "session": [] }, { "apiKey": [] }],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": { "$ref": "#/components/schemas/NewInstanceModelProfile" }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The profile as saved.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": { "profile": { "$ref": "#/components/schemas/ModelProfile" } },
-                  "required": ["profile"]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The body is not a model profile.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "403": {
-            "description": "Missing the `instance_settings.update` permission.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "422": {
-            "description": "The provider is not installed or cannot do what the profile claims.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          }
-        }
-      },
-      "delete": {
-        "operationId": "removeInstanceModelProfile",
-        "tags": ["models"],
-        "summary": "Remove the instance's model for a task, so the built-in default applies",
-        "x-permission": "instance_settings.update",
-        "security": [{ "session": [] }, { "apiKey": [] }],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "enum": ["triage", "drafting", "research", "chat", "embedding"]
-            },
-            "required": false,
-            "name": "task",
-            "in": "query"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Whether there was a profile to remove.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": { "removed": { "type": "boolean" } },
-                  "required": ["removed"]
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "403": {
-            "description": "Missing the `instance_settings.update` permission.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          }
-        }
-      }
-    },
-    "/v1/models/instance/keys/{provider}": {
-      "put": {
-        "operationId": "saveInstanceModelProviderKey",
-        "tags": ["models"],
-        "summary": "Save the instance's key for a model provider",
-        "x-permission": "instance_settings.update",
-        "security": [{ "session": [] }, { "apiKey": [] }],
-        "x-recent-sign-in": true,
-        "parameters": [
-          {
-            "schema": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "example": "anthropic" },
-            "required": true,
-            "name": "provider",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": { "schema": { "$ref": "#/components/schemas/ModelProviderKey" } }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The key is saved; only its masked form is answered.",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/ModelProviderKeyState" }
-              }
-            }
-          },
-          "400": {
-            "description": "The body is not a key.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "403": {
-            "description": "Missing `instance_settings.update`, or the sign-in is not recent enough.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "422": {
-            "description": "No such provider is installed, or it takes no key.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "503": {
-            "description": "MASTER_KEY cannot open the vault.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          }
-        }
-      },
-      "delete": {
-        "operationId": "forgetInstanceModelProviderKey",
-        "tags": ["models"],
-        "summary": "Forget the instance's key for a model provider",
-        "x-permission": "instance_settings.update",
-        "security": [{ "session": [] }, { "apiKey": [] }],
-        "x-recent-sign-in": true,
-        "parameters": [
-          {
-            "schema": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "example": "anthropic" },
-            "required": true,
-            "name": "provider",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "No key is kept for the provider here.",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/ModelProviderKeyState" }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "403": {
-            "description": "Missing `instance_settings.update`, or the sign-in is not recent enough.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "422": {
-            "description": "No such provider is installed, or it takes no key.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          }
-        }
-      }
-    },
     "/v1/threads": {
       "get": {
         "operationId": "listThreads",
@@ -13906,7 +12579,7 @@
         "operationId": "getDraft",
         "tags": ["drafts"],
         "summary": "Read a reply draft",
-        "description": "The current text, the checks it failed, the newest text the model wrote, the newest approval with its difference, and whether you may approve it.",
+        "description": "The current text, the checks it failed, the newest text that was drafted, the newest approval with its difference, and whether you may approve it.",
         "x-permission": "threads.read_shared",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
@@ -13956,7 +12629,7 @@
         "operationId": "listDraftVersions",
         "tags": ["drafts"],
         "summary": "List a draft's versions, newest first",
-        "description": "Every version written: by the model (with its model and prompt version), a rewrite (with the instruction) or a person's edit.",
+        "description": "Every version written: by an agent, a rewrite (with the instruction) or a person's edit.",
         "x-permission": "threads.read_shared",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
@@ -14195,7 +12868,7 @@
         "operationId": "rewriteDraft",
         "tags": ["drafts"],
         "summary": "Have the draft written again following your instruction",
-        "description": "Where the workspace's agents answer replies, one is asked to write it: the draft stays as it is, with the request in `rewriting`, until the new version takes its place. That version passes the same checks as the first, or the draft needs your input.",
+        "description": "An agent of the workspace is asked to write it: the draft stays as it is, with the request in `rewriting`, until the new version takes its place. That version passes the same checks as the first. It is refused (`task_type.switched_off`) while agents do not answer replies.",
         "x-permission": "drafts.approve",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
@@ -14318,7 +12991,7 @@
         "operationId": "startThreadDraft",
         "tags": ["drafts"],
         "summary": "Start a reply draft in a thread that has none; it waits for approval",
-        "description": "Answers the thread's newest triaged message from the prospect. With `body` the text is the reply (Needs approval). Without it, where the workspace's agents answer replies, it is refused (`approval.text_needed`); otherwise the drafting pipeline writes it, following `instruction` when given (Needs approval, or Needs your input when its checks fail). Nothing is sent: a person approves the draft.",
+        "description": "Answers the thread's newest labelled message from the prospect with `body`. Nothing is sent: a person approves the draft.",
         "x-permission": "drafts.approve",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
@@ -14354,12 +13027,6 @@
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
           },
-          "402": {
-            "description": "Not enough credits for the model to write it (hosted mode).",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
           "403": {
             "description": "Missing `drafts.approve`, or the thread is in a mailbox whose drafts you may not approve.",
             "content": {
@@ -14373,7 +13040,7 @@
             }
           },
           "409": {
-            "description": "The thread has an open draft (`approval.draft_open`), no labelled message from the prospect (`approval.nothing_to_answer`), a closing one (`approval.thread_closed`), an automatic one (`approval.automatic_reply`), no `body` where agents write the replies (`approval.text_needed`), or its newest message was already answered (`approval.already_answered`).",
+            "description": "The thread has an open draft (`approval.draft_open`), no labelled message from the prospect (`approval.nothing_to_answer`), a closing one (`approval.thread_closed`), an automatic one (`approval.automatic_reply`), or its newest message was already answered (`approval.already_answered`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -15445,59 +14112,6 @@
         }
       }
     },
-    "/v1/offers/draft": {
-      "post": {
-        "operationId": "draftOffer",
-        "tags": ["offers"],
-        "summary": "Have the agent draft an offer from the product page at an address; nothing is saved",
-        "x-permission": "offers.update",
-        "security": [{ "session": [] }, { "apiKey": [] }],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": { "schema": { "$ref": "#/components/schemas/OfferDraftInput" } }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The drafted offer, for a person to check and save.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/OfferDraft" } }
-            }
-          },
-          "400": {
-            "description": "The address is not a public https address (`offer.address_refused`).",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "403": {
-            "description": "Missing `offers.update`.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "422": {
-            "description": "The page could not be read (`offer.page_unreachable`), or no model could draft from it (`offer.draft_failed`).",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "503": {
-            "description": "The model did not answer just now; try again.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          }
-        }
-      }
-    },
     "/v1/offers/{id}": {
       "get": {
         "operationId": "getOffer",
@@ -15920,59 +14534,6 @@
         }
       }
     },
-    "/v1/personas/draft": {
-      "post": {
-        "operationId": "draftPersona",
-        "tags": ["personas"],
-        "summary": "Have the agent draft a first persona from what an offer says; nothing is saved",
-        "x-permission": "offers.update",
-        "security": [{ "session": [] }, { "apiKey": [] }],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": { "schema": { "$ref": "#/components/schemas/PersonaDraftInput" } }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The drafted persona, tied to no offer, for a person to check and save.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/PersonaDraft" } }
-            }
-          },
-          "400": {
-            "description": "The offer has no name or no one-line description.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "403": {
-            "description": "Missing `offers.update`.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "422": {
-            "description": "No model could draft from this offer (`persona.draft_failed`).",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "503": {
-            "description": "The model did not answer just now; try again.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          }
-        }
-      }
-    },
     "/v1/personas/{id}": {
       "get": {
         "operationId": "getPersona",
@@ -16177,190 +14738,6 @@
           },
           "404": {
             "description": "No such persona you may see.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          }
-        }
-      }
-    },
-    "/v1/personas/{id}/agent": {
-      "get": {
-        "operationId": "getPersonaAgent",
-        "tags": ["personas"],
-        "summary": "Your conversation with the persona agent about a persona, and its draft",
-        "x-permission": "resources.read",
-        "security": [{ "session": [] }, { "apiKey": [] }],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "pattern": "^(new|prs_[0-9A-HJKMNP-TV-Z]{26})$",
-              "description": "The persona's id, or `new` for a persona not saved yet."
-            },
-            "required": true,
-            "description": "The persona's id, or `new` for a persona not saved yet.",
-            "name": "id",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The conversation, oldest message first.",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/PersonaAgentConversation" }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "403": {
-            "description": "Missing `resources.read`.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "404": {
-            "description": "No such persona that you may see.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          }
-        }
-      },
-      "delete": {
-        "operationId": "resetPersonaAgent",
-        "tags": ["personas"],
-        "summary": "Start the conversation with the persona agent over; saved versions stay",
-        "x-permission": "offers.update",
-        "security": [{ "session": [] }, { "apiKey": [] }],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "pattern": "^(new|prs_[0-9A-HJKMNP-TV-Z]{26})$",
-              "description": "The persona's id, or `new` for a persona not saved yet."
-            },
-            "required": true,
-            "description": "The persona's id, or `new` for a persona not saved yet.",
-            "name": "id",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The empty conversation.",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/PersonaAgentConversation" }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "403": {
-            "description": "Missing `offers.update`.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "404": {
-            "description": "No such persona that you may see.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          }
-        }
-      }
-    },
-    "/v1/personas/{id}/agent/messages": {
-      "post": {
-        "operationId": "sendPersonaAgentMessage",
-        "tags": ["personas"],
-        "summary": "Tell the persona agent something; it may read pages and changes the draft",
-        "x-permission": "offers.update",
-        "security": [{ "session": [] }, { "apiKey": [] }],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "pattern": "^(new|prs_[0-9A-HJKMNP-TV-Z]{26})$",
-              "description": "The persona's id, or `new` for a persona not saved yet."
-            },
-            "required": true,
-            "description": "The persona's id, or `new` for a persona not saved yet.",
-            "name": "id",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": { "schema": { "$ref": "#/components/schemas/PersonaAgentMessage" } }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The conversation with the agent's answer and its draft.",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/PersonaAgentConversation" }
-              }
-            }
-          },
-          "400": {
-            "description": "The message is empty or too long, or the draft is not a persona.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "402": {
-            "description": "Hosted mode: the workspace has no credits left for the agent (`billing.insufficient_credits`).",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "403": {
-            "description": "Missing `offers.update`.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "404": {
-            "description": "No such persona that you may see.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "409": {
-            "description": "The agent is still answering your last message (`persona_agent.busy`).",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "422": {
-            "description": "The draft's offer is not in this workspace (`persona.offer_not_found`), or the agent could not answer with a usable draft (`persona_agent.reply_failed`).",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "503": {
-            "description": "The model did not answer just now; try again.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -21783,7 +20160,7 @@
       "get": {
         "operationId": "getCampaign",
         "tags": ["campaigns"],
-        "summary": "A campaign with its pool, A/B subjects, footer, models and launch checks",
+        "summary": "A campaign with its pool, A/B subjects, footer and launch checks",
         "x-permission": "resources.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
@@ -23754,7 +22131,7 @@
         "operationId": "deletePerson",
         "tags": ["data-rights"],
         "summary": "Delete a person everywhere in the workspace, keeping only their suppression hash",
-        "description": "Deletes the contact, their threads and messages, drafts, tracking, enrolments, angles and evidence that quotes them; suppresses each address with reason `deleted`. With `userId`, also empties that member's persona agent conversations.",
+        "description": "Deletes the contact, their threads and messages, drafts, tracking, enrolments, angles and evidence that quotes them; suppresses each address with reason `deleted`.",
         "x-permission": "data.export",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "x-recent-sign-in": true,

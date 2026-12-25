@@ -5,20 +5,19 @@
 import { newId } from "@ce/core/ids";
 import { describe, expect, it } from "vitest";
 import { deliver } from "../../events/fixtures/messages.ts";
-import { consumer } from "../inbound/fixtures/inbound.ts";
+import { consumer, eventOf } from "../inbound/fixtures/inbound.ts";
+import { rowsOf } from "../tasks/fixtures/tasks-api.ts";
 import {
   companyFacts,
   defineSource,
   draftAnswer,
   draftNow,
   draftRows,
-  draftingCalls,
   draftWith,
   eventsOfType,
   labelAs,
   later,
   offerFacts,
-  queues,
   replyTo,
   runHandlers,
   triagedReply,
@@ -26,6 +25,7 @@ import {
   versionRows,
   type RepliedThread,
 } from "./fixtures/drafting.ts";
+import type { ScriptedLabel } from "./fixtures/agent.ts";
 
 useDrafting();
 
@@ -39,10 +39,11 @@ async function waitingDraft(): Promise<RepliedThread> {
   return replied;
 }
 
-async function writesAgain(replied: RepliedThread, text: string, label: Record<string, unknown>) {
+/** The prospect writes again; the words rules read alone need no `label` from an agent. */
+async function writesAgain(replied: RepliedThread, text: string, label?: Partial<ScriptedLabel>) {
   later();
   await replyTo(replied.mailbox, replied.cold, text, { quote: "Hi Priya, thanks." });
-  labelAs(label);
+  if (label !== undefined) labelAs(label);
   return await runHandlers(replied.workspaceId, ["message.stored"]);
 }
 
@@ -73,7 +74,7 @@ describe("outdated drafts", () => {
     draftWith(
       draftAnswer({
         body: "Hi Priya,\n\nYes, it works with Xero as well as QuickBooks Online.\n\nPick a time that suits you: https://cal.example/sam",
-        claims: [{ text: "it works with Xero", about: "product", sources: ["F2"] }],
+        facts: [{ fact: "it works with Xero", label: "F2" }],
       }),
     );
     await draftNow(workspaceId);
@@ -101,10 +102,7 @@ describe("outdated drafts", () => {
 
   it("AC-F029-4 an unsubscribe discards the waiting draft; an absence notice gives it back as it was", async () => {
     const leaving = await waitingDraft();
-    await writesAgain(leaving, "Please take me off your list.", {
-      intent: "unsubscribe",
-      questions: [],
-    });
+    await writesAgain(leaving, "Please take me off your list.");
     expect((await draftRows(leaving.workspaceId))[0]).toMatchObject({ status: "drafting" });
     await draftNow(leaving.workspaceId);
     expect((await draftRows(leaving.workspaceId))[0]).toMatchObject({
@@ -117,7 +115,7 @@ describe("outdated drafts", () => {
     await writesAgain(away, "I am out of the office until Monday.", {
       intent: "out_of_office",
       questions: [],
-      return_date: "2026-11-23",
+      date: "2026-11-23",
     });
     await draftNow(away.workspaceId);
     const [restored] = await draftRows(away.workspaceId);
@@ -127,11 +125,8 @@ describe("outdated drafts", () => {
 
   it("AC-F029-4 an older reply triaged late never replaces the draft of a newer one", async () => {
     const replied = await waitingDraft();
-    const [first] = queues
-      .all()
-      .filter(
-        (event) => event.workspaceId === replied.workspaceId && event.type === "triage.completed",
-      );
+    const [first] = await eventsOfType(replied.workspaceId, ["triage.completed"]);
+    if (first === undefined) throw new Error("the first reply has no label");
     await writesAgain(replied, "Also, can it send reminders on weekends?", {
       intent: "question",
       questions: ["Can it send reminders on weekends?"],
@@ -139,21 +134,19 @@ describe("outdated drafts", () => {
     draftWith(
       draftAnswer({
         body: "Hi Priya,\n\nGood question. I will check and come back to you.\n\nPick a time here: https://cal.example/sam",
-        questions: [],
-        unanswerable: ["Q1"],
-        claims: [],
+        facts: [],
       }),
     );
     await draftNow(replied.workspaceId);
     const [current] = await draftRows(replied.workspaceId);
     expect(current).toMatchObject({ version: 2, status: "needs_approval" });
-    const calls = draftingCalls().length;
+    const work = (await rowsOf(replied.workspaceId)).length;
     // The first reply's label arrives again, as a new event (a person re-picking it, say).
-    expect(await deliver(consumer(), { ...first, id: newId("evt") })).toMatchObject({
+    expect(await deliver(consumer(), { ...eventOf(first), id: newId("evt") })).toMatchObject({
       acked: true,
     });
     const [again] = await draftRows(replied.workspaceId);
     expect(again).toMatchObject({ version: 2, messageId: current?.messageId });
-    expect(draftingCalls()).toHaveLength(calls);
+    expect(await rowsOf(replied.workspaceId)).toHaveLength(work);
   });
 });

@@ -4,7 +4,7 @@
  * about 8% replied and a third of those positive, a few unsubscribes, split
  * over three angles, two subject lines, the sequence's three steps and the pool's two
  * mailboxes, with the reply drafts and researched first emails the
- * Workers AI model wrote and how many went out unedited. The example's five
+ * demo agent wrote and how many went out unedited. The example's five
  * threads are its enrolments that replied to the first email, so their
  * numbers open real threads; the rest of the history is counters only.
  * Today's sends also count toward the sending domain's volume. Results are
@@ -28,7 +28,8 @@ import { demoMailboxId, type DemoWriteContext, type DemoWriter } from "./writers
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 /** How many days of history the demo shows. */
 const DEMO_HISTORY_LENGTH = 21;
-const MODEL = "workers-ai/@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+/** Who wrote its emails: the demo agent (`<provider>/<agent>`). */
+const WRITER = "agent/Claude";
 /** The angles the campaign's researched first emails were written around. */
 export const DEMO_ANGLES = [
   "Hiring a billing role",
@@ -120,12 +121,12 @@ function history(context: DemoWriteContext, tally: Tally): void {
       if (ago === 0)
         tally.add(day, [{ dimension: "domain", key: domain, label: null }], { sent: 1 }, true);
       if (replied)
-        tally.add(day, [{ dimension: "model", key: `reply:${MODEL}`, label: null }], {
+        tally.add(day, [{ dimension: "model", key: `reply:${WRITER}`, label: null }], {
           drafts: 1,
           unedited: Number(n % 2 === 0),
         });
       if (step === 1 && n % 2 === 0)
-        tally.add(day, [{ dimension: "model", key: `first_email:${MODEL}`, label: null }], {
+        tally.add(day, [{ dimension: "model", key: `first_email:${WRITER}`, label: null }], {
           drafts: 1,
           unedited: Number((n * 13) % 10 < 7),
         });
@@ -163,7 +164,7 @@ function threadRows(context: DemoWriteContext) {
       campaignId: demoCampaignId(),
       personaId: data.persona.id,
       angleKey: keyOf(angle),
-      angleModel: MODEL,
+      angleModel: WRITER,
     };
     return {
       enrollment: {

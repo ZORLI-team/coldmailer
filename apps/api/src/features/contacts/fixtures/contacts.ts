@@ -1,6 +1,6 @@
 /**
  * Contact finding's Workers test harness, on fit scoring's and research's
- * (the fake web, the fake model server, the fake clock, provisioned
+ * (the fake web, the fake clock, provisioned
  * workspaces): the demo agency's site with a team page, a fake DNS
  * resolver (`../../domains/fixtures/fake-dns.ts`) behind the contacts
  * `fetch`, the workspace's `contact_finding` settings, and the company's
@@ -11,7 +11,7 @@ import { newId, type Id } from "@ce/core/ids";
 import { asc, contactEmails, contacts, eq } from "@ce/db";
 import { afterAll, afterEach, beforeAll } from "vitest";
 import { createFakeDns } from "../../domains/fixtures/fake-dns.ts";
-import { setSection } from "../../models/fixtures/models.ts";
+import { setSection } from "../../../platform/settings/fixtures/section.ts";
 import {
   clock,
   db,
@@ -26,13 +26,10 @@ import { setContactsFetch } from "../network.ts";
 export {
   clock,
   db,
-  extraction,
-  fitAnswer,
   member,
   provisionedWorkspace,
   researched,
   send,
-  server,
   useResearch,
   web,
 } from "../../fit/fixtures/fit.ts";
@@ -166,3 +163,6 @@ export async function peopleOf(workspaceId: Id<"ws">, companyId: Id<"co">) {
   });
   return { people, emails };
 }
+
+/** What an agent answers when the pages say little: a person lets the company through. */
+export const LITTLE_SAID = { must_have_1: null, signal_1: null, team_size: null, hiring: null };

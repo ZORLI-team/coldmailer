@@ -45,7 +45,7 @@ You need a Cloudflare account on the Workers Paid plan with R2 turned on, a Buil
    ```
 
 2. Make a Cloudflare API token with the permissions the guide lists, and put it in your shell as `CLOUDFLARE_API_TOKEN`.
-3. Create every resource (D1, R2, KV, Queues, Vectorize, AI Gateway) and deploy both Workers, applying database migrations first. `--dry-run` shows what it would do.
+3. Create every resource (D1, R2, KV and Queues) and deploy both Workers, applying database migrations first. `--dry-run` shows what it would do.
 
    ```bash
    node scripts/setup-cloudflare.mjs --deploy
@@ -85,7 +85,7 @@ What each check runs is in [docs/deploy.md](docs/deploy.md).
 | `apps/site`         | The project site: landing page, docs and changelog, built from this repository's files                                     |
 | `packages/core`     | Domain types, constants, events, errors and validation                                                                     |
 | `packages/db`       | D1 schema, migrations and the workspace-scoped repository                                                                  |
-| `packages/adapters` | Mail and model adapters: the only place provider APIs are called                                                           |
+| `packages/adapters` | Mail and scheduling adapters: the only place provider APIs are called                                                      |
 | `packages/client`   | Typed API client and React Query hooks, generated from the API's OpenAPI file                                              |
 | `packages/ui`       | Components built on the design system                                                                                      |
 | `packages/testing`  | Fakes, fixtures and the demo seed                                                                                          |
@@ -101,11 +101,11 @@ Each package's README says what it may import; `pnpm lint` enforces it.
 Everything runs on Cloudflare, in two Workers:
 
 - **Workers** run the API (Hono) and serve the web app.
-- **D1** holds the data, one database, every query scoped to a workspace. **R2** holds raw messages, fetched pages and exports. **KV** holds short-lived caches. **Vectorize** is created for a later per-workspace memory feature; nothing reads it yet.
+- **D1** holds the data, one database, every query scoped to a workspace. **R2** holds raw messages, fetched pages and exports. **KV** holds short-lived caches.
 - **Queues** carry events from an outbox, so a state change and its event commit together.
 - **Durable Objects** serialise everything for one mailbox (tokens, sync, pacing, sends) and push live inbox updates.
 - **Workflows** run one contact's sequence and one company's research, with retries and waits.
-- **Your own AI agent**, connected over MCP, researches companies and writes the emails and replies. Workers AI remains as the option when a workspace switches its agents off, until it is removed.
+- **Your own AI agent**, connected over MCP, researches companies and writes the emails and replies. Zorli runs no AI model of its own and needs no AI key.
 - **BuildBase** provides sign-in, workspaces, roles, billing, notifications and agent sign-in.
 
 The details, including import rules and extension points, are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

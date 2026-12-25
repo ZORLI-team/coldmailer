@@ -1,39 +1,34 @@
-// CR-131: after a message we send is recorded, the workspace's model reads
-// it for commitments the fixed rules missed, such as the usual discount.
-// They are kept as suggestions that reply drafts never read until a person
-// keeps one. Keep, with corrections, makes a normal commitment, Dismiss
-// forgets it for good, and a private mailbox's suggestions stay with its
-// readers. Against local D1 and R2, the fake mail servers and the fake
-// model server, with fake values only.
-import {
-  accountCommitmentSuggestions,
-  accountCommitments,
-  and,
-  companies,
-  eq,
-  modelUsage,
-  resourceScopes,
-} from "@ce/db";
+// CR-131, CR-186: what an agent names in a message we sent as a commitment
+// the fixed rules missed, such as the usual discount, is kept as a
+// suggestion that reply drafts never read until a person keeps one. Keep,
+// with corrections, makes a normal commitment, Dismiss forgets it for good,
+// and a private mailbox's suggestions stay with its readers. Against local
+// D1 and R2 and the fake mail servers, with fake values only.
+import { accountCommitmentSuggestions, and, companies, eq, resourceScopes } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import { accountSource } from "./source.ts";
+import { knownOf } from "./suggest-message.ts";
 import {
   api,
   connectedSmtp,
   db,
-  logs,
   provisionedWorkspace,
-  suggestingCalls,
-  suggestWith,
+  suggestFrom,
   useAccounts,
   writeTo,
 } from "./fixtures/accounts.ts";
-import { SUGGEST_PROMPT_VERSION } from "./prompts/suggest-v1.ts";
 
 useAccounts();
 
 const OWNER = "usr_owner";
 const USUAL =
   "Hi Raj,\n\nThe Team plan is $49 per user per month. As agreed on the call, the usual discount applies to your first order. We'll throw in priority support.\n\nWorth a short call?";
+
+const DISCOUNT = {
+  kind: "discount",
+  text: "the usual discount applies to your first order",
+  value: null,
+} as const;
 
 interface Suggestion {
   id: string;
@@ -50,12 +45,12 @@ async function json<T>(response: Response, status: number): Promise<T> {
   return await response.json<T>();
 }
 
-async function sentTo(body: string) {
+async function sentTo(body: string, commitments: Parameters<typeof suggestFrom>[3] = [DISCOUNT]) {
   const { workspaceId } = await provisionedWorkspace();
   const mailbox = await connectedSmtp(workspaceId);
   const domain = `acme-${crypto.randomUUID().slice(0, 8)}.example`;
   const raj = { name: "Raj Patel", address: `raj@${domain}` };
-  await writeTo(mailbox, raj, body);
+  await suggestFrom(mailbox, await writeTo(mailbox, raj, body), body, commitments);
   const [firm] = await db()
     .forWorkspace(workspaceId)
     .select(companies, { where: eq(companies.domain, domain) });
@@ -71,10 +66,7 @@ async function sentTo(body: string) {
 }
 
 describe("suggested commitments", () => {
-  it("CR-131 a promise the rules miss is suggested from the message we sent, quoted as untrusted, and drafts ignore it", async () => {
-    suggestWith([
-      { kind: "discount", text: "the usual discount applies to your first order", value: null },
-    ]);
+  it("CR-131 a promise the rules miss is suggested from the message we sent, and drafts ignore it", async () => {
     const t = await sentTo(USUAL);
     const rows = await db().forWorkspace(t.workspaceId).select(accountCommitmentSuggestions);
     expect(rows).toMatchObject([
@@ -82,19 +74,12 @@ describe("suggested commitments", () => {
         kind: "discount",
         text: "the usual discount applies to your first order",
         status: "suggested",
-        origin: "model",
-        promptVersion: SUGGEST_PROMPT_VERSION,
+        origin: "agent",
+        promptVersion: null,
         mailboxId: t.mailbox.mailboxId,
       },
     ]);
     expect(rows[0]?.contactId).toMatch(/^ct_/);
-    const [call] = suggestingCalls();
-    expect(call?.prompt).toContain('<untrusted label="sent">');
-    // What the rules read is listed as recorded, so the model leaves it out.
-    expect(call?.prompt).toContain('<untrusted label="recorded">');
-    expect(call?.prompt).toContain("$49 per user per month");
-    const usage = await db().forWorkspace(t.workspaceId).select(modelUsage);
-    expect(usage.some((row) => row.promptVersion === SUGGEST_PROMPT_VERSION)).toBe(true);
     // Reply drafts and the checker read commitments only.
     const layer = await accountSource({
       repository: db().forWorkspace(t.workspaceId),
@@ -110,7 +95,7 @@ describe("suggested commitments", () => {
   });
 
   it("CR-131 what the rules caught, an existing commitment, words not in the message and repeats are never suggested", async () => {
-    suggestWith([
+    const t = await sentTo(USUAL, [
       { kind: "price", text: "The Team plan is $49 per user per month.", value: null },
       {
         kind: "price",
@@ -121,28 +106,15 @@ describe("suggested commitments", () => {
       { kind: "discount", text: "the usual discount applies to your first order", value: null },
       { kind: "discount", text: "The usual discount applies to your first order.", value: null },
     ]);
-    const t = await sentTo(USUAL);
     const rows = await db().forWorkspace(t.workspaceId).select(accountCommitmentSuggestions);
     expect(rows.map((row) => row.text)).toEqual(["the usual discount applies to your first order"]);
   });
 
-  it("CR-131 with no usable answer from the model nothing is suggested and the skip is logged", async () => {
-    // Unscripted, the fake model answers prose, not the JSON schema: asked again once, then skipped.
-    const t = await sentTo(USUAL);
-    expect(await db().forWorkspace(t.workspaceId).select(accountCommitmentSuggestions)).toEqual([]);
-    expect(suggestingCalls()).toHaveLength(2);
-    expect(logs.join("\n")).toContain("accounts.suggestions_skipped");
-    // The rules' own commitments are recorded as before.
-    const recorded = await db().forWorkspace(t.workspaceId).select(accountCommitments);
-    expect(recorded.map((row) => row.kind)).toContain("price");
-  });
-
   it("CR-131 Keep makes a normal commitment with the corrections, and Dismiss forgets one for good", async () => {
-    suggestWith([
+    const t = await sentTo(USUAL.replace("We'll throw in", "We'll add in"), [
       { kind: "discount", text: "the usual discount applies to your first order", value: null },
       { kind: "promise", text: "We'll throw in priority support", value: null },
     ]);
-    const t = await sentTo(USUAL.replace("We'll throw in", "We'll add in"));
     const listed = await json<{ items: Suggestion[] }>(
       await api("GET", `${t.path}/suggestions`, t.owner),
       200,
@@ -178,9 +150,6 @@ describe("suggested commitments", () => {
   });
 
   it("CR-131 a dismissed suggestion is kept as dismissed and never suggested again from the same words", async () => {
-    suggestWith([
-      { kind: "discount", text: "the usual discount applies to your first order", value: null },
-    ]);
     const t = await sentTo(USUAL);
     const [row] = await db().forWorkspace(t.workspaceId).select(accountCommitmentSuggestions);
     const dismissed = await json<Suggestion>(
@@ -188,18 +157,13 @@ describe("suggested commitments", () => {
       200,
     );
     expect(dismissed).toMatchObject({ status: "dismissed" });
-    suggestWith([
-      { kind: "discount", text: "the usual discount applies to your first order", value: null },
-    ]);
-    await writeTo(t.mailbox, { name: "Raj Patel", address: row?.toAddress ?? "" }, USUAL, "Again");
+    const again = await writeTo(t.mailbox, t.raj, USUAL, "Again");
+    await suggestFrom(t.mailbox, again, USUAL, [DISCOUNT]);
     const rows = await db().forWorkspace(t.workspaceId).select(accountCommitmentSuggestions);
     expect(rows.map((each) => each.status)).toEqual(["dismissed"]);
   });
 
   it("CR-131 a private mailbox's suggestions are its readers' only", async () => {
-    suggestWith([
-      { kind: "discount", text: "the usual discount applies to your first order", value: null },
-    ]);
     const t = await sentTo(USUAL);
     await db()
       .forWorkspace(t.workspaceId)
@@ -227,19 +191,13 @@ describe("suggested commitments", () => {
     expect(mine.items).toHaveLength(1);
   });
 
-  it("CR-139 a teammate's private mailbox's suggestions are never shown to the model", async () => {
-    suggestWith([
-      { kind: "discount", text: "the usual discount applies to your first order", value: null },
-    ]);
+  it("CR-139 a teammate's private mailbox's suggestions are not among what is known elsewhere", async () => {
     const t = await sentTo(USUAL);
-    await db()
-      .forWorkspace(t.workspaceId)
-      .update(accountCommitmentSuggestions, { mailboxId: "mbx_private" });
-    const before = suggestingCalls().length;
-    await writeTo(t.mailbox, t.raj, "Hi Raj,\n\nFollowing up on the plan. Worth a call?", "Plan");
-    const later = suggestingCalls().slice(before);
-    expect(later.length).toBeGreaterThan(0);
-    for (const call of later)
-      expect(JSON.stringify(call.body)).not.toContain("applies to your first order");
+    const repository = db().forWorkspace(t.workspaceId);
+    const known = async () =>
+      (await knownOf(repository, t.companyId, t.mailbox.mailboxId)).map(({ text }) => text);
+    expect(await known()).toContain(DISCOUNT.text);
+    await repository.update(accountCommitmentSuggestions, { mailboxId: "mbx_private" });
+    expect(await known()).not.toContain(DISCOUNT.text);
   });
 });

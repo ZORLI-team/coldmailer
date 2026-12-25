@@ -103,7 +103,7 @@ describe("pnpm seed:demo", () => {
           { resource_type: "persona", scope: "shared" },
         ],
         [{ type: "workspace.provisioned" }],
-        [{ n: 3 }],
+        [{ n: 2 }],
       ]);
     },
     SCRIPT_MS,

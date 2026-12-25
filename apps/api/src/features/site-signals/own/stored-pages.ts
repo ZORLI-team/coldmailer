@@ -1,7 +1,7 @@
 /**
  * Own site signals over pages research already stored (CR-180): trying one
  * before it is saved, and checking the companies researched before it
- * existed. Neither asks a website or a model for anything. A copy is read
+ * existed. Neither asks a website for anything. A copy is read
  * while it is younger than PAGE_CACHE_DAYS. When some of a company's copies
  * are gone, a match in the others still counts, but no match says nothing:
  * the company stays "not checked" until its next research.

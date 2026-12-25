@@ -18,10 +18,4 @@ export const PERSONA_ERRORS = Object.freeze({
     status: 422,
     description: "The offer this persona names is not in this workspace; pick one of its offers.",
   }),
-  draftFailed: defineErrorCode("persona.draft_failed", {
-    kind: "permanent",
-    status: 422,
-    description:
-      "The agent could not write a persona from this offer (no model could answer, or the monthly AI spend cap is reached). Start from a template or write it by hand, or try again later.",
-  }),
 });

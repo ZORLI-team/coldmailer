@@ -1,7 +1,7 @@
 /**
- * The two steps of a run whose research an agent does (CR-185): `ask an
- * agent` ends the first instance once the pages are saved, and `read
- * answers` starts the second one from the task's result (`handover.ts`).
+ * The two steps that hand a run to an agent and take it back (CR-185):
+ * `hand over` ends the first instance once the pages are saved, and
+ * `read answers` starts the second one from the task's result (`handover.ts`).
  */
 import { RESEARCH_COMPANY } from "@ce/core/tasks";
 import { and, companies, eq, isNull, taskAgents, tasks, type ScopedRepository } from "@ce/db";
@@ -11,21 +11,23 @@ import { asksOf, personaOf } from "../../features/tasks/research/asks.ts";
 import { companyNameIn, peopleIn, timeZoneIn } from "../../features/tasks/research/people.ts";
 import { isWorkspaceActive } from "../../platform/provisioning/index.ts";
 import { researchEvent } from "./events.ts";
-import { sourcePages } from "./extract/extract.ts";
+import { sourcePages } from "./extract/pages.ts";
 import { extractionFrom } from "./handover.ts";
 import type { ResearchStep } from "./run.ts";
 import { end, endRun, guarded, type StepContext } from "./step.ts";
 import { briefOf, handOverQuery, resumeQuery } from "./store.ts";
 
-export const askAgentStep = guarded("ask an agent", async (context, state) => {
+export const handOverStep = guarded("hand over", async (context, state) => {
   const { research, params } = context;
   const { runtime, logger } = research;
   const workspace = runtime.db.forWorkspace(params.workspaceId);
-  const go = { kind: "continue", state } as const;
-  if (state.siteThin !== null || !(await agentsDo(workspace, RESEARCH_COMPANY))) return go;
+  // A site nobody can read is thin research: there is nothing to ask.
+  if (state.siteThin !== null) return { kind: "continue", state };
+  if (!(await agentsDo(workspace, RESEARCH_COMPANY)))
+    return end(await endRun(context, "switched_off", "stopped"));
   const { sources, pages } = await sourcePages(research.site.cache, state.pages);
-  // Nothing to read is thin research, whoever does it.
-  if (sources.length === 0) return go;
+  if (sources.length === 0)
+    return { kind: "continue", state: { ...state, pages, siteThin: "unreachable" } };
   await commitAndDispatch(
     runtime,
     workspace

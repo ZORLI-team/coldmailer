@@ -152,12 +152,6 @@ export const useDismissPersonaProposal = createMutationHook("dismissPersonaPropo
 /** Download a ready export's zip (manifest.json and one JSON Lines file per table): `GET /v1/exports/{id}/file`, needs `data.export`, and a recent sign-in. */
 export const useDownloadExport = createQueryHook("downloadExport");
 
-/** Have the agent draft an offer from the product page at an address; nothing is saved: `POST /v1/offers/draft`, needs `offers.update`. */
-export const useDraftOffer = createMutationHook("draftOffer");
-
-/** Have the agent draft a first persona from what an offer says; nothing is saved: `POST /v1/personas/draft`, needs `offers.update`. */
-export const useDraftPersona = createMutationHook("draftPersona");
-
 /** Replace a draft's text with your own; it is ready for approval: `PUT /v1/drafts/{id}/body`, needs `drafts.approve`. */
 export const useEditDraft = createMutationHook("editDraft");
 
@@ -176,14 +170,6 @@ export const useFinishTask = createMutationHook("finishTask");
 /** Forget the Cloudflare API token: `DELETE /v1/domains/cloudflare-token`, needs `settings.update`, and a recent sign-in. */
 export const useForgetCloudflareToken = createMutationHook("forgetCloudflareToken");
 
-/** Forget the instance's key for a model provider: `DELETE /v1/models/instance/keys/{provider}`, needs `instance_settings.update`, and a recent sign-in. */
-export const useForgetInstanceModelProviderKey = createMutationHook(
-  "forgetInstanceModelProviderKey",
-);
-
-/** Forget this workspace's key for a model provider: `DELETE /v1/models/keys/{provider}`, needs `settings.update`, and a recent sign-in. */
-export const useForgetModelProviderKey = createMutationHook("forgetModelProviderKey");
-
 /** Disconnect Cloudflare for SaaS: forget the token and the zone: `DELETE /v1/tracking-domains/setup`, needs `instance_settings.update`, and a recent sign-in. */
 export const useForgetTrackingDomainsSetup = createMutationHook("forgetTrackingDomainsSetup");
 
@@ -199,7 +185,7 @@ export const useGetAttributeValues = createQueryHook("getAttributeValues");
 /** A persona's calibration sample with marks, and its proposed changes: `GET /v1/personas/{id}/calibration`, needs `resources.read`. */
 export const useGetCalibration = createQueryHook("getCalibration");
 
-/** A campaign with its pool, A/B subjects, footer, models and launch checks: `GET /v1/campaigns/{id}`, needs `resources.read`. */
+/** A campaign with its pool, A/B subjects, footer and launch checks: `GET /v1/campaigns/{id}`, needs `resources.read`. */
 export const useGetCampaign = createQueryHook("getCampaign");
 
 /** One company and the people known there: `GET /v1/companies/{id}`, needs `resources.read`. */
@@ -247,9 +233,6 @@ export const useGetMailboxHealth = createQueryHook("getMailboxHealth");
 /** A sent message's opens and clicks, labelled machine or person: `GET /v1/tracking/messages/{messageId}/activity`, needs `resources.read`. */
 export const useGetMessageTrackingActivity = createQueryHook("getMessageTrackingActivity");
 
-/** What models this workspace uses, the providers it may use, and this month's spend: `GET /v1/models`, needs `settings.read`. */
-export const useGetModels = createQueryHook("getModels");
-
 /** An offer at its current (or a named) version, with its approved answers: `GET /v1/offers/{id}`, needs `resources.read`. */
 export const useGetOffer = createQueryHook("getOffer");
 
@@ -258,9 +241,6 @@ export const useGetOpenApiDocument = createQueryHook("getOpenApiDocument");
 
 /** A persona at its current (or a named) version: `GET /v1/personas/{id}`, needs `resources.read`. */
 export const useGetPersona = createQueryHook("getPersona");
-
-/** Your conversation with the persona agent about a persona, and its draft: `GET /v1/personas/{id}/agent`, needs `resources.read`. */
-export const useGetPersonaAgent = createQueryHook("getPersonaAgent");
 
 /** How many companies wait for research for the persona, and its latest research request: `GET /v1/personas/{id}/research`, needs `resources.read`. */
 export const useGetPersonaResearch = createQueryHook("getPersonaResearch");
@@ -520,14 +500,8 @@ export const useRemoveDeploymentAgentClient = createMutationHook("removeDeployme
 /** Take a domain off the do-not-contact list: `DELETE /v1/campaigns/do-not-contact/{domain}`, needs `campaigns.launch`. */
 export const useRemoveDoNotContact = createMutationHook("removeDoNotContact");
 
-/** Remove the instance's model for a task, so the built-in default applies: `DELETE /v1/models/instance/profiles`, needs `instance_settings.update`. */
-export const useRemoveInstanceModelProfile = createMutationHook("removeInstanceModelProfile");
-
 /** Remove a mailbox you connected: `DELETE /v1/mailboxes/{id}`, needs `mailboxes.connect`, and a recent sign-in. */
 export const useRemoveMailbox = createMutationHook("removeMailbox");
-
-/** Remove the model chosen for one slot, so the next level applies: `DELETE /v1/models/profiles`, needs `settings.update`. */
-export const useRemoveModelProfile = createMutationHook("removeModelProfile");
 
 /** Remove one of your saved inbox views: `DELETE /v1/saved-views/{name}`, needs `threads.read_shared`. */
 export const useRemoveSavedView = createMutationHook("removeSavedView");
@@ -555,9 +529,6 @@ export const useRereadAccountMemory = createMutationHook("rereadAccountMemory");
 
 /** Research companies for the persona's current version, a few at a time: `POST /v1/personas/{id}/research`, needs `offers.update`. */
 export const useResearchCompanies = createMutationHook("researchCompanies");
-
-/** Start the conversation with the persona agent over; saved versions stay: `DELETE /v1/personas/{id}/agent`, needs `offers.update`. */
-export const useResetPersonaAgent = createMutationHook("resetPersonaAgent");
 
 /** Restore an archived attribute, with the values it had: `POST /v1/attributes/{attributeId}/restore`, needs `settings.update`. */
 export const useRestoreAttribute = createMutationHook("restoreAttribute");
@@ -607,18 +578,6 @@ export const useSaveDeploymentAgentClient = createMutationHook("saveDeploymentAg
 /** Test and change BuildBase's details after setup: `PUT /v1/deployment/buildbase`, needs `instance_settings.update`, and a recent sign-in. */
 export const useSaveDeploymentBuildBase = createMutationHook("saveDeploymentBuildBase");
 
-/** Choose the instance's model, the default of every workspace: `PUT /v1/models/instance/profiles`, needs `instance_settings.update`. */
-export const useSaveInstanceModelProfile = createMutationHook("saveInstanceModelProfile");
-
-/** Save the instance's key for a model provider: `PUT /v1/models/instance/keys/{provider}`, needs `instance_settings.update`, and a recent sign-in. */
-export const useSaveInstanceModelProviderKey = createMutationHook("saveInstanceModelProviderKey");
-
-/** Choose the model for the workspace, a campaign, a mailbox or a member: `PUT /v1/models/profiles`, needs `settings.update`. */
-export const useSaveModelProfile = createMutationHook("saveModelProfile");
-
-/** Save this workspace's key for a model provider: `PUT /v1/models/keys/{provider}`, needs `settings.update`, and a recent sign-in. */
-export const useSaveModelProviderKey = createMutationHook("saveModelProviderKey");
-
 /** Save a new version of an offer; earlier versions stay readable: `PUT /v1/offers/{id}`, needs `offers.update`. */
 export const useSaveOfferVersion = createMutationHook("saveOfferVersion");
 
@@ -651,9 +610,6 @@ export const useSearchThreads = createQueryHook("searchThreads");
 
 /** Give the waiting emails of a stopped group back to the agents, to be written again: `POST /v1/email-groups/{id}/send-back`, needs `drafts.approve`. */
 export const useSendBackEmailGroup = createMutationHook("sendBackEmailGroup");
-
-/** Tell the persona agent something; it may read pages and changes the draft: `POST /v1/personas/{id}/agent/messages`, needs `offers.update`. */
-export const useSendPersonaAgentMessage = createMutationHook("sendPersonaAgentMessage");
 
 /** Send a task's result, or save a part of it: `POST /v1/tasks/{taskId}/result`, needs `offers.update`. */
 export const useSendTaskResult = createMutationHook("sendTaskResult");

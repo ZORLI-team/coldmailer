@@ -2,14 +2,13 @@
   // The API Worker (decision D-004). Three configurations:
   //   - top level: the staging Worker's bindings (decision D-019), bound to
   //     the staging resources (docs/infrastructure.md; not created yet, so the
-  //     D1 and KV ids are zeros, CR-152), without Workers AI. It is what the Workers tests and `wrangler dev` simulate
-  //     locally (nothing remote is touched unless `--remote` is passed), and
+  //     D1 and KV ids are zeros, CR-152). It is what the Workers tests and
+  //     `wrangler dev` simulate locally (nothing remote is touched unless `--remote` is passed), and
   //     `wrangler deploy --dry-run` (`pnpm build`) bundles it.
   //   - `staging`: the Worker that is deployed (`pnpm run deploy`, Workers
-  //     Builds' deploy command). The top level's bindings plus the Workers AI
-  //     binding `AI` (CR-051, CR-062): an AI binding always reaches Cloudflare,
-  //     even under `wrangler dev`, so it lives only here, where nothing local
-  //     reads it; and Browser Run's `BROWSER` (T-045), for the same reason.
+  //     Builds' deploy command). The top level's bindings plus Browser
+  //     Run's `BROWSER` (T-048), which always reaches Cloudflare, even under
+  //     `wrangler dev`, so it lives only here, where nothing local reads it.
   //     Named `zorli-api` like the top level, so its address and its
   //     secrets stay those of the one deployed Worker.
   //   - `dev`: local development only (`wrangler dev --env dev`, which the
@@ -132,14 +131,13 @@
   // and the alert check (T-010) every minute share this schedule.
   "triggers": { "crons": ["* * * * *"] },
   // Durable Objects (src/index.ts exports each class): one MailboxCoordinator
-  // per mailbox (T-022), one WorkspaceLive per workspace (T-034), and one
-  // PersonaBuilder agent (Agents SDK) per person and persona (T-045). Cloudflare creates the namespace on deploy; the
-  // migration tags are append-only and shared by every environment.
+  // per mailbox (T-022) and one WorkspaceLive per workspace (T-034).
+  // Cloudflare creates the namespace on deploy; the migration tags are
+  // append-only and shared by every environment.
   "durable_objects": {
     "bindings": [
       { "name": "MAILBOX_COORDINATOR", "class_name": "MailboxCoordinator" },
-      { "name": "WORKSPACE_LIVE", "class_name": "WorkspaceLive" },
-      { "name": "PERSONA_BUILDER", "class_name": "PersonaBuilder" }
+      { "name": "WORKSPACE_LIVE", "class_name": "WorkspaceLive" }
     ]
   },
   // Workflows (src/index.ts exports each class): one SequenceWorkflow per
@@ -162,17 +160,16 @@
     // One WorkspaceLive per workspace (T-034): the inbox's live updates.
     { "tag": "v2", "new_sqlite_classes": ["WorkspaceLive"] },
     // The persona agent (T-045): its conversation and draft in the object's SQLite.
-    { "tag": "v3", "new_sqlite_classes": ["PersonaBuilder"] }
+    { "tag": "v3", "new_sqlite_classes": ["PersonaBuilder"] },
+    // The built-in AI is gone (CR-186): this deletes its conversations for good.
+    { "tag": "v4", "deleted_classes": ["PersonaBuilder"] }
   ],
   "env": {
     "staging": {
       "name": "zorli-api",
-      // Workers AI (D-016): the built-in default models run through this
-      // binding with no key (src/features/models/network.ts reads env.AI).
-      "ai": { "binding": "AI" },
-      // Browser Run (T-045): the persona agent reads pages with its `content`
-      // quick action. Like Workers AI it lives only here; without it (tests,
-      // `wrangler dev`) the agent reads pages with the Worker's own fetch.
+      // Browser Run (T-048): research reads pages the Worker's own fetch
+      // cannot with its `content` quick action. It lives only here; without
+      // it (tests, `wrangler dev`) research reads with fetch alone.
       "browser": { "binding": "BROWSER" },
       "d1_databases": [
         {
@@ -260,8 +257,7 @@
       "durable_objects": {
         "bindings": [
           { "name": "MAILBOX_COORDINATOR", "class_name": "MailboxCoordinator" },
-          { "name": "WORKSPACE_LIVE", "class_name": "WorkspaceLive" },
-          { "name": "PERSONA_BUILDER", "class_name": "PersonaBuilder" }
+          { "name": "WORKSPACE_LIVE", "class_name": "WorkspaceLive" }
         ]
       },
       "workflows": [
@@ -387,8 +383,7 @@
       "durable_objects": {
         "bindings": [
           { "name": "MAILBOX_COORDINATOR", "class_name": "MailboxCoordinator" },
-          { "name": "WORKSPACE_LIVE", "class_name": "WorkspaceLive" },
-          { "name": "PERSONA_BUILDER", "class_name": "PersonaBuilder" }
+          { "name": "WORKSPACE_LIVE", "class_name": "WorkspaceLive" }
         ]
       }
     }

@@ -2,7 +2,7 @@
  * A person picks a thread's intent (docs/REFERENCE.md, Triage step 4;
  * CR-052): the newest triage row of the thread is relabelled with
  * `source: person` (kept for evaluation), and `triage.completed` carries the
- * intent table's actions as it does for the classifier, so the sequence
+ * intent table's actions as it does for an agent, so the sequence
  * engine, notifications and prospects act on it. An unsubscribe is
  * suppressed account-wide, as triage does. Audited.
  *

@@ -188,7 +188,7 @@ export const deletePersonRoute = defineRoute({
     tags: ["data-rights"],
     summary: "Delete a person everywhere in the workspace, keeping only their suppression hash",
     description:
-      "Deletes the contact, their threads and messages, drafts, tracking, enrolments, angles and evidence that quotes them; suppresses each address with reason `deleted`. With `userId`, also empties that member's persona agent conversations.",
+      "Deletes the contact, their threads and messages, drafts, tracking, enrolments, angles and evidence that quotes them; suppresses each address with reason `deleted`.",
     request: {
       body: { required: true, content: { "application/json": { schema: deletePersonSchema } } },
     },
@@ -209,7 +209,6 @@ export const deletePersonRoute = defineRoute({
       correlationId: context.correlationId,
       email: body.email ?? null,
       contactId: (body.contactId ?? null) as Id<"ct"> | null,
-      userId: body.userId ?? null,
       researchPages: body.researchPages,
       suppressUnknown: (await workerBilling().mode()) === "self_host",
     });

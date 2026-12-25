@@ -21,6 +21,7 @@ import {
   startsIn,
   type Research,
 } from "./fixtures/research.ts";
+import { Worker } from "../tasks/fixtures/tasks-api.ts";
 import {
   companyIn,
   db,
@@ -37,6 +38,17 @@ useReview();
 useRecordedWorkflows();
 
 describe("researching the rest", () => {
+  it("CR-186 an agent that asks for work right after asking for research is told to wait for it", async () => {
+    const s = await setUp(1);
+    const worker = new Worker(s.as);
+    expect(await worker.ask()).toMatchObject({ code: "task.none_ready", next_step: "stop" });
+    await send("POST", s.path, s.as, {});
+    expect(await worker.ask()).toMatchObject({
+      code: "task.none_ready",
+      next_step: "wait_and_retry",
+    });
+  });
+
   it("CR-121 queues every waiting company, starts RESEARCH_BATCH_CONCURRENCY runs, then one as each ends, until finished", async () => {
     const s = await setUp(RESEARCH_BATCH_CONCURRENCY + 2);
     const before = await read(s.path, s.as);

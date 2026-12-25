@@ -16,12 +16,12 @@ import {
   provisionedWorkspace,
   send,
   unzip,
-  useAgent,
+  useDataRights,
 } from "./fixtures/data-rights.ts";
 import { seededCompany, seededPerson } from "./fixtures/people.ts";
 import { clock } from "../mailboxes/fixtures/mailboxes-api.ts";
 
-useAgent();
+useDataRights();
 
 interface ExportView {
   id: string;

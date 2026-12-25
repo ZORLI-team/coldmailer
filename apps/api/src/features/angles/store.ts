@@ -17,10 +17,9 @@ import {
   type ScopedQuery,
   type ScopedRepository,
 } from "@ce/db";
-import { failedChecks } from "./check/checker.ts";
+import type { WrittenAnswer } from "./answer.ts";
+import { failedChecks, type AngleReading } from "./check/checker.ts";
 import type { AngleCheck, AngleFlagReason } from "./events.ts";
-import { ANGLE_PROMPT_VERSION } from "./prompts/angle-v6.ts";
-import type { AngleWriting } from "./write.ts";
 
 export type AngleRow = Row<typeof angles>;
 export type AngleFields = Omit<AngleRow, "workspaceId" | "createdAt" | "updatedAt">;
@@ -79,46 +78,45 @@ export interface AngleBase {
 export interface AngleOutcome {
   readonly status: "ready" | "flagged";
   readonly reason: AngleFlagReason | null;
-  /** The checks the last try failed. */
+  /** The checks it failed. */
   readonly checks: AngleCheck[];
 }
 
-/** Where a writing lands: ready when the last try passed every check, else flagged with why. */
-export function outcomeOf(writing: AngleWriting): AngleOutcome {
-  const failures = writing.attempts.at(-1)?.reading.failures ?? [];
-  const reason = writing.failure ?? (failures.length > 0 ? "check_failed" : null);
-  return { status: reason === null ? "ready" : "flagged", reason, checks: failedChecks(failures) };
+/** Where an answer lands: ready when it passed every check, else flagged for a person. */
+export function outcomeOf({ failures }: AngleReading): AngleOutcome {
+  const passed = failures.length === 0;
+  return {
+    status: passed ? "ready" : "flagged",
+    reason: passed ? null : "check_failed",
+    checks: failedChecks(failures),
+  };
 }
 
-/** The row an angle writing ends in: its last try, ready or flagged. */
+/** The row an answer ends in, ready or flagged. */
 export function angleFieldsOf(
   base: AngleBase,
-  writing: AngleWriting,
+  { answer, reading, provider, model, promptVersion }: WrittenAnswer,
   now: number,
-  promptVersion: string = ANGLE_PROMPT_VERSION,
 ): AngleFields {
-  const last = writing.attempts.at(-1);
-  const failures = last?.reading.failures ?? [];
-  const { status, reason } = outcomeOf(writing);
+  const failures = reading.failures.map(({ check, detail }) => ({ check, detail }));
+  const { status, reason } = outcomeOf(reading);
   return {
     ...base,
     template: { subject: base.template.subject, body: base.template.body },
     status,
     reason,
-    useCase: last?.answer.use_case ?? null,
-    pain: last?.answer.pain ?? null,
-    slots: last?.reading.slots ?? {},
-    subject: last?.reading.email?.subject ?? null,
-    body: last?.reading.email?.text ?? null,
-    claims: last?.reading.claims ?? [],
-    failedChecks: failures.map((failure) => ({ check: failure.check, detail: failure.detail })),
-    attemptChecks: writing.attempts.map(({ reading }) =>
-      reading.failures.map(({ check, detail }) => ({ check, detail })),
-    ),
-    attempts: writing.attempts.length,
-    model: last?.model ?? null,
-    provider: last?.provider ?? null,
-    promptVersion: last === undefined ? null : promptVersion,
+    useCase: answer.use_case,
+    pain: answer.pain,
+    slots: reading.slots,
+    subject: reading.email?.subject ?? null,
+    body: reading.email?.text ?? null,
+    claims: reading.claims,
+    failedChecks: failures,
+    attemptChecks: [failures],
+    attempts: 1,
+    model,
+    provider,
+    promptVersion,
     writtenAt: now,
     editedSlots: null,
     editedBy: null,

@@ -11,13 +11,13 @@ import {
   provisionedWorkspace,
   send,
   unzip,
-  useAgent,
+  useDataRights,
 } from "./fixtures/data-rights.ts";
 import { seededCompany, seededPerson } from "./fixtures/people.ts";
 import { MAILBOX } from "./fixtures/rows.ts";
 import { PRIVATE_CONTENT_COLUMNS } from "./export-private.ts";
 
-useAgent();
+useDataRights();
 
 type Row = Record<string, unknown>;
 
@@ -61,13 +61,14 @@ describe("private mailboxes in the workspace export", () => {
     expect(hidden("threads").map((row) => row["subject"])).toEqual([null]);
     expect(hidden("draft_versions").every((row) => row["body"] === null)).toBe(true);
     expect(JSON.stringify(hidden("inbox_search_documents"))).not.toContain("Pricing?");
-    // CR-185: a task about a private conversation, and what its history says.
+    // CR-185: the tasks about a private conversation, and what their history says.
     expect(hidden("tasks").map((row) => row["title"])).toEqual([
+      null,
       null,
       "Who runs billing?",
       "Sum up the week",
     ]);
-    expect(hidden("task_history").map((row) => row["note"])).toEqual([null, null]);
+    expect(hidden("task_history").map((row) => row["note"])).toEqual([null, null, null]);
 
     await database.batch([
       scoped.update(
@@ -80,7 +81,7 @@ describe("private mailboxes in the workspace export", () => {
     expect(own("threads").map((row) => row["subject"])).toEqual([
       "Invoices at Acme for Dana Okafor",
     ]);
-    expect(own("task_history")[0]?.["note"]).toBe("They asked for a price.");
+    expect(own("task_history").map((row) => row["note"])).toContain("They asked for a price.");
     expect(own("draft_versions").some((row) => typeof row["body"] === "string")).toBe(true);
   });
 

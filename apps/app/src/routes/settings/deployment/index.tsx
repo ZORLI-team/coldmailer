@@ -4,7 +4,7 @@
  * after setup and tested on its own ("Test" on each section, "Test all" at
  * the top): the vault key, BuildBase's details (secrets replace-only, never
  * shown back), the app addresses, BuildBase's webhook secret, workspace
- * provisioning with the backfill, the AI Gateway and tracking domains (changed
+ * provisioning with the backfill, tracking domains (changed
  * on their own screens), the billing mode and the AI agents' BuildBase agent
  * client (CR-111). Loaded only when opened, with
  * its own words (`messages.json`).
@@ -114,9 +114,8 @@ function Sections({ data, changes, checks, apiBaseUrl, back }: SectionsProps) {
   const refresh = () => {
     void changes.refresh();
   };
-  const { vault, buildbase, appOrigins, webhookSecret, modelGateway, tracking, billing } = data;
+  const { vault, buildbase, appOrigins, webhookSecret, tracking, billing } = data;
   const { agentClient } = data;
-  const { accountId, gatewayId } = modelGateway;
 
   return (
     <>
@@ -193,32 +192,6 @@ function Sections({ data, changes, checks, apiBaseUrl, back }: SectionsProps) {
         )}
       >
         <Backfill backfill={changes.backfill} />
-      </Section>
-
-      <Section
-        back={back}
-        id="deployment-gateway"
-        title={dt("gateway.title")}
-        text={dt("gateway.text")}
-        check={test("model_gateway", dt("gateway.title"), (details) =>
-          dt("gateway.pass", {
-            accountId: text(details["accountId"]),
-            gatewayId: text(details["gatewayId"]),
-          }),
-        )}
-      >
-        <div className="ce-deployment__actions">
-          <p className="ui-small ce-deployment__now">
-            {accountId === null || gatewayId === null
-              ? dt("notSet")
-              : dt("gateway.current", { accountId, gatewayId })}
-          </p>
-          <Button asChild>
-            <Link to="/settings/models" aria-label={dt("open.named", { name: dt("gateway.name") })}>
-              {dt("open")}
-            </Link>
-          </Button>
-        </div>
       </Section>
 
       <Section

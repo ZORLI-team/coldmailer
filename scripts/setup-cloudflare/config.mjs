@@ -19,12 +19,6 @@ const STAGING_DATASET = "zorli_staging";
 /** The file each self-host configuration is written to, beside `wrangler.jsonc`. */
 export const SELF_HOST_CONFIG = "wrangler.self-host.jsonc";
 
-/** The Vectorize index for memory and semantic search (docs/ARCHITECTURE.md, Vectorize). */
-export const VECTORIZE_BINDING = "VECTORIZE";
-/** `@cf/baai/bge-base-en-v1.5`, Workers AI's default text embedding model, writes 768 numbers. */
-export const VECTORIZE_DIMENSIONS = 768;
-export const VECTORIZE_METRIC = "cosine";
-
 /** Top-level keys of the API's `wrangler.jsonc` this script knows how to carry over. */
 const API_KEYS = new Set([
   "$schema",
@@ -48,7 +42,7 @@ const API_KEYS = new Set([
   "env",
 ]);
 /** Bindings only the deployed `staging` environment has (it repeats every other one). */
-const STAGING_ONLY = new Set(["ai", "browser"]);
+const STAGING_ONLY = new Set(["browser"]);
 const APP_KEYS = new Set([
   "$schema",
   "name",
@@ -63,7 +57,7 @@ const APP_KEYS = new Set([
 
 /**
  * @typedef {Record<string, any>} WranglerConfig
- * @typedef {"d1" | "r2" | "kv" | "queue" | "vectorize" | "ai_gateway"} ResourceKind
+ * @typedef {"d1" | "r2" | "kv" | "queue"} ResourceKind
  * @typedef {{ kind: ResourceKind, name: string, binding: string }} Resource
  * @typedef {{ kind: "durable_object" | "workflow" | "dataset", name: string, binding: string }} OnDeploy
  */
@@ -196,8 +190,6 @@ export function resourcePlan(api, prefix) {
   for (const queue of queueNames(api)) {
     create.push({ kind: "queue", name: renamed(queue, prefix), binding: "" });
   }
-  create.push({ kind: "vectorize", name: `${prefix}-memory`, binding: VECTORIZE_BINDING });
-  create.push({ kind: "ai_gateway", name: prefix, binding: "" });
   /** @type {OnDeploy[]} */
   const onDeploy = [];
   for (const object of api["durable_objects"]?.["bindings"] ?? []) {
@@ -222,7 +214,7 @@ export function resourcePlan(api, prefix) {
 
 /**
  * The API Worker's self-host configuration: the top level's bindings and
- * settings plus the staging environment's Workers AI and Browser Run, every
+ * settings plus the staging environment's Browser Run, every
  * name under the prefix and every id from the self-hoster's account.
  * @param {WranglerConfig} api
  * @param {string} prefix
@@ -265,7 +257,6 @@ export function selfHostApiConfig(api, prefix, ids) {
       ...limiter,
       namespace_id: rateLimitNamespaceId(prefix, limiter.name),
     })),
-    vectorize: [{ binding: VECTORIZE_BINDING, index_name: `${prefix}-memory` }],
     queues: {
       producers: (queues.producers ?? []).map((/** @type {any} */ producer) => ({
         ...producer,

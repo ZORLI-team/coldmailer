@@ -3,7 +3,7 @@
 // named by the agent that reads the next reply. No model is asked.
 import { accountCommitmentSuggestions, companies, draftVersions, eq, threads } from "@ce/db";
 import { describe, expect, it } from "vitest";
-import { draftRows, modelCalls } from "../../drafting/fixtures/drafting.ts";
+import { draftRows } from "../../drafting/fixtures/drafting.ts";
 import {
   ANSWERED,
   conversation,
@@ -87,7 +87,6 @@ describe("a draft a person wants written again", () => {
     expect(versions).toMatchObject([
       { provider: "agent", instruction: "Make it shorter.", requestedBy: talk.owner.userId },
     ]);
-    expect(modelCalls()).toEqual([]);
   });
 
   it("CR-186 keeps the person's own edit when the agent is slower", async () => {
@@ -123,14 +122,14 @@ describe("a draft a person wants written again", () => {
     );
   });
 
-  it("CR-186 an agent that asks for a draft is told to write the text itself", async () => {
+  it("CR-186 an agent that starts a draft writes the text itself", async () => {
     const talk = await conversation();
     await theyWrite(talk, QUESTION);
     await readAs(talk, "Question");
     const { threadId } = await labelOf(talk.workspaceId);
     const path = `/v1/threads/${threadId}/draft`;
-    const refused = await refusedWith(send("POST", path, talk.owner, {}), 409);
-    expect(refused.code).toBe("approval.text_needed");
+    const refused = await refusedWith(send("POST", path, talk.owner, {}), 400);
+    expect(refused.details).toMatchObject({ issues: ["body: invalid_type"] });
     expect((await send("POST", path, talk.owner, { body: "Hi, yes. Sam" })).status).toBe(201);
   });
 });
@@ -171,7 +170,6 @@ describe("what our answers promised", () => {
     expect(kept).toMatchObject([
       { companyId, kind: "promise", text: PROMISE, origin: "agent", status: "suggested" },
     ]);
-    expect(modelCalls()).toEqual([]);
   });
 
   it("CR-186 are not asked for while only the campaign's own email went out", async () => {

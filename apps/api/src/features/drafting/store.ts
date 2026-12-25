@@ -1,8 +1,8 @@
 /**
  * Writing a drafting run: the draft row (inserted, or moved to its next
- * version), one `draft_versions` row per try, `draft.check_failed` for each
- * try that failed its checks and `draft.created` for where the draft landed:
- * `needs_approval` when the last try passed, else `needs_input` with why.
+ * version), its `draft_versions` row, `draft.check_failed` when it fails its
+ * checks and `draft.created` for where the draft landed: `needs_approval`
+ * when it passed, else `needs_input`.
  * Everything goes into the caller's batch (a handler's, or a unit of work
  * for a rewrite), so the rows and their events commit together. A version
  * number is unique per draft, so two runs that race on one draft cannot
@@ -22,6 +22,7 @@ import {
   type ScopedQuery,
   type ScopedRepository,
 } from "@ce/db";
+import { detailsOf, type CheckedAnswer } from "./answer.ts";
 import { failedChecks } from "./check/checker.ts";
 import type { DraftingContext } from "./context/layers.ts";
 import {
@@ -31,9 +32,6 @@ import {
   type DraftInputReason,
   type EventSink,
 } from "./events.ts";
-import type { Generation } from "./generate.ts";
-import { DRAFT_PROMPT_VERSION } from "./prompts/draft-v3.ts";
-import { toDetails } from "./schema.ts";
 
 export type DraftRow = Row<typeof drafts>;
 
@@ -66,9 +64,7 @@ export interface DraftRun {
   readonly latest?: number;
   readonly basis: DraftBasis;
   readonly context: DraftingContext;
-  readonly generation: Generation;
-  /** The prompt that wrote it; drafting's own unless named. */
-  readonly promptVersion?: string | undefined;
+  readonly written: CheckedAnswer;
   readonly cause: DraftCause;
   readonly requestedBy: string;
   readonly instruction: string | null;
@@ -107,20 +103,12 @@ export async function latestVersionOf(
 
 /** Adds the run's rows and events to `sink`; answers where the draft landed. */
 export function writeRun(repository: ScopedRepository, sink: BatchSink, run: DraftRun): Landed {
-  const { existing, basis, generation } = run;
+  const { existing, basis, written } = run;
   const draftId = (existing?.id ?? newId("drf")) as Id<"drf">;
-  const start = Math.max(existing?.version ?? 0, run.latest ?? 0);
-  const sources = sourcesOf(run.context);
-  const attempts = generation.attempts;
-  const last = attempts.at(-1);
-  const version = start + attempts.length;
-  const failed = last === undefined ? [] : failedChecks(last.failures);
-  const passed = last !== undefined && failed.length === 0;
-  const reason: DraftInputReason | null = passed
-    ? null
-    : last !== undefined
-      ? "check_failed"
-      : (generation.failure ?? "no_model");
+  const version = Math.max(existing?.version ?? 0, run.latest ?? 0) + 1;
+  const failed = failedChecks(written.failures);
+  const passed = failed.length === 0;
+  const reason: DraftInputReason | null = passed ? null : "check_failed";
   const status = passed ? "needs_approval" : "needs_input";
   const { mode, ...rest } = basis;
   const row = {
@@ -146,33 +134,25 @@ export function writeRun(repository: ScopedRepository, sink: BatchSink, run: Dra
         ),
   );
   const draft = { id: draftId, ...basis };
-  attempts.forEach((attempt, at) => {
-    const checks = failedChecks(attempt.failures);
-    sink.add(
-      repository.insert(draftVersions, {
-        draftId,
-        version: start + at + 1,
-        attempt: attempt.attempt,
-        status: checks.length === 0 ? "passed" : "failed",
-        body: attempt.answer.body,
-        details: toDetails(attempt.answer, sources),
-        failedChecks: checks,
-        trims: [...run.context.trims],
-        instruction: run.instruction,
-        provider: attempt.provider,
-        model: attempt.model,
-        promptVersion: run.promptVersion ?? DRAFT_PROMPT_VERSION,
-        requestedBy: run.requestedBy,
-      }),
-    );
-    if (checks.length > 0)
-      emitCheckFailed(sink, draft, {
-        version: start + at + 1,
-        attempt: attempt.attempt,
-        checks,
-        regenerating: at < attempts.length - 1,
-      });
-  });
+  sink.add(
+    repository.insert(draftVersions, {
+      draftId,
+      version,
+      attempt: 1,
+      status: passed ? "passed" : "failed",
+      body: written.answer.body,
+      details: detailsOf(written.answer.claims, sourcesOf(run.context)),
+      failedChecks: failed,
+      trims: [...run.context.trims],
+      instruction: run.instruction,
+      provider: written.writer,
+      model: written.writer,
+      promptVersion: written.promptVersion,
+      requestedBy: run.requestedBy,
+    }),
+  );
+  if (!passed)
+    emitCheckFailed(sink, draft, { version, attempt: 1, checks: failed, regenerating: false });
   emitCreated(sink, draft, { version, status, reason, cause: run.cause, failedChecks: failed });
   return { draftId, version, status, reason };
 }

@@ -114,6 +114,18 @@ export async function typesFor(person: As): Promise<TypeView[]> {
   return (await answerOf<{ items: TypeView[] }>(send("GET", "/v1/task-types", person))).items;
 }
 
+async function setSwitch(person: As, key: string, on: boolean): Promise<void> {
+  const type = (await typesFor(person)).find((each) => each.key === key);
+  const change = { version: type?.version, on };
+  await answerOf(send("PATCH", `/v1/task-types/${type?.id ?? ""}`, person, change));
+}
+
+/** Switches off one of the product's own task types, so that a person does that work. */
+export const switchOff = (person: As, key: string) => setSwitch(person, key, false);
+
+/** Switches it on again. */
+export const switchOn = (person: As, key: string) => setSwitch(person, key, true);
+
 /** Adds a task; a lookup unless told otherwise. */
 export async function addTask(person: As, over: Record<string, unknown> = {}): Promise<TaskView> {
   const body = { type: "look_something_up", title: `Look up ${crypto.randomUUID()}`, ...over };

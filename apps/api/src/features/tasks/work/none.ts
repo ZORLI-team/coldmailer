@@ -13,6 +13,7 @@ import {
   inJsonList,
   isNotNull,
   isNull,
+  researchBatches,
   researchBriefs,
   taskPauses,
   tasks,
@@ -32,16 +33,22 @@ interface Nothing {
 }
 
 /**
- * Whether tasks are on their way: research reads a company's pages before it
- * asks an agent, and a finished task is often followed by the next one, such
- * as the first email after the research.
+ * Whether tasks are on their way: research that was asked for has not begun,
+ * or reads a company's pages before it asks an agent, and a finished task is
+ * often followed by the next one, such as the first email after the research.
  */
 async function onTheirWay({ repository, runtime }: TaskContext): Promise<boolean> {
   const since = (seconds: number) => runtime.now() - seconds * MS_PER_SECOND;
-  const [done, reading] = await Promise.all([
+  const [done, asked, reading] = await Promise.all([
     repository.select(tasks, {
       where: and(eq(tasks.status, "done"), gte(tasks.updatedAt, since(TASK_FOLLOW_SECONDS))),
       limit: 1,
+    }),
+    repository.select(researchBatches, {
+      where: and(
+        eq(researchBatches.status, "running"),
+        gte(researchBatches.createdAt, since(TASK_PREPARE_MAX_SECONDS)),
+      ),
     }),
     repository.select(researchBriefs, {
       where: and(
@@ -52,7 +59,8 @@ async function onTheirWay({ repository, runtime }: TaskContext): Promise<boolean
       limit: 1,
     }),
   ]);
-  return done.length > 0 || reading.length > 0;
+  const notBegun = asked.some(({ items }) => items.every(({ state }) => state !== "started"));
+  return done.length > 0 || notBegun || reading.length > 0;
 }
 
 /** Enough open tasks to name the tools that are missing. */

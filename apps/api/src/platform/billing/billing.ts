@@ -4,7 +4,7 @@
  * - `charge` (AC-F050-1): in hosted mode, holds the work's estimate of
  *   credits in BuildBase before it starts (refused: 402
  *   `billing.insufficient_credits`, and the work does not start), runs it
- *   with its model runner and Browser Run metered, then settles the hold at
+ *   with its Browser Run metered, then settles the hold at
  *   what it used (released when it used nothing). A retry of the same work
  *   carries the same idempotency key, so it answers the same hold.
  * - `allows` (AC-F050-3): whether the workspace's plan turns a feature on,
@@ -19,11 +19,10 @@
 import { BILLING_HOLD_SECONDS, BILLING_PLAN_CACHE_SECONDS } from "@ce/core/constants";
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
-import type { BrowserQuickActions } from "../../agents/persona-builder/tools/read-pages.ts";
-import type { ModelRunner } from "../../features/models/index.ts";
+import type { BrowserQuickActions } from "../../workflows/research/fetch/browser.ts";
 import type { BuildBaseBilling, PlanEntitlement } from "../buildbase/index.ts";
 import { BILLING_ERRORS } from "./errors.ts";
-import { creditsOf, meteredBrowser, meteredRunner, newMeter, type Meter } from "./meter.ts";
+import { creditsOf, meteredBrowser, newMeter, type Meter } from "./meter.ts";
 import type { BillingMode, PlanFeature, PlanLimit } from "./mode.ts";
 
 const MS_PER_SECOND = 1000;
@@ -38,10 +37,9 @@ export interface Work {
   readonly description: string;
 }
 
-/** What the work runs with: its meter, and the wrappers that fill it. */
+/** What the work runs with: its meter, and the wrapper that fills it. */
 export interface Charge {
   readonly meter: Meter;
-  readonly runner: (runner: ModelRunner) => ModelRunner;
   readonly browser: (browser: BrowserQuickActions) => BrowserQuickActions;
 }
 
@@ -102,7 +100,6 @@ export function createBilling(deps: BillingDeps): Billing {
     const meter = newMeter();
     const charged: Charge = Object.freeze({
       meter,
-      runner: (runner: ModelRunner) => meteredRunner(runner, meter),
       browser: (browser: BrowserQuickActions) => meteredBrowser(browser, meter, deps.now),
     });
     if (!(await hosted())) return await run(charged);

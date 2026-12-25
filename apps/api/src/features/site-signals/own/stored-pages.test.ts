@@ -1,6 +1,6 @@
 // CR-180: own site signals over the pages research already stored: trying
 // one before it is saved, and checking companies researched before it
-// existed. Fake values only: the fake web and model server, local D1 and R2.
+// existed. Fake values only: the fake web, local D1 and R2.
 import { type Id } from "@ce/core/ids";
 import { eq, siteSignals } from "@ce/db";
 import { env } from "cloudflare:workers";
@@ -15,7 +15,7 @@ import {
   useResearch,
   web,
 } from "../../angles/fixtures/angles.ts";
-import { member } from "../../models/fixtures/models.ts";
+import { member } from "../../mailboxes/fixtures/mailboxes-api.ts";
 import {
   BASE,
   check,
@@ -23,7 +23,6 @@ import {
   DENTISTS,
   DEVELOPERS,
   listedIds,
-  modelAnswers,
   seenAt,
   siteWith,
   type Signal,
@@ -36,7 +35,6 @@ describe("own site signals over stored pages", () => {
   async function researchedBefore(html: string) {
     const setUp = await angleSetUp();
     siteWith(setUp.domain, html);
-    modelAnswers();
     await researched(setUp);
     return { setUp, as: member(setUp.workspaceId) };
   }

@@ -24,7 +24,7 @@ import { MS_PER_SECOND } from "../lib/wait.mjs";
  * @property {"connected" | "reconnect_needed" | "missing"} mailbox
  * @property {boolean} testMode
  * @property {boolean} footer The workspace has saved its compliance footer.
- * @property {boolean} modelRuns Triage and drafting have a model that can run.
+ * @property {boolean} agentAtWork An agent reads and answers the workspace's replies.
  * @property {string} intent What triage labels the reply.
  * @property {"completed" | "needs_review"} triageStatus
  * @property {boolean} stopsEnrolment
@@ -39,7 +39,7 @@ export const HAPPY_PATH = Object.freeze({
   mailbox: "connected",
   testMode: true,
   footer: true,
-  modelRuns: true,
+  agentAtWork: true,
   intent: "interested",
   triageStatus: "completed",
   stopsEnrolment: true,
@@ -158,9 +158,9 @@ export function createStagingMail({ clock, gmail, state, scenario, apiUrl }) {
       messageId: inbound.id,
       status: scenario.triageStatus,
       intent: scenario.intent,
-      confidence: scenario.triageStatus === "completed" ? 0.92 : 0.41,
-      source: "model",
-      reviewReason: scenario.triageStatus === "completed" ? null : "low_confidence",
+      confidence: null,
+      source: scenario.triageStatus === "completed" ? "agent" : null,
+      reviewReason: scenario.triageStatus === "completed" ? null : "person",
       summary: "The prospect would like to learn more.",
       questions: [],
     };

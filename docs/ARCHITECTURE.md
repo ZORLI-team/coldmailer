@@ -20,11 +20,11 @@ apps/api        imports: @ce/core, @ce/db, @ce/adapters, @ce/brand, @ce/ui/token
 apps/site       imports: @ce/ui, @ce/brand
 packages/core       domain logic, constants, errors, ids, event catalog, zod schemas, interfaces. Imports nothing internal.
 packages/db         Drizzle schema, migrations, scoped repository. Imports @ce/core.
-packages/adapters   mail and model adapters. Imports @ce/core, @ce/brand. The only place provider SDKs or HTTP APIs are called.
+packages/adapters   mail and scheduling adapters. Imports @ce/core, @ce/brand. The only place provider SDKs or HTTP APIs are called.
 packages/ui         tokens, fonts, React components. Imports @ce/brand.
 packages/brand      the brand: product name, wordmark, description, links, machine name, logo (CR-120). Imports nothing internal.
 packages/client     typed API client generated from the OpenAPI file, plus React Query hooks. Imports @ce/core types.
-packages/testing    fakes (BuildBase, Gmail, SMTP, IMAP, models), fixtures, seed. Dev only.
+packages/testing    fakes (BuildBase, Gmail, SMTP, IMAP), fixtures, seed. Dev only.
 packages/config     tsconfig, eslint, tailwind presets.
 ```
 
@@ -43,7 +43,6 @@ Forward development means a feature plugs in by adding a folder and one line in 
 | Workflows         | `apps/api/src/index.ts`                      | `export { <Name>Workflow }` plus a binding in `wrangler.jsonc` |
 | Durable Objects   | `apps/api/src/index.ts`                      | `export { <Name> }` plus a binding and migration tag           |
 | Adapters          | `packages/adapters/src/registry.ts`          | `registerAdapter(manifest, factory)`                           |
-| Model providers   | `packages/adapters/src/models/registry.ts`   | `registerModelProvider(kind, factory)`                         |
 | MCP tools         | `apps/api/src/mcp/tools/index.ts`            | `defineMcpTool(...)` entry                                     |
 | Agent skills      | `apps/api/src/mcp/skills/registry.ts`        | A `WorkspaceSkill` entry                                       |
 | Starter task types | `packages/core/src/tasks/starters.ts`       | A task type every workspace starts with; its own are data      |
@@ -61,7 +60,6 @@ Forward development means a feature plugs in by adding a folder and one line in 
 - **Atomic writes** use `db.batch([...])`, which D1 runs as one transaction. A state change and its outbox event are always in the same batch.
 - **R2 keys:** `raw/<workspace>/<message>.eml`, `pages/<domain>/<hash>.html`, `exports/<workspace>/<id>.zip`.
 - **KV:** short-lived caches only (settings, sessions, OAuth state). Never the source of truth.
-- **Vectorize:** reserved for per-workspace memory and semantic search. The setup script creates the index, but no Worker binds or reads it yet.
 - **Migrations** are generated with `drizzle-kit`, committed, applied by `wrangler d1 migrations apply`, and never edited after merge.
 
 ## Events
@@ -81,16 +79,15 @@ Forward development means a feature plugs in by adding a folder and one line in 
 | One contact's sequence, one company's research                   | Cloudflare Workflows (`SequenceWorkflow`, `ResearchWorkflow`)    |
 | Everything for one mailbox: tokens, sync position, pacing, sends | `MailboxCoordinator` Durable Object, one per mailbox             |
 | Live inbox updates for a workspace                               | `WorkspaceLive` Durable Object with WebSockets                   |
-| Chat agents (persona builder, copilot)                           | Agents SDK classes on Durable Objects                            |
 | Schedules                                                        | Cron Triggers: outbox sweep, catch-up sync, DNS checks, renewals |
 
 ## Adapters
 
-Every external system sits behind an interface in `@ce/core/interfaces` (`MailboxAdapter`, `ModelProvider`). Each adapter folder has `manifest.ts` (id, kind, config schema, secrets, scopes, `allowedFor`), `index.ts` (factory), and a contract test that runs the shared contract suite against the fake from `@ce/testing`. ESP adapters never list `cold` in `allowedFor`.
+Every external system sits behind an interface in `@ce/core/interfaces` (such as `MailboxAdapter`). Each adapter folder has `manifest.ts` (id, kind, config schema, secrets, scopes, `allowedFor`), `index.ts` (factory), and a contract test that runs the shared contract suite against the fake from `@ce/testing`. ESP adapters never list `cold` in `allowedFor`.
 
-## Models
+## No model of its own
 
-`ModelProvider` has `chat`, `structured` and optional `embed`. `modelFactory.create(profile)` builds a provider from a profile (provider, model, settings, key source). The resolution order for a task is request, campaign, mailbox, member, workspace, instance. The default transport is AI Gateway; the default provider is Workers AI. Every call records tokens, latency and profile.
+Zorli calls no AI model (CR-186). What needs thinking is a task for the agents people connect over MCP (`apps/api/src/features/tasks/`, docs/REFERENCE.md): the product prepares the material, gives each task to one agent, checks the result in code and keeps what a prospect would see behind a person.
 
 ## Platform facade (BuildBase)
 
@@ -101,7 +98,7 @@ Every external system sits behind an interface in `@ce/core/interfaces` (`Mailbo
 - Secrets live in the vault (`apps/api/src/platform/vault/`): AES-256-GCM with a per-account data key wrapped by `MASTER_KEY`.
 - Every route declares its permission; the router refuses a route without one.
 - Every inbound webhook is verified before parsing.
-- Prospect websites and emails are untrusted data: passed to models as quoted content, never able to trigger a tool.
+- Prospect websites and emails are untrusted data: given to agents as quoted content, never able to trigger a tool.
 - Logs never contain secrets, tokens, email bodies or unmasked addresses.
 
 ## App (UI)
@@ -123,7 +120,7 @@ Every external system sits behind an interface in `@ce/core/interfaces` (`Mailbo
 | Adapter contract    | Vitest + fakes                    | Every adapter against the shared contract suite                               |
 | Browser             | Playwright                        | User flows against the API with fakes                                         |
 
-Tests never call real providers. `@ce/testing` provides fake BuildBase, Gmail, SMTP, IMAP and model servers.
+Tests never call real providers. `@ce/testing` provides fake BuildBase, Gmail, SMTP and IMAP servers.
 
 ## Budgets
 

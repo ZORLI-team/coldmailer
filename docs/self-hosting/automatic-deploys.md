@@ -40,13 +40,12 @@ Add these under **Build variables and secrets**. They are not the Worker's own *
 | `SELF_HOST_D1_ID` | Your `database_id` | Public repository |
 | `SELF_HOST_KV_ID` | Your KV `id` | Public repository |
 
-## 2. Give the build token three more permissions
+## 2. Give the build token two more permissions
 
 The token Cloudflare makes cannot update the database or the queues yet. Open **My Profile** > **API Tokens**, edit the token it just made, and add these **Account** permissions:
 
 - **D1: Edit**
 - **Queues: Edit**
-- **Vectorize: Edit**
 
 ## 3. Connect the app
 

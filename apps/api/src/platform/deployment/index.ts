@@ -1,7 +1,7 @@
 /**
  * The deployment screen's platform side (T-087): the checks an instance
  * admin runs one at a time after setup, and what each answers. The routes,
- * and the checks of features (AI Gateway, tracking domains, billing), are in
+ * and the checks of features (tracking domains, billing), are in
  * `src/http/routes/deployment/`.
  */
 export { checkApiToken, checkBuildBase, checkVault, checkWebhookSecret } from "./checks.ts";

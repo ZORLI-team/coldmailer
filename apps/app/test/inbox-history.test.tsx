@@ -58,7 +58,7 @@ function version(number: number, overrides: Record<string, unknown> = {}) {
     failedChecks: [],
     instruction: null,
     provider: "workers-ai",
-    model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    model: "Claude",
     promptVersion: "drafting@3",
     requestedBy: "system",
     createdAt: Date.UTC(2026, 11, 17, 10, number),

@@ -57,10 +57,10 @@ General authorisation for the sub-processors below, with `[30]` days' notice of 
 
 | Sub-processor | Service | Data | When used |
 | --- | --- | --- | --- |
-| Cloudflare, Inc. | Hosting, database (D1), storage (R2, KV), queues, workflows, Workers AI, AI Gateway, custom hostnames for tracking domains | All customer data | Always |
+| Cloudflare, Inc. | Hosting, database (D1), storage (R2, KV), queues, workflows, reading web pages (Browser Run), custom hostnames for tracking domains | All customer data | Always |
 | BuildBase `[legal entity]` | Sign-in, workspaces, roles, billing, credits, notifications, agent sign-in | Members' names and emails; notification text | Always |
 | Google LLC (Gmail API) | Sending and reading mail | Messages and addresses in connected Gmail mailboxes | Only for mailboxes the customer connects |
-| Other model providers (for example Anthropic, OpenAI, OpenAI-compatible services) | AI research and drafting | Prompts, which can include prospect data and email text | Off unless the customer adds its own key |
+| The provider of the AI agent a member connects (for example Anthropic, OpenAI) | AI research and drafting | What the agent reads for its tasks, which can include prospect data and email text | Only when a member connects an agent, on their own account |
 
 `[Lawyer to decide whether the optional services and the customer's own mail providers belong on this list or are the customer's own processors under its own contracts, since each runs on the customer's account or key.]`
 

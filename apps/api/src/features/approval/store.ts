@@ -1,6 +1,6 @@
 /**
  * Reading drafts, their versions and approvals for approval (F-030). A
- * version a person wrote (an edit) is stored like the model's, with
+ * version a person wrote (an edit) is stored like a drafted one, with
  * `provider` and `model` set to PERSON_WRITER, so the newest version the
  * model wrote is the newest whose provider is not PERSON_WRITER.
  */
@@ -50,7 +50,7 @@ export async function versionOf(
   return row ?? null;
 }
 
-/** The newest version the model wrote at or before `upTo`, or null. */
+/** The newest version a person did not write, at or before `upTo`, or null. */
 export async function draftedVersion(
   repository: ScopedRepository,
   draftId: string,

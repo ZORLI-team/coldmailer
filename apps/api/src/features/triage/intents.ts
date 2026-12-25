@@ -23,7 +23,7 @@ export const TRIAGE_INTENTS = Object.freeze([
 ] as const);
 export type TriageIntent = (typeof TRIAGE_INTENTS)[number];
 
-/** The intents the classifier may answer: bounces are recognised by their reports only. */
+/** The intents a reader may answer: bounces are recognised by their reports only. */
 export const CLASSIFIER_INTENTS = Object.freeze(
   TRIAGE_INTENTS.filter((intent): intent is Exclude<TriageIntent, "bounce"> => intent !== "bounce"),
 );

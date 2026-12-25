@@ -4,19 +4,16 @@
  * cites stored evidence or their own message, every product claim an offer
  * fact or approved answer, and no cited label is unknown; no figure the
  * context does not give; no price unless the offer's pricing is published;
- * only the booking link and the product site as links; every question
- * answered or listed; the length of the intent's reply; the prospect's
- * language; no signature in the body (`send` adds it); one next step; and
- * no price, discount or term that contradicts what was already said to
+ * only the booking link and the product site as links; the length of the
+ * intent's reply; no signature in the body (`send` adds it); and no price, discount or term that contradicts what was already said to
  * someone at the company (CR-124, `commitments.ts`), nor a price in a
  * currency to be checked (CR-128).
  */
+import type { DraftAnswer } from "../answer.ts";
 import { inCheckOrder, type DraftCheck } from "../events.ts";
 import type { DraftingContext } from "../context/layers.ts";
-import type { DraftAnswer } from "../schema.ts";
 import { commitmentFailures } from "./commitments.ts";
 import {
-  baseLanguage,
   figuresOf,
   flat,
   linkAllowed,
@@ -28,7 +25,7 @@ import {
 
 export interface CheckFailure {
   readonly check: DraftCheck;
-  /** What failed, for the regeneration prompt: a label, a figure or a link. Never logged. */
+  /** What failed, for whoever writes it again: a label, a figure or a link. Never logged. */
   readonly detail: string;
 }
 
@@ -48,7 +45,7 @@ function labelsOf(context: DraftingContext) {
 }
 
 /**
- * Every text the model was given, for the figures a draft may name. With
+ * Every text the writer was given, for the figures a draft may name. With
  * `ours`, only what we know (the prospect's own words left out), for the
  * figures of a price: a prospect writing "$5" never makes a $5 price
  * supported (CR-139).
@@ -145,18 +142,6 @@ function textFailures(answer: DraftAnswer, context: DraftingContext): CheckFailu
   return failures;
 }
 
-function questionFailures(answer: DraftAnswer, context: DraftingContext): CheckFailure[] {
-  const listed = (label: string) =>
-    answer.unanswerable.some((entry) => new RegExp(`^${label}(?!\\d)`).test(entry.trim()));
-  return context.triage.questions
-    .filter(
-      (question) =>
-        !answer.questions.some((each) => each.id === question.label && each.answered) &&
-        !listed(question.label),
-    )
-    .map((question) => ({ check: "question_unanswered", detail: question.label }));
-}
-
 function formFailures(answer: DraftAnswer, context: DraftingContext): CheckFailure[] {
   const { rules, voice } = context;
   const failures: CheckFailure[] = [];
@@ -166,11 +151,6 @@ function formFailures(answer: DraftAnswer, context: DraftingContext): CheckFailu
       check: "too_long",
       detail: `${String(words)} of ${String(rules.maxWords)} words`,
     });
-  if (
-    rules.language !== null &&
-    (answer.language === null || baseLanguage(answer.language) !== baseLanguage(rules.language))
-  )
-    failures.push({ check: "wrong_language", detail: rules.language });
   if (voice.signature !== null) {
     const firstLine = voice.signature.split("\n").find((line) => line.trim() !== "") ?? "";
     const lastLine =
@@ -183,8 +163,6 @@ function formFailures(answer: DraftAnswer, context: DraftingContext): CheckFailu
   }
   if (/^--\s*$/m.test(answer.body))
     failures.push({ check: "signature_in_body", detail: "signature delimiter" });
-  if (rules.mode === "full" && answer.next_step === "")
-    failures.push({ check: "no_next_step", detail: "next step" });
   return failures;
 }
 
@@ -194,34 +172,17 @@ export function checkDraft(answer: DraftAnswer, context: DraftingContext): Check
     ...claimFailures(answer, context),
     ...textFailures(answer, context),
     ...commitmentFailures(answer.body, context.account, context.attributes),
-    ...questionFailures(answer, context),
     ...formFailures(answer, context),
   ];
 }
 
-/** Checks that read what the model listed beside its text, which written text does not have. */
-const LISTED_ONLY: readonly DraftCheck[] = ["no_next_step", "wrong_language"];
-
 /**
- * The checks a reply written outside the model (by a person's agent) is held
- * to: figures, prices, links, earlier commitments, length and signature.
- * Claims, questions, language and next step need what the model lists with
- * its text, so they are left out.
+ * The checks of a reply given as text alone (by a person's agent): figures,
+ * prices, links, earlier commitments, length and signature. It lists no
+ * claims, so none is checked.
  */
 export function writtenTextFailures(body: string, context: DraftingContext): CheckFailure[] {
-  const answer: DraftAnswer = {
-    body,
-    language: context.rules.language,
-    next_step: "",
-    questions: [],
-    claims: [],
-    unanswerable: [],
-  };
-  return [
-    ...textFailures(answer, context),
-    ...commitmentFailures(body, context.account, context.attributes),
-    ...formFailures(answer, context).filter((failure) => !LISTED_ONLY.includes(failure.check)),
-  ];
+  return checkDraft({ body, claims: [] }, context);
 }
 
 /** The distinct checks that failed, in the catalog's order. */

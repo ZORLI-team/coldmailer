@@ -1,12 +1,11 @@
 /**
  * Research as tasks (CR-185), over research's harness (the fake web, local
  * R2 and the Workflow itself) and the task API's: a company is researched,
- * its events run, and agents fill in the form. Model calls are recorded,
- * and there must be none.
+ * its events run, and agents fill in the form.
  */
 import type { Id } from "@ce/core/ids";
 import { newId } from "@ce/core/ids";
-import { asc, deadLetters, eq, outboxEvents, settings, tasks, type Row } from "@ce/db";
+import { asc, deadLetters, eq, outboxEvents, researchBriefs, tasks, type Row } from "@ce/db";
 import { introspectWorkflowInstance } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { expect } from "vitest";
@@ -27,22 +26,20 @@ import { startResearch } from "../../../workflows/research/start.ts";
 import { fitOf } from "../../fit/index.ts";
 import { CONTENT, created } from "../../personas/fixtures/personas.ts";
 import { eventOf, takeWork } from "./replies.ts";
-import { clock, db, provisionedWorkspace, member, useTasksOnly, type As } from "./tasks-api.ts";
+import {
+  clock,
+  db,
+  decide,
+  member,
+  provisionedWorkspace,
+  typesFor,
+  useTasksOnly,
+  type As,
+} from "./tasks-api.ts";
 
 export function useResearchTasks(): void {
   useResearch();
   useTasksOnly();
-}
-
-export async function letAgentsResearch(workspaceId: Id<"ws">, research = true): Promise<void> {
-  const repository = db().forWorkspace(workspaceId);
-  await repository.delete(settings, eq(settings.section, "agent_work"));
-  await repository.insert(settings, {
-    section: "agent_work",
-    value: { replies: false, research },
-    version: 1,
-    updatedBy: "usr_owner",
-  });
 }
 
 export interface Study {
@@ -72,7 +69,6 @@ export async function study(
   const domain = northwindDomain();
   northwindSite(domain);
   const { workspaceId } = await provisionedWorkspace();
-  await letAgentsResearch(workspaceId);
   const person = member(workspaceId);
   const { id, version } = await created(person, {
     ...persona,
@@ -100,7 +96,10 @@ const RELEVANT = new Set([
 const seen = new Set<string>();
 
 /** Runs the events of tasks and of research, those that follow, and the Workflows they start, to their end. */
-export async function settle({ workspaceId, companyId }: Study, redeliver = false): Promise<void> {
+export async function settle(
+  { workspaceId, companyId }: Pick<Study, "workspaceId" | "companyId">,
+  redeliver = false,
+): Promise<void> {
   const runtime = createEventRuntime(env, {
     now: () => clock.now(),
     producers: queues.producers,
@@ -119,10 +118,14 @@ export async function settle({ workspaceId, companyId }: Study, redeliver = fals
       expect(await deliver(runtime, eventOf(row)), row.type).toMatchObject({ acked: true });
       if (row.type !== "task.finished" && row.type !== "task.failed") continue;
       // A first email's end changes nothing in the run.
-      const task = (await taskRows(workspaceId)).findLast(({ contactId }) => contactId === null);
+      const task = (await taskRows(workspaceId)).findLast(
+        (each) => each.companyId === companyId && each.contactId === null,
+      );
       if (task === undefined || row.subject !== `task:${task.id}`) continue;
-      const { brief } = await researchOf(workspaceId, companyId);
-      if (brief === null || brief.runId !== task.runId) continue;
+      const [brief] = await db()
+        .forWorkspace(workspaceId)
+        .select(researchBriefs, { where: eq(researchBriefs.runId, task.runId ?? "") });
+      if (brief === undefined) continue;
       const goesOn = `${brief.runId}-${String(task.version)}`;
       await (
         await introspectWorkflowInstance(env.RESEARCH_WORKFLOW, goesOn)
@@ -170,7 +173,7 @@ const found = (name: string, value: unknown, source_url: string, quote: string) 
 
 /** What a careful agent answers for the site; `over` replaces an answer, null leaves it out. */
 export function answers(
-  { domain }: Study,
+  { domain }: Pick<Study, "domain">,
   over: Record<string, Record<string, unknown> | null> = {},
 ): Record<string, unknown>[] {
   const page = (path: string) => `https://${domain}${path}`;
@@ -183,12 +186,17 @@ export function answers(
     found("hiring", ["Billing Coordinator"], page("/careers"), "Now hiring: Billing Coordinator."),
     found("signal_1", true, page("/careers"), "You will chase invoices and keep our books tidy."),
   ];
-  return all.flatMap((answer) => {
+  const given = new Set(all.map(({ name }) => String(name)));
+  const more = Object.entries(over).flatMap(([name, answer]) =>
+    given.has(name) || answer === null ? [] : [{ name, ...answer }],
+  );
+  const kept = all.flatMap((answer) => {
     const name = String(answer["name"]);
     if (!(name in over)) return [answer];
     const other = over[name];
     return other == null ? [] : [{ name, ...other }];
   });
+  return [...kept, ...more];
 }
 
 /** The next agent takes the task and sends these answers; everything that follows happens. */
@@ -198,3 +206,60 @@ export async function researchedAs(each: Study, fields: unknown[]) {
   await settle(each);
   return outcome;
 }
+
+/** Any company of a workspace, and the persona it is researched for. */
+export interface Researchable extends Pick<Study, "workspaceId" | "companyId" | "domain"> {
+  readonly persona: { readonly id: Id<"prs">; readonly actor: string };
+}
+export type Over = Parameters<typeof answers>[1];
+
+/**
+ * An agent does the company's open research task with `answers`: what the
+ * form does not ask is left out, a question with no answer is not found,
+ * and a person says yes where nobody can decide from the pages.
+ */
+export async function doResearch(each: Researchable, over: Over = {}): Promise<void> {
+  const { workspaceId, companyId, persona } = each;
+  const person = { workspaceId, userId: persona.actor };
+  const type = (await typesFor(person)).find(({ key }) => key === "research_company");
+  const { worker, task, work } = await takeWork(person, [type?.id ?? ""]);
+  const asked = new Map(work.fields.map((field) => [field.name, field]));
+  const found = answers(each, over).filter(({ name }) => asked.has(String(name)));
+  const open = [...asked.keys()].filter(
+    (name) => /^(rules_out|must_have)_/.test(name) && !found.some((one) => one["name"] === name),
+  );
+  const outcome = await worker.result(task, [
+    ...found,
+    ...open.map((name) => ({ name, not_found: true })),
+  ]);
+  expect(outcome.ok, `${outcome.message} ${JSON.stringify(outcome.fields)}`).toBe(true);
+  if (outcome.task?.status !== "done") await decide(person, task.id, "approve");
+  await settle({ workspaceId, companyId });
+}
+
+/** Researches the company from start to end; answers the run and where it ended. */
+export async function researched(each: Researchable, over: Over = {}) {
+  const { workspaceId, companyId, persona } = each;
+  const params = await startResearch(starter(), {
+    workspaceId,
+    companyId,
+    personaId: persona.id,
+    actor: persona.actor,
+    correlationId: newId("cor"),
+  });
+  const instance = await introspectWorkflowInstance(env.RESEARCH_WORKFLOW, params.runId);
+  await instance.waitForStatus("complete");
+  await settle(each);
+  const waiting = async () => (await researchOf(workspaceId, companyId, persona.id)).brief?.status;
+  if ((await waiting()) === "waiting") await doResearch(each, over);
+  return { params, status: await waiting() };
+}
+
+/** Answers that turn a company away, for the reason `quote` gives. */
+export const TURNED_AWAY = ({ domain }: Pick<Study, "domain">): Over => ({
+  must_have_1: {
+    value: false,
+    source_url: `https://${domain}/services`,
+    quote: "Retainers start at three months",
+  },
+});

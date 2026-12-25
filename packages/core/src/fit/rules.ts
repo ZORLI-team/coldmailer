@@ -1,11 +1,11 @@
 /**
- * The persona's hard rules (F-038, AC-F038-1), run before any model call:
+ * The persona's hard rules (F-038, AC-F038-1), run before the answers:
  * a company outside the persona's staff range, outside every region it
  * names, or showing one of its disqualifiers or negative keywords is
  * rejected with the rule and a plain reason. So is one whose pages lacked a
  * site signal the persona requires, or showed one it excludes (CR-141). A
  * rule decides only on what it can read: an unknown size, an unknown place
- * or pages never read never reject; the model weighs it instead.
+ * or pages never read never reject; the agent's answers decide instead.
  */
 import { ownSignalAbsent, siteSignalOf } from "../site-signals/index.ts";
 import { countriesOf, countriesOfAll } from "./regions.ts";

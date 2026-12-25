@@ -1,24 +1,16 @@
 /**
  * The fit of a company whose research an agent did (CR-185): the persona's
- * hard rules first, as for every company, then the checked answers. No
- * model is asked. A person who turned the research down turned the company
- * down.
+ * hard rules first, as for every company, then the checked answers. A person
+ * who turned the research down turned the company down.
  */
 import { FIT_SCORE_MAX } from "@ce/core/constants";
-import { checkFitRules, fitFromAnswers, type FitCompany, type FitPersona } from "@ce/core/fit";
+import { checkFitRules, fitFromAnswers, type FitCompany } from "@ce/core/fit";
 import type { ResearchFacts } from "@ce/db";
 import type { AgentFindings } from "../../workflows/research/run.ts";
-import { signalBoost, type FitDecision } from "./score.ts";
-
-/** Turned away for something it must have and its pages say it has not; null when nothing is missing. */
-export function mustHaveMissing(facts: ResearchFacts | null): FitDecision | null {
-  const { mustHaves = [] } = facts ?? {};
-  const verdict = fitFromAnswers({ ruledOut: [], mustHaves, signals: [] }, 0);
-  return verdict.status === "rejected" ? { ...verdict, source: "rules" } : null;
-}
+import { signalBoost, type FitDecision, type ScorePersona } from "./score.ts";
 
 export function fitOfAnswers(
-  persona: FitPersona & { readonly siteSignals?: { readonly boosted: readonly string[] } },
+  persona: ScorePersona,
   threshold: number,
   company: FitCompany,
   { found, agent }: { found: ResearchFacts | null; agent: AgentFindings },
