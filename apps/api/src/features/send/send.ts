@@ -11,8 +11,9 @@
  *    slot later than now answers `deferred` (retry then, with the same key,
  *    which keeps the slot); a full day answers `deferred` until its 24 hours
  *    have room again.
- *    A reply asks with priority `reply`: it keeps the spacing and the daily
- *    cap but takes the next free slot ahead of queued cold steps (CR-049).
+ *    A reply asks with priority `reply`: it keeps the spacing, takes the
+ *    next slot ahead of queued cold steps (CR-049), and counts toward the
+ *    daily cap without ever waiting for it (CR-200).
  * 4. The message is claimed (`sending`, `send.requested`), tracked as its
  *    controls say (F-046, `../tracking`), sent through the
  *    mailbox's adapter with its Message-ID, then stored: raw in R2 and the

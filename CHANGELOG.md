@@ -6,6 +6,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- An approved reply is no longer held back by its mailbox's daily limit (CR-200). It still counts toward the limit and keeps the gap between emails; cold emails wait instead. A day with many replies can therefore show a few more emails than the limit. Self-hosters: nothing to do.
 - A nudge for people who showed interest and went quiet (CR-196). Four days after your answer, your agent writes one short message in the same conversation. It waits in the inbox until you approve it.
   - Each reply of theirs gets one nudge at most. There is none when either of you wrote since, or a meeting is booked.
   - It starts with answers you send from now on. Switch it off under **Settings**, **Task types**: **Nudge someone who went quiet**.
