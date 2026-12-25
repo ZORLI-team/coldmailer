@@ -15,9 +15,9 @@ import { serve } from "@hono/node-server";
 import { createFakeBuildBase, seedDemo, type FakeBuildBase } from "@ce/testing";
 import { withCors } from "@ce/testing/serve";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
-import { createServer, type AddressInfo } from "node:net";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -47,17 +47,38 @@ export interface Stack {
   close: () => Promise<void>;
 }
 
-async function freePort(): Promise<number> {
+/** Below the ports a system gives to outgoing connections (from 32768 on Linux, 49152 on macOS). */
+const PORTS_FROM = 20_000;
+const PORTS_TO = 32_000;
+const handedOut = new Set<number>();
+
+function isFree(port: number): Promise<boolean> {
   return new Promise((resolve, reject) => {
     const server = createServer();
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      const { port } = server.address() as AddressInfo;
+    server.once("error", (error: NodeJS.ErrnoException) => {
+      if (error.code === "EADDRINUSE") resolve(false);
+      else reject(error);
+    });
+    server.listen(port, "localhost", () => {
       server.close(() => {
-        resolve(port);
+        resolve(true);
       });
     });
   });
+}
+
+/**
+ * A port nothing listens on. The Workers take theirs only after the build and
+ * the migrations, so it must not be one that a connection opened meanwhile
+ * could be given ("Address already in use").
+ */
+async function freePort(): Promise<number> {
+  for (;;) {
+    const port = randomInt(PORTS_FROM, PORTS_TO);
+    if (handedOut.has(port) || !(await isFree(port))) continue;
+    handedOut.add(port);
+    return port;
+  }
 }
 
 function run(command: string, args: string[], cwd: string): void {
