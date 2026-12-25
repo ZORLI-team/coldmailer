@@ -85,6 +85,7 @@ describe("archiving a campaign", () => {
           json(200, {
             items: [campaignSummary({ status: "archived", archivedAt: NOW })],
             next: null,
+            nextCursor: null,
           }),
       }),
     );
@@ -127,6 +128,7 @@ describe("enrolling after archive and cooldown", () => {
               }),
             ],
             next: null,
+            nextCursor: null,
           }),
       }),
     );

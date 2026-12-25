@@ -70,7 +70,8 @@ describe("the list of rules", () => {
     let on = true;
     const network = installNetwork(
       ruleRoutes({
-        [RULES]: () => json(200, { items: [rule({ on }), quietRule], next: null }),
+        [RULES]: () =>
+          json(200, { items: [rule({ on }), quietRule], next: null, nextCursor: null }),
         [CHANGE_RULE]: () => {
           on = false;
           return json(200, rule({ on }));
@@ -180,7 +181,9 @@ describe("writing a rule", () => {
   it("CR-185 says when a rule needs agents to read the replies", async () => {
     const off = taskType({ key: "read_reply", name: "Read a reply", on: false });
     installNetwork(
-      ruleRoutes({ [TYPES]: () => json(200, { items: [taskType(), off], next: null }) }),
+      ruleRoutes({
+        [TYPES]: () => json(200, { items: [taskType(), off], next: null, nextCursor: null }),
+      }),
     );
     renderAppAt(`/settings/task-rules/${RULE}`);
     await screen.findByText("This works only while agents read and answer replies.");
@@ -211,7 +214,9 @@ describe("writing a rule", () => {
   });
 
   it("CR-185 a rule that is gone says so", async () => {
-    installNetwork(ruleRoutes({ [RULES]: () => json(200, { items: [], next: null }) }));
+    installNetwork(
+      ruleRoutes({ [RULES]: () => json(200, { items: [], next: null, nextCursor: null }) }),
+    );
     renderAppAt(`/settings/task-rules/${RULE}`);
     expect(await screen.findByText("This rule was removed.")).toBeTruthy();
   });

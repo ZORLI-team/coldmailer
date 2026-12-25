@@ -93,8 +93,8 @@ export async function readProfile(api: WorkspaceApi): Promise<WorkspaceProfile> 
     company,
     ownSignals,
     offers,
-    moreOffers: offerList.items.length > offers.length || offerList.next !== null,
+    moreOffers: offerList.items.length > offers.length || offerList.nextCursor !== null,
     personas,
-    morePersonas: personaList.items.length > personas.length || personaList.next !== null,
+    morePersonas: personaList.items.length > personas.length || personaList.nextCursor !== null,
   };
 }

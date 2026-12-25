@@ -48,7 +48,11 @@ describe("starting from the website", () => {
       emptyWorkspace({
         ...connected,
         [HOME.offers]: () =>
-          json(200, { items: [{ id: "ofr_1", name: "InvoiceBot", version: 1 }], next: null }),
+          json(200, {
+            items: [{ id: "ofr_1", name: "InvoiceBot", version: 1 }],
+            next: null,
+            nextCursor: null,
+          }),
       }),
     );
     await openHome();

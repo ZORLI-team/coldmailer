@@ -5,7 +5,7 @@ export const LIST = `GET ${API}/v1/companies`;
 export const PREVIEW = `POST ${API}/v1/imports/preview`;
 export const RUN = `POST ${API}/v1/imports`;
 export const NEXT_CURSOR = "co_01JD0000000000000000000002";
-export const NEXT = `GET ${API}/v1/companies?before=${NEXT_CURSOR}`;
+export const NEXT = `GET ${API}/v1/companies?cursor=${NEXT_CURSOR}`;
 export const COMPANY_ID = "co_01JD0000000000000000000001";
 export const ONE = `GET ${API}/v1/companies/${COMPANY_ID}`;
 const NOW = Date.UTC(2026, 10, 16);
@@ -57,7 +57,7 @@ export function preview(overrides: Record<string, unknown> = {}) {
 export function companyRoutes(extra: Routes = {}): Routes {
   return {
     ...readyRoutes(),
-    [LIST]: () => json(200, { items: [company()], next: null }),
+    [LIST]: () => json(200, { items: [company()], next: null, nextCursor: null }),
     [ONE]: () =>
       json(200, {
         ...company(),

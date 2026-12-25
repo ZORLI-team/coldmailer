@@ -91,7 +91,7 @@ export function summary(overrides: Record<string, unknown> = {}) {
 export function personaRoutes(extra: Routes = {}): Routes {
   return {
     ...readyRoutes(),
-    [LIST]: () => json(200, { items: [summary()], next: null }),
+    [LIST]: () => json(200, { items: [summary()], next: null, nextCursor: null }),
     [PERSONA]: () => json(200, persona()),
     [VERSION_1]: () =>
       json(
@@ -109,6 +109,7 @@ export function personaRoutes(extra: Routes = {}): Routes {
           { id: OFFER_ID, name: "InvoiceBot", version: 2, usedForDrafts: true, updatedAt: NOW },
         ],
         next: null,
+        nextCursor: null,
       }),
     [AGENT]: () => json(200, EMPTY_CONVERSATION),
     [AGENT_NEW]: () => json(200, EMPTY_CONVERSATION),

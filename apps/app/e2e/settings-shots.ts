@@ -160,6 +160,7 @@ export async function openGiveItems(stack: Stack, page: Page): Promise<void> {
           item("offer", "off_01JD0000000000000000000033", "Month-end close audit"),
         ],
         next: null,
+        nextCursor: null,
       }),
     }),
   );

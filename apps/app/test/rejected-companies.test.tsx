@@ -42,7 +42,7 @@ describe("the rejected companies screen", () => {
   it("CR-139 lists each rejection with its persona, score and reason, and moves one back", async () => {
     const network = installNetwork({
       ...readyRoutes(),
-      [`GET ${REJECTED}`]: () => json(200, { items: [ROW], next: null }),
+      [`GET ${REJECTED}`]: () => json(200, { items: [ROW], next: null, nextCursor: null }),
       [`POST ${MOVE_BACK}`]: () =>
         json(200, {
           ...ROW,
@@ -62,7 +62,8 @@ describe("the rejected companies screen", () => {
     expect(row.getByText("Agency finance lead")).toBeTruthy();
     expect(row.getByText("41 of 60 needed")).toBeTruthy();
     expect(row.getByText("Mostly one-off projects.")).toBeTruthy();
-    network.routes[`GET ${REJECTED}`] = () => json(200, { items: [], next: null });
+    network.routes[`GET ${REJECTED}`] = () =>
+      json(200, { items: [], next: null, nextCursor: null });
     await userEvent.click(row.getByRole("button", { name: "Move Kiln and Co back" }));
     await waitFor(() => {
       expect(network.sent(`POST ${MOVE_BACK}`)).toHaveLength(1);
@@ -73,8 +74,8 @@ describe("the rejected companies screen", () => {
   it("CR-139 the Companies screen links to it", async () => {
     installNetwork({
       ...readyRoutes(),
-      [`GET ${API}/v1/companies`]: () => json(200, { items: [], next: null }),
-      [`GET ${REJECTED}`]: () => json(200, { items: [], next: null }),
+      [`GET ${API}/v1/companies`]: () => json(200, { items: [], next: null, nextCursor: null }),
+      [`GET ${REJECTED}`]: () => json(200, { items: [], next: null, nextCursor: null }),
     });
     renderAppAt("/companies");
     await userEvent.click(await screen.findByRole("link", { name: "Rejected by fit" }));

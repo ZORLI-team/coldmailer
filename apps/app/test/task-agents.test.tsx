@@ -157,7 +157,7 @@ describe("task types in Settings", () => {
     const network = installNetwork(
       taskRoutes({
         [AGENTS]: () => json(200, agents({ types: [LOOK_UP] })),
-        [TYPES]: () => json(200, { items: [taskType({ on })], next: null }),
+        [TYPES]: () => json(200, { items: [taskType({ on })], next: null, nextCursor: null }),
         [CHANGE]: () => {
           on = false;
           return json(200, taskType({ on }));

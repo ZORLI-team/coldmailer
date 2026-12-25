@@ -58,7 +58,8 @@ const readReply = (change: Partial<Schemas.TaskType> = {}) =>
     ],
     ...change,
   });
-const withReplies = () => json(200, { items: [taskType(), readReply()], next: null });
+const withReplies = () =>
+  json(200, { items: [taskType(), readReply()], next: null, nextCursor: null });
 
 describe("switching off a type of the product's own work", () => {
   const SWITCH = `PATCH ${API}/v1/task-types/${MAKE}`;
@@ -67,7 +68,7 @@ describe("switching off a type of the product's own work", () => {
     let now = readReply();
     const network = installNetwork(
       taskRoutes({
-        [TYPES]: () => json(200, { items: [now], next: null }),
+        [TYPES]: () => json(200, { items: [now], next: null, nextCursor: null }),
         [SWITCH]: () => json(200, (now = readReply({ on: !now.on }))),
       }),
     );

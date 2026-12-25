@@ -74,7 +74,7 @@ function useFound(search: Search) {
   const [cursor, setCursor] = useState<string | null>(null);
   const [before, setBefore] = useState<readonly Found[]>([]);
   const page = useFoundPage(search, cursor);
-  const next = page.data?.next ?? null;
+  const next = page.data?.nextCursor ?? null;
   return {
     items: [...before, ...(page.data?.items ?? [])],
     next,

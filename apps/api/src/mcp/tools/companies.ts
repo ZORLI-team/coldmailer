@@ -14,10 +14,9 @@ import { anySignalSchema } from "../../features/site-signals/index.ts";
 import { importInputSchema } from "../../features/import/http/schemas.ts";
 import { defineOutreachTool, workspaceField } from "./define.ts";
 import { APP_PATHS, linked } from "./links.ts";
+import { cursorField, pageFields, pageQuery } from "./page.ts";
 
 const COMPANY_ID = idPattern("co");
-
-const before = z.string().optional().describe("The `next` of the previous page.");
 
 export const listCompaniesTool = defineOutreachTool({
   name: "list_companies",
@@ -27,7 +26,7 @@ export const listCompaniesTool = defineOutreachTool({
   access: "read",
   input: z.object({
     workspaceId: workspaceField,
-    before,
+    ...pageFields,
     search: z
       .string()
       .optional()
@@ -41,15 +40,15 @@ export const listCompaniesTool = defineOutreachTool({
         "Only companies whose latest research read their pages and did not see this signal.",
       ),
   }),
-  run: ({ before: page, search, signal, withoutSignal }, api) =>
-    api.get("/v1/companies", { before: page, q: search, signal, withoutSignal }),
+  run: ({ search, signal, withoutSignal, ...page }, api) =>
+    api.get("/v1/companies", { q: search, signal, withoutSignal, ...pageQuery(page) }),
 });
 
 export const getCompanyTool = defineOutreachTool({
   name: "get_company",
   title: "Read a company",
   description:
-    "Reads one company and the people known there, with its account (CR-124): what anyone in the workspace told it (prices, discounts, terms, promises, next steps, to whom and when), notes, who introduced or reports to whom (and colleagues someone named who are not contacts yet, CR-130), the conversations you may read, the attributes set on the company and its people (CR-127), each with what it means, and commitments suggested from sent mail that wait for a person (CR-131; keep or dismiss them with manage_account_memory). With `timeline`, also one page of who said what to whom there, newest first (CR-131): messages, commitments made, kept, dismissed or removed, notes with their versions and removal, introductions and relationships added or removed, and attributes set (with the value before, CR-133) or cleared, each with who and when; pass its `next` as `timelineCursor` for the page before. Stay consistent with it when you write to anyone there.",
+    "Reads one company and the people known there, with its account (CR-124): what anyone in the workspace told it (prices, discounts, terms, promises, next steps, to whom and when), notes, who introduced or reports to whom (and colleagues someone named who are not contacts yet, CR-130), the conversations you may read, the attributes set on the company and its people (CR-127), each with what it means, and commitments suggested from sent mail that wait for a person (CR-131; keep or dismiss them with manage_account_memory). With `timeline`, also one page of who said what to whom there, newest first (CR-131): messages, commitments made, kept, dismissed or removed, notes with their versions and removal, introductions and relationships added or removed, and attributes set (with the value before, CR-133) or cleared, each with who and when; pass its `nextCursor` as `timelineCursor` for the page before. Stay consistent with it when you write to anyone there.",
   access: "read",
   input: z.object({
     workspaceId: workspaceField,
@@ -58,7 +57,7 @@ export const getCompanyTool = defineOutreachTool({
     timelineCursor: z
       .string()
       .optional()
-      .describe("The timeline's `next` from the previous call, for the older page."),
+      .describe("The timeline's `nextCursor` from the previous call, for the older page."),
   }),
   run: async ({ companyId, timeline, timelineCursor }, api) => {
     const wantsTimeline = timeline === true || timelineCursor !== undefined;
@@ -104,7 +103,7 @@ export const findCompaniesTool = defineOutreachTool({
       .optional()
       .describe("How many people work there. Leaves out companies whose size is not known."),
     name: z.string().optional().describe("Part of the company's name or domain."),
-    cursor: z.string().optional().describe("The `next` of the previous page."),
+    cursor: cursorField,
   }),
   run: async ({ country, about, kinds, region, town, sizes, name, cursor }, api) => {
     if (country === undefined) return await api.get("/v1/company-directory");

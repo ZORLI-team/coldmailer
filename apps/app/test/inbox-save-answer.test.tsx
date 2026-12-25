@@ -56,6 +56,7 @@ describe("saving an approved answer from the inbox", () => {
               summary(),
             ],
             next: null,
+            nextCursor: null,
           }),
         [ADD_ANSWER]: () =>
           json(201, {
@@ -103,7 +104,7 @@ describe("saving an approved answer from the inbox", () => {
     const network = installNetwork(
       inboxRoutes({
         [THREAD_DRAFT]: () => json(200, { draft: sentDraft() }),
-        [LIST]: () => json(200, { items: [], next: null }),
+        [LIST]: () => json(200, { items: [], next: null, nextCursor: null }),
       }),
     );
     renderAppAt(`/inbox?thread=${PRIYA}`);
@@ -112,7 +113,7 @@ describe("saving an approved answer from the inbox", () => {
       expect(network.sent(LIST)).toHaveLength(1);
     });
     expect(screen.queryByRole("button", { name: "Save as an approved answer" })).toBeNull();
-    network.routes[LIST] = () => json(200, { items: [summary()], next: null });
+    network.routes[LIST] = () => json(200, { items: [summary()], next: null, nextCursor: null });
     network.routes[THREAD_DRAFT] = () => json(200, { draft: draft() });
     renderAppAt(`/inbox?thread=${PRIYA}`);
     await screen.findByRole("form", { name: "Reply" });

@@ -82,7 +82,7 @@ export function namedStep(page: { items: readonly { name: string }[] }, todo: Ho
 
 export function companiesStep(page: Schemas.CompanyPage): Outcome {
   if (page.items.length === 0) return { status: "todo", detail: ht("step.companies.todo") };
-  const key = page.next === null ? "step.companies.done" : "step.companies.doneMore";
+  const key = page.nextCursor === null ? "step.companies.done" : "step.companies.doneMore";
   return { status: "done", detail: ht(key, { count: page.items.length }) };
 }
 

@@ -117,7 +117,7 @@ type Answers = Record<string, Record<string, unknown> | AgentToolError>;
 
 /** The tool's answer when the API's routes answer `answers`. */
 async function shown(answers: Answers) {
-  const empty = { items: [], next: null, counts: { needs_reply: 0 } };
+  const empty = { items: [], next: null, nextCursor: null, counts: { needs_reply: 0 } };
   const dispatch = (request: Request): Promise<Response> => {
     const { pathname } = new URL(request.url);
     const answer = answers[pathname] ?? empty;
@@ -151,12 +151,21 @@ describe("what the card lists", () => {
         ],
       },
       "/v1/domains": { items: [{ domain: "tryacme.example", status: "failing" }] },
-      "/v1/drafts/waiting": { items: [{ threadId: "thr_1" }, { threadId: "thr_2" }], next: null },
+      "/v1/drafts/waiting": {
+        items: [{ threadId: "thr_1" }, { threadId: "thr_2" }],
+        next: null,
+        nextCursor: null,
+      },
       "/v1/threads/counts": { counts: { needs_reply: 4 } },
-      "/v1/threads": { items: [{ id: "thr_1", subject: "Pricing" }, { subject: " " }], next: null },
+      "/v1/threads": {
+        items: [{ id: "thr_1", subject: "Pricing" }, { subject: " " }],
+        next: null,
+        nextCursor: null,
+      },
       "/v1/review": {
         items: ["Copperleaf", "Brightside", "Oakline"].map((companyName) => ({ companyName })),
         next: 50,
+        nextCursor: "c2",
       },
     });
     expect(answer.items.map(({ title, detail, app_url }) => [title, detail, app_url])).toEqual([

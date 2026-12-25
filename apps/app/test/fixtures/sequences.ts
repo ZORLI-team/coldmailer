@@ -116,9 +116,10 @@ export function sequenceRoutes(extra: Routes = {}): Routes {
       json(200, {
         items: [{ id: SEQUENCE_ID, name: "Agency finance leads", version: 2, updatedAt: NOW }],
         next: null,
+        nextCursor: null,
       }),
     [SEQUENCE]: () => json(200, sequence()),
-    [ENROLMENTS]: () => json(200, { items: ENROLMENT_ITEMS, next: null }),
+    [ENROLMENTS]: () => json(200, { items: ENROLMENT_ITEMS, next: null, nextCursor: null }),
     [MAILBOXES]: () =>
       json(200, {
         items: [

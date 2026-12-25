@@ -85,11 +85,16 @@ describe("the list of tasks", () => {
           json(200, {
             items: [task({ ...waiting, title: "First", priority: "top", tools: ["browser"] })],
             next: 2,
+            nextCursor: "page2",
           }),
         [listKey("group=waiting&page=2")]: () =>
-          json(200, { items: [task({ ...waiting, title: "Second" })], next: null }),
+          json(200, {
+            items: [task({ ...waiting, title: "Second" })],
+            next: null,
+            nextCursor: null,
+          }),
         [listKey(`group=waiting&typeId=${MAKE}&page=1`)]: () =>
-          json(200, { items: [], next: null }),
+          json(200, { items: [], next: null, nextCursor: null }),
       }),
     );
     renderAppAt("/tasks");

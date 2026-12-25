@@ -66,7 +66,7 @@ describe("the sequences list", () => {
 
   it("CL-UI-04 shows the empty state, and a problem the API reports", async () => {
     const network = installNetwork(
-      sequenceRoutes({ [LIST]: () => json(200, { items: [], next: null }) }),
+      sequenceRoutes({ [LIST]: () => json(200, { items: [], next: null, nextCursor: null }) }),
     );
     renderAppAt("/sequences");
     expect(await screen.findByRole("heading", { name: "No sequences yet" })).toBeTruthy();

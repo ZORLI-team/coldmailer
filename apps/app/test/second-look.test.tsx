@@ -34,9 +34,9 @@ describe("the second look at the interface", () => {
   it("CR-176 companies are found by name or domain, and no match says so", async () => {
     const network = installNetwork({
       ...readyRoutes(),
-      [LIST]: () => json(200, { items: [company], next: null }),
-      [`${LIST}?q=copper`]: () => json(200, { items: [company], next: null }),
-      [`${LIST}?q=nobody`]: () => json(200, { items: [], next: null }),
+      [LIST]: () => json(200, { items: [company], next: null, nextCursor: null }),
+      [`${LIST}?q=copper`]: () => json(200, { items: [company], next: null, nextCursor: null }),
+      [`${LIST}?q=nobody`]: () => json(200, { items: [], next: null, nextCursor: null }),
     });
     renderAppAt("/companies");
     const box = await screen.findByRole("searchbox", { name: "Find a company" });

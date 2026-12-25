@@ -49,10 +49,13 @@ export function jsonSchemaOf(shape: Record<string, z.ZodType>): Record<string, u
 /** The route's request as one tool input, published as JSON Schema. */
 export function routeInputOf(id: string, config: RouteConfig): RouteInput {
   const params = shapeOf(config.request?.params, `${id} params`);
-  const query = shapeOf(config.request?.query, `${id} query`);
+  // A field another one replaced stays for the callers that send it; an agent learns only the new one.
+  const query = Object.entries(shapeOf(config.request?.query, `${id} query`)).filter(
+    ([, field]) => field.meta()?.deprecated !== true,
+  );
   const body = bodyOf(config);
   const fields: Record<string, z.ZodType> = {};
-  for (const [name, field] of [...Object.entries(params), ...Object.entries(query)]) {
+  for (const [name, field] of [...Object.entries(params), ...query]) {
     if (name in fields || name === "body" || name === "workspaceId")
       throw new Error(`${id}: field ${name} is used twice`);
     fields[name] = field;
@@ -60,7 +63,7 @@ export function routeInputOf(id: string, config: RouteConfig): RouteInput {
   if (body !== null) fields["body"] = body.required ? body.schema : body.schema.optional();
   return {
     params: Object.keys(params),
-    query: Object.keys(query),
+    query: query.map(([name]) => name),
     hasBody: body !== null,
     fields,
     schema: jsonSchemaOf({ workspaceId: workspaceField, ...fields }),

@@ -168,6 +168,7 @@ describe("re-reading old account memory", () => {
                 messagesRead: 12,
                 teamRead: true,
                 next: null,
+                nextCursor: null,
               },
         );
       },

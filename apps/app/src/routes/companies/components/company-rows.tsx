@@ -27,7 +27,7 @@ import type { CompanyStage } from "../../../components/places/stages.ts";
 
 interface Page {
   readonly items: readonly CompanySummary[];
-  readonly next: string | null;
+  readonly nextCursor: string | null;
 }
 
 const SOURCES: Readonly<Record<CompanySummary["source"], CompaniesWord>> = {
@@ -111,7 +111,7 @@ export function CompanyRows({
 }) {
   const later = useLaterPages(archived, signals, search, stage);
   const lastPage = later.pages.at(-1);
-  const next = lastPage === undefined ? first.next : lastPage.next;
+  const next = lastPage === undefined ? first.nextCursor : lastPage.nextCursor;
   return (
     <>
       <Table>

@@ -51,6 +51,7 @@ function routes(extra: Routes = {}): Routes {
       json(200, {
         items: [{ id: SEQUENCE_ID, name: "Agency finance leads", version: 1, updatedAt: 1 }],
         next: null,
+        nextCursor: null,
       }),
     [SIGNATURES]: () =>
       json(200, {

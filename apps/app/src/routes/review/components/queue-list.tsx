@@ -40,9 +40,9 @@ function Rows({ items, current }: { items: readonly QueueItem[]; current: string
   );
 }
 
-function NextPage({ offset, current }: { offset: number; current: string | undefined }) {
+function NextPage({ cursor, current }: { cursor: string; current: string | undefined }) {
   const [shown, setShown] = useState(false);
-  const page = useQueuePage(offset, shown);
+  const page = useQueuePage(cursor, shown);
   // The button stays while the next page loads, busy, and comes back if it failed (CR-138).
   if (page.data === undefined)
     return (
@@ -60,24 +60,26 @@ function NextPage({ offset, current }: { offset: number; current: string | undef
   return (
     <>
       <Rows items={page.data.items} current={current} />
-      {page.data.next === null ? null : <NextPage offset={page.data.next} current={current} />}
+      {page.data.nextCursor === null ? null : (
+        <NextPage cursor={page.data.nextCursor} current={current} />
+      )}
     </>
   );
 }
 
 export function QueueList({
   items,
-  next,
+  nextCursor,
   current,
 }: {
   items: readonly QueueItem[];
-  next: number | null;
+  nextCursor: string | null;
   current: string | undefined;
 }) {
   return (
     <List aria-label={rw("review.list.label")}>
       <Rows items={items} current={current} />
-      {next === null ? null : <NextPage offset={next} current={current} />}
+      {nextCursor === null ? null : <NextPage cursor={nextCursor} current={current} />}
     </List>
   );
 }

@@ -10,6 +10,7 @@ import { startPersonaSchema } from "../../features/templates-library/http/schema
 import { defineOutreachTool, workspaceField } from "./define.ts";
 import { APP_PATHS, linked } from "./links.ts";
 import { idOf } from "./offers.ts";
+import { pageFields, pageQuery } from "./page.ts";
 
 const PERSONA_ID = idPattern("prs");
 /** A template's BuildBase record id. */
@@ -28,9 +29,9 @@ export const listPersonasTool = defineOutreachTool({
   access: "read",
   input: z.object({
     workspaceId: workspaceField,
-    after: z.string().optional().describe("The `next` of the previous page."),
+    ...pageFields,
   }),
-  run: ({ after }, api) => api.get("/v1/personas", { after }),
+  run: (input, api) => api.get("/v1/personas", pageQuery(input)),
 });
 
 export const getPersonaTool = defineOutreachTool({

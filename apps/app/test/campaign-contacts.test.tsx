@@ -24,8 +24,8 @@ describe("a campaign's contacts", () => {
     installNetwork(
       campaignRoutes({
         [CAMPAIGN_ENROLMENTS]: () =>
-          json(200, { items: [enrolment({ needsALook: false, nextAt })], next }),
-        [`${CAMPAIGN_ENROLMENTS}?before=${next}`]: () =>
+          json(200, { items: [enrolment({ needsALook: false, nextAt })], next, nextCursor: next }),
+        [`${CAMPAIGN_ENROLMENTS}?cursor=${next}`]: () =>
           json(200, {
             items: [
               enrolment({
@@ -35,6 +35,7 @@ describe("a campaign's contacts", () => {
               }),
             ],
             next: null,
+            nextCursor: null,
           }),
       }),
     );

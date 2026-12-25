@@ -68,6 +68,7 @@ function history() {
       { ...base(6), type: "introduction_removed", name: "James", introducedBy: "Raj Patel" },
     ],
     next: null,
+    nextCursor: null,
   };
 }
 

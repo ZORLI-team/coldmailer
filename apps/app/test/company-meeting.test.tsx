@@ -37,7 +37,9 @@ function open(meeting: Record<string, unknown> | null) {
     entry("meeting_booked", 3, { person: "Lee Park", startsAt: null, provider: "calendly" }),
   ];
   installNetwork({
-    ...companyRoutes(accountRoutes({ [TIMELINE]: () => json(200, { items, next: null }) })),
+    ...companyRoutes(
+      accountRoutes({ [TIMELINE]: () => json(200, { items, next: null, nextCursor: null }) }),
+    ),
     [ONE]: () => json(200, { ...company(), people: [], siteSignals: [], ownSignals: [], meeting }),
   });
   renderAppAt(`/companies/${ACCOUNT_COMPANY}`);

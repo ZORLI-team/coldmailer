@@ -15,7 +15,11 @@ beforeEach(() => {
 describe("a person an agent did not write to", () => {
   it("CR-189 a person an agent wrote no email to says why, not only Done", async () => {
     const skipped = task({ status: "done", skipped: "They closed the shop in May." });
-    installNetwork(taskRoutes({ [NEEDS_YOU]: () => json(200, { items: [skipped], next: null }) }));
+    installNetwork(
+      taskRoutes({
+        [NEEDS_YOU]: () => json(200, { items: [skipped], next: null, nextCursor: null }),
+      }),
+    );
     renderAppAt("/tasks");
     const list = within(await screen.findByRole("list", { name: "Tasks" }));
     expect(list.getByText("Not written")).toBeTruthy();

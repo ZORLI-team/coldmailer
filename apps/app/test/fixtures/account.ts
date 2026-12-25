@@ -97,6 +97,7 @@ export function timeline(next: string | null = OLDER_CURSOR) {
       },
     ],
     next,
+    nextCursor: next,
   };
 }
 
@@ -118,6 +119,7 @@ export function olderTimeline() {
       },
     ],
     next: null,
+    nextCursor: null,
   };
 }
 

@@ -163,11 +163,11 @@ export function results(overrides: Record<string, unknown> = {}) {
 export function resultRoutes(extra: Routes = {}): Routes {
   return {
     ...readyRoutes(),
-    [CAMPAIGNS]: () => json(200, { items: [campaignSummary()], next: null }),
+    [CAMPAIGNS]: () => json(200, { items: [campaignSummary()], next: null, nextCursor: null }),
     [RESULTS]: () => json(200, results()),
     [`${RESULTS}?campaignId=${CAMPAIGN_ID}&days=90`]: () =>
       json(200, results({ campaignId: CAMPAIGN_ID, days: 90 })),
-    [threadsOf(`dimension=persona&key=${PERSONA_ID}&measure=positive&offset=0`)]: () =>
+    [threadsOf(`dimension=persona&key=${PERSONA_ID}&measure=positive`)]: () =>
       json(200, {
         items: [
           {
@@ -182,6 +182,7 @@ export function resultRoutes(extra: Routes = {}): Routes {
           },
         ],
         next: null,
+        nextCursor: null,
       }),
     [`GET ${API}/v1/campaigns/directory?contactIds=${CONTACT_ID}&companyIds=${COMPANY_ID}`]: () =>
       json(200, {

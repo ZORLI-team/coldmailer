@@ -34,8 +34,9 @@ const routes = () =>
           }),
         ],
         next: 2,
+        nextCursor: "page2",
       }),
-    [listKey("group=done&page=1")]: () => json(200, { items: [], next: null }),
+    [listKey("group=done&page=1")]: () => json(200, { items: [], next: null, nextCursor: null }),
   });
 
 const column = async (name: string) => within(await screen.findByRole("region", { name }));

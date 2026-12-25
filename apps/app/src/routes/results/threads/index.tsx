@@ -68,12 +68,15 @@ export const Route = createFileRoute("/results/threads/")({
   component: ResultThreadsScreen,
 });
 
-function Page({ search, offset }: { search: ThreadsSearch; offset: number }) {
-  const page = useResultThreads(search, search, offset);
+/** Where each page shown starts; the first starts at null. */
+type Cursors = readonly (string | null)[];
+
+function Page({ search, cursor }: { search: ThreadsSearch; cursor: string | null }) {
+  const page = useResultThreads(search, search, cursor);
   const names = useNames(page.data?.items);
   if (page.isPending) return <Loading shape="list" label={rsw("results.threads.loading")} />;
   if (page.isError) return <ApiProblem area="results" error={page.error} />;
-  if (page.data.items.length === 0 && offset === 0)
+  if (page.data.items.length === 0 && cursor === null)
     return (
       <EmptyState
         title={rsw("results.threads.emptyTitle")}
@@ -118,7 +121,7 @@ function Page({ search, offset }: { search: ThreadsSearch; offset: number }) {
 function ResultThreadsScreen() {
   useResultsStyles();
   const search = Route.useSearch();
-  const [pages, setPages] = useState<number[]>([0]);
+  const [pages, setPages] = useState<Cursors>([null]);
   const period: Period = { campaign: search.campaign, days: search.days };
   return (
     <div className="ce-app-page ce-results">
@@ -131,8 +134,8 @@ function ResultThreadsScreen() {
         title={rsw(`results.threads.title.${search.measure}`)}
         text={search.label === "" ? rsw("results.threads.everything") : search.label}
       />
-      {pages.map((offset) => (
-        <Page key={offset} search={search} offset={offset} />
+      {pages.map((cursor) => (
+        <Page key={cursor} search={search} cursor={cursor} />
       ))}
       <MorePages search={search} pages={pages} onMore={setPages} />
     </div>
@@ -145,11 +148,11 @@ function MorePages({
   onMore,
 }: {
   search: ThreadsSearch;
-  pages: number[];
-  onMore: (pages: number[]) => void;
+  pages: Cursors;
+  onMore: (pages: Cursors) => void;
 }) {
-  const last = useResultThreads(search, search, pages.at(-1) ?? 0);
-  const next = last.data?.next ?? null;
+  const last = useResultThreads(search, search, pages.at(-1) ?? null);
+  const next = last.data?.nextCursor ?? null;
   if (next === null) return null;
   return (
     <Button

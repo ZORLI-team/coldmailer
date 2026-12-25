@@ -32,6 +32,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
 import { useEveryCampaign } from "../../lib/every-page.ts";
+import { pageFrom } from "../../lib/next-pages.ts";
 
 export type QueueItem = Schemas.ReviewQueueItem;
 export type ReviewItem = Schemas.ReviewItem;
@@ -44,12 +45,9 @@ export type RejectReason = Schemas.RejectAngleInput["reason"];
 export type PersonaResearch = Schemas.PersonaResearch;
 export type ResearchBatch = NonNullable<PersonaResearch["batch"]>;
 
-export function useQueuePage(offset: number | null, enabled = true) {
+export function useQueuePage(cursor: string | null, enabled = true) {
   const chosen = useWorkspaceChosen();
-  return useListReviewQueue(
-    { query: offset === null ? {} : { offset } },
-    { enabled: chosen && enabled },
-  );
+  return useListReviewQueue({ query: pageFrom(cursor) }, { enabled: chosen && enabled });
 }
 
 /** One contact's first email, worded by `campaignId`, or by the campaign an approval would use. */

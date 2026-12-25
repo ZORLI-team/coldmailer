@@ -60,8 +60,10 @@ function routes(extra: Routes = {}): Routes {
       json(200, {
         items: [found("Kiln Dental", { places: 2 }), found("Pine Dental", { inWorkspace: true })],
         next: "0.50",
+        nextCursor: "0.50",
       }),
-    [`${SEARCH}&cursor=0.50`]: () => json(200, { items: [found("Lumen Dental")], next: null }),
+    [`${SEARCH}&cursor=0.50`]: () =>
+      json(200, { items: [found("Lumen Dental")], next: null, nextCursor: null }),
     ...extra,
   });
 }
@@ -141,6 +143,7 @@ describe("Find companies", () => {
           json(200, {
             items: [found("Kiln Dental", { size: "11-50" }), found("Lumen Dental")],
             next: null,
+            nextCursor: null,
           }),
       }),
     );
@@ -161,8 +164,8 @@ describe("Find companies", () => {
   it("CR-195 goes past an empty page of a long search by itself, and says when nothing is found", async () => {
     installNetwork(
       routes({
-        [SEARCH]: () => json(200, { items: [], next: "0.50" }),
-        [`${SEARCH}&cursor=0.50`]: () => json(200, { items: [], next: null }),
+        [SEARCH]: () => json(200, { items: [], next: "0.50", nextCursor: "0.50" }),
+        [`${SEARCH}&cursor=0.50`]: () => json(200, { items: [], next: null, nextCursor: null }),
       }),
     );
     renderAppAt("/companies/find");
@@ -174,7 +177,7 @@ describe("Find companies", () => {
   it("CR-195 without a company list it says so and leads to the import", async () => {
     installNetwork(
       routes({
-        [LIST]: () => json(200, { items: [], next: null }),
+        [LIST]: () => json(200, { items: [], next: null, nextCursor: null }),
         [DIRECTORY]: () =>
           json(200, {
             ready: false,

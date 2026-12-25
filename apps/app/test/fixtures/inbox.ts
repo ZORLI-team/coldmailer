@@ -166,7 +166,7 @@ export const THREAD_DRAFT = `GET ${API}/v1/drafts?threadId=${PRIYA}`;
 export function inboxRoutes(extra: Routes = {}): Routes {
   return {
     ...readyRoutes(),
-    [LIST]: () => json(200, { items: [thread(), DANIEL_THREAD], next: null }),
+    [LIST]: () => json(200, { items: [thread(), DANIEL_THREAD], next: null, nextCursor: null }),
     [COUNT]: () => json(200, { counts: COUNTS }),
     [`GET ${API}/v1/mailboxes`]: () =>
       json(200, {

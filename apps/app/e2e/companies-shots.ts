@@ -132,6 +132,7 @@ async function answerRejected(stack: Stack, page: Page): Promise<void> {
           }),
         ],
         next: null,
+        nextCursor: null,
       }),
     }),
   );

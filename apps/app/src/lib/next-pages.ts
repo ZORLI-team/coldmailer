@@ -10,12 +10,16 @@ import { useWorkspaceChosen } from "./workspace-chosen.ts";
 
 interface Page<Item> {
   readonly items: readonly Item[];
-  readonly next: string | null;
+  readonly nextCursor: string | null;
 }
+
+/** The part of a list's query that says where its page starts; null or undefined is the first page. */
+export const pageFrom = (cursor: string | null | undefined): { cursor?: string } =>
+  cursor === null || cursor === undefined ? {} : { cursor };
 
 export function useNextPages<Item>(
   key: readonly unknown[],
-  read: (before: string | undefined) => Promise<Page<Item>>,
+  read: (cursor: string | undefined) => Promise<Page<Item>>,
 ) {
   const pages = useInfiniteQuery<
     Page<Item>,
@@ -27,7 +31,7 @@ export function useNextPages<Item>(
     queryKey: [...key, "pages"],
     enabled: useWorkspaceChosen(),
     initialPageParam: undefined,
-    getNextPageParam: ({ next }) => next ?? undefined,
+    getNextPageParam: ({ nextCursor }) => nextCursor ?? undefined,
     queryFn: ({ pageParam }) => read(pageParam),
   });
   return { ...pages, items: pages.data?.pages.flatMap(({ items }) => items) ?? [] };

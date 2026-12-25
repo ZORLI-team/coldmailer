@@ -71,9 +71,9 @@ describe("site signals", () => {
   it("CR-141 the list shows each company's signals and filters by one seen and one not seen", async () => {
     const network = installNetwork(
       companyRoutes({
-        [LIST]: () => json(200, { items: [COPPERLEAF, LUMEN], next: null }),
-        [WITH_ADS]: () => json(200, { items: [COPPERLEAF], next: null }),
-        [WITH_ADS_NO_BOOKING]: () => json(200, { items: [], next: null }),
+        [LIST]: () => json(200, { items: [COPPERLEAF, LUMEN], next: null, nextCursor: null }),
+        [WITH_ADS]: () => json(200, { items: [COPPERLEAF], next: null, nextCursor: null }),
+        [WITH_ADS_NO_BOOKING]: () => json(200, { items: [], next: null, nextCursor: null }),
       }),
     );
     renderAppAt("/companies");

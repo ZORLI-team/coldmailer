@@ -72,7 +72,7 @@ export function itemFields<Shape extends z.ZodRawShape, Table extends ScopedTabl
       (given) => (given === undefined ? undefined : listed(given)),
       z.array(z.enum(names)).min(1).max(names.length).optional(),
     )
-    .openapi({
+    .meta({
       description: `Only these fields of each item, separated by commas or repeated; ${always.map((name) => `\`${name}\``).join(" and ")} always come${always.length === 1 ? "s" : ""} too. All of them when left out.`,
     });
 

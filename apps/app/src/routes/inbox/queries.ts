@@ -54,6 +54,7 @@ export {
   savedFilters,
 } from "./components/search-params.ts";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
+import { pageFrom } from "../../lib/next-pages.ts";
 
 /** The answers the inbox shows; each change or live update refreshes them. */
 const INBOX_QUERIES: ReadonlySet<string> = new Set([
@@ -92,14 +93,14 @@ export function useThreadPages(filters: ViewFilters, assigned = false) {
     queryKey: ["inboxThreads", filters, assigned] as const,
     enabled,
     initialPageParam: undefined as string | undefined,
-    getNextPageParam: (page) => page.next ?? undefined,
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
     queryFn: ({ pageParam, signal }) => {
       const query = {
         view: filters.view,
         filter: filters.filter,
         mailboxId: filters.mailboxId ?? undefined,
         assigned: assigned ? ("me" as const) : undefined,
-        before: pageParam,
+        cursor: pageParam,
       };
       return filters.query === null
         ? client.call("listThreads", { query }, { signal })
@@ -203,9 +204,9 @@ export type WaitingDraft = Schemas.WaitingDraft;
  * (CR-145, audit finding R2): only for people who approve teammates' drafts.
  */
 /** A draft's versions, newest first (CR-145); read only once `enabled` (its disclosure is open). */
-export function useDraftVersions(draftId: string, before: number | undefined, enabled: boolean) {
+export function useDraftVersions(draftId: string, cursor: string | null, enabled: boolean) {
   return useListDraftVersions(
-    { path: { id: draftId }, query: before === undefined ? {} : { before } },
+    { path: { id: draftId }, query: pageFrom(cursor) },
     { enabled: useWorkspaceChosen() && enabled },
   );
 }

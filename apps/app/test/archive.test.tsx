@@ -67,7 +67,11 @@ describe("archiving an offer", () => {
     const network = installNetwork(
       offerRoutes({
         [ARCHIVED_LIST]: () =>
-          json(200, { items: [summary({ name: "Old offer", archivedAt: NOW })], next: null }),
+          json(200, {
+            items: [summary({ name: "Old offer", archivedAt: NOW })],
+            next: null,
+            nextCursor: null,
+          }),
         [`GET ${API}/v1/offers/${OFFER_ID}`]: () => json(200, offer({ archivedAt: NOW })),
         [RESTORE]: () => json(200, { kind: "offer", id: OFFER_ID, archivedAt: null }),
       }),

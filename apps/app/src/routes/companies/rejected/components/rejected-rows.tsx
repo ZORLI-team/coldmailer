@@ -26,7 +26,7 @@ import { rjw } from "./messages.ts";
 
 interface Page {
   readonly items: readonly RejectedCompany[];
-  readonly next: string | null;
+  readonly nextCursor: string | null;
 }
 
 const nameOf = (row: RejectedCompany) => row.companyName ?? row.companyDomain ?? row.companyId;
@@ -108,7 +108,8 @@ function useLaterPages() {
 export function RejectedRows({ first }: { first: Page }) {
   const later = useLaterPages();
   const mayMove = useHolds(CAMPAIGNS_LAUNCH) !== false;
-  const next = later.pages.at(-1)?.next ?? (later.pages.length === 0 ? first.next : null);
+  const next =
+    later.pages.at(-1)?.nextCursor ?? (later.pages.length === 0 ? first.nextCursor : null);
   return (
     <>
       <Table>

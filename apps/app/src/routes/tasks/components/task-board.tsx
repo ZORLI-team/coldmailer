@@ -75,7 +75,7 @@ function Column({ group, search, nameOf }: BoardProps & { group: TaskGroup }) {
       tone={TONE[group]}
       count={count === undefined ? undefined : formatCount(count)}
       foot={
-        tasks.data === undefined || tasks.data.next === null ? null : (
+        tasks.data === undefined || tasks.data.nextCursor === null ? null : (
           <TextLink asChild standalone size="small">
             <Link to={APP_ROUTES.tasks} search={{ view: "list", group, type: search.type }}>
               {tkw("board.rest")}
