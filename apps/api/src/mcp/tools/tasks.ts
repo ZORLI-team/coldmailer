@@ -21,7 +21,7 @@ import { defineOutreachTool, workspaceField } from "./define.ts";
 import { APP_PATHS, linked } from "./links.ts";
 
 const label = z.string().trim().min(1).max(TASK_LABEL_MAX_CHARACTERS);
-const cell = z.union([z.string(), z.number(), z.null()]);
+const cell = z.union([z.string(), z.number(), z.boolean(), z.null()]);
 
 const fieldAnswer = z.object({
   name: label.describe("The field's name, from work.fields."),
@@ -32,6 +32,7 @@ const fieldAnswer = z.object({
       z.boolean(),
       z.array(z.string()),
       z.array(z.record(z.string(), cell)),
+      z.record(z.string(), cell),
     ])
     .nullable()
     .optional(),

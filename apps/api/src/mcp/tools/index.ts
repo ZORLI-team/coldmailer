@@ -131,6 +131,20 @@ export const OUTREACH_TOOLS: readonly AgentTool[] = Object.freeze([
   getHandoffLinkTool,
 ]);
 
+/** `/mcp?tools=tasks`: a short list for agents that only do tasks (CR-189). */
+export const TASKS_ONLY = "tasks";
+/** What such an agent needs; some AI apps take far fewer tools than there are. */
+export const TASK_WORK_TOOLS: ReadonlySet<string> = new Set([
+  "do_tasks",
+  "manage_tasks",
+  "get_outreach_status",
+  "get_research_guide",
+  "import_companies",
+  "research_companies",
+  "get_company",
+  "get_handoff_link",
+]);
+
 /** Every tool an agent gets: the hand-written ones, then the route tools of `api` (CR-122). */
 export function agentToolsOf(api: Api): AgentTool[] {
   return [...OUTREACH_TOOLS, ...routeTools(api)];

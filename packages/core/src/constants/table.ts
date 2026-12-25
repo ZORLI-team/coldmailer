@@ -102,6 +102,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   RESEARCH_EVIDENCE_MAX: policy(40, "snippets", "fixed"),
   RESEARCH_DETAIL_PAGES_MAX: policy(2, "pages", "fixed"),
   RESEARCH_LINKS_SHOWN_MAX: policy(40, "links", "fixed"),
+  RESEARCH_DATE_AHEAD_DAYS: policy(400, "days", "fixed"),
   RESEARCH_FINDINGS_MAX: policy(30, "facts", "fixed"),
   RESEARCH_FACT_MAX_CHARACTERS: policy(200, "characters", "fixed"),
   RESEARCH_SNIPPET_MAX_CHARACTERS: policy(300, "characters", "fixed"),

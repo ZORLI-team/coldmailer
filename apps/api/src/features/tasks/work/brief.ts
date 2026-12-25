@@ -11,7 +11,14 @@ import type {
   TaskPriority,
   TaskStatus,
 } from "@ce/core/tasks";
-import { exampleAnswers, firstEmailForm, priorityOf, skipIn, withFirstEmail } from "@ce/core/tasks";
+import {
+  exampleAnswers,
+  firstEmailForm,
+  priorityOf,
+  skipIn,
+  SKIP_FIELD,
+  withFirstEmail,
+} from "@ce/core/tasks";
 import { companies, contacts, eq } from "@ce/db";
 import type { TaskRow, TypeVersionRow } from "../context.ts";
 import { awaitedBy } from "../links.ts";
@@ -119,7 +126,10 @@ export async function briefOf(
     })),
     material: await materialOf(context, task),
     fields: [...form],
-    example: exampleAnswers(form),
+    // An email and a reason to write none exclude each other, so the example shows the email.
+    example: exampleAnswers(
+      writesFirstEmail(task) ? form.filter(({ name }) => name !== SKIP_FIELD) : form,
+    ),
     accepted: task.answers,
     person_asks: task.personNote,
     earlier_note: task.agentNote,

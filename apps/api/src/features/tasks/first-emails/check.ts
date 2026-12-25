@@ -3,7 +3,11 @@
  * checks of every first email, each problem on the field that can put it
  * right, in words an agent can act on.
  */
-import { ANGLE_SLOT_MAX_CHARACTERS, ANGLE_TEXT_MAX_CHARACTERS } from "@ce/core/constants";
+import {
+  ANGLE_SLOT_MAX_CHARACTERS,
+  ANGLE_TEXT_MAX_CHARACTERS,
+  TASK_RESULT_TRIES_MAX,
+} from "@ce/core/constants";
 import {
   FIRST_EMAIL_SLOTS,
   sentText,
@@ -14,7 +18,7 @@ import {
 import { checkAngle, type AngleCheck, type AngleCheckFailure } from "../../angles/index.ts";
 import type { TaskContext, TaskRow } from "../context.ts";
 import { angleAnswerIn } from "./answers.ts";
-import { reasonProblems, soundProblems } from "./human.ts";
+import { reasonProblems, soundProblems, unlistedStatements } from "./human.ts";
 import { emailOf } from "./plan.ts";
 
 const FACTS: Partial<Record<AngleCheck, string>> = {
@@ -125,6 +129,16 @@ export async function firstEmailProblems(
   return [
     ...checkAngle(answer, email.context).failures.flatMap((failure) => problemOf(answers, failure)),
     ...reasonProblems(answer, email.context),
+    // On the last try it goes to Review, marked, where a person must read it.
+    ...(task.tries + 1 >= TASK_RESULT_TRIES_MAX
+      ? []
+      : unlistedStatements(answer, email.context.company.name).map((sentence) =>
+          problem(
+            FIRST_EMAIL_SLOTS.find((slot) => textOf(answers, slot).includes(sentence)) ?? "opener",
+            sentence,
+            "Something the material shows, listed in facts with its label and exact words; or said as a guess, such as my guess is; or left out",
+          ),
+        )),
     ...sound,
   ];
 }

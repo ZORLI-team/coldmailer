@@ -54,10 +54,15 @@ describe("the facts of a research result", () => {
     const good = row(each.domain);
     const refused = await worker.result(task, [
       ...answers(each),
-      findings(good, row(each.domain, wrong), row(each.domain, { topic: "gossip" })),
+      findings(
+        good,
+        row(each.domain, wrong),
+        row(each.domain, { topic: "gossip" }),
+        row(each.domain, { date: "2199" }),
+      ),
     ]);
     expect(refused.fields).toMatchObject([{ name: "findings", code: "wrong_form" }]);
-    expect(refused.fields?.[0]?.expected).toMatch(/Row 2: quote.*Row 3: topic/);
+    expect(refused.fields?.[0]?.expected).toMatch(/Row 2: quote.*Row 3: topic.*Row 4: date/);
     const again = await worker.result(task, [findings(good, guess)]);
     expect(again.code, again.message).toBe("task.accepted");
   });

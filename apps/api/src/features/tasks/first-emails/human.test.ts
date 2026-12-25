@@ -18,7 +18,7 @@ import {
 import { answers, research, researchedAs, settle, useResearchTasks } from "../fixtures/research.ts";
 import { takeWork } from "../fixtures/replies.ts";
 import { db, publish } from "../fixtures/tasks-api.ts";
-import { reasonProblems } from "./human.ts";
+import { reasonProblems, unlistedStatements } from "./human.ts";
 
 useResearchTasks();
 
@@ -33,7 +33,9 @@ const bakery: AngleContext = angleContext({
 const says = (label: string): AngleAnswer => ({
   ...cleanAngle(),
   whyNow: "something_changed",
-  claims: [{ text: "x", about: "prospect", sources: [{ label, quote: "x" }] }],
+  claims: [
+    { text: "your second shop", about: "prospect", sources: [{ label, quote: "second shop" }] },
+  ],
 });
 
 describe("a reason that is this company's own", () => {
@@ -63,6 +65,61 @@ describe("a reason that is this company's own", () => {
     await researchedAs(each, [...answers(each), findings]);
     const { work } = await takeWork(each.person);
     expect(work.material).toMatch(/E\d+ \(2019-05, old; it shows: They hired for billing\)/);
+  });
+});
+
+describe("what nobody can check", () => {
+  const told = (bridge: string, claims: AngleAnswer["claims"] = []): AngleAnswer => ({
+    ...cleanAngle(),
+    slots: [{ name: "bridge", text: bridge }],
+    claims,
+  });
+
+  it.each([
+    ["Northwind Studio", "You lost two big clients last year."],
+    ["Harbour Bakery", "Harbour Bakery threw away half its bread in May. It adds up."],
+  ])("CR-189 a statement about %s in no row of facts is named", (company, sentence) => {
+    expect(unlistedStatements(told(sentence), company)).toEqual([
+      sentence.replace(" It adds up.", ""),
+    ]);
+    const listed = [
+      { text: sentence.split(".")[0] ?? "", about: "prospect" as const, sources: [] },
+    ];
+    expect(unlistedStatements(told(sentence, listed), company)).toEqual([]);
+  });
+
+  it("CR-189 a guess, a question and what others do need no row", () => {
+    for (const sentence of [
+      "My guess is that you bake through the night.",
+      "Do you still send them by hand?",
+      "Bakeries like yours often throw bread away.",
+      "I can show you how two others did it.",
+    ])
+      expect(unlistedStatements(told(sentence), "Harbour Bakery"), sentence).toEqual([]);
+  });
+
+  it("CR-189 one word proves nothing", () => {
+    const claims = [
+      { text: "you", about: "prospect" as const, sources: [{ label: "E1", quote: "a" }] },
+    ];
+    expect(reasonProblems({ ...cleanAngle(), claims }, angleContext())).toMatchObject([
+      { name: "facts" },
+    ]);
+  });
+
+  it("CR-189 one an agent will not drop waits in Review, marked, so no group approves it", async () => {
+    const each = await toWriteTo();
+    const { worker, task } = await takeWork(each.person);
+    const sent = written({ bridge: "You lost two big clients last year." });
+    const refused = await worker.result(task, sent);
+    expect(refused.fields).toMatchObject([{ name: "bridge", code: "breaks_rule" }]);
+    await worker.result(task, sent);
+    const last = await worker.result(task, sent);
+    expect(last.code, last.message).toBe("task.accepted");
+    await settle(each);
+    expect(await anglesIn(each.workspaceId)).toMatchObject([
+      { status: "flagged", failedChecks: [{ check: "claim_uncited" }] },
+    ]);
   });
 });
 

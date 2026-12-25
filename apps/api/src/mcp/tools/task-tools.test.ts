@@ -230,6 +230,31 @@ describe("manage_tasks", () => {
   });
 });
 
+describe("results as different AI apps send them", () => {
+  it("CR-189 takes a table as JSON text and as a single row, and an empty optional field", async () => {
+    const t = await outreachTeam(api);
+    const table = { name: "clients", label: "Clients", kind: "table", source: false };
+    const fields = [
+      { ...table, required: true, options: ["name", "since"] },
+      { name: "other", label: "Other", kind: "text", required: false, source: false },
+    ];
+    const row = { name: "Harbour Bakery", since: 2019 };
+    for (const value of [JSON.stringify([row]), row]) {
+      await addTask(t.memberToken, { fields });
+      const { outcome } = await next(t.memberToken);
+      const sent = await doTasks(t.memberToken, {
+        action: "result",
+        ...{ agent: outcome.agent.id, task_id: outcome.task.id, attempt: outcome.task.attempt },
+        fields: [
+          { name: "clients", value },
+          { name: "other", value: "" },
+        ],
+      });
+      expect(sent.outcome.ok, JSON.stringify(sent.outcome)).toBe(true);
+    }
+  });
+});
+
 describe("the do-tasks skill", () => {
   it("CR-185 names only tools and actions that exist, and every next step", async () => {
     const t = await outreachTeam(api);

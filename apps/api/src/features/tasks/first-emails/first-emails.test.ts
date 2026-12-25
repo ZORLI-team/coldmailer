@@ -195,6 +195,10 @@ describe("the thinking behind a first email", () => {
       status: "done",
       answers: { skip: { value: why } },
     });
+    const list = await answerOf<{ items: { skipped: string | null }[] }>(
+      send("GET", "/v1/tasks?group=done", each.person),
+    );
+    expect(list.items.map(({ skipped }) => skipped)).toContain(why);
   });
 
   it("CR-189 a person who disagrees opens it again and gets their email", async () => {

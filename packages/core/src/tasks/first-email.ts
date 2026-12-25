@@ -56,8 +56,10 @@ const DOUBT: TaskField = Object.freeze({
   source: false,
   help: "One sentence: the best argument against writing to this person now, for the person who approves the email.",
 });
+/** The field that says why nobody should be written to. */
+export const SKIP_FIELD = "skip";
 const SKIP: TaskField = Object.freeze({
-  name: "skip",
+  name: SKIP_FIELD,
   label: "Why nobody should write now",
   kind: "text",
   required: false,

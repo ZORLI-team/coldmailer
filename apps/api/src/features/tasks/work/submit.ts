@@ -188,7 +188,7 @@ async function checkedByProduct(
   read: Checked,
   sent: { readonly finish: boolean; readonly pages: PageLooker },
 ): Promise<Checked> {
-  const checked = await withFindingsRead(task, read, sent.pages);
+  const checked = await withFindingsRead(task, read, sent.pages, context.runtime.now());
   const known = answersWith(task, checked.accepted);
   const refused = new Set(checked.problems.map(({ name }) => name));
   const problems = (await productProblems(context, task, known, sent)).filter(

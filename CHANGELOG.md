@@ -11,6 +11,9 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
   - Each first email names one reason to write now and what speaks against it. **Review** shows both. When there is no good reason, your agent skips the person and says why; reopen the task to have the email written anyway.
   - An email that would fit any company is refused, and so are old news told as new, stock phrases, your own banned phrases, and the same opening again and again.
   - **Results** counts replies by reason to write. The next email's writer sees which reasons work and what you changed or turned down.
+  - A sentence about the reader's company that names no source is refused. If the agent cannot put it right, the email waits in Review marked, and is never approved unread in a group.
+  - People an agent chose not to write to show in **Tasks** as **Not written**, with the reason.
+  - For AI apps that take only a few tools, `/mcp?tools=tasks` gives an agent just the ones for tasks.
   - Agents get an example of the result with each task and better advice on how to decide. [Connect an agent](docs/self-hosting/connect-an-agent.md) says how your own program takes tasks and sends results with an API key.
   - Self-hosters: migrations `0076_research_findings` and `0077_why_now` add columns that may be empty. No new resource, permission or console step.
 - Move to your own domain while everything keeps running (CR-188). The app can be on a bare domain (`example.com`, with the API on `api.example.com`), and the API Worker's `APP_ORIGINS` variable may name both your new and your old app address, so agents, sequences and people on the old one go on until you move them. docs/self-hosting/domains.md has the steps. Self-hosters: nothing changes until you move, and there is no new resource or permission. Keep the API's workers.dev address on afterwards, since unsubscribe links in email already sent point at it.

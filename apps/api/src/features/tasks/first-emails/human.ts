@@ -22,6 +22,7 @@ import {
 } from "@ce/core/tasks";
 import { angles, desc, eq } from "@ce/db";
 import type { AngleAnswer, AngleContext } from "../../angles/index.ts";
+import { flat, wordCount } from "../../drafting/check/text.ts";
 import { voiceOf } from "../../drafting/index.ts";
 import type { TaskContext, TaskRow } from "../context.ts";
 
@@ -34,6 +35,46 @@ const problem = (name: string, sent: string, expected: string): TaskFieldProblem
   expected,
 });
 
+/** Enough words to say something: one word, or one letter, proves nothing. */
+const says = (text: string): boolean => wordCount(text) >= 2 || text.trim().length >= SAYS_LETTERS;
+const SAYS_LETTERS = 8;
+
+const SENTENCE_BREAK = /(?<=[.!?]["'\u201d\u2019)]*)\s+/;
+/** You as the one a thing is done for or shown to: "I can send you", "teams like yours". */
+const NOT_ABOUT_YOU =
+  /\b(?:show|tell|send|ask|give|help|let|save|to|for|with|like|at|from) (?:you|yours|your team)\b/gi;
+const ABOUT_YOU = /\byou(?:r|rs|'re|'ve|'ll|'d)?\b/i;
+/** Said as a guess or a condition, which states nothing. */
+const HEDGED =
+  /\b(?:if|when|may|might|maybe|perhaps|probably|likely|guess|suspect|imagine|assume|wonder|could|would|think|sounds?|seems?|looks?)\b/i;
+
+/** The month, which is no guess: "in May", "May 2026". */
+const MONTH_MAY = /\b(?:in|since|last|this|by|until|from|of|\d+) may\b|\bmay \d+/g;
+
+const bare = (text: string) => flat(text.replace(/[\u2018\u2019]/g, "'")).replace(/[.!?"')]+$/, "");
+
+/**
+ * The sentences that state something of the reader's company and are in no
+ * row of facts, so nobody could check them. Read in English; in another
+ * language Review still marks every sentence without a source.
+ */
+export function unlistedStatements(answer: AngleAnswer, companyName: string): string[] {
+  const listed = answer.claims.map(({ text }) => bare(text));
+  const company = flat(companyName);
+  return answer.slots
+    .filter(({ name }) => name !== "subject")
+    .flatMap(({ text }) => text.trim().split(SENTENCE_BREAK))
+    .filter((sentence) => {
+      const own = bare(sentence);
+      if (own === "" || sentence.includes("?")) return false;
+      if (HEDGED.test(own.replace(MONTH_MAY, " "))) return false;
+      const about =
+        ABOUT_YOU.test(own.replace(NOT_ABOUT_YOU, " ")) ||
+        (company !== "" && own.includes(company));
+      return about && !listed.some((claim) => own.includes(claim) || claim.includes(own));
+    });
+}
+
 /** The evidence behind what the email says about the company. */
 function citedOf(answer: AngleAnswer, { evidence }: AngleContext) {
   const labels = new Set(
@@ -41,19 +82,31 @@ function citedOf(answer: AngleAnswer, { evidence }: AngleContext) {
       .filter(({ about }) => about === "prospect")
       .flatMap(({ sources }) => sources.map(({ label }) => label)),
   );
-  return evidence.filter(({ label }) => labels.has(label));
+  const old = evidence.filter((item) => item.old === true);
+  return evidence
+    .filter(({ label }) => labels.has(label))
+    .map((item) => {
+      // The same words found twice, once with their date.
+      const dated = old.find(
+        ({ text }) => flat(text).includes(flat(item.text)) || flat(item.text).includes(flat(text)),
+      );
+      return dated === undefined ? item : { ...item, old: true, happenedOn: dated.happenedOn };
+    });
 }
 
 /** What makes the reason to write no reason: nothing seen at the company, or old news. */
 export function reasonProblems(answer: AngleAnswer, context: AngleContext): TaskFieldProblem[] {
-  const claims = answer.claims.filter(({ about }) => about === "prospect");
+  const claims = answer.claims.filter(
+    ({ about, text, sources }) =>
+      about === "prospect" && says(text) && sources.some(({ quote }) => says(quote)),
+  );
   // Without one, this email would fit any company.
   if (claims.length === 0)
     return [
       problem(
         "facts",
-        "no statement about the company",
-        "At least one statement in the email about this company, with its label (E1, E2...) and exact words. If nothing in the material gives a reason to write, send only skip",
+        "no full statement about the company",
+        "At least one statement of a few words in the email about this company, with its label (E1, E2...) and exact words. If nothing in the material gives a reason to write, send only skip",
       ),
     ];
   const cited = citedOf(answer, context);
@@ -83,8 +136,8 @@ async function recentOpeners({ repository }: Pick<TaskContext, "repository">, ta
 
 /**
  * How the words sound. On the last try nothing is held against them: a
- * person reads the email in Review anyway, and a good reason to write is
- * worth more than its style.
+ * good reason to write is worth more than its style, and nothing goes out
+ * before a person approves it.
  */
 export async function soundProblems(
   context: TaskContext,

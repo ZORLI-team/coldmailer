@@ -5420,7 +5420,7 @@
         "type": "object",
         "properties": {
           "name": { "type": "string", "maxLength": 120, "description": "The field's name." },
-          "value": { "$ref": "#/components/schemas/TaskValue" },
+          "value": { "$ref": "#/components/schemas/SentTaskValue" },
           "source_url": {
             "type": "string",
             "description": "The https:// address of the page the answer is from."
@@ -5433,6 +5433,40 @@
         },
         "required": ["name"],
         "additionalProperties": false
+      },
+      "SentTaskValue": {
+        "anyOf": [
+          { "type": "string" },
+          { "type": "number" },
+          { "type": "boolean" },
+          { "type": "array", "items": { "type": "string" } },
+          {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "anyOf": [
+                  { "type": "string" },
+                  { "type": "number" },
+                  { "type": "boolean" },
+                  { "type": "null" }
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": {
+              "anyOf": [
+                { "type": "string" },
+                { "type": "number" },
+                { "type": "boolean" },
+                { "type": "null" }
+              ]
+            }
+          },
+          { "type": "null" }
+        ]
       },
       "NextTask": {
         "type": "object",
@@ -5625,6 +5659,10 @@
           },
           "attempt": { "type": "integer" },
           "failures": { "type": "integer" },
+          "skipped": {
+            "type": ["string", "null"],
+            "description": "Why the agent wrote no first email, for a person it found no reason to write to."
+          },
           "agentNote": { "type": ["string", "null"] },
           "version": { "type": "integer" },
           "createdBy": { "type": "string" },
@@ -5655,6 +5693,7 @@
           "retryAt",
           "attempt",
           "failures",
+          "skipped",
           "agentNote",
           "version",
           "createdBy",

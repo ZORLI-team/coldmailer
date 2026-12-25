@@ -103,6 +103,7 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `RESEARCH_EVIDENCE_MAX`                  | `40`       | snippets   | fixed     | Most evidence snippets one research run keeps.                                                                                                          |
 | `RESEARCH_DETAIL_PAGES_MAX`           | `2`                                   | pages      | fixed     | Most single case studies, jobs or news items research reads from the pages that list them, within the page budget (CR-189). |
 | `RESEARCH_LINKS_SHOWN_MAX`            | `40`                                  | links      | fixed     | Most links not read yet that a research task shows its agent (CR-189). |
+| `RESEARCH_DATE_AHEAD_DAYS`            | `400`                                 | days       | fixed     | Farthest ahead a fact's date may be, such as an opening next year (CR-189). |
 | `RESEARCH_FINDINGS_MAX`                  | `30`       | facts      | fixed     | Most facts one research result may list, each with its page, words and date (CR-189). |
 | `RESEARCH_FACT_MAX_CHARACTERS`           | `200`      | characters | fixed     | Longest sentence that says what one such fact is (CR-189). |
 | `RESEARCH_SNIPPET_MAX_CHARACTERS`        | `300`      | characters | fixed     | Longest evidence snippet research keeps.                                                                                                                |

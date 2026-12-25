@@ -2571,7 +2571,7 @@ export type TaskValue =
 export type TaskAnswerInput = {
   /** The field's name. */
   name: string;
-  value?: TaskValue;
+  value?: SentTaskValue;
   /** The https:// address of the page the answer is from. */
   source_url?: string;
   /** Words copied exactly from that page. */
@@ -2579,6 +2579,19 @@ export type TaskAnswerInput = {
   /** It was looked for and is not to be found. */
   not_found?: boolean;
 };
+
+export type SentTaskValue =
+  | string
+  | number
+  | boolean
+  | string[]
+  | {
+      [key: string]: string | number | boolean | null;
+    }[]
+  | {
+      [key: string]: string | number | boolean | null;
+    }
+  | null;
 
 export type NextTask = {
   /** A new number or word of your own for each ask. If the answer gets lost, ask again with the same one and you get the same task. */
@@ -2674,6 +2687,8 @@ export type Task = {
   retryAt: number | null;
   attempt: number;
   failures: number;
+  /** Why the agent wrote no first email, for a person it found no reason to write to. */
+  skipped: string | null;
   agentNote: string | null;
   version: number;
   createdBy: string;

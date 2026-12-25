@@ -4,8 +4,13 @@
  * last try the wrong rows are left out and the others kept, so one bad quote
  * never costs the agent everything else it found.
  */
-import { RESEARCH_FINDINGS_MAX, TASK_RESULT_TRIES_MAX } from "@ce/core/constants";
 import {
+  RESEARCH_DATE_AHEAD_DAYS,
+  RESEARCH_FINDINGS_MAX,
+  TASK_RESULT_TRIES_MAX,
+} from "@ce/core/constants";
+import {
+  endOfDate,
   FINDING_CHECKED,
   FINDINGS,
   findingOf,
@@ -13,7 +18,7 @@ import {
   sentText,
   type TaskFieldProblem,
 } from "@ce/core/tasks";
-import type { TaskRow } from "../context.ts";
+import { MS_PER_DAY, type TaskRow } from "../context.ts";
 import type { Checked } from "../work/check.ts";
 import type { Looked, PageLooker } from "../work/pages.ts";
 
@@ -28,10 +33,16 @@ interface Read {
 }
 
 /** The row with whether its words are on its page, or what is wrong with it. */
-async function readRow(pages: PageLooker, row: Row): Promise<Read> {
+async function readRow(pages: PageLooker, row: Row, now: number): Promise<Read> {
   const finding = findingOf(row);
   if (typeof finding === "string") return { row, wrong: { notOnPage: false, expected: finding } };
-  const { page, quote } = finding;
+  const { date, page, quote } = finding;
+  const end = date === null ? null : endOfDate(date);
+  if (end !== null && end > now + RESEARCH_DATE_AHEAD_DAYS * MS_PER_DAY)
+    return {
+      row,
+      wrong: { notOnPage: false, expected: "date: the day a page gives, not so far in the future" },
+    };
   if (page === null || quote === null) return { row, wrong: null };
   const found: Looked = await pages.quoteOnPage(page, quote);
   if (found === "no")
@@ -61,6 +72,7 @@ export async function withFindingsRead(
   task: TaskRow,
   checked: Checked,
   pages: PageLooker,
+  now: number,
 ): Promise<Checked> {
   const answer = checked.accepted[FINDINGS.name];
   if (!isResearch(task) || answer === undefined || answer.value === null) return checked;
@@ -79,7 +91,7 @@ export async function withFindingsRead(
       sent: `${String(sent.length)} rows`,
       expected: `At most ${String(RESEARCH_FINDINGS_MAX)} rows: keep the ones most useful for a first email`,
     });
-  const rows = await Promise.all(sent.map((row) => readRow(pages, row)));
+  const rows = await Promise.all(sent.map((row) => readRow(pages, row, now)));
   const problem = problemOf(rows);
   const good = rows.filter(({ wrong }) => wrong === null).map(({ row }) => row);
   const last = task.tries + 1 >= TASK_RESULT_TRIES_MAX;

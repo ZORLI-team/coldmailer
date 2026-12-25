@@ -34,6 +34,8 @@ MCP uses only the agent client: the API checks BuildBase's token and revoke requ
 
 To pin the connection to one workspace, add `?workspace=<BuildBase workspace id>` to the URL. Otherwise a tool acts in the workspace whose id the agent passes (`workspaceId`, from `list_workspaces`), or, when it passes none and you belong to exactly one workspace, in that one; with several, the tool answers their names and ids so the agent can choose.
 
+Some AI apps slow down or refuse a server with many tools. For an agent that only works through tasks, add `?tools=tasks` to the address (`<api>/mcp?tools=tasks`): it then gets under ten tools instead of about 160, with the same rules (CR-189). With a pinned workspace: `?workspace=<id>&tools=tasks`.
+
 ## What an agent can do
 
 It acts as you, with your role's permissions, and sees only the mailboxes and threads you see. Every change it makes answers `app_url`, the app screen it concerns, so you can look.
@@ -90,6 +92,8 @@ An agent you build yourself can do the same over HTTP with a workspace API key (
 | `POST <api>/v1/tasks/{task_id}/give-back` | `{"agent": "...", "attempt": 1, "reason": "cannot_do", "note": "..."}` |
 
 Every answer has `code`, `message` and `next_step`. A program that only obeys `next_step` works: `continue`, `fix_and_resend` (the `fields` listed, each with `expected`), `wait_and_retry` (after `retry_after_seconds`), `read_again`, `take_next`, `ask_person` and `stop`. A lost answer is asked for again with the same body: the same `request_id` gives the same task, and a result counts once.
+
+Apps differ in how they send things, so a list or a table may also come as JSON text, a single row without its list, and a field you have nothing for as `null`, empty or left out. A placeholder of the example that was not replaced is refused.
 
 One row of `findings`, the table a research task asks for:
 

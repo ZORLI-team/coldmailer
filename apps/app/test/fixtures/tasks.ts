@@ -38,6 +38,7 @@ export function task(change: Partial<Schemas.Task> = {}): Schemas.Task {
     retryAt: null,
     attempt: 1,
     failures: 0,
+    skipped: null,
     agentNote: null,
     version: 4,
     createdBy: "u1",
