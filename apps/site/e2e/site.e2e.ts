@@ -1,6 +1,6 @@
 /**
  * Browser checks of the built site in Chromium, served from dist/ the way
- * Workers static assets serve it: every page passes axe with no sideways
+ * Cloudflare serves it: every page passes axe with no sideways
  * scroll in light and dark at 375 and 1280 px, and nothing is requested from
  * another host (AC-F054-3).
  */
