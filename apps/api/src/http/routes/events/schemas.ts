@@ -4,14 +4,11 @@
  * and small facts only (CL-EVENT-02), so they are returned as stored.
  */
 import { z } from "@hono/zod-openapi";
-import type { deadLetters, outboxEvents, processedEvents, Row } from "@ce/db";
-import { listAnswer, listQuery } from "../../lists/index.ts";
+import { deadLetters, outboxEvents, type processedEvents, type Row } from "@ce/db";
+import { itemFields, listAnswer, listQuery } from "../../lists/index.ts";
 import { DEAD_LETTER_ID_SEPARATOR, DEAD_LETTERS, EVENTS } from "./lists.ts";
 
 const time = z.iso.datetime().openapi({ example: "2026-11-15T09:30:00.000Z" });
-
-export const eventQuerySchema = z.object(listQuery(EVENTS));
-export const deadLetterQuerySchema = z.object(listQuery(DEAD_LETTERS));
 
 export const eventRecordSchema = z
   .object({
@@ -62,6 +59,13 @@ export const handlerRunSchema = z
 
 export const eventPageSchema = listAnswer("EventPage", eventRecordSchema, z.string());
 
+export const EVENT_FIELDS = itemFields(eventRecordSchema, {
+  table: outboxEvents,
+  needs: ["occurredAt", "createdAt", "dispatchedAt"],
+  columns: { recordedAt: ["createdAt"] },
+});
+export const eventQuerySchema = z.object(listQuery(EVENTS, EVENT_FIELDS));
+
 export const eventDetailSchema = z
   .object({
     event: eventRecordSchema,
@@ -71,6 +75,17 @@ export const eventDetailSchema = z
   .openapi("EventDetail");
 
 export const deadLetterPageSchema = listAnswer("DeadLetterPage", deadLetterSchema, z.string());
+
+export const DEAD_LETTER_FIELDS = itemFields(deadLetterSchema, {
+  table: deadLetters,
+  needs: ["firstFailedAt", "lastFailedAt", "replayedAt"],
+  columns: {
+    id: ["eventId", "handler"],
+    correlationId: ["message"],
+    replayable: ["message", "replayedAt"],
+  },
+});
+export const deadLetterQuerySchema = z.object(listQuery(DEAD_LETTERS, DEAD_LETTER_FIELDS));
 
 export type EventRecord = z.infer<typeof eventRecordSchema>;
 export type DeadLetterRecord = z.infer<typeof deadLetterSchema>;

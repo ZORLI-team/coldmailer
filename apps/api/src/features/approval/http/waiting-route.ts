@@ -10,7 +10,7 @@ import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { readWaitingShared, WAITING_DRAFTS } from "../read.ts";
 import { approvalOf } from "./context.ts";
-import { waitingPageSchema, waitingQuerySchema, waitingRecord } from "./schemas.ts";
+import { waitingPageSchema, waitingQuerySchema, waitingRecord, WAITING_FIELDS } from "./schemas.ts";
 import { listRead } from "../../../http/lists/index.ts";
 
 export const waitingSharedRoute = defineRoute({
@@ -29,8 +29,8 @@ export const waitingSharedRoute = defineRoute({
     },
   }),
   handler: async (c) => {
-    const read = listRead(WAITING_DRAFTS, c.req.valid("query"));
+    const read = listRead(WAITING_DRAFTS, c.req.valid("query"), WAITING_FIELDS);
     const { rows, ...next } = await readWaitingShared(await approvalOf(c), read);
-    return c.json({ items: rows.map(waitingRecord), ...next }, 200);
+    return c.json({ items: read.trim(rows.map(waitingRecord)), ...next }, 200);
   },
 });

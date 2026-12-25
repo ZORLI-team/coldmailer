@@ -29,6 +29,7 @@ import {
   personSuppressedSchema,
   removedSchema,
   suppressPersonSchema,
+  DNC_FIELDS,
 } from "./schemas.ts";
 import { listRead, readPage } from "../../../http/lists/index.ts";
 import { dncDomains } from "@ce/db";
@@ -51,7 +52,7 @@ export const listDncRoute = defineRoute({
   }),
   handler: async (c) => {
     const { runtime, member } = await campaignContextOf(c);
-    const read = listRead(DNC_DOMAINS, c.req.valid("query"));
+    const read = listRead(DNC_DOMAINS, c.req.valid("query"), DNC_FIELDS);
     const { rows, ...next } = await readPage(
       runtime.db.forWorkspace(member.workspaceId),
       dncDomains,
@@ -62,7 +63,7 @@ export const listDncRoute = defineRoute({
       source: row.source,
       addedAt: row.createdAt,
     }));
-    return c.json({ items, ...next }, 200);
+    return c.json({ items: read.trim(items), ...next }, 200);
   },
 });
 

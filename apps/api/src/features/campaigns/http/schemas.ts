@@ -1,4 +1,5 @@
 /** Request and answer schemas of `/v1/campaigns` (F-042). */
+import { campaigns, dncDomains } from "@ce/db";
 import { isReadableTemplate } from "@ce/core/templates";
 import { z } from "@hono/zod-openapi";
 import {
@@ -11,15 +12,13 @@ import {
 } from "@ce/core/constants";
 import { type IdPrefix, idPattern } from "@ce/core/ids";
 import { LAUNCH_PROBLEMS } from "../checks.ts";
-import { listAnswer, listQuery } from "../../../http/lists/index.ts";
+import { listAnswer, listQuery, itemFields } from "../../../http/lists/index.ts";
 import { CAMPAIGNS, DNC_DOMAINS } from "../store.ts";
 
 const id = (prefix: IdPrefix) => z.string().regex(idPattern(prefix));
 const text = z.string().trim().min(1).max(CAMPAIGN_TEXT_MAX_CHARACTERS);
 
 export const campaignParamsSchema = z.object({ id: id("cmp") });
-export const campaignsQuerySchema = z.object(listQuery(CAMPAIGNS));
-export const dncQuerySchema = z.object(listQuery(DNC_DOMAINS));
 export const dncParamsSchema = z.object({
   domain: z.string().min(1).max(CAMPAIGN_TEXT_MAX_CHARACTERS),
 });
@@ -127,6 +126,16 @@ export const campaignPageSchema = listAnswer("CampaignPage", campaignSummarySche
   countable: true,
 });
 
+export const CAMPAIGN_FIELDS = itemFields(campaignSummarySchema, {
+  table: campaigns,
+  columns: {
+    offer: ["offerId"],
+    persona: ["personaId", "personaVersion"],
+    sequence: ["sequenceId"],
+  },
+});
+export const campaignsQuerySchema = z.object(listQuery(CAMPAIGNS, CAMPAIGN_FIELDS));
+
 const checkSchema = z
   .object({
     key: z.enum(["main_domain", "pool", "mailbox", "footer", "sequence", "tags"]),
@@ -181,15 +190,21 @@ export const suppressPersonSchema = z
 
 export const personSuppressedSchema = z.object({ suppressed: z.literal(true) });
 
-export const dncPageSchema = listAnswer(
-  "DoNotContactPage",
-  z.object({
-    domain: z.string(),
-    source: z.enum(["csv", "crm", "manual"]),
-    addedAt: z.number().int(),
-  }),
-  z.string(),
-);
+const dncDomainSchema = z.object({
+  domain: z.string(),
+  source: z.enum(["csv", "crm", "manual"]),
+  addedAt: z.number().int(),
+});
+
+export const DNC_FIELDS = itemFields(dncDomainSchema, {
+  always: ["domain"],
+  table: dncDomains,
+  columns: { addedAt: ["createdAt"] },
+});
+export const dncQuerySchema = z.object(listQuery(DNC_DOMAINS, DNC_FIELDS));
+export const dncPageSchema = listAnswer("DoNotContactPage", dncDomainSchema, z.string(), {
+  countable: true,
+});
 
 export const removedSchema = z.object({ removed: z.boolean() });
 

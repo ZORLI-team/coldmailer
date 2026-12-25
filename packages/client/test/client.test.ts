@@ -98,6 +98,20 @@ describe("API client requests", () => {
     expect(update?.body).toEqual({ value: { pace: 2 }, version: 3 });
   });
 
+  it("CR-211 reads only the chosen fields of a list, and types them", async () => {
+    const api = mockApi().on("GET /v1/companies", () =>
+      json({ items: [{ id: "co_1", name: "Copperleaf" }], next: null, nextCursor: null }),
+    );
+    const { items } = await clientFor(api).pick("listCompanies", ["name", "domain"], {
+      query: { q: "copper" },
+    });
+    expect(api.requests[0]?.url.search).toBe("?q=copper&fields=name&fields=domain");
+    const names: (string | null)[] = items.map(({ id, name }) => name ?? id);
+    expect(names).toEqual(["Copperleaf"]);
+    // @ts-expect-error -- a field nobody asked for is not in the items
+    expect(items[0]?.people).toBeUndefined();
+  });
+
   it("CR-123 sends Idempotency-Key on a create route when the caller names one, and nothing else", async () => {
     const api = mockApi().on("POST /v1/sequences/seq_1/enrollments", () => json({}, 201));
     const client = clientFor(api);

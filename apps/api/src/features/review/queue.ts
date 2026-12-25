@@ -67,11 +67,11 @@ export async function reviewQueue(
   const [companies, contacts, emails, personas] = await Promise.all([
     companiesById(
       workspace,
-      shown.map((angle) => angle.companyId),
+      read.wants("companyName") ? shown.map((angle) => angle.companyId) : [],
     ),
-    contactsById(workspace, contactIds),
-    emailsOfContacts(workspace, contactIds),
-    personasById(workspace, [...visible]),
+    contactsById(workspace, read.wants("contactName", "title") ? contactIds : []),
+    emailsOfContacts(workspace, read.wants("email") ? contactIds : []),
+    personasById(workspace, read.wants("personaName") ? [...visible] : []),
   ]);
   const company = new Map(companies.map((row) => [row.id, row]));
   const contact = new Map(contacts.map((row) => [row.id, row]));
@@ -99,5 +99,5 @@ export async function reviewQueue(
       };
     }),
   );
-  return { items, ...next };
+  return { items: read.trim(items), ...next };
 }

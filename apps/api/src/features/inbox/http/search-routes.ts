@@ -8,7 +8,7 @@ import { listThreads, THREADS } from "../list.ts";
 import { parseSearch, searchConditions } from "../search.ts";
 import { readable } from "../visible.ts";
 import { chosen, inboxOf, withAddresses } from "./context.ts";
-import { searchQuerySchema, threadPageRecord, threadPageSchema } from "./schemas.ts";
+import { searchQuerySchema, threadPageRecord, threadPageSchema, THREAD_FIELDS } from "./schemas.ts";
 import { listRead } from "../../../http/lists/index.ts";
 
 export const searchThreadsRoute = defineRoute({
@@ -40,15 +40,16 @@ export const searchThreadsRoute = defineRoute({
       parseSearch(query.q),
       mailboxes,
     );
+    const read = listRead(THREADS, query, THREAD_FIELDS);
     const page = await listThreads(request, {
       mailboxes: search.mailboxes,
       filter: query.filter,
-      read: listRead(THREADS, query),
+      read,
       assignedTo: query.assigned === "me" ? request.viewer.userId : null,
       where: search.where,
     });
     return c.json(
-      await threadPageRecord(request.db.forWorkspace(request.viewer.workspaceId), page),
+      await threadPageRecord(request.db.forWorkspace(request.viewer.workspaceId), page, read),
       200,
     );
   },

@@ -29,6 +29,7 @@ import {
   transferBodySchema,
   transferPageSchema,
   transferQuerySchema,
+  TRANSFER_FIELDS,
 } from "./schemas.ts";
 import { signedInUser } from "./viewer.ts";
 import { listRead } from "../../../http/lists/index.ts";
@@ -51,14 +52,14 @@ export const listTransfersRoute = defineRoute({
   handler: async (c) => {
     const { workspaceId } = await signedInUser(c);
     const { db } = createEventRuntime(c.env);
-    const read = listRead(RESOURCES, c.req.valid("query"));
+    const read = listRead(RESOURCES, c.req.valid("query"), TRANSFER_FIELDS);
     const { rows, ...next } = await awaitingTransfer(db, workspaceId, read);
-    const labels = await labelsOf(db, workspaceId, rows);
+    const labels = await labelsOf(db, workspaceId, read.wants("label") ? rows : []);
     const items = rows.map((item) => ({
       ...resourceRecord(item),
       label: labels.get(item.resourceId) ?? null,
     }));
-    return c.json({ items, ...next }, 200);
+    return c.json({ items: read.trim(items), ...next }, 200);
   },
 });
 

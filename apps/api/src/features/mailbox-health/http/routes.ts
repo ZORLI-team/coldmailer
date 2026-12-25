@@ -5,6 +5,7 @@
  * (`mailboxes.connect`; its owner, or an Owner or Admin), and a mailbox's own
  * bounce limits (`settings.update`, as the workspace's; CR-183).
  */
+import { itemsOf } from "../../../http/lists/index.ts";
 import { parseId } from "@ce/core/ids";
 import { MAILBOXES_CONNECT, RESOURCES_READ, SETTINGS_UPDATE } from "@ce/core/permissions";
 import {
@@ -54,6 +55,7 @@ async function healthOf(c: Context<AppEnv>): Promise<HealthContext> {
 }
 
 export const listMailboxHealthRoute = defineRoute({
+  chooses: itemsOf(mailboxHealthListSchema),
   permission: RESOURCES_READ,
   route: createRoute({
     method: "get",

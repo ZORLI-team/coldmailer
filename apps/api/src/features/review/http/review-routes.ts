@@ -35,6 +35,7 @@ import {
   reviewItemSchema,
   undoneSchema,
   undoSchema,
+  QUEUE_FIELDS,
 } from "./schemas.ts";
 import { listRead } from "../../../http/lists/index.ts";
 import { REVIEW } from "../store.ts";
@@ -60,7 +61,7 @@ export const listQueueRoute = defineRoute({
   }),
   handler: async (c) => {
     const { member, runtime } = await reviewContextOf(c);
-    const read = listRead(REVIEW, c.req.valid("query"));
+    const read = listRead(REVIEW, c.req.valid("query"), QUEUE_FIELDS);
     return c.json(await reviewQueue(runtime.db, member, read), 200);
   },
 });

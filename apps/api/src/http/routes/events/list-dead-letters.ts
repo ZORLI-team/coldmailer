@@ -9,17 +9,22 @@ import { jsonResponse, signInRefusals } from "../platform/responses.ts";
 import { defineRoute } from "../../registry.ts";
 import { errorResponse } from "../platform/error-schema.ts";
 import { callerOf } from "./caller.ts";
-import { deadLetterPageSchema, deadLetterQuerySchema, deadLetterRecord } from "./schemas.ts";
-import { listRead } from "../../lists/index.ts";
+import {
+  deadLetterPageSchema,
+  deadLetterQuerySchema,
+  deadLetterRecord,
+  DEAD_LETTER_FIELDS,
+} from "./schemas.ts";
+import { listRead, readPage } from "../../lists/index.ts";
 import { DEAD_LETTERS } from "./lists.ts";
 
 async function listDeadLetters(
   repository: ScopedRepository,
   query: ReturnType<typeof deadLetterQuerySchema.parse>,
 ) {
-  const read = listRead(DEAD_LETTERS, query);
-  const { rows, ...next } = read.pageOf(await repository.select(deadLetters, read));
-  return { items: rows.map(deadLetterRecord), ...next };
+  const read = listRead(DEAD_LETTERS, query, DEAD_LETTER_FIELDS);
+  const { rows, ...next } = await readPage(repository, deadLetters, read);
+  return { items: read.trim(rows.map(deadLetterRecord)), ...next };
 }
 
 export const listDeadLettersRoute = defineRoute({

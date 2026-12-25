@@ -4109,6 +4109,8 @@ export type DoNotContactPage = {
   next: string | null;
   /** Send as `cursor` for the next page; null on the last page. */
   nextCursor: string | null;
+  /** How many rows match, on all pages together; only with `include=total`. */
+  total?: number;
 };
 
 export type DoNotContactImportResult = {

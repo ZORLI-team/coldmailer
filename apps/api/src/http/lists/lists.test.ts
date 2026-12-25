@@ -11,8 +11,11 @@ import { decodeCursor, encodeCursor } from "./cursor.ts";
 import {
   anyOf,
   defineList,
+  itemFields,
   listQuery,
   listRead,
+  pageQuery,
+  readPage,
   since,
   until,
   type ListRead,
@@ -50,7 +53,15 @@ const SCORES = defineList({
   },
 });
 type ScoreRow = Row<typeof fitScores>;
-const query = z.object(listQuery(SCORES));
+const ITEM = itemFields(
+  z.object({ companyId: z.string(), score: z.number(), why: z.string(), at: z.number() }),
+  {
+    always: ["companyId"],
+    table: fitScores,
+    columns: { why: ["reason"], at: ["scoredAt"] },
+  },
+);
+const query = z.object(listQuery(SCORES, ITEM));
 
 const score = (
   companyId: string,
@@ -179,6 +190,32 @@ describe("lists (CR-208)", () => {
     ]);
   });
 
+  it("CR-211 reads and answers only the fields chosen, and what names the item", async () => {
+    for (const fields of ["why", ["why"], " why ,companyId"]) {
+      const read = listRead(SCORES, query.parse({ limit: 1, fields }), ITEM);
+      expect(read.wants("why")).toBe(true);
+      expect(read.wants("score", "at")).toBe(false);
+      const { sql } = pageQuery(workspace, fitScores, read).toSQL();
+      expect(sql).toMatch(/^select "company_id", "reason", "score", "persona_id" from /);
+      const { rows, nextCursor } = await readPage(workspace, fitScores, read);
+      expect(nextCursor).not.toBeNull();
+      const items = rows.map((row) => ({ companyId: row.companyId, score: 1, why: row.reason }));
+      expect(read.trim(items)).toEqual([
+        { companyId: rows[0]?.companyId, why: expect.any(String) as string },
+      ]);
+    }
+    const all = listRead(SCORES, query.parse({}), ITEM);
+    expect(all.columns).toBeNull();
+    expect(all.trim([{ companyId: "co_1", score: 1 }])).toEqual([{ companyId: "co_1", score: 1 }]);
+    for (const fields of ["", "nothing", "why,secret"])
+      expect(query.safeParse({ fields }).success, fields).toBe(false);
+  });
+
+  it("CR-211 a field that no column makes has to say where it is from", () => {
+    const item = z.object({ id: z.string(), companyName: z.string() });
+    expect(() => itemFields(item, { table: fitScores, always: ["id"] })).toThrow(/field id/);
+  });
+
   it("describes the same fields in the API's document", () => {
     const app = new OpenAPIHono();
     app.openAPIRegistry.registerPath({
@@ -219,6 +256,14 @@ describe("lists (CR-208)", () => {
       }),
       expect.objectContaining({ name: "scoredSince", required: false }),
       expect.objectContaining({ name: "scoredUntil", required: false }),
+      expect.objectContaining({
+        name: "fields",
+        required: false,
+        schema: expect.objectContaining({
+          type: "array",
+          items: { type: "string", enum: ["companyId", "score", "why", "at"] },
+        }) as unknown,
+      }),
     ]);
   });
 });

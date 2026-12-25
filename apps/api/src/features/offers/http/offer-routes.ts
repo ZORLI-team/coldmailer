@@ -20,6 +20,7 @@ import {
   offerVersionInputSchema,
   offersQuerySchema,
   versionQuerySchema,
+  OFFER_FIELDS,
 } from "./schemas.ts";
 import { offerSummary, offerView } from "./views.ts";
 import { listRead, readPage } from "../../../http/lists/index.ts";
@@ -46,12 +47,13 @@ export const listOffersRoute = defineRoute({
   }),
   handler: async (c) => {
     const context = await offersOf(c);
-    const read = listRead(OFFERS, c.req.valid("query"));
+    const read = listRead(OFFERS, c.req.valid("query"), OFFER_FIELDS);
     const [{ rows, ...next }, used] = await Promise.all([
       readPage(context.workspace, offers, read),
-      context.draftsOfferId(),
+      read.wants("usedForDrafts") ? context.draftsOfferId() : null,
     ]);
-    return c.json({ items: rows.map((row) => offerSummary(row, row.id === used)), ...next }, 200);
+    const items = read.trim(rows.map((row) => offerSummary(row, row.id === used)));
+    return c.json({ items, ...next }, 200);
   },
 });
 

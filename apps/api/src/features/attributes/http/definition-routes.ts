@@ -4,6 +4,7 @@
  * a title, and what it means to the AI. Everyone reads them; Owners and
  * Admins define, change, archive and restore them.
  */
+import { itemsOf } from "../../../http/lists/index.ts";
 import { createRoute } from "@hono/zod-openapi";
 import { RESOURCES_READ, SETTINGS_UPDATE } from "@ce/core/permissions";
 import {
@@ -38,6 +39,7 @@ const forbidden = missingPermission(SETTINGS_UPDATE);
 const missing = errorResponse("No such attribute in this workspace (`attribute.not_found`).");
 
 export const listAttributesRoute = defineRoute({
+  chooses: itemsOf(definitionPageSchema),
   permission: RESOURCES_READ,
   route: createRoute({
     method: "get",

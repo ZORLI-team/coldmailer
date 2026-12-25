@@ -1,4 +1,5 @@
 /** Request and answer schemas of `/v1/sequences` and `/v1/enrollments` (F-032). */
+import { sequences, enrollments } from "@ce/db";
 import { z } from "@hono/zod-openapi";
 import {
   SEQUENCE_STEP_DELAY_MAX_DAYS,
@@ -10,7 +11,7 @@ import { STOP_REASONS, PAUSE_REASONS } from "../events.ts";
 import { isTimeZone } from "../window.ts";
 import { NAME_MAX_CHARACTERS } from "@ce/core/constants";
 import { idPattern } from "@ce/core/ids";
-import { listAnswer, listQuery } from "../../../http/lists/index.ts";
+import { listAnswer, listQuery, itemFields, ANY_COLUMN } from "../../../http/lists/index.ts";
 import { ENROLLMENTS, SEQUENCES } from "../store.ts";
 
 const SEQUENCE_ID = idPattern("seq");
@@ -20,8 +21,6 @@ const STATUSES = ["active", "paused", "stopped", "completed"] as const;
 
 export const sequenceParamsSchema = z.object({ id: z.string().regex(SEQUENCE_ID) });
 export const enrollmentParamsSchema = z.object({ id: z.string().regex(ENROLLMENT_ID) });
-export const sequencesQuerySchema = z.object(listQuery(SEQUENCES));
-export const enrollmentsQuerySchema = z.object(listQuery(ENROLLMENTS));
 export const versionQuerySchema = z.object({
   version: z.coerce.number().int().positive().optional().openapi({
     description: "A version to read; the current one by default.",
@@ -149,6 +148,9 @@ export const sequencePageSchema = listAnswer("SequencePage", sequenceSummarySche
   countable: true,
 });
 
+export const SEQUENCE_FIELDS = itemFields(sequenceSummarySchema, { table: sequences });
+export const sequencesQuerySchema = z.object(listQuery(SEQUENCES, SEQUENCE_FIELDS));
+
 export const enrollmentSchema = z
   .object({
     id: z.string(),
@@ -180,3 +182,9 @@ export const enrollmentSchema = z
 export const enrollmentPageSchema = listAnswer("EnrolmentPage", enrollmentSchema, z.string(), {
   countable: true,
 });
+
+export const ENROLLMENT_FIELDS = itemFields(enrollmentSchema, {
+  table: enrollments,
+  columns: { email: ["address"], needsALook: ["stepsSent"], nextAt: [ANY_COLUMN] },
+});
+export const enrollmentsQuerySchema = z.object(listQuery(ENROLLMENTS, ENROLLMENT_FIELDS));

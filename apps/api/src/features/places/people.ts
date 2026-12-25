@@ -139,13 +139,17 @@ export async function peoplePage(
   const companyIds = [...new Set(people.map(({ companyId }) => companyId))];
   const [enrolmentOf, taskOf, hidden, firms, fits] = await Promise.all([
     enrolmentsOf(workspace, people),
-    writingOf(workspace, ids),
-    privateEmails(runtime, member, ids),
-    workspace.select(companies, { where: inJsonList(companies.id, companyIds) }),
-    workspace.select(fitScores, {
-      where: and(inJsonList(fitScores.companyId, companyIds), eq(fitScores.status, "rejected")),
-      orderBy: [desc(fitScores.scoredAt)],
-    }),
+    writingOf(workspace, read.wants("detail", "taskId") ? ids : []),
+    privateEmails(runtime, member, read.wants("reason") ? ids : []),
+    read.wants("companyId", "companyName")
+      ? workspace.select(companies, { where: inJsonList(companies.id, companyIds) })
+      : [],
+    read.wants("detail", "taskId")
+      ? workspace.select(fitScores, {
+          where: and(inJsonList(fitScores.companyId, companyIds), eq(fitScores.status, "rejected")),
+          orderBy: [desc(fitScores.scoredAt)],
+        })
+      : [],
   ]);
   const enrolled = new Map<string, EnrollmentRow>(strangers.map((row) => [row.id, row]));
   for (const person of people) {
@@ -192,5 +196,5 @@ export async function peoplePage(
       needsALook: view?.needsALook ?? false,
     };
   });
-  return { items, ...next };
+  return { items: read.trim(items), ...next };
 }

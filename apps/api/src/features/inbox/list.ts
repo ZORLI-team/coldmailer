@@ -20,7 +20,13 @@ import {
 import { authorizeContentRead, type Viewer } from "../../platform/ownership/index.ts";
 import { filterCondition, type InboxFilter } from "./counters.ts";
 import type { VisibleMailbox } from "./visible.ts";
-import { afterText, defineList, type ListRead, type Page } from "../../http/lists/index.ts";
+import {
+  afterText,
+  defineList,
+  pageQuery,
+  type ListRead,
+  type Page,
+} from "../../http/lists/index.ts";
 import { z } from "@hono/zod-openapi";
 
 export type InboxThreadRow = Row<typeof inboxThreads>;
@@ -62,20 +68,21 @@ export interface ThreadQuery {
 
 /** The query behind a page: one select, with every condition in it (for EXPLAIN QUERY PLAN too). */
 export function threadPageQuery(db: Database, workspaceId: Id<"ws">, query: ThreadQuery) {
-  return db.forWorkspace(workspaceId).select(inboxThreads, {
-    ...query.read,
-    where: and(
+  return pageQuery(
+    db.forWorkspace(workspaceId),
+    inboxThreads,
+    query.read,
+    and(
       inJsonList(
         inboxThreads.mailboxId,
         query.mailboxes.map((mailbox) => mailbox.id),
       ),
       gt(inboxThreads.messageCount, 0),
       filterCondition(query.filter),
-      query.read.where,
       query.assignedTo == null ? undefined : eq(inboxThreads.assignedTo, query.assignedTo),
       query.where,
     ),
-  });
+  );
 }
 
 export interface ReadContext {

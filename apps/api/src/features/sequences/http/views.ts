@@ -1,4 +1,5 @@
 /** How sequences and enrolments are answered (F-032). */
+import { EVERY_FIELD, type Chosen } from "../../../http/lists/index.ts";
 import type { Id } from "@ce/core/ids";
 import type { z } from "@hono/zod-openapi";
 import type { EventRuntime } from "../../../events/runtime.ts";
@@ -82,10 +83,13 @@ export async function enrollmentsWithLook(
   runtime: EventRuntime,
   workspaceId: Id<"ws">,
   rows: readonly EnrollmentRow[],
+  { wants }: Pick<Chosen, "wants"> = EVERY_FIELD,
 ): Promise<(row: EnrollmentRow) => z.infer<typeof enrollmentSchema>> {
   const [stuck, dueOf] = await Promise.all([
-    stuckByKeys(runtime.db, workspaceId, rows.map(nextStepKey), runtime.now()),
-    nextDueOf(runtime.db, workspaceId, rows),
+    wants("needsALook")
+      ? stuckByKeys(runtime.db, workspaceId, rows.map(nextStepKey), runtime.now())
+      : [],
+    wants("nextAt") ? nextDueOf(runtime.db, workspaceId, rows) : () => null,
   ]);
   const keys = new Set(stuck.map((message) => message.idempotencyKey));
   return (row) => enrollmentView(row, keys.has(nextStepKey(row)), dueOf(row));

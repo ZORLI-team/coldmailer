@@ -5,6 +5,7 @@
  * (docs/permissions.md); saving a password and removing a mailbox need a
  * recent sign-in. The OAuth callback is in `./callback-route.ts`.
  */
+import { itemsOf } from "../../../http/lists/index.ts";
 import { createRoute } from "@hono/zod-openapi";
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import { parseId } from "@ce/core/ids";
@@ -35,6 +36,7 @@ import {
 } from "./schemas.ts";
 
 export const listMailboxesRoute = defineRoute({
+  chooses: itemsOf(mailboxListSchema),
   permission: RESOURCES_READ,
   route: createRoute({
     method: "get",

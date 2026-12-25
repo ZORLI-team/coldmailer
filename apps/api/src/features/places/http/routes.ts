@@ -7,7 +7,12 @@ import { sequencesOf } from "../../sequences/http/context.ts";
 import { placeCounts } from "../counts.ts";
 import { PEOPLE } from "../people-page.ts";
 import { peoplePage } from "../people.ts";
-import { peoplePageSchema, peopleQuerySchema, placeCountsSchema } from "./schemas.ts";
+import {
+  peoplePageSchema,
+  peopleQuerySchema,
+  placeCountsSchema,
+  PEOPLE_FIELDS,
+} from "./schemas.ts";
 import { listRead } from "../../../http/lists/index.ts";
 
 export const listPeopleRoute = defineRoute({
@@ -32,7 +37,7 @@ export const listPeopleRoute = defineRoute({
     const { stage, companyId, q: search } = query;
     const member = { workspaceId, userId };
     const stages = typeof stage === "string" ? [stage] : stage;
-    const read = listRead(PEOPLE, query);
+    const read = listRead(PEOPLE, query, PEOPLE_FIELDS);
     return c.json(await peoplePage(runtime, member, { stages, companyId, search }, read), 200);
   },
 });

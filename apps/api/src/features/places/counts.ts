@@ -55,6 +55,7 @@ export async function placesOfCompanies(
   workspace: ScopedRepository,
   ids: readonly string[],
 ): Promise<ReadonlyMap<string, string>> {
+  if (ids.length === 0) return new Map();
   const place = companyPlace();
   const rows = await workspace.aggregate(
     companies,

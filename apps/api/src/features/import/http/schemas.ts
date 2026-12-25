@@ -1,4 +1,5 @@
 /** Request and answer schemas of `/v1/companies` and `/v1/imports` (F-036). */
+import { companies } from "@ce/db";
 import {
   IMPORT_COLUMNS_MAX,
   IMPORT_CSV_MAX_CHARACTERS,
@@ -13,7 +14,7 @@ import { ownSignalSeenSchema, siteSignalSchema } from "../../site-signals/index.
 import { IMPORT_FIELDS } from "../fields.ts";
 import { SKIP_REASONS } from "../rows.ts";
 import { contactSchema } from "./contact-schema.ts";
-import { listAnswer } from "../../../http/lists/index.ts";
+import { listAnswer, itemFields } from "../../../http/lists/index.ts";
 
 const COMPANY_ID = idPattern("co");
 const IMPORT_ID = idPattern("cor");
@@ -158,6 +159,11 @@ export const companySummarySchema = z
   .openapi("CompanySummary");
 export const companyPageSchema = listAnswer("CompanyPage", companySummarySchema, z.string(), {
   countable: true,
+});
+
+export const COMPANY_FIELDS = itemFields(companySummarySchema, {
+  table: companies,
+  columns: { place: [], people: [], signals: [], ownSignals: [], addedAt: ["createdAt"] },
 });
 export const companySchema = z
   .object({

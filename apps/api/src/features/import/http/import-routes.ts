@@ -5,6 +5,7 @@
  * Previewing and importing need `campaigns.launch`; reading
  * `resources.read`.
  */
+import { itemsOf } from "../../../http/lists/index.ts";
 import { createRoute } from "@hono/zod-openapi";
 import { AppError } from "@ce/core/errors";
 import { CAMPAIGNS_LAUNCH, RESOURCES_READ } from "@ce/core/permissions";
@@ -92,6 +93,7 @@ export const runImportRoute = defineRoute({
 });
 
 export const listImportsRoute = defineRoute({
+  chooses: itemsOf(importListSchema),
   permission: RESOURCES_READ,
   route: createRoute({
     method: "get",

@@ -4,6 +4,7 @@
  * once; needs a recent sign-in, so a key never makes another), and revoke
  * one. Admins only (`settings.update`).
  */
+import { itemsOf } from "../../../http/lists/index.ts";
 import { API_KEYS_MAX } from "@ce/core/constants";
 import { SETTINGS_UPDATE } from "@ce/core/permissions";
 import { jsonResponse, jsonBody, signInRefusals } from "../../../http/routes/platform/responses.ts";
@@ -25,6 +26,7 @@ import {
 const TAGS = ["api-keys"];
 
 export const listKeysRoute = defineRoute({
+  chooses: itemsOf(apiKeyListSchema),
   permission: SETTINGS_UPDATE,
   route: createRoute({
     method: "get",

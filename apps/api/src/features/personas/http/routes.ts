@@ -23,6 +23,7 @@ import {
   personaSchema,
   personaVersionInputSchema,
   versionQuerySchema,
+  PERSONA_FIELDS,
 } from "./schemas.ts";
 import { personaSummary, personaView } from "./views.ts";
 import { wantsArchived } from "../../archiving/query.ts";
@@ -51,15 +52,11 @@ export const listPersonasRoute = defineRoute({
   handler: async (c) => {
     const { member, db } = await personasOf(c);
     const query = c.req.valid("query");
-    const { rows, ...next } = await visiblePersonas(
-      db,
-      member,
-      listRead(PERSONAS, query),
-      wantsArchived(query),
-    );
+    const read = listRead(PERSONAS, query, PERSONA_FIELDS);
+    const { rows, ...next } = await visiblePersonas(db, member, read, wantsArchived(query));
     const names = await offerNames(
       db.forWorkspace(member.workspaceId),
-      rows.map((item) => item.persona.offerId),
+      read.wants("offer") ? rows.map((item) => item.persona.offerId) : [],
     );
     const items = rows.map(({ persona, scope }) =>
       personaSummary(
@@ -69,7 +66,7 @@ export const listPersonasRoute = defineRoute({
         member.userId,
       ),
     );
-    return c.json({ items, ...next }, 200);
+    return c.json({ items: read.trim(items), ...next }, 200);
   },
 });
 

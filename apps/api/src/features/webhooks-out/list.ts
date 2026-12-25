@@ -82,5 +82,5 @@ export async function listDeliveries(
   const ofEndpoint = eq(webhookDeliveries.endpointId, endpointId);
   const workspace = db.forWorkspace(workspaceId);
   const { rows, ...next } = await readPage(workspace, webhookDeliveries, read, ofEndpoint);
-  return { items: rows.map(deliveryView), ...next };
+  return { items: read.trim(rows.map(deliveryView)), ...next };
 }

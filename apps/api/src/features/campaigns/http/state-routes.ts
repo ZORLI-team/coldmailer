@@ -12,7 +12,11 @@ import type { Context } from "hono";
 import { defineRoute } from "../../../http/registry.ts";
 import type { AppEnv } from "../../../http/types.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
-import { enrollmentPageSchema, enrollmentsQuerySchema } from "../../sequences/http/schemas.ts";
+import {
+  enrollmentPageSchema,
+  enrollmentsQuerySchema,
+  ENROLLMENT_FIELDS,
+} from "../../sequences/http/schemas.ts";
 import { madeByCampaign } from "../../sequences/campaign-window.ts";
 import { enrollmentsWithLook } from "../../sequences/http/views.ts";
 import { ENROLLMENTS, enrollmentPage } from "../../sequences/store.ts";
@@ -89,14 +93,15 @@ export const listCampaignEnrollmentsRoute = defineRoute({
     const { runtime, member } = await campaignContextOf(c);
     const campaign = await findCampaign(runtime.db, member.workspaceId, c.req.valid("param").id);
     if (campaign === null) throw new AppError(CAMPAIGN_ERRORS.notFound);
+    const read = listRead(ENROLLMENTS, c.req.valid("query"), ENROLLMENT_FIELDS);
     const { rows, ...next } = await enrollmentPage(
       runtime.db,
       member.workspaceId,
       madeByCampaign(campaign),
-      listRead(ENROLLMENTS, c.req.valid("query")),
+      read,
     );
-    const viewOf = await enrollmentsWithLook(runtime, member.workspaceId, rows);
-    return c.json({ items: rows.map(viewOf), ...next }, 200);
+    const viewOf = await enrollmentsWithLook(runtime, member.workspaceId, rows, read);
+    return c.json({ items: read.trim(rows.map(viewOf)), ...next }, 200);
   },
 });
 

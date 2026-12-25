@@ -15,11 +15,13 @@
  * with the session cookie, or with a workspace API key as the Bearer token
  * (`securitySchemes`, and `security` on every non-public operation).
  */
-import { OpenAPIHono, type RouteConfig, type RouteHandler } from "@hono/zod-openapi";
+import { OpenAPIHono, z, type RouteConfig, type RouteHandler } from "@hono/zod-openapi";
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import { describeIssues } from "@ce/core/validation";
 import type { Context, MiddlewareHandler } from "hono";
 import { HTTP_ERRORS } from "./errors.ts";
+import type { ItemFields } from "./lists/fields.ts";
+import { onlyChosenFields } from "./lists/short.ts";
 import type { Api, AppEnv } from "./types.ts";
 
 /** A permission key: dotted snake_case such as `mailboxes.connect` (listed in docs/permissions.md by T-015). */
@@ -118,6 +120,8 @@ export interface RouteDefinition<R extends RouteConfig> {
   recentSignIn?: boolean;
   /** A create route that honours `Idempotency-Key` (CR-123, API-3). */
   idempotent?: boolean;
+  /** A short list whose caller may choose the fields of its items with `fields` (CR-211). */
+  chooses?: ItemFields;
   handler: RouteHandler<R, AppEnv>;
 }
 
@@ -144,8 +148,16 @@ export interface RegisteredRoute {
   readonly recentSignIn: boolean;
 }
 
+/** The route with the `fields` field in its query. */
+function withFields<R extends RouteConfig>(route: R, { query }: ItemFields): R {
+  const given = route.request?.query;
+  const own = given instanceof z.ZodObject ? given.shape : {};
+  return { ...route, request: { ...route.request, query: z.object({ ...own, ...query }) } };
+}
+
 export function defineRoute<R extends RouteConfig>(definition: RouteDefinition<R>): ApiRoute {
-  const { route, permission, handler } = definition;
+  const { permission, handler, chooses } = definition;
+  const route = chooses === undefined ? definition.route : withFields(definition.route, chooses);
   const recentSignIn = definition.recentSignIn === true;
   return {
     method: route.method,
@@ -160,6 +172,7 @@ export function defineRoute<R extends RouteConfig>(definition: RouteDefinition<R
         middleware: [
           guardFor(permission, recentSignIn),
           ...(keyed === null ? [] : [keyed.middleware()]),
+          ...(chooses === undefined ? [] : [onlyChosenFields(chooses)]),
         ],
         ...(keyed === null ? {} : { parameters: [...(route.parameters ?? []), keyed.parameter] }),
         "x-permission": permission,

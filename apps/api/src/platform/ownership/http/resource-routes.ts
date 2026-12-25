@@ -26,6 +26,7 @@ import {
   resourceRecord,
   scopeBodySchema,
   visibleRecord,
+  RESOURCE_FIELDS,
 } from "./schemas.ts";
 import { viewerOf } from "./viewer.ts";
 import { listRead } from "../../../http/lists/index.ts";
@@ -52,11 +53,12 @@ export const listResourcesRoute = defineRoute({
     const viewer = await viewerOf(c);
     const query = c.req.valid("query");
     const { db } = createEventRuntime(c.env);
+    const read = listRead(RESOURCES, query, RESOURCE_FIELDS);
     const { items, ...next } = await visibleResources(db, viewer, {
       type: query.type,
-      read: listRead(RESOURCES, query),
+      read,
     });
-    return c.json({ items: items.map(visibleRecord), ...next }, 200);
+    return c.json({ items: read.trim(items.map(visibleRecord)), ...next }, 200);
   },
 });
 

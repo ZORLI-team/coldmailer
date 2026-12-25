@@ -19,6 +19,7 @@ import {
   versionPageSchema,
   versionRecord,
   versionsQuerySchema,
+  VERSION_FIELDS,
 } from "./schemas.ts";
 import { listRead } from "../../../http/lists/index.ts";
 
@@ -97,12 +98,12 @@ export const draftVersionsRoute = defineRoute({
     },
   }),
   handler: async (c) => {
-    const read = listRead(DRAFT_VERSIONS, c.req.valid("query"));
+    const read = listRead(DRAFT_VERSIONS, c.req.valid("query"), VERSION_FIELDS);
     const { rows, ...next } = await readVersions(
       await approvalOf(c),
       c.req.valid("param").id,
       read,
     );
-    return c.json({ items: rows.map(versionRecord), ...next }, 200);
+    return c.json({ items: read.trim(rows.map(versionRecord)), ...next }, 200);
   },
 });

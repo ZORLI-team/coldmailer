@@ -1,4 +1,5 @@
 /** The emails waiting to be sent, at `/v1/send-queue` (CR-202), and how long a batch would take (CR-203) and the schedule (CR-206); `resources.read`. */
+import { itemsOf } from "../../../http/lists/index.ts";
 import { createRoute } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { RESOURCES_READ } from "@ce/core/permissions";
@@ -25,6 +26,7 @@ async function queueContextOf(c: Context<AppEnv>): Promise<QueueContext> {
 }
 
 export const listWaitingEmailsRoute = defineRoute({
+  chooses: itemsOf(waitingEmailsSchema, "enrollmentId"),
   permission: RESOURCES_READ,
   route: createRoute({
     method: "get",

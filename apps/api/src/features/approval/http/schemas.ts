@@ -1,10 +1,11 @@
 /** Request and answer schemas of draft review and approval (F-030). */
+import { drafts, draftVersions } from "@ce/db";
 import { z } from "@hono/zod-openapi";
 import { DRAFT_BODY_MAX_CHARACTERS, DRAFT_INSTRUCTION_MAX_CHARACTERS } from "@ce/core/constants";
 import { idPattern } from "@ce/core/ids";
 import type { DraftView } from "../read.ts";
 import type { VersionRow } from "../store.ts";
-import { listAnswer, listQuery } from "../../../http/lists/index.ts";
+import { listAnswer, listQuery, itemFields } from "../../../http/lists/index.ts";
 import { DRAFT_VERSIONS, WAITING_DRAFTS } from "../read.ts";
 
 const DRAFT_ID = idPattern("drf");
@@ -17,7 +18,6 @@ export const threadDraftQuerySchema = z.object({
     .regex(THREAD_ID)
     .openapi({ description: "The thread whose newest draft to read." }),
 });
-export const versionsQuerySchema = z.object(listQuery(DRAFT_VERSIONS));
 
 const version = z.number().int().positive().openapi({
   description: "The draft's version you saw; a newer one answers 409.",
@@ -129,6 +129,12 @@ const versionSchema = z
   .openapi("DraftVersion");
 export const versionPageSchema = listAnswer("DraftVersionPage", versionSchema, z.number().int());
 
+export const VERSION_FIELDS = itemFields(versionSchema, {
+  always: ["version"],
+  table: draftVersions,
+});
+export const versionsQuerySchema = z.object(listQuery(DRAFT_VERSIONS, VERSION_FIELDS));
+
 export function versionRecord(row: VersionRow) {
   return {
     version: row.version,
@@ -189,7 +195,6 @@ export function draftRecord(view: DraftView) {
   };
 }
 
-export const waitingQuerySchema = z.object(listQuery(WAITING_DRAFTS));
 const waitingSchema = z
   .object({
     id: z.string(),
@@ -203,6 +208,9 @@ const waitingSchema = z
 export const waitingPageSchema = listAnswer("WaitingDraftPage", waitingSchema, z.number().int(), {
   countable: true,
 });
+
+export const WAITING_FIELDS = itemFields(waitingSchema, { table: drafts });
+export const waitingQuerySchema = z.object(listQuery(WAITING_DRAFTS, WAITING_FIELDS));
 
 export function waitingRecord(row: DraftView["draft"]) {
   return {

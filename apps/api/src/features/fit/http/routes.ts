@@ -28,6 +28,7 @@ import {
   fitSchema,
   rejectedPageSchema,
   rejectedQuerySchema,
+  REJECTED_FIELDS,
 } from "./schemas.ts";
 import { fitView } from "./views.ts";
 import { listRead } from "../../../http/lists/index.ts";
@@ -56,15 +57,15 @@ export const listRejectedRoute = defineRoute({
   }),
   handler: async (c) => {
     const { member, runtime, workspace } = await fitContext(c);
-    const read = listRead(REJECTED, c.req.valid("query"));
+    const read = listRead(REJECTED, c.req.valid("query"), REJECTED_FIELDS);
     const { rows, ...next } = await rejectedPage(workspace, read);
     // Names to show the list by (CR-139); a persona private to someone else stays unnamed.
-    const personaIds = rows.map((row) => row.personaId);
+    const personaIds = read.wants("personaName") ? rows.map((row) => row.personaId) : [];
+    const companyIds = read.wants("companyName", "companyDomain")
+      ? rows.map((row) => row.companyId)
+      : [];
     const [companyRows, visible, personaRows] = await Promise.all([
-      companiesById(
-        workspace,
-        rows.map((row) => row.companyId),
-      ),
+      companiesById(workspace, companyIds),
       visiblePersonaIdsIn(runtime.db, member, personaIds),
       personasById(workspace, [...new Set(personaIds)]),
     ]);
@@ -76,7 +77,7 @@ export const listRejectedRoute = defineRoute({
       companyDomain: company.get(row.companyId)?.domain ?? null,
       personaName: visible.has(row.personaId) ? (persona.get(row.personaId) ?? null) : null,
     }));
-    return c.json({ items, ...next }, 200);
+    return c.json({ items: read.trim(items), ...next }, 200);
   },
 });
 

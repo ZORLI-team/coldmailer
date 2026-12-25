@@ -33,6 +33,7 @@ import {
   threadRecord,
   threadViewSchema,
   triageRecord,
+  THREAD_FIELDS,
 } from "./schemas.ts";
 import { listRead } from "../../../http/lists/index.ts";
 
@@ -54,14 +55,15 @@ export const listThreadsRoute = defineRoute({
   handler: async (c) => {
     const query = c.req.valid("query");
     const request = await inboxOf(c);
+    const read = listRead(THREADS, query, THREAD_FIELDS);
     const page = await listThreads(request, {
       mailboxes: readable(chosen(request, query)),
       filter: query.filter,
-      read: listRead(THREADS, query),
+      read,
       assignedTo: query.assigned === "me" ? request.viewer.userId : null,
     });
     return c.json(
-      await threadPageRecord(request.db.forWorkspace(request.viewer.workspaceId), page),
+      await threadPageRecord(request.db.forWorkspace(request.viewer.workspaceId), page, read),
       200,
     );
   },

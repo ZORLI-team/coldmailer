@@ -1,4 +1,5 @@
 /** The agents at work, for people (CR-185), under `/v1/task-agents`: see, pause and limit them. */
+import { itemsOf } from "../../../http/lists/index.ts";
 import { createRoute } from "@hono/zod-openapi";
 import { DRAFTS_APPROVE, RESOURCES_READ } from "@ce/core/permissions";
 import { jsonResponse, jsonBody, signInRefusals } from "../../../http/routes/platform/responses.ts";
@@ -29,6 +30,7 @@ async function agentsAnswer(context: TaskContext, viewer: TaskViewer) {
 }
 
 const listAgentsRoute = defineRoute({
+  chooses: itemsOf(agentsSchema),
   permission: RESOURCES_READ,
   route: createRoute({
     method: "get",

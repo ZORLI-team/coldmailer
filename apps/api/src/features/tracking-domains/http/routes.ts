@@ -5,6 +5,7 @@
  * where its root redirects, check it now, and remove it. Members may look
  * (`settings.read`); admins change (`settings.update`).
  */
+import { itemsOf } from "../../../http/lists/index.ts";
 import { createRoute } from "@hono/zod-openapi";
 import { SETTINGS_READ, SETTINGS_UPDATE } from "@ce/core/permissions";
 import {
@@ -39,6 +40,7 @@ const cloudflareErrors = {
 };
 
 export const listTrackingDomainsRoute = defineRoute({
+  chooses: itemsOf(trackingDomainListSchema),
   permission: SETTINGS_READ,
   route: createRoute({
     method: "get",

@@ -2,6 +2,7 @@
  * The contacts API (F-039): a company's people's addresses with where each
  * came from and what its last check found (`resources.read`, AC-F039-4).
  */
+import { itemsOf } from "../../../http/lists/index.ts";
 import { AppError } from "@ce/core/errors";
 import { RESOURCES_READ } from "@ce/core/permissions";
 import { jsonResponse, signInRefusals } from "../../../http/routes/platform/responses.ts";
@@ -30,6 +31,7 @@ export function setContactsClock(next: () => number): () => number {
 }
 
 export const listEmailsRoute = defineRoute({
+  chooses: itemsOf(contactEmailListSchema, "address"),
   permission: RESOURCES_READ,
   route: createRoute({
     method: "get",

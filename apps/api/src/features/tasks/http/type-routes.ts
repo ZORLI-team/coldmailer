@@ -1,4 +1,5 @@
 /** Task types (CR-185), under `/v1/task-types`: the kinds of work agents do, as data a workspace changes. */
+import { itemsOf } from "../../../http/lists/index.ts";
 import { createRoute } from "@hono/zod-openapi";
 import { OFFERS_UPDATE, RESOURCES_READ } from "@ce/core/permissions";
 import { jsonResponse, jsonBody, signInRefusals } from "../../../http/routes/platform/responses.ts";
@@ -25,6 +26,7 @@ export const typesContext = ({ context, viewer }: TaskRequest): TypeContext => (
 });
 
 const listTypesRoute = defineRoute({
+  chooses: itemsOf(typePageSchema),
   permission: RESOURCES_READ,
   route: createRoute({
     method: "get",
