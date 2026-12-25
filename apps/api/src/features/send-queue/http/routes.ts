@@ -1,4 +1,4 @@
-/** The emails waiting to be sent, at `/v1/send-queue` (CR-202), and how long a batch would take (CR-203); `resources.read`. */
+/** The emails waiting to be sent, at `/v1/send-queue` (CR-202), and how long a batch would take (CR-203) and the schedule (CR-206); `resources.read`. */
 import { createRoute } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { workerEnv } from "../../../config/index.ts";
@@ -8,7 +8,13 @@ import type { AppEnv } from "../../../http/types.ts";
 import { sequencesOf } from "../../sequences/http/context.ts";
 import { waitingEmails, type QueueContext } from "../waiting.ts";
 import { estimate } from "../estimate.ts";
-import { estimateQuerySchema, estimateSchema, waitingEmailsSchema } from "./schemas.ts";
+import { schedule } from "../schedule.ts";
+import {
+  estimateQuerySchema,
+  estimateSchema,
+  sendScheduleSchema,
+  waitingEmailsSchema,
+} from "./schemas.ts";
 
 const RESOURCES_READ = "resources.read";
 
@@ -39,6 +45,29 @@ export const listWaitingEmailsRoute = defineRoute({
     },
   }),
   handler: async (c) => c.json(await waitingEmails(await queueContextOf(c)), 200),
+});
+
+export const sendScheduleRoute = defineRoute({
+  permission: RESOURCES_READ,
+  route: createRoute({
+    method: "get",
+    path: "/schedule",
+    operationId: "getSendSchedule",
+    tags: ["sequences"],
+    summary: "Everyone in a running sequence, with the emails that left and those to come",
+    description:
+      "One entry per person whose sequence still has emails to send. A time to come is a forecast: a due email's as " +
+      "in `listWaitingEmails`, a later one's the earliest it may leave. People of a campaign that is a draft or paused are left out.",
+    responses: {
+      200: {
+        description: "The schedule, those held first, then by when the next email goes.",
+        content: { "application/json": { schema: sendScheduleSchema } },
+      },
+      401: errorResponse("Not signed in."),
+      403: errorResponse(`Missing \`${RESOURCES_READ}\`.`),
+    },
+  }),
+  handler: async (c) => c.json(await schedule(await queueContextOf(c)), 200),
 });
 
 export const estimateSendRoute = defineRoute({

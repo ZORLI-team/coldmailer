@@ -6,7 +6,12 @@ import { describe, expect, it } from "vitest";
 import { Gallery } from "../src/gallery/index.ts";
 
 const root = join(import.meta.dirname, "..");
-const styles = ["src/styles/components.css", "src/styles/ui.css", "src/styles/patterns.css"]
+const styles = [
+  "src/styles/components.css",
+  "src/styles/ui.css",
+  "src/styles/patterns.css",
+  "src/styles/views.css",
+]
   .map((file) => readFileSync(join(root, file), "utf8"))
   .join("\n")
   .replace(/\/\*[\s\S]*?\*\//g, "");
@@ -47,6 +52,8 @@ const focusRules = [
   ".ce-ui-radio:focus-visible",
   ".ce-ui-switch:focus-visible",
   ".ce-ui-dialog:focus-visible",
+  ".ce-board-card:focus-visible",
+  ".ce-timeline:focus-visible",
 ];
 
 describe("accessibility", () => {

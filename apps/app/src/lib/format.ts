@@ -27,6 +27,7 @@ const MOMENT_YEAR = new Intl.DateTimeFormat(LOCALE, {
   minute: "2-digit",
 });
 const STAMP = new Intl.DateTimeFormat(LOCALE, { dateStyle: "medium", timeStyle: "short" });
+const WEEKDAY = new Intl.DateTimeFormat(LOCALE, { weekday: "short" });
 const COUNT = new Intl.NumberFormat(LOCALE);
 const SHARE = new Intl.NumberFormat(LOCALE, { style: "percent", maximumFractionDigits: 1 });
 
@@ -41,6 +42,10 @@ export const formatDay = (at: When): string => {
   const date = dateOf(at);
   return (thisYear(date) ? DAY : DATE).format(date);
 };
+/** "5 Nov" in any year, for a label among days that follow one another. */
+export const formatDayMonth = (at: When): string => DAY.format(dateOf(at));
+/** "Thu". */
+export const formatWeekday = (at: When): string => WEEKDAY.format(dateOf(at));
 /** "5 Nov 2026". */
 export const formatDate = (at: When): string => DATE.format(dateOf(at));
 /** "09:42". */

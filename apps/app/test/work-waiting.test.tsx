@@ -130,7 +130,8 @@ describe("a running campaign", () => {
     );
     renderAppAt(`/campaigns/${CAMPAIGN_ID}`);
     const doing = await screen.findByRole("region", { name: "How it is doing" });
-    expect(within(doing).getByText("1,240")).toBeTruthy();
+    // The figure, and the total of the chart under it (CR-206).
+    expect(within(doing).getAllByText("1,240")).toHaveLength(2);
     expect(within(doing).getByRole("link", { name: "Open its results" }).getAttribute("href")).toBe(
       `/results?campaign=${CAMPAIGN_ID}&days=90`,
     );

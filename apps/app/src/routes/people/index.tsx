@@ -6,6 +6,7 @@
  */
 import { Button, EmptyState, Loading } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { ListPage, ListToolbar } from "../../components/layout/list-page.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { NextPageButton } from "../../components/next-page-button.tsx";
 import { usePeoplePages, usePlaceCounts } from "../../components/places/queries.ts";
@@ -85,27 +86,30 @@ function PeopleScreen() {
         ? everyone(counts)
         : counts[stage];
   return (
-    <div className="ce-app-page">
+    <ListPage>
       <PageHeader title={pew("people.title")} text={pew("people.text")} />
-      <StagePills
-        label={pew("people.stages")}
-        all={pew("people.all")}
-        stages={PERSON_STAGES}
-        nameOf={personStage}
-        counts={counts}
-        chosen={stage}
-        onChoose={(chosen) => {
-          go({ q, stage: chosen });
-        }}
-      />
-      <PeopleSearchBox
-        key={q ?? ""}
-        search={q ?? ""}
-        onSearch={(text) => {
-          go({ stage, q: text === "" ? undefined : text });
-        }}
-      />
+      <ListToolbar>
+        {" "}
+        <StagePills
+          label={pew("people.stages")}
+          all={pew("people.all")}
+          stages={PERSON_STAGES}
+          nameOf={personStage}
+          counts={counts}
+          chosen={stage}
+          onChoose={(chosen) => {
+            go({ q, stage: chosen });
+          }}
+        />
+        <PeopleSearchBox
+          key={q ?? ""}
+          search={q ?? ""}
+          onSearch={(text) => {
+            go({ stage, q: text === "" ? undefined : text });
+          }}
+        />
+      </ListToolbar>
       <People search={search} total={total} />
-    </div>
+    </ListPage>
   );
 }

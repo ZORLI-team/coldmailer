@@ -2,7 +2,7 @@
  * TextLink: a link in words (design system: accent marks links), CR-120.
  * Inside a sentence it is underlined too, since colour alone does not tell
  * a link apart (WCAG 1.4.1); `standalone` sets it on its own line or beside
- * buttons with a 44px target. `external` opens it in a new tab without
+ * buttons, a 44px target on touch screens. `external` opens it in a new tab without
  * handing the page to it (rel noreferrer noopener) and, with
  * `externalHint`, tells screen readers so. Give a router link its look with
  * `asChild`.
@@ -12,7 +12,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { cn } from "../lib/cn.ts";
 
 export interface TextLinkProps extends ComponentProps<"a"> {
-  /** On its own line or in a row of actions: a 44px target, no underline until hovered. */
+  /** On its own line or in a row of actions: a 44px target on touch screens, no underline until hovered. */
   standalone?: boolean;
   /** The type style: the surrounding text's by default. */
   size?: "body" | "small" | "label";

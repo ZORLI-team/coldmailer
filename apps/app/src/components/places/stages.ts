@@ -21,6 +21,12 @@ export const PERSON_TONE: Readonly<Record<PersonStage, Tone>> = {
   left_out: "neutral",
 };
 
+/**
+ * The tones of a chart of people: a chip stands alone, but in a chart "in
+ * review" and "in the queue" touch, so what is on its way out is blue.
+ */
+export const PERSON_MARK = { ...PERSON_TONE, queued: "strong" } as const;
+
 export const COMPANY_TONE: Readonly<Record<CompanyStage, Tone>> = {
   not_started: "neutral",
   researching: "accent",

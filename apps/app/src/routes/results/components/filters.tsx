@@ -18,7 +18,7 @@ export function Filters({
   const days = period.days ?? RESULTS_PERIOD_DAYS_DEFAULT;
   return (
     <div className="ce-results__filters">
-      <Field label={rsw("results.filter.campaign")} className="ce-results__filter">
+      <Field inline label={rsw("results.filter.campaign")} className="ce-results__filter">
         {(wiring) => (
           <Select
             value={period.campaign ?? EVERY_CAMPAIGN}
@@ -45,7 +45,7 @@ export function Filters({
           </Select>
         )}
       </Field>
-      <Field label={rsw("results.filter.period")} className="ce-results__filter">
+      <Field inline label={rsw("results.filter.period")} className="ce-results__filter">
         {(wiring) => (
           <Select
             value={String(days)}

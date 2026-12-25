@@ -2376,6 +2376,64 @@
         },
         "required": ["firstAt", "lastAt", "sendingDays"]
       },
+      "SendSchedule": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/ScheduledPerson" } },
+          "paused": {
+            "type": "boolean",
+            "description": "Whether all sending of the workspace is paused."
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "False when the workspace has more running enrolments than SEND_QUEUE_MAX, so some are missing."
+          }
+        },
+        "required": ["items", "paused", "complete"]
+      },
+      "ScheduledPerson": {
+        "type": "object",
+        "properties": {
+          "enrollmentId": { "type": "string" },
+          "campaignId": { "type": ["string", "null"] },
+          "campaignName": { "type": ["string", "null"] },
+          "sequenceId": { "type": "string" },
+          "name": { "type": ["string", "null"] },
+          "email": { "type": "string" },
+          "emails": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "step": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "description": "Which email of the sequence, from 1."
+                },
+                "state": {
+                  "type": "string",
+                  "enum": ["sent", "due", "planned", "held"],
+                  "description": "`sent`: it left. `due`: it waits its turn. `planned`: not due yet. `held`: due, and its mailbox cannot send."
+                },
+                "at": {
+                  "type": ["integer", "null"],
+                  "description": "When it left or should leave (ms since the epoch); null while it is held."
+                }
+              },
+              "required": ["step", "state", "at"]
+            }
+          }
+        },
+        "required": [
+          "enrollmentId",
+          "campaignId",
+          "campaignName",
+          "sequenceId",
+          "name",
+          "email",
+          "emails"
+        ]
+      },
       "PeoplePage": {
         "type": "object",
         "properties": {
@@ -8764,6 +8822,20 @@
               "meetings"
             ]
           },
+          "byDay": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "day": { "type": "string" },
+                "sent": { "type": "integer" },
+                "replied": { "type": "integer" },
+                "positive": { "type": "integer" }
+              },
+              "required": ["day", "sent", "replied", "positive"]
+            },
+            "description": "Every UTC day of the period, oldest first. Replies count on the day of the person's first email."
+          },
           "byPersona": { "type": "array", "items": { "$ref": "#/components/schemas/ResultGroup" } },
           "byAngle": { "type": "array", "items": { "$ref": "#/components/schemas/ResultGroup" } },
           "byWhyNow": {
@@ -8808,6 +8880,7 @@
           "to",
           "partial",
           "totals",
+          "byDay",
           "byPersona",
           "byAngle",
           "byWhyNow",
@@ -14134,6 +14207,36 @@
           },
           "404": {
             "description": "No such campaign in this workspace.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/send-queue/schedule": {
+      "get": {
+        "operationId": "getSendSchedule",
+        "tags": ["sequences"],
+        "summary": "Everyone in a running sequence, with the emails that left and those to come",
+        "description": "One entry per person whose sequence still has emails to send. A time to come is a forecast: a due email's as in `listWaitingEmails`, a later one's the earliest it may leave. People of a campaign that is a draft or paused are left out.",
+        "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "responses": {
+          "200": {
+            "description": "The schedule, those held first, then by when the next email goes.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/SendSchedule" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

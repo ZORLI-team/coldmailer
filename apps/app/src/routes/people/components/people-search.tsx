@@ -21,7 +21,7 @@ export function PeopleSearchBox({
         onSearch(text.trim());
       }}
     >
-      <Field label={pew("people.search.label")}>
+      <Field inline label={pew("people.search.label")}>
         <Input
           type="search"
           value={text}

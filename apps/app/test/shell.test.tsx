@@ -57,18 +57,21 @@ describe("the shell on a desktop", () => {
     const { container } = renderAppAt("/inbox");
     await screen.findByRole("heading", { level: 1, name: "Inbox" });
     expect(container.querySelector(".ce-app")?.getAttribute("data-shape")).toBe("desktop");
-    const account = screen.getByRole("navigation", { name: "Settings and account" });
-    expect(
-      within(account)
-        .getAllByRole("link")
-        .map((link) => [link.textContent, link.getAttribute("href")]),
-    ).toEqual([
-      ["Connect an agent", "/settings/connect-agent"],
-      ["Settings and billing", "/settings"],
+    // CR-205: they scroll with the sections, so only Pause all sending and the account stay put.
+    const links = ["Connect an agent", "Settings and billing"].map((name) =>
+      screen.getByRole("link", { name }),
+    );
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/settings/connect-agent",
+      "/settings",
     ]);
+    const foot = container.querySelector(".ce-app-nav__foot");
+    for (const link of links) expect(foot?.contains(link)).toBe(false);
+    expect(foot?.contains(screen.getByRole("button", { name: "Pause all sending" }))).toBe(true);
     expect(screen.getByRole("button", { name: "Pause all sending" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "More" })).toBeNull();
-    expect(within(screen.getByRole("banner")).getByRole("button", { name: /Search/ })).toBeTruthy();
+    // CR-205: search leads the navigation, so no empty bar stands over the page.
+    expect(container.querySelector(".ce-app-nav__top .ce-app-nav__search")).toBeTruthy();
   });
 
   it("T-090 T-095 Connect an agent is the current page on its own screen, not Settings", async () => {
@@ -100,7 +103,7 @@ describe("the shell on a tablet", () => {
     await screen.findByRole("heading", { level: 1, name: "Review" });
     expect(container.querySelector(".ce-app")?.getAttribute("data-shape")).toBe("tablet");
     const nav = screen.getByRole("navigation", { name: "Main" });
-    expect(within(nav).getAllByRole("link")).toHaveLength(14);
+    expect(within(nav).getAllByRole("link")).toHaveLength(15);
     expect(within(nav).getByRole("link", { name: "Review" }).getAttribute("aria-current")).toBe(
       "page",
     );
@@ -162,6 +165,7 @@ describe("the shell on a phone", () => {
       "Review",
       "Tasks",
       "Campaigns",
+      "Schedule",
       "Results",
       "Companies",
       "People",
@@ -244,7 +248,9 @@ describe("layout pieces", () => {
     );
     const header = screen.getByRole("banner");
     expect(within(header).getByRole("heading", { level: 1, name: "Campaigns" })).toBeTruthy();
-    expect(within(header).getByText("Who you write to, and when.")).toBeTruthy();
+    // CR-205: the line why scrolls away, and the bar with the title and the actions stays.
+    expect(within(header).queryByText("Who you write to, and when.")).toBeNull();
+    expect(screen.getByText("Who you write to, and when.")).toBeTruthy();
     expect(within(header).getByRole("link", { name: "New" })).toBeTruthy();
   });
 

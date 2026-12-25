@@ -193,7 +193,8 @@ describe("Settings: deployment in the new layout", () => {
     await page.setViewportSize({ width: 834, height: HEIGHT });
     expect(await display()).toBe("table-row");
     await page.setViewportSize({ width: 375, height: HEIGHT });
-    expect(await display()).toBe("block");
+    // CR-205: a stacked row lays its names and values out in lines, as one short block.
+    expect(await display()).toBe("flex");
     const wrap = page.locator(".ce-table-wrap").filter({ has: row });
     expect(await wrap.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
     await row.getByRole("button", { name: "Revoke key Layout key" }).waitFor();

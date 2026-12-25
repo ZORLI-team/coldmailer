@@ -19,7 +19,8 @@
  * heading, then who and what a campaign is made of, then what sending rests
  * on. Sending domains and Do not contact have their own entries, so neither
  * hides behind another screen. Tasks is the work agents do (CR-185); on a
- * phone it is in the menu. People is everyone and where each stands (CR-204).
+ * phone it is in the menu. People is everyone and where each stands (CR-204). Schedule is
+ * when each person's emails go (CR-206).
  */
 import type { IconName } from "@ce/ui/icons";
 import type { MessageKey } from "../messages/index.ts";
@@ -55,7 +56,8 @@ export type BuiltScreen =
   | "/mailboxes"
   | "/mailboxes/domains"
   | "/campaigns/do-not-contact"
-  | "/results";
+  | "/results"
+  | "/schedule";
 
 export const mainNav: readonly NavEntry[] = [
   { id: "home", icon: "activity", label: "nav.home", to: "/", tab: true },
@@ -63,6 +65,7 @@ export const mainNav: readonly NavEntry[] = [
   { id: "review", icon: "review", label: "nav.review", to: "/review", tab: true },
   { id: "tasks", icon: "agentAction", label: "nav.tasks", to: "/tasks" },
   { id: "campaigns", icon: "campaigns", label: "nav.campaigns", to: "/campaigns", tab: true },
+  { id: "schedule", icon: "meeting", label: "nav.schedule", to: "/schedule" },
   { id: "results", icon: "results", label: "nav.results", to: "/results" },
   {
     id: "companies",

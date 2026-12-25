@@ -171,6 +171,8 @@ When every step is done, Home says **You're set up** and what happens from here.
 
 From the first launch, Home opens with **Now**: replies to answer, first emails to review, what went out today against what your mailboxes may send, and the last 30 days' replies. **Where everyone is** below it counts people and companies at each stage; open one to see who they are and why, or open **People** for everyone. **Inbox** and **Review** in the navigation carry the same counts, and a campaign's own screen shows how it is doing.
 
+**Schedule** shows everyone in a running sequence on a timeline, two weeks at a time: the emails that left and the days the next ones should go. Later times are the earliest an email may go, since the daily limits can move it.
+
 ## 11. Review first emails
 
 **Takes** a few minutes a day.

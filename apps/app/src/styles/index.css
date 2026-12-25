@@ -14,5 +14,6 @@
 @import "./buildbase.css";
 /* Unlayered, like the tokens' type styles, so the shell's page rules win (T-090). */
 @import "./shell.css";
+@import "./page.css";
 
 @source "../";

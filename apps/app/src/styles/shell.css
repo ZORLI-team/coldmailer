@@ -8,57 +8,6 @@
    packages/config holds them to the tokens (CR-123). The shell marks its
    shape on .ce-app as data-shape. */
 
-/* Pages (CR-135, compact): 20px from the top and 24px at the sides on a
-   desktop, 20px on a tablet, 16px on a phone; content tops out at 1440px. */
-.ce-app-page {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: var(--content-max);
-  padding: var(--space-5) var(--space-6) var(--space-10);
-}
-
-/* The page header: title, one line why, actions at the right. */
-.ce-app-page-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-/* The link back to the list, on its own line above the title. */
-.ce-app-page-head__back {
-  flex: 0 0 100%;
-}
-.ce-app-page-head__text {
-  display: flex;
-  flex: 1 1 var(--pane-min);
-  flex-direction: column;
-  gap: 0;
-  min-width: 0;
-}
-.ce-app-page-head h1,
-.ce-app-page-head p {
-  margin: 0;
-}
-.ce-app-page-head__why {
-  color: var(--ink-secondary);
-  font: var(--type-ui-small);
-}
-.ce-app-page-head__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-/* A state among the actions keeps its own width when they share a row (CR-176). */
-.ce-app-page-head__actions > .ce-chip {
-  flex: none;
-  align-self: center;
-}
-/* The Show archived switch stands at the start, not across the page (CR-176). */
-.ce-app-show-archived {
-  align-self: flex-start;
-}
-
 /* A page with help: a side column on a desktop, a Help row and sheet below. */
 .ce-app-with-help {
   display: flex;
@@ -89,6 +38,17 @@
   flex: 0 0 auto;
   padding: var(--space-2);
 }
+/* Beside a page longer than the window the help stays, and scrolls on its own (CR-205). */
+@media (min-width: 834px) {
+  .ce-app-help {
+    position: sticky;
+    top: calc(var(--page-top) + var(--space-4));
+    max-height: calc(100vh - var(--page-top) - var(--space-8));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+}
 .ce-app-help__body {
   display: flex;
   flex-direction: column;
@@ -103,13 +63,17 @@
 
 /* The navigation's groups (CR-155): a heading over each but the first. */
 .ce-app-nav__groups {
-  gap: var(--space-4);
+  gap: var(--space-2);
 }
 .ce-app-nav__heading {
   margin: 0;
   padding: 0 var(--space-2) var(--space-1);
   color: var(--ink-secondary);
   font: var(--type-ui-micro);
+}
+
+.ce-app[data-shape="desktop"] .ce-app-nav__group {
+  gap: 0;
 }
 
 /* A section's own views under its nav item (CR-135): the inbox's labels,
@@ -201,13 +165,10 @@
 /* Tablet: the navigation as a 72px icon rail; a label shows on hover or focus. */
 .ce-app[data-shape="tablet"] .ce-app__side {
   flex-basis: calc(var(--control-lg) + var(--space-7));
-  overflow: hidden auto;
-  scrollbar-width: thin;
 }
-.ce-app[data-shape="tablet"] .ce-app-nav {
+.ce-app[data-shape="tablet"] .ce-app-nav > * {
   align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-1);
+  padding-inline: var(--space-1);
 }
 .ce-app[data-shape="tablet"] .ce-nav {
   align-items: center;
@@ -229,9 +190,6 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-.ce-app[data-shape="tablet"] .ce-app-nav__foot {
-  align-items: center;
 }
 .ce-app[data-shape="tablet"] .ce-nav-item,
 .ce-app[data-shape="tablet"] .ce-app-pause,
@@ -287,6 +245,7 @@
 .ce-app[data-shape="tablet"] .ce-app-subnav {
   display: none;
 }
+.ce-app[data-shape="tablet"] .ce-app-nav .ce-kbd,
 .ce-app[data-shape="tablet"] .ce-nav-item__count {
   display: none;
 }
@@ -392,24 +351,9 @@
   }
 }
 
-@media (max-width: 1199.98px) {
-  .ce-app-page {
-    padding: var(--space-5) var(--space-5) var(--space-10);
-  }
-}
-
 @media (max-width: 833.98px) {
-  .ce-app-page {
-    padding: var(--space-4) var(--space-4) var(--space-8);
-  }
   .ce-app-setup {
     padding: var(--space-6) var(--space-4);
-  }
-  .ce-app-page-head__actions {
-    width: 100%;
-  }
-  .ce-app-page-head__actions > * {
-    flex: 1 1 auto;
   }
 }
 

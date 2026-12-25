@@ -33,8 +33,8 @@ describe("results", () => {
     installNetwork(resultRoutes());
     renderAppAt("/results");
     await screen.findByRole("heading", { level: 1, name: "Results" });
-    const summary = await screen.findByText("Positive replies");
-    expect(summary).toBeTruthy();
+    // The figure, and its series in the day by day charts (CR-206).
+    expect((await screen.findAllByText("Positive replies")).length).toBeGreaterThan(1);
     expect(screen.getByRole("link", { name: "1,240 sent: show the threads" }).textContent).toBe(
       "1,240",
     );
@@ -83,6 +83,27 @@ describe("results", () => {
     await screen.findByRole("heading", { level: 1, name: "Emails that bounced" });
   });
 
+  it("CR-206 charts the period day by day, and how far people got", async () => {
+    installNetwork(resultRoutes());
+    renderAppAt("/results");
+    const sent = await screen.findByRole("table", { name: "Emails sent each day" });
+    expect(within(sent).getByRole("row", { name: "18 Dec 640" })).toBeTruthy();
+    const replies = screen.getByRole("table", {
+      name: "Replies, by the day people were first written to",
+    });
+    // Positive replies, then the other 40 of the day's 60.
+    expect(within(replies).getByRole("row", { name: "18 Dec 20 40" })).toBeTruthy();
+    const funnel = within(
+      screen.getByRole("list", { name: "People contacted, replied, positive and with a meeting" }),
+    );
+    expect(funnel.getAllByRole("listitem").map((step) => step.textContent)).toEqual([
+      "Contacted620",
+      "Replied96 (15.5%)",
+      "Positive31 (5%)",
+      "Meeting booked14 (2.3%)",
+    ]);
+  });
+
   it("AC-F043-2 the screen offers no opens or clicks to include", async () => {
     installNetwork(resultRoutes());
     renderAppAt("/results");
@@ -96,8 +117,9 @@ describe("results", () => {
     renderAppAt("/results");
     await screen.findByRole("table", { name: "Sends and replies by step" });
     const links = screen.getAllByRole("link", { name: /show the threads$/i });
-    // 6 totals, 2 per persona, 3 for each angle, reason (CR-189) and step row, 4 per subject and mailbox, 2 per writer.
-    expect(links).toHaveLength(6 + 2 + 3 * 5 + 4 * 2 + 2 * 2);
+    // 6 totals, 2 per persona, 3 for each angle, reason (CR-189) and step row, 4 per subject and mailbox, 2 per writer,
+    // 3 steps of the funnel (CR-206).
+    expect(links).toHaveLength(6 + 2 + 3 * 5 + 4 * 2 + 2 * 2 + 3);
     await userEvent.click(
       screen.getByRole("link", { name: "Agency finance lead: 5% positive. Show the threads" }),
     );
@@ -126,6 +148,7 @@ describe("results", () => {
         [RESULTS]: () =>
           json(200, {
             ...results({
+              byDay: [],
               byPersona: [],
               byAngle: [],
               byWhyNow: [],

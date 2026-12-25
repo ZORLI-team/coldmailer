@@ -1031,6 +1031,13 @@ export interface Operations {
     output: Schemas.ReviewItem;
     errorStatus: 401 | 403 | 404;
   };
+  /** Everyone in a running sequence, with the emails that left and those to come: `GET /v1/send-queue/schedule`, needs `resources.read`. */
+  getSendSchedule: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.SendSchedule;
+    errorStatus: 401 | 403;
+  };
   /** A sequence with the steps of its current (or a named) version: `GET /v1/sequences/{id}`, needs `resources.read`. */
   getSequence: {
     input: {
@@ -4000,6 +4007,17 @@ export const operations = {
     path: "/v1/review/{contactId}",
     pathParams: ["contactId"],
     queryParams: ["campaignId"],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  getSendSchedule: {
+    method: "GET",
+    path: "/v1/send-queue/schedule",
+    pathParams: [],
+    queryParams: [],
     headerParams: [],
     body: false,
     successStatus: 200,

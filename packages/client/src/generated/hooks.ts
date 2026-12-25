@@ -269,6 +269,9 @@ export const useGetResults = createQueryHook("getResults");
 /** A contact's newest angle: the first email, its numbered claims and their sources: `GET /v1/review/{contactId}`, needs `resources.read`. */
 export const useGetReviewItem = createQueryHook("getReviewItem");
 
+/** Everyone in a running sequence, with the emails that left and those to come: `GET /v1/send-queue/schedule`, needs `resources.read`. */
+export const useGetSendSchedule = createQueryHook("getSendSchedule");
+
 /** A sequence with the steps of its current (or a named) version: `GET /v1/sequences/{id}`, needs `resources.read`. */
 export const useGetSequence = createQueryHook("getSequence");
 

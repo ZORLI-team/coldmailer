@@ -95,6 +95,12 @@ export const resultsSchema = z
       description: "True when more than RESULTS_COUNT_ROWS_MAX counter rows matched.",
     }),
     totals: z.object(ratesFields),
+    byDay: z
+      .array(z.object({ day: z.string(), sent: count, replied: count, positive: count }))
+      .openapi({
+        description:
+          "Every UTC day of the period, oldest first. Replies count on the day of the person's first email.",
+      }),
     byPersona: z.array(rateGroupSchema),
     byAngle: z.array(rateGroupSchema),
     byWhyNow: z.array(rateGroupSchema).openapi({

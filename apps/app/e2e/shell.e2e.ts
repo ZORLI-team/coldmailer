@@ -61,20 +61,24 @@ function measure(page: Page, selector: string, properties: string[]) {
     }, properties) as Promise<Record<string, string | number>>;
 }
 
+/** How far an element's top edge is from the window's. */
+const topOf = async (page: Page, selector: string) =>
+  Math.round((await page.locator(selector).first().boundingBox())?.y ?? Number.NaN);
+
 describe("the shell's three shapes", () => {
   it("T-090 CR-135 a desktop has the 224 px navigation, 24 px page sides and 22/28 titles", async () => {
     const page = await open(1280, "/campaigns", "Campaigns");
     expect((await measure(page, ".ce-app__side", [])).width).toBe(224);
-    expect(await measure(page, ".ce-app-page", ["padding-left", "padding-top"])).toMatchObject({
+    expect(await measure(page, ".ce-app-page", ["padding-left"])).toMatchObject({
       "padding-left": "24px",
-      "padding-top": "20px",
     });
+    // CR-205: the title bar starts at the window's top edge, with nothing over it.
+    expect(await topOf(page, ".ce-app-page-head")).toBe(0);
     expect(await measure(page, "h1", ["font-size", "line-height"])).toMatchObject({
       "font-size": "22px",
       "line-height": "28px",
     });
-    const foot = page.getByRole("navigation", { name: "Settings and account" });
-    await foot.getByRole("link", { name: "Connect an agent" }).waitFor();
+    await page.getByRole("link", { name: "Connect an agent" }).waitFor();
     await page.getByRole("button", { name: "Pause all sending" }).waitFor();
     expect(await page.getByRole("button", { name: "More" }).count()).toBe(0);
     await page.close();
@@ -168,6 +172,7 @@ describe("the shell's three shapes", () => {
         for (const [path, heading] of [
           ["/inbox", "Inbox"],
           ["/campaigns", "Campaigns"],
+          ["/schedule", "Schedule"],
           ["/settings", "Settings"],
         ] as const) {
           const page = await open(width, path, heading, theme);
@@ -181,6 +186,52 @@ describe("the shell's three shapes", () => {
           await page.close();
         }
       });
+});
+
+describe("what stays in view", () => {
+  it("CR-205 a page's title and actions stay at the top while it scrolls, and the line under the title goes", async () => {
+    const page = await open(1280, "/settings", "Settings");
+    await page.mouse.move(700, 600);
+    await page.mouse.wheel(0, 900);
+    await page.waitForFunction(() => window.scrollY > 300);
+    expect(await topOf(page, ".ce-app-page-head")).toBe(0);
+    expect(await topOf(page, ".ce-app-page-why")).toBeLessThan(0);
+    expect(await topOf(page, ".ce-app-nav__top")).toBeGreaterThanOrEqual(0);
+    await page.close();
+  });
+
+  it("CR-205 a list fills the window and scrolls under its column headings, not the page", async () => {
+    const page = await open(1280, "/companies", "Companies");
+    await page.getByRole("table").first().waitFor();
+    const fits = await page.evaluate(
+      () => document.documentElement.scrollHeight <= window.innerHeight,
+    );
+    expect(fits).toBe(true);
+    await page.close();
+  });
+
+  it("CR-205 on a low window the sections scroll, and Pause all sending and the account stay", async () => {
+    const page = await open(1280, "/campaigns", "Campaigns");
+    await page.setViewportSize({ width: 1280, height: 560 });
+    const pause = page.getByRole("button", { name: "Pause all sending" });
+    const before = (await pause.boundingBox())?.y;
+    await page.getByRole("link", { name: "Settings and billing" }).scrollIntoViewIfNeeded();
+    const box = await pause.boundingBox();
+    expect(box?.y).toBe(before);
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(560);
+    await page.close();
+  });
+
+  it("CR-206 a screen reader's table under a chart does not make the page longer", async () => {
+    const page = await open(1280, "/results?days=90", "Results");
+    await page.getByRole("figure").first().waitFor();
+    const below = await page.evaluate(() => {
+      const end = document.querySelector("main")?.lastElementChild?.getBoundingClientRect().bottom;
+      return document.documentElement.scrollHeight - ((end ?? 0) + window.scrollY);
+    });
+    expect(below).toBeLessThan(100);
+    await page.close();
+  });
 });
 
 describe("Pause all sending", () => {

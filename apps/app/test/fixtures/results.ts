@@ -58,6 +58,10 @@ export function results(overrides: Record<string, unknown> = {}) {
         meetings: 4,
       },
     ],
+    byDay: [
+      { day: "2026-12-18", sent: 640, replied: 60, positive: 20 },
+      { day: "2026-12-19", sent: 600, replied: 36, positive: 11 },
+    ],
     byAngle: [
       {
         key: ANGLE_KEY,

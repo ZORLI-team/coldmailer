@@ -87,6 +87,17 @@
   font: var(--type-ui-label);
   color: var(--ink);
 }
+@media (min-width: 834px) {
+  .ce-field--inline {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .ce-field--inline > label {
+    flex: none;
+    color: var(--ink-secondary);
+  }
+}
 .ce-input,
 .ce-select,
 .ce-textarea {
@@ -416,9 +427,10 @@
 .ce-table tr:last-child td {
   border-bottom: 0;
 }
-/* On a phone, each row as label and value pairs (CR-123, UI-1). The app's
-   phone shape runs to bp-app-tablet (834px), so tables stack up to there
-   too, not only below bp-tablet (CR-139). */
+/* On a phone each row reads as one short block (CR-123, UI-1; CR-205): the
+   first cell across the top as its heading, then every other column's name
+   and value, side by side for as many as fit in a line. The app's phone
+   shape runs to bp-app-tablet (834px), so tables stack up to there (CR-139). */
 @media (max-width: 833.98px) {
   .ce-table[data-stack] thead {
     position: absolute;
@@ -428,34 +440,45 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .ce-table[data-stack] tbody tr {
+  .ce-table[data-stack],
+  .ce-table[data-stack] tbody {
     display: block;
-    padding: var(--space-2) 0;
+  }
+  .ce-table[data-stack] tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    padding: var(--space-3) var(--space-4);
     border-bottom: var(--border-width) solid var(--line);
   }
   .ce-table[data-stack] tbody tr:last-child {
     border-bottom: 0;
   }
   .ce-table[data-stack] td {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    gap: 0 var(--space-3);
-    padding: var(--space-1) var(--space-4);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-2);
+    align-items: baseline;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0;
     border-bottom: 0;
   }
-  .ce-table[data-stack] td::before {
+  .ce-table[data-stack] td:first-child {
+    display: block;
+    flex: 0 0 100%;
+  }
+  .ce-table[data-stack] td:not(:first-child)::before {
     content: attr(data-label);
-    grid-column: 1;
-    font: var(--type-ui-label);
+    font: var(--type-ui-small);
     color: var(--ink-secondary);
   }
   .ce-table[data-stack] td > * {
-    grid-column: 2;
-    justify-self: start;
     max-width: 100%;
   }
   .ce-table[data-stack] td[data-label=""] {
     display: block;
+    flex: 0 0 100%;
   }
   .ce-table[data-stack] td[data-label=""]::before {
     content: none;

@@ -14,7 +14,7 @@
   flex: 0 0 var(--nav-width);
   box-sizing: border-box;
   height: 100vh;
-  overflow-y: auto;
+  height: 100dvh;
   border-right: var(--border-width) solid var(--line);
 }
 .ce-app__body {
@@ -30,19 +30,43 @@
   outline: none;
 }
 
+/* The switcher and the search stay at the top, Pause all sending and the
+   person at the foot; the sections between them scroll (CR-205). */
 .ce-app-nav {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
   box-sizing: border-box;
-  min-height: 100%;
-  padding: var(--space-3) var(--space-2);
+  height: 100%;
 }
+.ce-app-nav__top,
 .ce-app-nav__foot {
   display: flex;
+  flex: none;
   flex-direction: column;
   gap: var(--space-1);
-  margin-top: auto;
+  padding: var(--space-2);
+}
+.ce-app-nav__foot {
+  border-top: var(--border-width) solid var(--line);
+}
+.ce-app-nav__scroll {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  padding: var(--space-1) var(--space-2) var(--space-3);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.ce-app-nav__search {
+  border: 0;
+  background: transparent;
+  color: var(--ink-secondary);
+  text-align: left;
+  cursor: pointer;
 }
 
 .ce-app-switcher,
@@ -101,17 +125,6 @@
 }
 .ce-app-switcher__menu {
   min-width: var(--nav-width);
-}
-
-.ce-app-header {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  min-height: var(--control-md);
-  padding: var(--space-1) var(--space-4);
-  border-bottom: var(--border-width) solid var(--line);
-  background: var(--surface-panel);
 }
 
 .ce-app-skip {

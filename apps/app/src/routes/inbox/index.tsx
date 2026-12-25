@@ -89,9 +89,12 @@ function InboxScreen() {
   };
 
   return (
-    <div className="ce-inbox" data-thread-open={search.thread === undefined ? "false" : "true"}>
+    <div
+      className="ce-inbox ce-app-panes"
+      data-thread-open={search.thread === undefined ? "false" : "true"}
+    >
       <section className="ce-inbox__list" aria-label={iw("inbox.list.label")}>
-        <div className="ce-inbox__list-head">
+        <div className="ce-inbox__list-head ce-app-pane__head">
           {compact ? (
             <CompactFilters filters={filters} onSearch={onSearch} show={show} />
           ) : (

@@ -1,7 +1,8 @@
 /**
  * `/results` (F-043; design/screens/Results.dc.html): what the sends of one
  * campaign (or every one) got over the last 30 or 90 days, measured by
- * replies, never opens: the totals, the reply rate by persona, then by
+ * replies, never opens: the totals, the days and the way from first email to
+ * meeting as charts (CR-206), the reply rate by persona, then by
  * angle, by why it was written then (CR-189), by subject line (CR-163), by step (which step got the reply), by mailbox, and the share of
  * drafts each agent wrote that people sent without edits. Every number
  * opens the threads it counts (AC-F043-3). The address bar holds the
@@ -11,11 +12,13 @@ import { Button, EmptyState, Loading, Notice } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { Filters } from "./components/filters.tsx";
+import { Funnel } from "./components/funnel.tsx";
 import { ModelTable } from "./components/model-table.tsx";
 import { PersonaChart } from "./components/persona-chart.tsx";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { RateTable } from "./components/rate-table.tsx";
 import { useResultsStyles } from "../../styles/screens/results.ts";
+import { Trend } from "./components/trend.tsx";
 import { Summary } from "./components/summary.tsx";
 import { countOf } from "./components/format.ts";
 import { rsw } from "./components/messages.ts";
@@ -54,12 +57,26 @@ function Breakdown({ results, period }: { results: Results; period: Period }) {
   return (
     <>
       <Summary results={results} period={period} />
-      {results.byPersona.length === 0 ? null : (
-        <Section id="results-persona" title={rsw("results.persona.title")}>
-          <div className="ce-results__panel">
-            <PersonaChart groups={results.byPersona} period={period} />
+      {results.totals.sent === 0 ? null : (
+        <>
+          <Section id="results-trend" title={rsw("results.trend.title")}>
+            <Trend days={results.byDay} />
+          </Section>
+          <div className="ce-results__pair">
+            <Section id="results-funnel" title={rsw("results.funnel.title")}>
+              <div className="ce-results__panel">
+                <Funnel totals={results.totals} period={period} />
+              </div>
+            </Section>
+            {results.byPersona.length === 0 ? null : (
+              <Section id="results-persona" title={rsw("results.persona.title")}>
+                <div className="ce-results__panel">
+                  <PersonaChart groups={results.byPersona} period={period} />
+                </div>
+              </Section>
+            )}
           </div>
-        </Section>
+        </>
       )}
       {results.byAngle.length === 0 ? null : (
         <Section id="results-angle" title={rsw("results.angle.title")}>

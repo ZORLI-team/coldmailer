@@ -1138,6 +1138,31 @@ export type SendEstimate = {
   sendingDays: number;
 };
 
+export type SendSchedule = {
+  items: ScheduledPerson[];
+  /** Whether all sending of the workspace is paused. */
+  paused: boolean;
+  /** False when the workspace has more running enrolments than SEND_QUEUE_MAX, so some are missing. */
+  complete: boolean;
+};
+
+export type ScheduledPerson = {
+  enrollmentId: string;
+  campaignId: string | null;
+  campaignName: string | null;
+  sequenceId: string;
+  name: string | null;
+  email: string;
+  emails: {
+    /** Which email of the sequence, from 1. */
+    step: number;
+    /** `sent`: it left. `due`: it waits its turn. `planned`: not due yet. `held`: due, and its mailbox cannot send. */
+    state: "sent" | "due" | "planned" | "held";
+    /** When it left or should leave (ms since the epoch); null while it is held. */
+    at: number | null;
+  }[];
+};
+
 export type PeoplePage = {
   items: PersonPlace[];
   next: string | null;
@@ -4110,6 +4135,13 @@ export type Results = {
     /** People contacted in the period who have a meeting booked, by them or by a colleague of theirs. */
     meetings: number;
   };
+  /** Every UTC day of the period, oldest first. Replies count on the day of the person's first email. */
+  byDay: {
+    day: string;
+    sent: number;
+    replied: number;
+    positive: number;
+  }[];
   byPersona: ResultGroup[];
   byAngle: ResultGroup[];
   /** By why the first email was written when it was: `said_so`, `something_changed`, `seen_in_their_work`, `uses_a_tool` or `like_our_customers`. People whose email does not say are left out. */

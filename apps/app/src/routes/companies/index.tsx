@@ -11,6 +11,7 @@
  */
 import { Button, EmptyState, Loading } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { ListPage, ListToolbar } from "../../components/layout/list-page.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { useState } from "react";
 import { ShowArchived } from "../../components/archive-control.tsx";
@@ -115,7 +116,7 @@ function CompaniesScreen() {
       />
     );
   return (
-    <div className="ce-app-page">
+    <ListPage>
       <PageHeader
         title={cow("companies.title")}
         text={cow("companies.text")}
@@ -127,25 +128,27 @@ function CompaniesScreen() {
           </>
         }
       />
-      {archived ? null : (
-        <StagePills
-          label={cow("companies.stages")}
-          all={cow("companies.stages.all")}
-          stages={COMPANY_STAGES}
-          nameOf={companyStage}
-          counts={counts}
-          chosen={stage}
-          onChoose={(chosen) => {
-            void navigate({ to: "/companies", search: { stage: chosen } });
-          }}
-        />
-      )}
-      <div className="ce-companies__filters">
-        <CompanySearch onSearch={setSearch} />
-        <SignalFilter value={signals} onChange={setSignals} />
-        <ShowArchived archived={archived} onChange={setArchived} />
-      </div>
+      <ListToolbar>
+        {archived ? null : (
+          <StagePills
+            label={cow("companies.stages")}
+            all={cow("companies.stages.all")}
+            stages={COMPANY_STAGES}
+            nameOf={companyStage}
+            counts={counts}
+            chosen={stage}
+            onChoose={(chosen) => {
+              void navigate({ to: "/companies", search: { stage: chosen } });
+            }}
+          />
+        )}
+        <div className="ce-companies__filters">
+          <CompanySearch onSearch={setSearch} />
+          <SignalFilter value={signals} onChange={setSignals} />
+          <ShowArchived archived={archived} onChange={setArchived} />
+        </div>
+      </ListToolbar>
       {body}
-    </div>
+    </ListPage>
   );
 }

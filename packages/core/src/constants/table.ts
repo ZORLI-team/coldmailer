@@ -142,6 +142,8 @@ export const POLICY_CONSTANTS = Object.freeze({
   CAMPAIGN_MAILBOXES_MAX: policy(20, "mailboxes", "fixed"),
   SEND_QUEUE_MAX: policy(1000, "emails", "fixed"),
   SEND_QUEUE_SHOWN: policy(20, "emails", "fixed"),
+  SCHEDULE_DAYS_SHOWN: policy(14, "days", "fixed"),
+  SCHEDULE_DAYS_BEFORE: policy(3, "days", "fixed"),
   CAMPAIGN_SUBJECTS_MAX: policy(2, "subjects", "fixed"),
   CAMPAIGN_TEXT_MAX_CHARACTERS: policy(500, "characters", "fixed"),
   RESULTS_PERIOD_DAYS_DEFAULT: policy(30, "days", "fixed"),

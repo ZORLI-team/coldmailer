@@ -201,5 +201,8 @@
   "attention.agent.one": "1 task is waiting and no agent is running.",
   "attention.agent.many": "{count} tasks are waiting and no agent is running.",
   "attention.agent.open": "Start your agent",
-  "next.thenPaste": "Then paste this into your agent"
+  "next.thenPaste": "Then paste this into your agent",
+  "now.trend": "Emails sent each day",
+  "now.trend.day": "Day",
+  "now.trend.series": "Emails sent, last {days} days"
 }

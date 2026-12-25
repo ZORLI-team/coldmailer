@@ -38,7 +38,7 @@ describe("the settings page", () => {
     installNetwork(deploymentRoutes());
     renderAppAt("/settings");
     await screen.findByRole("heading", { level: 1, name: "Settings" });
-    expect(within(pageHead()).getByText(/Your account, this workspace/)).toBeTruthy();
+    expect(screen.getByText(/Your account, this workspace/)).toBeTruthy();
     await screen.findByRole("region", { name: "This instance" });
     const groups = screen
       .getAllByRole("heading", { level: 2 })

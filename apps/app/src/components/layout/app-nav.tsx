@@ -1,19 +1,21 @@
 /**
  * The navigation (design/screens/Main.dc.html, AC-F015-5; redesign T-090,
- * CR-114): the workspace switcher, the main sections from src/config/nav.ts,
- * then Connect an agent, Pause all sending, settings and the signed-in
- * person. On a desktop it is the 232 px column; on a tablet the shell draws
+ * CR-114): the workspace switcher and the search, the main sections from
+ * src/config/nav.ts with Connect an agent and settings, then Pause all
+ * sending and the signed-in person. The first and the last stay in place
+ * and what is between them scrolls (CR-205). On a desktop it is the 232 px column; on a tablet the shell draws
  * it as a 72 px icon rail (src/styles/shell.css); on a phone the menu sheet
  * shows it.
  */
 import { Nav, NavItem } from "@ce/ui";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { useId, type SyntheticEvent } from "react";
+import { useEffect, useId, useRef, type SyntheticEvent } from "react";
 import { navEntryOf, navGroups, type NavEntry } from "../../config/nav.ts";
 import { useViewport } from "./viewport.ts";
 import { t } from "../../messages/index.ts";
 import { st } from "./messages.ts";
 import { useNavCounts, type NavCount } from "./nav-counts.ts";
+import { NavSearch } from "./nav-search.tsx";
 import { PauseAllButton } from "./pause-all.tsx";
 import { SettingsNav } from "./settings-nav.tsx";
 import { UserMenu } from "./user-menu.tsx";
@@ -128,14 +130,32 @@ function placeRailLabel(event: SyntheticEvent<HTMLElement>): void {
   item.style.setProperty("--rail-label-top", `${String(top + height / 2)}px`);
 }
 
-export function AppNav() {
+/** Keeps the page's own item in view when the list of sections is longer than the window. */
+function useCurrentInView() {
+  const list = useRef<HTMLDivElement>(null);
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  useEffect(() => {
+    const current = list.current?.querySelector('.ce-nav-item[aria-current="page"]');
+    // jsdom has no scrollIntoView.
+    if (typeof current?.scrollIntoView === "function") current.scrollIntoView({ block: "nearest" });
+  }, [pathname]);
+  return list;
+}
+
+export function AppNav({ onOpenCommand }: { onOpenCommand: () => void }) {
+  const list = useCurrentInView();
   return (
     <div className="ce-app-nav" onPointerOver={placeRailLabel} onFocus={placeRailLabel}>
-      <WorkspaceSwitcher />
-      <SectionLinks />
+      <div className="ce-app-nav__top">
+        <WorkspaceSwitcher />
+        <NavSearch onOpen={onOpenCommand} />
+      </div>
+      <div className="ce-app-nav__scroll" ref={list}>
+        <SectionLinks />
+        <AccountLinks />
+      </div>
       <div className="ce-app-nav__foot">
         <PauseAllButton />
-        <AccountLinks />
         <UserMenu />
       </div>
     </div>

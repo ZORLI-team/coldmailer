@@ -165,6 +165,7 @@ describe("the OpenAPI document", () => {
       "/v1/search",
       "/v1/send-queue",
       "/v1/send-queue/estimate",
+      "/v1/send-queue/schedule",
       "/v1/sends/stuck",
       "/v1/sends/{id}/settle",
       "/v1/sequences",

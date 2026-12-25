@@ -11,6 +11,7 @@ import {
   ListRow,
   Loading,
   Notice,
+  SegmentedControl,
   Select,
   SelectContent,
   SelectItem,
@@ -20,34 +21,33 @@ import {
 } from "@ce/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
-import { formatMoment } from "../../../lib/format.ts";
 import { useTaskAgents, useTaskCounts, useTaskPage, useTaskTypes, type Task } from "../queries.ts";
-import { TASK_GROUPS, type TaskGroup, type TasksSearch } from "./search-params.ts";
-import { chipOf, whyOf, type PersonName } from "./labels.ts";
+import { TASK_GROUPS, type TaskGroup, type TasksSearch, type TasksView } from "./search-params.ts";
+import { chipOf, countOf, metaOf, whyOf, type PersonName } from "./labels.ts";
 import { tkw } from "./messages.ts";
+import { TaskBoard } from "./task-board.tsx";
+import { keepView } from "./task-view.ts";
 
 const ALL_TYPES = "all";
 
 function Groups({ search, group }: { search: TasksSearch; group: TaskGroup }) {
   const navigate = useNavigate();
   const counts = useTaskCounts().data;
-  const countOf: Readonly<Record<TaskGroup, number | undefined>> = {
-    needs_you: counts?.needsYou,
-    in_progress: counts?.inProgress,
-    waiting: counts?.waiting,
-    done: counts?.done,
-  };
   return (
     <FilterPillRow aria-label={tkw("groups")}>
       {TASK_GROUPS.map((each) => (
         <FilterPill
           key={each}
           pressed={each === group}
-          count={countOf[each]}
+          count={countOf(counts, each)}
           onClick={() => {
             void navigate({
               to: "/tasks",
-              search: { type: search.type, group: each === "needs_you" ? undefined : each },
+              search: {
+                view: search.view,
+                type: search.type,
+                group: each === "needs_you" ? undefined : each,
+              },
             });
           }}
         >
@@ -55,6 +55,24 @@ function Groups({ search, group }: { search: TasksSearch; group: TaskGroup }) {
         </FilterPill>
       ))}
     </FilterPillRow>
+  );
+}
+
+function ViewSwitch({ search, view }: { search: TasksSearch; view: TasksView }) {
+  const navigate = useNavigate();
+  return (
+    <SegmentedControl
+      label={tkw("view")}
+      value={view}
+      options={[
+        { value: "list", label: tkw("view.list") },
+        { value: "board", label: tkw("view.board") },
+      ]}
+      onValueChange={(next) => {
+        keepView(next);
+        void navigate({ to: "/tasks", search: { view: next, type: search.type } });
+      }}
+    />
   );
 }
 
@@ -68,7 +86,11 @@ function TypeFilter({ search }: { search: TasksSearch }) {
       onValueChange={(value) => {
         void navigate({
           to: "/tasks",
-          search: { group: search.group, type: value === ALL_TYPES ? undefined : value },
+          search: {
+            view: search.view,
+            group: search.group,
+            type: value === ALL_TYPES ? undefined : value,
+          },
         });
       }}
     >
@@ -85,15 +107,6 @@ function TypeFilter({ search }: { search: TasksSearch }) {
       </SelectContent>
     </Select>
   );
-}
-
-function metaOf(task: Task): string {
-  const parts = [task.type.name];
-  if (task.group === "waiting" || task.group === "in_progress") {
-    if (task.priority !== "normal") parts.push(tkw(`priority.${task.priority}`));
-    if (task.dueAt !== null) parts.push(tkw("due", { time: formatMoment(task.dueAt) }));
-  } else parts.push(formatMoment(task.finishedAt ?? task.updatedAt));
-  return parts.join(", ");
 }
 
 function Rows({
@@ -131,6 +144,7 @@ function Rows({
 function Pages({ search, page, next }: { search: TasksSearch; page: number; next: number | null }) {
   if (page === 1 && next === null) return null;
   const to = (target: number): TasksSearch => ({
+    view: search.view,
     group: search.group,
     type: search.type,
     page: target === 1 ? undefined : target,
@@ -156,19 +170,30 @@ function Pages({ search, page, next }: { search: TasksSearch; page: number; next
   );
 }
 
-export function TaskList({ search, nameOf }: { search: TasksSearch; nameOf: PersonName }) {
+function List({ search, nameOf }: { search: TasksSearch; nameOf: PersonName }) {
   const group = search.group ?? "needs_you";
   const page = search.page ?? 1;
   const tasks = useTaskPage(group, search.type, page);
-  const paused = useTaskAgents().data?.pauses.workspace === true;
-
   let body;
   if (tasks.isPending) body = <Loading shape="list" label={tkw("loading")} />;
   else if (tasks.isError) body = <ApiProblem area="tasks" error={tasks.error} />;
   else if (tasks.data.items.length === 0)
     body = <EmptyState title={tkw(`empty.${group}`)} text={tkw(`empty.${group}Text`)} />;
   else body = <Rows tasks={tasks.data.items} search={search} nameOf={nameOf} />;
+  return (
+    <>
+      {body}
+      {tasks.data === undefined ? null : (
+        <Pages search={search} page={page} next={tasks.data.next} />
+      )}
+    </>
+  );
+}
 
+/** The tasks, as the list of one group or as a board of all four (CR-206). */
+export function TaskList(props: { search: TasksSearch; view: TasksView; nameOf: PersonName }) {
+  const { search, view, nameOf } = props;
+  const paused = useTaskAgents().data?.pauses.workspace === true;
   return (
     <>
       {paused ? (
@@ -177,12 +202,14 @@ export function TaskList({ search, nameOf }: { search: TasksSearch; nameOf: Pers
         </Notice>
       ) : null}
       <div className="ce-tasks__filters">
-        <Groups search={search} group={group} />
+        <ViewSwitch search={search} view={view} />
+        {view === "board" ? null : <Groups search={search} group={search.group ?? "needs_you"} />}
         <TypeFilter search={search} />
       </div>
-      {body}
-      {tasks.data === undefined ? null : (
-        <Pages search={search} page={page} next={tasks.data.next} />
+      {view === "board" ? (
+        <TaskBoard search={search} nameOf={nameOf} />
+      ) : (
+        <List search={search} nameOf={nameOf} />
       )}
     </>
   );

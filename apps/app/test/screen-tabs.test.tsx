@@ -59,9 +59,9 @@ describe("a screen's tabs", () => {
       { status: "completed", stepsSent: 3, count: 1 },
     ] as const;
     expect(whereContactsAre([...contacts])).toEqual([
-      { label: "Waiting for the first email", count: 1 },
-      { label: "Email 2 sent, waiting for the next", count: 2 },
-      { label: "Finished without a reply", count: 1 },
+      { label: "Waiting for the first email", count: 1, tone: "waiting" },
+      { label: "Email 2 sent, waiting for the next", count: 2, tone: "accent" },
+      { label: "Finished without a reply", count: 1, tone: "neutral" },
     ]);
   });
 });

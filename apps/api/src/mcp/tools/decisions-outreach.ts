@@ -149,6 +149,8 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   listPeople: read(),
   countPlaces: read({ name: "count_people_and_companies" }),
   estimateSending: link(REVIEW, "the approve dialog shows it to the person who approves"),
+  // Everyone's emails over time (CR-206).
+  getSendSchedule: read({ name: "list_planned_emails" }),
   // Stuck sends (Needs a look): settled either way, a message is never sent again automatically.
   listStuckSends: read({ name: "list_stuck_messages" }),
   settleStuckSend: write("/campaigns", { name: "settle_stuck_message" }),

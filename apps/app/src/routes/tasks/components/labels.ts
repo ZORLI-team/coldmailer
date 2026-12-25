@@ -1,7 +1,9 @@
 /** How a task reads (CR-185): its chip, and in one sentence why it stands where it does. */
 import { formatMoment } from "../../../lib/format.ts";
-import type { Task } from "../queries.ts";
+
+import type { Task, useTaskCounts } from "../queries.ts";
 import { tkw, type TasksWord } from "./messages.ts";
+import type { TaskGroup } from "./search-params.ts";
 
 type Tone = "neutral" | "positive" | "accent" | "waiting" | "caution" | "critical";
 
@@ -97,4 +99,31 @@ export function whyOf(task: Task, nameOf: PersonName): string {
     case "cancelled":
       return tkw("why.cancelled");
   }
+}
+
+/** Its kind, then what matters where it stands: how pressing it is, or when it last changed. */
+export function metaOf(task: Task): string {
+  const parts = [task.type.name];
+  if (task.group === "waiting" || task.group === "in_progress") {
+    if (task.priority !== "normal") parts.push(tkw(`priority.${task.priority}`));
+    if (task.dueAt !== null) parts.push(tkw("due", { time: formatMoment(task.dueAt) }));
+  } else parts.push(formatMoment(task.finishedAt ?? task.updatedAt));
+  return parts.join(", ");
+}
+
+export const isOverdue = (task: Task): boolean =>
+  task.group !== "done" && task.dueAt !== null && task.dueAt < Date.now();
+
+/** How many tasks a group holds; undefined until the counts are read. */
+export function countOf(
+  counts: ReturnType<typeof useTaskCounts>["data"],
+  group: TaskGroup,
+): number | undefined {
+  const of: Readonly<Record<TaskGroup, number | undefined>> = {
+    needs_you: counts?.needsYou,
+    in_progress: counts?.inProgress,
+    waiting: counts?.waiting,
+    done: counts?.done,
+  };
+  return of[group];
 }
