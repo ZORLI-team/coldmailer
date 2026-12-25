@@ -4,6 +4,7 @@
 // email: a campaign it creates stays a draft until a person launches it in
 // the app, which get_handoff_link points to. Against the fake BuildBase; fake
 // values only, nothing is sent.
+import { loadDirectory } from "../../features/company-directory/fixtures/directory.ts";
 import { describe, expect, it } from "vitest";
 import { useWebhooksApi } from "../../http/routes/webhooks/buildbase/fixtures/webhooks-api.ts";
 import { callTool } from "../fixtures/mcp.ts";
@@ -111,6 +112,24 @@ describe("companies over MCP", () => {
     const company = await tool("get_company", { companyId: companies[0]?.id });
     expect(company["app_url"]).toBe(`${APP}/companies/${String(companies[0]?.id)}`);
     expect((await tool("list_imports", {}))["items"]).toHaveLength(1);
+  });
+});
+
+describe("finding companies over MCP", () => {
+  it("CR-195 goes from words to a kind, to companies, to an import", async () => {
+    await loadDirectory();
+    const t = await outreachTeam(api);
+    const tool = (name: string, args: Record<string, unknown>) =>
+      answered(api, t.memberToken, name, args);
+    expect(await tool("find_companies", {})).toMatchObject({ countries: [{ code: "US" }] });
+    const about = await tool("find_companies", { country: "US", about: "dentist" });
+    expect(about).toMatchObject({ kinds: [{ key: "dental_clinic" }], moreKinds: 0 });
+    const kinds = ["dental_clinic", "software_development"];
+    const found = await tool("find_companies", { country: "US", kinds, region: "NY" });
+    expect(found["items"]).toHaveLength(3);
+    const picked = { source: "discovery", companies: found["items"] };
+    expect(await tool("preview_import", { import: picked })).toMatchObject({ companies: 3 });
+    expect(await tool("import_companies", { import: picked })).toMatchObject({ companiesAdded: 3 });
   });
 });
 

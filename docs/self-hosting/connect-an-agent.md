@@ -55,7 +55,7 @@ It acts as you, with your role's permissions, and sees only the mailboxes and th
 | `list_offers`, `get_offer` | Offers |
 | `list_personas`, `get_persona`, `list_persona_templates` | Personas, and the template library's personas |
 | `list_sequences`, `get_sequence`, `list_sequence_templates` | Sequences and the template library's sequences |
-| `list_companies`, `get_company`, `list_imports`, `preview_import` | Companies, and imports (a preview saves nothing); `list_companies` filters by a site signal a company's pages show (`signal`) or do not show (`withoutSignal`), such as `google_ads` or `online_booking`, and `get_company` answers each signal with the code it was found in (`siteSignals`, CR-141); `get_company` also answers the company's account: what anyone told it, notes, who is who and the conversations (CR-124), and the commitments suggested from sent mail that wait for a person (CR-131); with `timeline: true` it also answers one page of the company's timeline, newest first (`timelineCursor` takes the page's `next` for the older one, CR-131) |
+| `list_companies`, `find_companies`, `get_company`, `list_imports`, `preview_import` | Companies, the built-in list to find more in (CR-195), and imports (a preview saves nothing); `list_companies` filters by a site signal a company's pages show (`signal`) or do not show (`withoutSignal`), such as `google_ads` or `online_booking`, and `get_company` answers each signal with the code it was found in (`siteSignals`, CR-141); `get_company` also answers the company's account: what anyone told it, notes, who is who and the conversations (CR-124), and the commitments suggested from sent mail that wait for a person (CR-131); with `timeline: true` it also answers one page of the company's timeline, newest first (`timelineCursor` takes the page's `next` for the older one, CR-131) |
 | `get_persona_research` | How many companies wait for research for a persona, and how its latest research request is going |
 | `list_campaigns`, `get_campaign`, `get_results` | Campaigns with their launch checks, and results: by persona, angle, subject line, step, mailbox and who wrote them, with bounces |
 
@@ -120,7 +120,7 @@ One row of `findings`, the table a research task asks for:
 | `create_offer`, `update_offer` | Create an offer or save a new version |
 | `create_persona`, `update_persona`, `start_persona_from_template` | Create a persona, save a new version (with its site signal rules: `siteSignals` lists the signal codes `required`, `excluded` and `boosted`), or copy a template |
 | `create_sequence`, `update_sequence`, `start_sequence_from_template` | Create a sequence, save a new version, or copy a template |
-| `import_companies` | Import companies and people from CSV text or a domain list |
+| `import_companies` | Import companies and people from CSV text, a domain list or companies the agent found |
 | `research_companies` | Research companies for a persona: the ones named, or every one still waiting, a few runs at a time (credits in hosted mode; what research finds waits in Review) |
 | `create_campaign`, `update_campaign` | Create a draft campaign, or change one |
 | `do_tasks` | Work on tasks: `next` takes one, `result` sends its fields (or saves a part), `hold` keeps it, `give_back` returns it with a reason (CR-185) |

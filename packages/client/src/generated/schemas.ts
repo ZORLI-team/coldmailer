@@ -1726,7 +1726,7 @@ export type CompanySummary = {
   industry: string | null;
   location: string | null;
   status: string;
-  /** `mail` when it was made from an address's domain as the first thread opened; `discovery` when a discovery provider suggested it, before those were removed. */
+  /** `mail` when it was made from an address's domain as the first thread opened; `discovery` when it was found with a search (CR-195). */
   source: "csv" | "domains" | "discovery" | "mail";
   importId: string | null;
   addedBy: string;
@@ -1751,7 +1751,7 @@ export type Company = {
   industry: string | null;
   location: string | null;
   status: string;
-  /** `mail` when it was made from an address's domain as the first thread opened; `discovery` when a discovery provider suggested it, before those were removed. */
+  /** `mail` when it was made from an address's domain as the first thread opened; `discovery` when it was found with a search (CR-195). */
   source: "csv" | "domains" | "discovery" | "mail";
   importId: string | null;
   addedBy: string;
@@ -2280,11 +2280,21 @@ export type ImportInput =
       source: "domains";
       /** Domains or website addresses, one per line (or separated by commas or spaces). */
       domains: string;
+    }
+  | {
+      source: "discovery";
+      /** Companies found with a search (CR-195), such as those `searchCompanyDirectory` answers. */
+      companies: {
+        domain: string;
+        name?: string | null;
+        industry?: string | null;
+        location?: string | null;
+      }[];
     };
 
 export type Import = {
   id: string;
-  /** `discovery` on imports made before discovery providers were removed. */
+  /** `discovery` when the companies were found with a search (CR-195). */
   source: "csv" | "domains" | "discovery";
   fileName: string | null;
   mapping: {
@@ -2300,6 +2310,54 @@ export type Import = {
 
 export type ImportList = {
   items: Import[];
+};
+
+export type CompanyDirectory = {
+  /** False while the instance's operator has loaded no company list. */
+  ready: boolean;
+  release: string | null;
+  /** Who the data is from. */
+  attribution: string | null;
+  countries: {
+    code: string;
+    companies: number;
+  }[];
+};
+
+export type CompanyDirectoryCountry = {
+  country: string;
+  companies: number;
+  regions: {
+    code: string;
+    /** Its name, in the countries we know. */
+    name: string | null;
+    companies: number;
+    /** Its biggest towns, which say which region the code is. */
+    towns: string[];
+  }[];
+  kinds: {
+    key: string;
+    label: string;
+    /** Other words that find it. */
+    keywords: string[];
+    companies: number;
+  }[];
+};
+
+export type CompanyDirectoryResults = {
+  items: {
+    domain: string;
+    name: string;
+    /** Its kind of business, in words. */
+    industry: string;
+    location: string;
+    /** How many places name this website. */
+    places: number;
+    /** The workspace has it already. */
+    inWorkspace: boolean;
+  }[];
+  /** Send it back as `cursor` to go on; null at the end. A page may hold few or none and still have a next, when the search is a long one. */
+  next: string | null;
 };
 
 export type AttributePage = {

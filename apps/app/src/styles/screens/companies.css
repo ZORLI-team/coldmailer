@@ -91,3 +91,17 @@
   gap: var(--space-1);
   min-width: 0;
 }
+/* Find companies (CR-195): what to look for, in fields that wrap. */
+.ce-find__form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--card-min)), 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+.ce-find__form > .ce-app-form__actions {
+  grid-column: 1 / -1;
+}
+.ce-find__source {
+  margin: 0;
+  color: var(--ink-secondary);
+}

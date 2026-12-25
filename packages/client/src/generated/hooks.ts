@@ -191,6 +191,12 @@ export const useGetCampaign = createQueryHook("getCampaign");
 /** One company and the people known there: `GET /v1/companies/{id}`, needs `resources.read`. */
 export const useGetCompany = createQueryHook("getCompany");
 
+/** The built-in company list: whether there is one, and its countries: `GET /v1/company-directory`, needs `resources.read`. */
+export const useGetCompanyDirectory = createQueryHook("getCompanyDirectory");
+
+/** A country's kinds of business and regions in the company list: `GET /v1/company-directory/{country}`, needs `resources.read`. */
+export const useGetCompanyDirectoryCountry = createQueryHook("getCompanyDirectoryCountry");
+
 /** Where one company stands for a persona (by default, the one last scored): `GET /v1/fit/{companyId}`, needs `resources.read`. */
 export const useGetCompanyFit = createQueryHook("getCompanyFit");
 
@@ -604,6 +610,9 @@ export const useSaveSignature = createMutationHook("saveSignature");
 
 /** Connect the Cloudflare for SaaS zone that carries tracking domains: `PUT /v1/tracking-domains/setup`, needs `instance_settings.update`, and a recent sign-in. */
 export const useSaveTrackingDomainsSetup = createMutationHook("saveTrackingDomainsSetup");
+
+/** Find companies in the company list by kind, region, town and name: `GET /v1/company-directory/{country}/companies`, needs `resources.read`. */
+export const useSearchCompanyDirectory = createQueryHook("searchCompanyDirectory");
 
 /** Search the threads of the mailboxes you may read: `GET /v1/search`, needs `threads.read_shared`. */
 export const useSearchThreads = createQueryHook("searchThreads");

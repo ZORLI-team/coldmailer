@@ -15,7 +15,13 @@ import { parseCsv, type CsvTable } from "./csv.ts";
 import { IMPORT_ERRORS } from "./errors.ts";
 import { checkMapping, guessMapping, mappingByHeader, type ColumnMapping } from "./fields.ts";
 import { planImport, type ImportPlan } from "./plan.ts";
-import { candidatesOfCsv, candidatesOfDomains, type Candidates } from "./rows.ts";
+import {
+  candidatesOfCsv,
+  candidatesOfDomains,
+  candidatesOfFound,
+  type Candidates,
+  type FoundCompany,
+} from "./rows.ts";
 import { saveImport, type ImportRow } from "./store.ts";
 
 export type ImportInput =
@@ -25,7 +31,8 @@ export type ImportInput =
       readonly fileName: string | null;
       readonly mapping?: ColumnMapping | undefined;
     }
-  | { readonly source: "domains"; readonly domains: string };
+  | { readonly source: "domains"; readonly domains: string }
+  | { readonly source: "discovery"; readonly companies: readonly FoundCompany[] };
 
 const SAMPLES = 3;
 
@@ -54,7 +61,10 @@ interface Read {
 
 function read(input: ImportInput, requireDomain: boolean): Read {
   if (input.source !== "csv") {
-    const candidates = candidatesOfDomains(input.domains);
+    const candidates =
+      input.source === "domains"
+        ? candidatesOfDomains(input.domains)
+        : candidatesOfFound(input.companies);
     const rows = candidates.companies.length + candidates.skipped.length;
     return { table: null, mapping: {}, rows, candidates };
   }

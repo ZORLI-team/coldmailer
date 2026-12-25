@@ -65,7 +65,7 @@ export function CompaniesStep({
         </li>
         <li>
           <ActionCard asChild title={ct("companies.find")} detail={ct("companies.findText")}>
-            <Link to="/companies" />
+            <Link to="/companies/find" />
           </ActionCard>
         </li>
       </ActionCardGrid>

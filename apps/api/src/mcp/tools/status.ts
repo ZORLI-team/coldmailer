@@ -102,7 +102,7 @@ const STEPS: readonly Step[] = [
     from: "companies",
     done: () => true,
     path: APP_PATHS.importCompanies,
-    tools: ["preview_import", "import_companies"],
+    tools: ["find_companies", "preview_import", "import_companies"],
   },
   {
     id: "launch_campaign",

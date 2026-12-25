@@ -1,11 +1,12 @@
 /**
- * Companies (T-089, CR-112): the workspace's companies and people, and
- * importing them from CSV text or a domain list (previewed first, as in the
- * app). Importing sends no email:
+ * Companies (T-089, CR-112): the workspace's companies and people, finding
+ * more in the built-in list (CR-195), and importing them from CSV text, a
+ * domain list or a search (previewed first, as in the app). Importing sends no email:
  * research and fit scoring may then read the companies (model credits in
  * hosted mode), and every first email waits in the review queue for a
  * person.
  */
+import { DIRECTORY_KINDS_MAX, DIRECTORY_KINDS_SHOWN_MAX } from "@ce/core/constants";
 import { z } from "zod";
 import { anySignalSchema } from "../../features/site-signals/index.ts";
 import { importInputSchema } from "../../features/import/http/schemas.ts";
@@ -73,6 +74,48 @@ export const getCompanyTool = defineOutreachTool({
   },
 });
 
+export const findCompaniesTool = defineOutreachTool({
+  name: "find_companies",
+  title: "Find companies",
+  description:
+    "Searches the built-in company list, open data on businesses with a website, by kind of business and place. Without `country` it answers the countries. With `country` and `about` (words such as `dentist` or `software`) it answers the kinds of business they fit and the regions, each with its biggest towns. With `kinds` it answers companies, a page at a time. Saves nothing: import the ones that fit the persona with import_companies (source `discovery`). The list does not know company size, and a kind can be wrong, so check a company's own site before you call it a fit. When `ready` is false this instance has no list: search the web instead, or ask for a CSV.",
+  access: "read",
+  input: z.object({
+    workspaceId: workspaceField,
+    country: z
+      .string()
+      .regex(/^[A-Z]{2}$/)
+      .optional()
+      .describe("The country's two-letter code, such as `US`."),
+    about: z.string().optional().describe("Words for the kind of business, to find its `key`."),
+    kinds: z
+      .array(z.string())
+      .min(1)
+      .max(DIRECTORY_KINDS_MAX)
+      .optional()
+      .describe("Keys of kinds of business, from a call with `about`."),
+    region: z.string().optional().describe("A region's code, from the country's `regions`."),
+    town: z.string().optional().describe("Part of the town's name."),
+    name: z.string().optional().describe("Part of the company's name or domain."),
+    cursor: z.string().optional().describe("The `next` of the previous page."),
+  }),
+  run: async ({ country, about, kinds, region, town, name, cursor }, api) => {
+    if (country === undefined) return await api.get("/v1/company-directory");
+    const path = `/v1/company-directory/${country}`;
+    if (kinds !== undefined) {
+      const query = { kind: kinds, region, town, name, cursor };
+      return await api.request("GET", `${path}/companies`, query);
+    }
+    const answer = await api.get(path, { q: about });
+    const all = Array.isArray(answer["kinds"]) ? (answer["kinds"] as unknown[]) : [];
+    return {
+      ...answer,
+      kinds: all.slice(0, DIRECTORY_KINDS_SHOWN_MAX),
+      moreKinds: Math.max(0, all.length - DIRECTORY_KINDS_SHOWN_MAX),
+    };
+  },
+});
+
 export const listImportsTool = defineOutreachTool({
   name: "list_imports",
   title: "List imports",
@@ -84,14 +127,14 @@ export const listImportsTool = defineOutreachTool({
 });
 
 const importField = importInputSchema.describe(
-  '`{ source: "csv", csv, fileName?, mapping? }` (a header row, then one company and at most one person per row; columns are guessed without a mapping) or `{ source: "domains", domains }` (one per line, or separated by commas or spaces).',
+  '`{ source: "csv", csv, fileName?, mapping? }` (a header row, then one company and at most one person per row; columns are guessed without a mapping), `{ source: "domains", domains }` (one per line, or separated by commas or spaces) or `{ source: "discovery", companies }` (companies found with find_companies or on the web, each `{ domain, name?, industry?, location? }`).',
 );
 
 export const previewImportTool = defineOutreachTool({
   name: "preview_import",
   title: "Preview an import",
   description:
-    "Says what an import of CSV text or a domain list would add and skip, with reasons and the column mapping guessed. Saves nothing.",
+    "Says what an import of CSV text, a domain list or found companies would add and skip, with reasons and the column mapping guessed. Saves nothing.",
   access: "read",
   input: z.object({ workspaceId: workspaceField, import: importField }),
   run: ({ import: rows }, api) => api.send("POST", "/v1/imports/preview", rows),
@@ -101,7 +144,7 @@ export const importCompaniesTool = defineOutreachTool({
   name: "import_companies",
   title: "Import companies",
   description:
-    "Imports companies and people from CSV text or a domain list (preview_import first). Sends no email: research and fit scoring may then read the companies (model credits in hosted mode), and every first email waits in the review queue for a person.",
+    "Imports companies and people from CSV text, a domain list or companies you found (preview_import first). Sends no email: research and fit scoring may then read the companies (model credits in hosted mode), and every first email waits in the review queue for a person.",
   access: "write",
   input: z.object({ workspaceId: workspaceField, import: importField }),
   run: async ({ import: rows }, api) =>

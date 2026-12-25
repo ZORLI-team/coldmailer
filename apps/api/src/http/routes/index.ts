@@ -45,6 +45,7 @@ import {
 } from "../../features/inbox/index.ts";
 import { agentWorkSection } from "../../features/tasks/replies/setting.ts";
 import { draftingSources, replyVoiceSection } from "../../features/drafting/index.ts";
+import { companyDirectoryRoutes } from "../../features/company-directory/index.ts";
 import {
   companyRoutes,
   contactDirectory,
@@ -246,6 +247,7 @@ export function registerRoutes(api: Api): void {
   // Prospect import (T-047): companies, CSV and domain-list imports.
   register(api, "/v1/companies", companyRoutes);
   register(api, "/v1/imports", importRoutes);
+  register(api, "/v1/company-directory", companyDirectoryRoutes); // Find companies (CR-195).
   register(api, "/v1/attributes", attributeRoutes); // Attributes of companies, contacts, members (CR-127).
   register(api, "/v1/site-signals", ownSignalRoutes); // Signals a workspace defines (CR-180).
   // Tasks the workspace's agents do (CR-185): the list, the types and the agents at work.
