@@ -110,6 +110,8 @@ Approved by the owner on 2026-11-19 at gate G2 (CR-071, CR-074): Exa is the firs
 
 Superseded by the owner on 2026-12-22 (CR-147): the outside discovery, finder and verifier adapters are removed. CSV and domain-list import, saved pages and the built-in address checks are the only sources.
 
+Extended by D-028: a built-in company list, held in the instance's own storage.
+
 ## D-014 Product name and package scope
 
 **Status:** decided by the owner on 2026-12-22
@@ -265,3 +267,11 @@ Why: a booking is the clearest sign that outreach worked, and an email that keep
 The product runs no AI model and holds no AI key. Research, first emails, reading replies and answering them are tasks for the agents people connect over MCP, on their own plan with the agent's provider. The product prepares the material, gives each task to one agent, checks the result in code, and keeps what a prospect would see behind a person. A task type that is switched off is a person's work. This supersedes D-010 and the hosted AI keys above.
 
 Why: people already pay for a capable agent; one path is simpler to test, explain and run than two, and no customer's key or prompt has to be kept.
+
+## D-028 A company list of our own
+
+**Status:** default, pending review (2026-12-25, CR-195)
+
+Find companies searches a copy of Overture Maps Places that the instance's operator loads into its own R2 bucket. Nothing outside is called while the product runs, and no key or account is needed. Apollo and Google Places are not used: their terms rule out a product like this one, or keeping what is found.
+
+Why: the owner asked for a built-in way to find companies; open data gives one without a new outside service.

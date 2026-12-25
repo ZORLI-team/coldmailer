@@ -11,6 +11,7 @@ import { chromium, type Browser, type BrowserContext } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { axeViolations, scrollsSideways } from "./browser.ts";
 import { chooseAgencies, DOMAIN_LIST, openCopperleaf, openImport } from "./companies-shots.ts";
+import { findAgencies, loadCompanyList } from "./company-list.ts";
 import { seedDemoDatabase } from "./demo-seed.ts";
 import { finishSetup } from "./setup-flow.ts";
 import { startStack, type Stack } from "./stack.ts";
@@ -27,6 +28,7 @@ beforeAll(async () => {
   await finishSetup(stack, page);
   await page.close();
   seedDemoDatabase(stack);
+  loadCompanyList(stack);
 });
 
 afterAll(async () => {
@@ -101,6 +103,24 @@ describe("the company screens", () => {
     await page.close();
   });
 
+  it("CR-195 Find companies adds one from the built-in list, and marks what is here already", async () => {
+    const page = await founder.newPage();
+    await findAgencies(stack, page);
+    const here = page.getByRole("row").filter({ hasText: "Copperleaf Digital" });
+    await here.getByText("Already in your companies").waitFor();
+    expect(await here.getByRole("checkbox").isDisabled()).toBe(true);
+    await page.getByRole("checkbox", { name: "Choose Tidewater Marketing" }).click();
+    await page.getByRole("button", { name: "Add 1 company" }).click();
+    await page.getByText("1 company added.").waitFor();
+    await page.getByRole("link", { name: "View companies" }).click();
+    await page
+      .getByRole("row")
+      .filter({ hasText: "Tidewater Marketing" })
+      .getByText("Find companies")
+      .waitFor();
+    await page.close();
+  });
+
   for (const theme of ["light", "dark"] as const)
     for (const width of [375, 1280])
       it(`CL-UI-05 CL-UI-06 the company screens pass axe with no sideways scroll at ${String(width)}px (${theme})`, async () => {
@@ -118,6 +138,9 @@ describe("the company screens", () => {
         expect(await scrollsSideways(page)).toBe(false);
         await openImport(stack, page);
         await chooseAgencies(page);
+        expect(await axeViolations(page)).toEqual([]);
+        expect(await scrollsSideways(page)).toBe(false);
+        await findAgencies(stack, page);
         expect(await axeViolations(page)).toEqual([]);
         expect(await scrollsSideways(page)).toBe(false);
         await page.close();

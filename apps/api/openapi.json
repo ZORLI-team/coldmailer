@@ -3722,7 +3722,7 @@
           "source": {
             "type": "string",
             "enum": ["csv", "domains", "discovery", "mail"],
-            "description": "`mail` when it was made from an address's domain as the first thread opened; `discovery` when a discovery provider suggested it, before those were removed."
+            "description": "`mail` when it was made from an address's domain as the first thread opened; `discovery` when it was found with a search (CR-195)."
           },
           "importId": { "type": ["string", "null"] },
           "addedBy": { "type": "string" },
@@ -3777,7 +3777,7 @@
           "source": {
             "type": "string",
             "enum": ["csv", "domains", "discovery", "mail"],
-            "description": "`mail` when it was made from an address's domain as the first thread opened; `discovery` when a discovery provider suggested it, before those were removed."
+            "description": "`mail` when it was made from an address's domain as the first thread opened; `discovery` when it was found with a search (CR-195)."
           },
           "importId": { "type": ["string", "null"] },
           "addedBy": { "type": "string" },
@@ -4819,6 +4819,30 @@
             },
             "required": ["source", "domains"],
             "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "source": { "type": "string", "enum": ["discovery"] },
+              "companies": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "domain": { "type": "string", "minLength": 1, "maxLength": 200 },
+                    "name": { "type": ["string", "null"], "maxLength": 200 },
+                    "industry": { "type": ["string", "null"], "maxLength": 200 },
+                    "location": { "type": ["string", "null"], "maxLength": 200 }
+                  },
+                  "required": ["domain"]
+                },
+                "minItems": 1,
+                "maxItems": 1000,
+                "description": "Companies found with a search (CR-195), such as those `searchCompanyDirectory` answers."
+              }
+            },
+            "required": ["source", "companies"],
+            "additionalProperties": false
           }
         ]
       },
@@ -4829,7 +4853,7 @@
           "source": {
             "type": "string",
             "enum": ["csv", "domains", "discovery"],
-            "description": "`discovery` on imports made before discovery providers were removed."
+            "description": "`discovery` when the companies were found with a search (CR-195)."
           },
           "fileName": { "type": ["string", "null"] },
           "mapping": { "type": ["object", "null"], "additionalProperties": { "type": "string" } },
@@ -4859,6 +4883,99 @@
           "items": { "type": "array", "items": { "$ref": "#/components/schemas/Import" } }
         },
         "required": ["items"]
+      },
+      "CompanyDirectory": {
+        "type": "object",
+        "properties": {
+          "ready": {
+            "type": "boolean",
+            "description": "False while the instance's operator has loaded no company list."
+          },
+          "release": { "type": ["string", "null"] },
+          "attribution": { "type": ["string", "null"], "description": "Who the data is from." },
+          "countries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": { "code": { "type": "string" }, "companies": { "type": "integer" } },
+              "required": ["code", "companies"]
+            }
+          }
+        },
+        "required": ["ready", "release", "attribution", "countries"]
+      },
+      "CompanyDirectoryCountry": {
+        "type": "object",
+        "properties": {
+          "country": { "type": "string" },
+          "companies": { "type": "integer" },
+          "regions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": { "type": "string" },
+                "name": {
+                  "type": ["string", "null"],
+                  "description": "Its name, in the countries we know."
+                },
+                "companies": { "type": "integer" },
+                "towns": {
+                  "type": "array",
+                  "items": { "type": "string" },
+                  "description": "Its biggest towns, which say which region the code is."
+                }
+              },
+              "required": ["code", "name", "companies", "towns"]
+            }
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": { "type": "string" },
+                "label": { "type": "string" },
+                "keywords": {
+                  "type": "array",
+                  "items": { "type": "string" },
+                  "description": "Other words that find it."
+                },
+                "companies": { "type": "integer" }
+              },
+              "required": ["key", "label", "keywords", "companies"]
+            }
+          }
+        },
+        "required": ["country", "companies", "regions", "kinds"]
+      },
+      "CompanyDirectoryResults": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "domain": { "type": "string" },
+                "name": { "type": "string" },
+                "industry": { "type": "string", "description": "Its kind of business, in words." },
+                "location": { "type": "string" },
+                "places": {
+                  "type": "integer",
+                  "description": "How many places name this website."
+                },
+                "inWorkspace": { "type": "boolean", "description": "The workspace has it already." }
+              },
+              "required": ["domain", "name", "industry", "location", "places", "inWorkspace"]
+            }
+          },
+          "next": {
+            "type": ["string", "null"],
+            "description": "Send it back as `cursor` to go on; null at the end. A page may hold few or none and still have a next, when the search is a long one."
+          }
+        },
+        "required": ["items", "next"]
       },
       "AttributePage": {
         "type": "object",
@@ -16373,6 +16490,217 @@
           },
           "404": {
             "description": "No such import in this workspace (`import.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/company-directory": {
+      "get": {
+        "operationId": "getCompanyDirectory",
+        "tags": ["company-directory"],
+        "summary": "The built-in company list: whether there is one, and its countries",
+        "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "responses": {
+          "200": {
+            "description": "The list.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/CompanyDirectory" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/company-directory/{country}": {
+      "get": {
+        "operationId": "getCompanyDirectoryCountry",
+        "tags": ["company-directory"],
+        "summary": "A country's kinds of business and regions in the company list",
+        "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$",
+              "description": "The country's two-letter code.",
+              "example": "US"
+            },
+            "required": true,
+            "description": "The country's two-letter code.",
+            "name": "country",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "description": "Only kinds of business these words fit, best first, such as `dentist`."
+            },
+            "required": false,
+            "description": "Only kinds of business these words fit, best first, such as `dentist`.",
+            "name": "q",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The kinds, by name or best match first, and the regions.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CompanyDirectoryCountry" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "The instance has no company list, or none for this country (`company_directory.*`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/company-directory/{country}/companies": {
+      "get": {
+        "operationId": "searchCompanyDirectory",
+        "tags": ["company-directory"],
+        "summary": "Find companies in the company list by kind, region, town and name",
+        "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$",
+              "description": "The country's two-letter code.",
+              "example": "US"
+            },
+            "required": true,
+            "description": "The country's two-letter code.",
+            "name": "country",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": { "type": "string" },
+              "maxItems": 10,
+              "description": "Kinds of business, by key; repeat it for several.",
+              "example": ["dental_clinic"]
+            },
+            "required": true,
+            "description": "Kinds of business, by key; repeat it for several.",
+            "name": "kind",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "description": "A region's code, as the country lists it.",
+              "example": "NY"
+            },
+            "required": false,
+            "description": "A region's code, as the country lists it.",
+            "name": "region",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "description": "Part of the town's name."
+            },
+            "required": false,
+            "description": "Part of the town's name.",
+            "name": "town",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "description": "Part of the company's name or domain."
+            },
+            "required": false,
+            "description": "Part of the company's name or domain.",
+            "name": "name",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "description": "The `next` of the previous page."
+            },
+            "required": false,
+            "description": "The `next` of the previous page.",
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of companies; nothing is saved.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CompanyDirectoryResults" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "The instance has no company list, or none for this country (`company_directory.*`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "No such kind of business here, or a wrong cursor.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

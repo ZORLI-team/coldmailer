@@ -737,6 +737,29 @@ export interface Operations {
     output: Schemas.Company;
     errorStatus: 401 | 403 | 404;
   };
+  /** The built-in company list: whether there is one, and its countries: `GET /v1/company-directory`, needs `resources.read`. */
+  getCompanyDirectory: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.CompanyDirectory;
+    errorStatus: 401 | 403;
+  };
+  /** A country's kinds of business and regions in the company list: `GET /v1/company-directory/{country}`, needs `resources.read`. */
+  getCompanyDirectoryCountry: {
+    input: {
+      path: {
+        /** The country's two-letter code. */
+        country: string;
+      };
+      query?: {
+        /** Only kinds of business these words fit, best first, such as `dentist`. */
+        q?: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.CompanyDirectoryCountry;
+    errorStatus: 401 | 403 | 404;
+  };
   /** Where one company stands for a persona (by default, the one last scored): `GET /v1/fit/{companyId}`, needs `resources.read`. */
   getCompanyFit: {
     input: {
@@ -2344,6 +2367,30 @@ export interface Operations {
     output: Schemas.TrackingDomainsSetup;
     errorStatus: 400 | 401 | 403 | 422 | 502 | 503;
   };
+  /** Find companies in the company list by kind, region, town and name: `GET /v1/company-directory/{country}/companies`, needs `resources.read`. */
+  searchCompanyDirectory: {
+    input: {
+      path: {
+        /** The country's two-letter code. */
+        country: string;
+      };
+      query: {
+        /** Kinds of business, by key; repeat it for several. */
+        kind: string[];
+        /** A region's code, as the country lists it. */
+        region?: string;
+        /** Part of the town's name. */
+        town?: string;
+        /** Part of the company's name or domain. */
+        name?: string;
+        /** The `next` of the previous page. */
+        cursor?: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.CompanyDirectoryResults;
+    errorStatus: 401 | 403 | 404 | 422;
+  };
   /** Search the threads of the mailboxes you may read: `GET /v1/search`, needs `threads.read_shared`. */
   searchThreads: {
     input: {
@@ -3579,6 +3626,28 @@ export const operations = {
     path: "/v1/companies/{id}",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  getCompanyDirectory: {
+    method: "GET",
+    path: "/v1/company-directory",
+    pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  getCompanyDirectoryCountry: {
+    method: "GET",
+    path: "/v1/company-directory/{country}",
+    pathParams: ["country"],
+    queryParams: ["q"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -5102,6 +5171,17 @@ export const operations = {
     successStatus: 200,
     permission: "instance_settings.update",
     recentSignIn: true,
+  },
+  searchCompanyDirectory: {
+    method: "GET",
+    path: "/v1/company-directory/{country}/companies",
+    pathParams: ["country"],
+    queryParams: ["kind", "region", "town", "name", "cursor"],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
   },
   searchThreads: {
     method: "GET",

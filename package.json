@@ -28,7 +28,7 @@
     "e2e:live": "node scripts/e2e-live/staging.mjs",
     "test:e2e-real": "node --test \"scripts/e2e-real/test/*.test.mjs\"",
     "switch-domains": "node scripts/switch-domains.mjs",
-    "test:scripts": "node --test \"scripts/switch-domains/test/*.test.mjs\""
+    "test:scripts": "node --test \"scripts/switch-domains/test/*.test.mjs\" \"scripts/company-directory/test/*.test.mjs\""
   },
   "prettier": "@ce/config/prettier",
   "devDependencies": {
