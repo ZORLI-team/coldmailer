@@ -8,7 +8,7 @@
  * exist.
  */
 import { AppError } from "@ce/core/errors";
-import { FIRST_EMAIL_REASONS, type FirstEmailReason } from "@ce/core/tasks";
+import { FIRST_EMAIL_REASONS, FOLLOW_UP_SLOTS, type FirstEmailReason } from "@ce/core/tasks";
 import { renderTemplate, slotsOf } from "@ce/core/templates";
 import type { AngleClaim, Database } from "@ce/db";
 import { evidenceOf } from "../../workflows/research/store.ts";
@@ -16,7 +16,14 @@ import { flat } from "../drafting/check/text.ts";
 import { dataValuesOf, type AngleRow } from "../angles/index.ts";
 import { findPersona } from "../personas/store.ts";
 import type { PersonaViewer } from "../personas/visible.ts";
-import { wordingFor, worded, type Wording } from "./as-sent.ts";
+import {
+  followUpSlotsOf,
+  laterEmails,
+  wordingFor,
+  worded,
+  type LaterEmail,
+  type Wording,
+} from "./as-sent.ts";
 import { REVIEW_ERRORS } from "./errors.ts";
 import { REJECT_REASONS, type RejectReason } from "./events.ts";
 import { addressOf, visiblePersonaIds } from "./queue.ts";
@@ -36,14 +43,24 @@ import {
 /** `<company>/research/<run>/evidence/<rank>`, as research stores evidence ids. */
 const EVIDENCE_ID = /^(co_[0-9A-Z]+)\/research\/(\d+)\/evidence\/(\d+)$/;
 
-/** The AI slots of the angle's first email, in the order the email uses them. */
-export function aiSlotsOf(angle: Pick<AngleRow, "template">): string[] {
+/** The AI slots of the angle's first email, in the order the email uses them, then its follow-ups'. */
+export function aiSlotsOf(
+  angle: Pick<AngleRow, "template" | "slots" | "editedSlots">,
+  asked: readonly string[] = [],
+): string[] {
   const names = [angle.template.subject, angle.template.body].flatMap((text) =>
     slotsOf(text)
       .filter((slot) => slot.kind === "ai")
       .map((slot) => slot.name),
   );
-  return [...new Set(names)];
+  const texts = slotTextsOf(angle);
+  const later = FOLLOW_UP_SLOTS.filter(
+    (name) =>
+      (angle.template.followUps ?? []).includes(name) ||
+      asked.includes(name) ||
+      texts[name] !== undefined,
+  );
+  return [...new Set([...names, ...later])];
 }
 
 /** The text of each AI slot as it stands: the edit saved before a decision, else as written. */
@@ -68,7 +85,7 @@ function emailsOf(
   contact: ContactRow | undefined,
   company: CompanyRow | undefined,
   wording: Wording | null,
-): { own: Shown | null; shown: Shown | null; otherSubjects: string[] } {
+): { own: Shown | null; shown: Shown | null; otherSubjects: string[]; later: LaterEmail[] } {
   const values = {
     ai: slotTextsOf(angle),
     data: dataValuesOf({
@@ -77,22 +94,34 @@ function emailsOf(
     }),
   };
   if (angle.editedSlots === null && (angle.subject === null || angle.body === null))
-    return { own: null, shown: null, otherSubjects: [] };
+    return { own: null, shown: null, otherSubjects: [], later: [] };
   let own = { subject: angle.subject ?? "", body: angle.body ?? "" };
   if (angle.editedSlots !== null) {
     const { subject, text } = renderTemplate(angle.template, values);
     own = { subject, body: text };
   }
-  if (wording === null) return { own, shown: own, otherSubjects: [] };
+  if (wording === null) return { own, shown: own, otherSubjects: [], later: [] };
   const { otherSubjects, ...shown } = worded(wording, values);
-  return { own, shown, otherSubjects };
+  return { own, shown, otherSubjects, later: laterEmails(wording, values) };
 }
 
 /** The claims still in the email: an edit, or the campaign's own wording, may leave one out. */
-function claimsIn(angle: AngleRow, own: Shown | null, shown: Shown | null) {
+function claimsIn(
+  angle: AngleRow,
+  { own, shown, later }: Pick<ReturnType<typeof emailsOf>, "own" | "shown" | "later">,
+  sent: boolean,
+) {
   if (own === null || shown === null) return angle.claims;
+  const texts = slotTextsOf(angle);
+  const written = FOLLOW_UP_SLOTS.map((name) => texts[name] ?? "");
   const has = (email: Shown, claim: AngleClaim) =>
-    flat(`${email.subject}\n${email.body}`).includes(flat(claim.text));
+    flat(
+      [
+        email.subject,
+        email.body,
+        ...(email === shown && sent ? later.map(({ body }) => body) : written),
+      ].join("\n"),
+    ).includes(flat(claim.text));
   // A claim the writer put in other words is in neither, and stays while the email is as written.
   return angle.claims.filter(
     (claim) => has(shown, claim) || (angle.editedSlots === null && !has(own, claim)),
@@ -201,7 +230,7 @@ export async function reviewDetail(
     campaignId,
     sequenceId: review?.sequenceId ?? null,
   });
-  const { own, shown, otherSubjects } = emailsOf(angle, contact, company, wording);
+  const written = emailsOf(angle, contact, company, wording);
   return {
     contactId: angle.contactId,
     companyId: angle.companyId,
@@ -233,18 +262,23 @@ export async function reviewDetail(
     whyNow: whyNowOf(angle.whyNow),
     doubt: angle.doubt,
     writtenAt: angle.writtenAt,
-    aiSlots: aiSlotsOf(angle),
+    aiSlots: aiSlotsOf(angle, wording === null ? [] : followUpSlotsOf(wording)),
     slots: slotTextsOf(angle),
     edit:
       angle.editedAt === null || angle.editedBy === null
         ? null
         : { by: angle.editedBy, byAgent: angle.editedByAgent === true, at: angle.editedAt },
-    email: shown,
+    email: written.shown,
+    followUps: written.later,
     sentBy:
       wording === null
         ? null
-        : { campaignId: wording.campaign.id, name: wording.campaign.name, otherSubjects },
-    claims: claimsView(claimsIn(angle, own, shown), pages),
+        : {
+            campaignId: wording.campaign.id,
+            name: wording.campaign.name,
+            otherSubjects: written.otherSubjects,
+          },
+    claims: claimsView(claimsIn(angle, written, wording !== null), pages),
     review: review === null ? null : decisionOf(review),
   };
 }
