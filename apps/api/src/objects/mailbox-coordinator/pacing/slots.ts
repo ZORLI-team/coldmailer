@@ -9,8 +9,10 @@
  * cap. A slot held past its time by more than SEND_SPACING_MAX_SECONDS was
  * never used (a send waiting for its window): it is given up and the send
  * queues again, so held sends do not all leave together. An approved reply
- * takes the next free slot ahead of queued cold sends (CR-049). Pure
- * functions over the pacing state; the coordinator stores the result.
+ * takes the next slot ahead of queued cold sends (CR-049), also when the cap
+ * is used up: it counts toward the cap but is never held back by it
+ * (CR-200). Pure functions over the pacing state; the coordinator stores the
+ * result.
  */
 import { BOUNCE_PAUSE_WINDOW_DAYS } from "@ce/core/constants";
 import type { PacingPolicy } from "./policy.ts";
@@ -152,9 +154,10 @@ function requeued(
 /**
  * Reserves the next slot for the send `key`. The same key answers the slot
  * it already has, so a retried send never takes two. A cold send queues
- * behind every slot. A reply (CR-049, decided by the owner at G1) keeps the
- * spacing and the daily cap, but takes the next free slot ahead of queued
- * cold sends, which move back behind it.
+ * behind every slot. A reply (CR-049) keeps the spacing, but takes the next
+ * slot ahead of queued cold sends, which move back behind it. It counts
+ * toward the daily cap without waiting for it (CR-200, asked for by the
+ * owner): someone waits for the answer, so only cold sends make room.
  */
 export function reserve(
   state: PacingState,
@@ -185,7 +188,7 @@ export function reserve(
   const last = lastSlotAt({ slots: ahead });
   const at = last === null ? now : Math.max(now, last + spacingMs(policy, random));
   const dailyCap = capAt(current, at, policy);
-  if (slotsInDayTo({ slots: ahead }, at) >= dailyCap) {
+  if (!reply && slotsInDayTo({ slots: ahead }, at) >= dailyCap) {
     const retryAt = freeFrom(ahead, at, dailyCap);
     return { state: current, answer: { ok: false, reason: "daily_cap", retryAt } };
   }

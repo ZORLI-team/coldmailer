@@ -1,6 +1,6 @@
 // CR-049 (decided by the owner at G1, 2026-11-16): an approved reply keeps
-// the mailbox's daily cap and spacing, but takes the next free slot ahead of
-// any queued cold send. Queued cold slots move back behind it, still spaced
+// the mailbox's spacing, but takes the next slot ahead of any queued cold
+// send, also when the daily cap is used up (CR-200). Queued cold slots move back behind it, still spaced
 // and within their day's cap (AC-F021-2). Pure functions, fixed clock.
 import { RAMP_START_PER_DAY, SEND_SPACING_MIN_SECONDS } from "@ce/core/constants";
 import { newId } from "@ce/core/ids";
@@ -74,18 +74,34 @@ describe("reply priority (CR-049)", () => {
     expect(slotAt(state, "b")).toBe(later);
   });
 
-  it("AC-F021-2 CR-049 a reply counts toward the daily cap: a day full of sends already due refuses it", () => {
+  it("AC-F021-2 CR-200 a reply counts toward the daily cap but never waits for it: only cold sends make room", () => {
     let state = fresh();
     for (let index = 0; index < RAMP_START_PER_DAY; index += 1)
       state = cold(state, `due-${String(index)}`, START + index * GAP).state;
     const now = START + RAMP_START_PER_DAY * GAP;
-    const { answer } = reply(state, "r", now);
+    const { state: after, answer } = reply(state, "r", now);
     expect(answer).toEqual({
+      ok: true,
+      key: "r",
+      at: now,
+      dailyCap: RAMP_START_PER_DAY,
+      slotsThatDay: RAMP_START_PER_DAY + 1,
+    });
+    // One over the cap: a cold send waits until two of the day's sends have left the 24 hours.
+    expect(cold(after, "next", now).answer).toEqual({
       ok: false,
       reason: "daily_cap",
-      // CR-139: the 24 hours are full until the first of them leaves.
-      retryAt: START + MS_PER_DAY,
+      retryAt: START + GAP + MS_PER_DAY,
     });
+  });
+
+  it("AC-F021-2 CR-200 a second reply on a full day still keeps the gap after the first", () => {
+    let state = fresh();
+    for (let index = 0; index < RAMP_START_PER_DAY; index += 1)
+      state = cold(state, `due-${String(index)}`, START + index * GAP).state;
+    const now = START + RAMP_START_PER_DAY * GAP;
+    const second = reply(reply(state, "r1", now).state, "r2", now);
+    expect(second.answer).toMatchObject({ ok: true, at: now + GAP });
   });
 
   it("AC-F021-2 CR-049 a day full only of queued cold sends gives the reply its slot and moves the last cold one a day on", () => {
