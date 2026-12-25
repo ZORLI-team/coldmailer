@@ -16,10 +16,10 @@ import type { Stack } from "./stack.ts";
 const API = fileURLToPath(new URL("../../api", import.meta.url));
 const RELEASE = "2026-12-16.0";
 const AGENCIES = [
-  ["Copperleaf Digital", "copperleafdigital.example", "ENG", "London", "2"],
+  ["Copperleaf Digital", "copperleafdigital.example", "ENG", "London", "2", "11-50"],
   ["Orbital PR", "orbitalpr.example", "ENG", "London", "1"],
   ["Paperplane Agency", "paperplane.example", "ENG", "Manchester", "1"],
-  ["Tidewater Marketing", "tidewater.example", "SCT", "Glasgow", "3"],
+  ["Tidewater Marketing", "tidewater.example", "SCT", "Glasgow", "3", "51-200"],
 ];
 
 export function loadCompanyList(stack: Pick<Stack, "statePath">): void {
@@ -51,6 +51,7 @@ export function loadCompanyList(stack: Pick<Stack, "statePath">): void {
         format: 1,
         release: RELEASE,
         attribution: "Overture Maps Foundation, overturemaps.org",
+        sizes: true,
         countries: [{ code: "GB", companies }],
       }),
     ],

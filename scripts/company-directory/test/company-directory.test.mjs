@@ -6,15 +6,18 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { gunzipSync } from "node:zlib";
 import { DIRECTORY_FORMAT, mayHold, rowOf } from "@ce/core/company-directory";
+import { companiesQuery } from "../merge.mjs";
 import { newestRelease, placeFiles, trimQuery } from "../overture.mjs";
 import { packDirectory } from "../pack.mjs";
+import { checkHeader, countryCode, readQuery } from "../peopledatalabs.mjs";
 
 const LINES = [
   "GB\tdental_clinic\thealth_care/dental_clinic\tHarbor Dental\tharbor.example\tENG\tLeeds\t1",
   "US\tdental_clinic\thealth_care/dental_clinic\tPine Dental\tpine.example\tCA\tFresno\t2",
   "US\tdental_clinic\thealth_care/dental_clinic\tKiln Dental\tkiln.example\tNY\tAlbany\t1",
   "US\tdental_clinic\thealth_care/dental_clinic\tLumen Dental\tlumen.example\tNY\tBuffalo\t1",
-  "US\troofing\tcontractor/roofing\tFieldnote Roofs\tfieldnote.example\t\t\t1",
+  "US\troofing\tcontractor/roofing\tFieldnote Roofs\tfieldnote.example\t\t\t1\t11-50\t1",
+  "US\troofing\troofing\tPine Dental\tpine.example\tCA\tFresno\t2\t\t0",
 ];
 
 async function* lines() {
@@ -36,6 +39,7 @@ describe("the company list's files", () => {
         files.set(name, Buffer.concat([files.get(name) ?? Buffer.alloc(0), Buffer.from(data)])),
     });
     assert.equal(manifest.format, DIRECTORY_FORMAT);
+    assert.equal(manifest.sizes, true);
     assert.deepEqual(manifest.countries, [
       { code: "GB", companies: 1 },
       { code: "US", companies: 4 },
@@ -60,13 +64,22 @@ describe("the company list's files", () => {
       region: "CA",
       town: "Fresno",
       places: 2,
+      size: null,
     });
     assert.deepEqual(
       blocks.map((/** @type {any} */ block) => mayHold(block, "NY")),
       [true, true],
     );
     assert.equal(mayHold(blocks[1], "CA"), false);
-    assert.equal(read(index.kinds.roofing.blocks[0])[0]?.domain, "fieldnote.example");
+    // Pine Dental's second kind: found there too, and counted once above.
+    assert.equal(index.kinds.roofing.path, "contractor/roofing");
+    assert.deepEqual(
+      read(index.kinds.roofing.blocks[0]).map(({ domain, size }) => [domain, size]),
+      [
+        ["fieldnote.example", "11-50"],
+        ["pine.example", null],
+      ],
+    );
   });
 
   it("CR-195 refuses to write a list with no companies", async () => {
@@ -95,5 +108,34 @@ describe("the company list's files", () => {
     const query = trimQuery("in.parquet", "out.parquet", ["US"]);
     assert.doesNotMatch(query, /phones|emails|freeform|postcode|socials/);
     assert.match(query, /country IN \('US'\)/);
+  });
+
+  it("CR-198 knows the countries People Data Labs names, and refuses another file", () => {
+    const names = {
+      "united states": "US",
+      "côte d'ivoire": "CI",
+      "são tomé and príncipe": "ST",
+      "bosnia and herzegovina": "BA",
+      "saint lucia": "LC",
+      turkey: "TR",
+      myanmar: "MM",
+      "hong kong": "HK",
+    };
+    for (const [name, code] of Object.entries(names)) assert.equal(countryCode(name), code, name);
+    assert.equal(countryCode("narnia"), undefined);
+    checkHeader(
+      '"country","founded","id","industry","linkedin_url","locality","name","region","size","website"',
+    );
+    checkHeader("country|industry|locality|name|region|size|website");
+    assert.throws(() => checkHeader("name,domain,size"), /no column website, industry, country/);
+  });
+
+  it("CR-198 reads no LinkedIn address, and merges only when there is a second file", () => {
+    assert.doesNotMatch(readQuery("in.csv", "out.parquet", ["canada"]), /linkedin_url|founded/);
+    assert.doesNotMatch(companiesQuery("places.parquet"), /sized/);
+    assert.match(
+      companiesQuery("places.parquet", { sized: "sizes.parquet", countries: ["US"] }),
+      /sized\.country IN \('US'\)/,
+    );
   });
 });

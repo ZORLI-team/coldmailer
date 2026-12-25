@@ -29,7 +29,7 @@ import { useFoundPage, type Found, type Search } from "../queries.ts";
 import { fcw } from "./messages.ts";
 
 function FoundRow(props: { found: Found; picked: boolean; onPick: (picked: boolean) => void }) {
-  const { domain, name, location, places, inWorkspace } = props.found;
+  const { domain, name, location, places, size, inWorkspace } = props.found;
   return (
     <TableRow>
       <TableCell>
@@ -44,6 +44,11 @@ function FoundRow(props: { found: Found; picked: boolean; onPick: (picked: boole
       </TableCell>
       <TableCell>
         {name}
+        {size === null ? null : (
+          <span className="ce-companies__secondary ui-small">
+            {fcw("find.sizePeople", { size })}
+          </span>
+        )}
         <span className="ce-companies__secondary ui-small">
           <TextLink href={`https://${domain}`} target="_blank" rel="noreferrer">
             {domain}

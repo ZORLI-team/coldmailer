@@ -127,6 +127,8 @@ describe("finding companies over MCP", () => {
     const kinds = ["dental_clinic", "software_development"];
     const found = await tool("find_companies", { country: "US", kinds, region: "NY" });
     expect(found["items"]).toHaveLength(3);
+    const sized = await tool("find_companies", { country: "US", kinds, sizes: ["51-200"] });
+    expect(sized).toMatchObject({ items: [{ domain: "northwind.example", size: "51-200" }] });
     const picked = { source: "discovery", companies: found["items"] };
     expect(await tool("preview_import", { import: picked })).toMatchObject({ companies: 3 });
     expect(await tool("import_companies", { import: picked })).toMatchObject({ companiesAdded: 3 });

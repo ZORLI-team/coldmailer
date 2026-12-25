@@ -43,13 +43,18 @@ function FindCompaniesScreen() {
   else
     body = (
       <>
-        <SearchForm countries={directory.data.countries} onSearch={setSearch} />
+        <SearchForm
+          countries={directory.data.countries}
+          sizes={directory.data.sizes}
+          onSearch={setSearch}
+        />
         {search === null ? null : <Results key={JSON.stringify(search)} search={search} />}
         <p className="ce-find__source ui-small">
           {fcw("find.source", {
             attribution: directory.data.attribution ?? "",
             release: directory.data.release ?? "",
-          })}
+          })}{" "}
+          {fcw(directory.data.sizes.length > 0 ? "find.sourceSizes" : "find.sourceNoSizes")}
         </p>
       </>
     );

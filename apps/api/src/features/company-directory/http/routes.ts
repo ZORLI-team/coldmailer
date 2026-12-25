@@ -4,6 +4,7 @@
  * and a search. All only read, and need `resources.read`; importing what was
  * found is `POST /v1/imports` with source `discovery`.
  */
+import { COMPANY_SIZES } from "@ce/core/company-directory";
 import { createRoute } from "@hono/zod-openapi";
 import { defineRoute, type ApiRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
@@ -47,9 +48,21 @@ const getDirectoryRoute = defineRoute({
   handler: async (c) => {
     const manifest = await directoryManifest(c.env.BLOBS);
     if (manifest === null)
-      return c.json({ ready: false, release: null, attribution: null, countries: [] }, 200);
-    const { release, attribution, countries } = manifest;
-    return c.json({ ready: true, release, attribution, countries: [...countries] }, 200);
+      return c.json(
+        { ready: false, release: null, attribution: null, sizes: [], countries: [] },
+        200,
+      );
+    const { release, attribution, sizes, countries } = manifest;
+    return c.json(
+      {
+        ready: true,
+        release,
+        attribution,
+        sizes: sizes ? [...COMPANY_SIZES] : [],
+        countries: [...countries],
+      },
+      200,
+    );
   },
 });
 
@@ -100,7 +113,7 @@ const searchRoute = defineRoute({
     path: "/{country}/companies",
     operationId: "searchCompanyDirectory",
     tags: TAGS,
-    summary: "Find companies in the company list by kind, region, town and name",
+    summary: "Find companies in the company list by kind, region, town, name and size",
     request: { params: countryParamsSchema, query: searchQuerySchema },
     responses: {
       200: json("A page of companies; nothing is saved.", directoryResultsSchema),
@@ -111,13 +124,14 @@ const searchRoute = defineRoute({
   }),
   handler: async (c) => {
     const { country } = c.req.valid("param");
-    const { kind, region, town, name, cursor } = c.req.valid("query");
+    const { kind, region, town, name, size, cursor } = c.req.valid("query");
     const { manifest, index } = await countryIndex(c.env.BLOBS, country);
     const page = await searchDirectory(c.env.BLOBS, manifest.release, index, {
       kinds: kind,
       region: region ?? null,
       town: town ?? null,
       name: name ?? null,
+      sizes: size ?? [],
       cursor: cursor ?? null,
     });
     const { member, db } = await importsOf(c);
@@ -131,6 +145,7 @@ const searchRoute = defineRoute({
       industry: labelOf(row.kind),
       location: placeOf(row, country),
       places: row.places,
+      size: row.size,
       inWorkspace: known.has(row.domain),
     }));
     return c.json({ items, next: page.next }, 200);

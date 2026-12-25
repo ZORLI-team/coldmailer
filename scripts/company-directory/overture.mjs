@@ -7,42 +7,12 @@
  * builder's own address, which have no email of their own. Phone numbers,
  * email addresses and street addresses are never read.
  */
-import {
-  DIRECTORY_CONFIDENCE_MIN,
-  DIRECTORY_PLACES_PER_WEBSITE_MAX,
-  IMPORT_FIELD_MAX_CHARACTERS,
-} from "@ce/core/constants";
+import { DIRECTORY_CONFIDENCE_MIN } from "@ce/core/constants";
+import { clean, domainOf, text, USABLE } from "./sql.mjs";
 
 const BUCKET = "https://overturemaps-us-west-2.s3.amazonaws.com";
 
 export const ATTRIBUTION = "Overture Maps Foundation, overturemaps.org";
-
-/** Hosts where the address in front of them is a page, not a company's own domain. */
-const PAGE_HOSTS = [
-  "facebook.com",
-  "instagram.com",
-  "linktr.ee",
-  "linkedin.com",
-  "twitter.com",
-  "x.com",
-  "tiktok.com",
-  "youtube.com",
-  "wikipedia.org",
-  "google.com",
-  "goo.gl",
-  "bit.ly",
-  "wa.me",
-  "business.site",
-  "square.site",
-  "wixsite.com",
-  "weebly.com",
-  "wordpress.com",
-  "blogspot.com",
-  "webnode.com",
-  "jimdosite.com",
-  "godaddysites.com",
-  "myshopify.com",
-];
 
 /** @param {string} xml */
 const between = (xml, /** @type {string} */ tag) =>
@@ -74,11 +44,6 @@ export async function placeFiles(fetch, release) {
   return keys.map((key) => `${BUCKET}/${key}`);
 }
 
-/** @param {string} value */
-const text = (value) => `'${value.replaceAll("'", "''")}'`;
-/** @param {string} column */
-const clean = (column) => `trim(regexp_replace(${column}, '\\s+', ' ', 'g'))`;
-
 /**
  * One file of places to the few columns the directory needs.
  * @param {string} from @param {string} to @param {readonly string[]} countries
@@ -88,7 +53,7 @@ export function trimQuery(from, to, countries) {
   return `COPY (
   SELECT * FROM (
     SELECT ${clean("names.primary")} AS name,
-      regexp_extract(lower(websites[1]), '^(?:https?://)?(?:www\\.)?([^/:?#\\s]+)', 1) AS domain,
+      ${domainOf("websites[1]")} AS domain,
       upper(addresses[1].country) AS country,
       regexp_replace(${clean("coalesce(addresses[1].region, '')")}, '^[A-Z]{2}-', '') AS region,
       ${clean("coalesce(addresses[1].locality, '')")} AS town,
@@ -101,28 +66,7 @@ export function trimQuery(from, to, countries) {
       AND coalesce(operating_status, 'open') = 'open'
       AND confidence >= ${String(DIRECTORY_CONFIDENCE_MIN)}
   )
-  WHERE regexp_full_match(domain, '([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z][a-z0-9-]*[a-z0-9]')
-    AND NOT regexp_matches(domain, ${text(`(^|\\.)(${PAGE_HOSTS.join("|").replaceAll(".", "\\.")})$`)})
-    AND regexp_full_match(country, '[A-Z]{2}')
-    AND length(name) BETWEEN 1 AND ${String(IMPORT_FIELD_MAX_CHARACTERS)}
+  WHERE ${USABLE}
     ${only}
 ) TO ${text(to)} (FORMAT parquet, COMPRESSION zstd);`;
-}
-
-/**
- * Every company once per country, as tab separated lines in the order the
- * data files keep them: country, kind, region, town, name.
- * @param {string} from A glob of the trimmed files.
- */
-export function companiesQuery(from) {
-  return `WITH places AS (SELECT * FROM read_parquet(${text(from)})),
-own AS (SELECT domain FROM places GROUP BY domain HAVING count(*) <= ${String(DIRECTORY_PLACES_PER_WEBSITE_MAX)}),
-best AS (
-  SELECT country, domain, count(*) AS places,
-    arg_max({'name': name, 'region': region, 'town': town, 'kind': kind, 'path': path}, (confidence, name)) AS company
-  FROM places SEMI JOIN own USING (domain)
-  GROUP BY country, domain
-)
-SELECT concat_ws(chr(9), country, company.kind, company.path, company.name, domain, company.region, company.town, places)
-FROM best ORDER BY country, company.kind, company.region, company.town, company.name, domain;`;
 }
