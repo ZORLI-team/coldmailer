@@ -20,6 +20,7 @@ import { RESUMING } from "../../inbox/intent.ts";
 import type { TaskRow } from "../context.ts";
 import { answerContext, typeKeyOf, type WorkContext } from "./material.ts";
 import { promiseProblems } from "./promises.ts";
+import { referredProblems } from "./referred.ts";
 
 const LABELLED = "Each fact with a label from the material that says it, such as F2, E1, M3 or R1";
 const FACTS_CHECKS: Partial<Record<DraftCheck, string>> = {
@@ -111,7 +112,11 @@ export async function replyProblems(
   if (task.messageId === null) return [];
   const key = await typeKeyOf(context, task);
   if (key === READ_REPLY)
-    return [...readingProblems(answers), ...(await promiseProblems(context, task, answers))];
+    return [
+      ...readingProblems(answers),
+      ...(await referredProblems(context, task, answers)),
+      ...(await promiseProblems(context, task, answers)),
+    ];
   return key === ANSWER_REPLY ? await answerProblems(context, task, answers) : [];
 }
 
