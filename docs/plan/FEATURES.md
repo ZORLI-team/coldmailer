@@ -1024,14 +1024,14 @@ Testing: Restore drill in the gate.
 
 Phase P3, priority should. Depends on: F-014. Built by: T-074, T-068.
 
-Astro site with Starlight docs built from docs/, a landing page and a changelog, all static.
+Astro site with one landing page and the legal pages, all static (CR-190; the docs and the changelog are read in the repository).
 
-- Story: As a newcomer, I find the self-hosting guide and feature docs on the project site.
+- Story: As a newcomer, I learn what the product does and read its terms, and find the way to the app and the self-hosting guide.
 
 Acceptance criteria:
 
 - [ ] `AC-F054-1` The site builds to static files and uses @ce/ui tokens and fonts.
-- [ ] `AC-F054-2` Docs pages are generated from the docs/ folder so they ship with code changes.
+- [ ] `AC-F054-2` The legal pages are generated from docs/legal/ so they ship with code changes.
 - [ ] `AC-F054-3` No outside scripts, fonts or analytics are loaded.
 
 Testing: Build check and link checker.

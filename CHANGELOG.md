@@ -10,6 +10,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
   - Your agent can do the same with `find_companies`, and saves what it finds with each company's name, kind of business and place.
   - The list does not know company size, and a kind of business can be wrong, so research checks each company's own site as before.
   - Self-hosters: the screen says there is no list until you load one with `node scripts/company-directory.mjs`. [company-list.md](docs/self-hosting/company-list.md) has the steps. It uses the bucket you have; no new resource, permission, key or migration.
+- The project site is one landing page and the legal pages: privacy, terms and acceptable use (CR-190). It has its own Worker and build, apart from the app and the API; docs/deploy.md, "The site", has the settings. The docs and this changelog are read in the repository. Self-hosters: nothing to do; the site is not part of an instance.
 - Research and first emails work the way a careful person does (CR-189).
   - Your agent returns every useful fact with its page, exact words and date, and says what it saw and what it only guesses. Case studies, job posts and news are read when the site links to them.
   - Each first email names one reason to write now and what speaks against it. **Review** shows both. When there is no good reason, your agent skips the person and says why; reopen the task to have the email written anyway.

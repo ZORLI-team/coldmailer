@@ -1,56 +1,67 @@
 ---
-/* The landing page (F-054): what the product does, the defaults that keep a
-   domain safe (numbers from CONSTANTS.md), real app screenshots from
-   docs/screenshots/ and the way to self-host it. Layout from
-   design/screens/Home.dc.html, without the hosted-only parts (sign-in, the
-   sample-email form and pricing). */
-import inboxDark from "repo-docs/screenshots/inbox/thread-1280-dark.png";
-import inboxLight from "repo-docs/screenshots/inbox/thread-1280-light.png";
-import reviewDark from "repo-docs/screenshots/review/1280-dark.png";
-import reviewLight from "repo-docs/screenshots/review/1280-light.png";
+/* The landing page (F-054, CR-190): what the product does, how it works, the
+   defaults that keep a domain safe (numbers from CONSTANTS.md) and a real app
+   screenshot from docs/screenshots/. It names no price, customer or result
+   that the product does not have. */
+import { BRAND, docsUrl } from "@ce/brand";
+import constantsTable from "repo-docs/plan/CONSTANTS.md?raw";
+import reviewDark from "repo-docs/screenshots/review/prospect-1280-dark.png";
+import reviewLight from "repo-docs/screenshots/review/prospect-1280-light.png";
+import phoneDark from "repo-docs/screenshots/review/prospect-375-dark.png";
+import phoneLight from "repo-docs/screenshots/review/prospect-375-light.png";
 import AnnotatedExample from "../components/annotated-example.astro";
 import Screenshot from "../components/screenshot.astro";
-import { BRAND } from "@ce/brand";
 import SiteLayout from "../components/site-layout.astro";
-import constantsTable from "repo-docs/plan/CONSTANTS.md?raw";
+import { address } from "../lib/details.ts";
 import { guardrails } from "../lib/guardrails.ts";
 import { parsePolicy } from "../lib/policy.ts";
 
+const app = address("APP_URL");
+const guide = docsUrl("docs/self-hosting/README.md");
 const rows = guardrails(parsePolicy(constantsTable));
 const steps = [
-  ["Describe who you sell to", "Your own AI agent writes the persona with you, with a reason for every choice."],
-  ["Research each company", "Your agent reads their own pages. Every quote it saves is checked."],
-  ["Draft with footnotes", "Every claim about them points to a saved quote."],
-  ["You approve", "Approve, edit or reject each prospect before anything sends."],
-  ["Send from your mailboxes", "Google Workspace or any SMTP mailbox, at a human pace."],
-  ["Replies, sorted", "Labelled, the sequence stopped, a reply drafted for you."],
+  ["Connect your AI agent", "Claude, ChatGPT, Cursor or any agent that speaks MCP, on your own account."],
+  ["Say who you sell to", "Your agent drafts the offer and the persona from your website. You correct them."],
+  ["Research each company", "It reads their own public pages and saves the quotes worth using."],
+  ["Write with footnotes", "Each fact about them points to a saved quote, checked against the page."],
+  ["You approve", "Read, edit or reject each first email. Then it goes out from your own mailbox."],
+  ["Answer the replies", "A reply stops the sequence, gets a label and a drafted answer for you to approve."],
 ];
 const faq = [
-  ["Will this hurt my domain?", `Not with the defaults. ${BRAND.name} sends from a separate domain at a human pace and pauses a mailbox on its own when bounces climb. Your main company domain is never used.`],
-  ["Do you sell or buy contact data?", `No. You bring your own lists or domains, and ${BRAND.name} researches the companies you choose from their own websites.`],
-  ["Can the AI send without me?", "No. Every first email and every reply waits for a person to approve it."],
+  ["Can the AI send without me?", "No. Every first email and every reply waits for a person to approve it. An agent cannot send, approve or launch a campaign."],
+  ["Which AI does it use?", `Yours. ${BRAND.name} runs no AI of its own. You connect an agent you already use, and it does the reading and writing.`],
   ["Which mailboxes work?", "Google Workspace and Gmail, and any mailbox with SMTP and IMAP."],
-  ["Which AI models does it use?", "Yours. Connect Claude, ChatGPT, Cursor or any agent that speaks MCP; it does the reading and writing, and you approve."],
-  ["What does it cost to run?", "The code is free and open source. You pay Cloudflare for your own account (the Workers Paid plan) and any model or data provider you add a key for."],
+  ["Will this hurt my domain?", "The defaults are made to protect it: a separate sending domain, a slow start, human pacing, and a mailbox that pauses itself when bounces climb. No tool can promise where an email lands."],
+  ["Do you sell contact data?", `No. You bring your own companies and contacts, and ${BRAND.name} researches them from their own websites.`],
+  ["Can I run it myself?", "Yes. The code is open source and runs on your own Cloudflare account, which you pay Cloudflare for."],
 ];
 ---
 
 <SiteLayout
   title={`${BRAND.name}: cold email that cites its sources`}
-  description="Open-source cold email on your own Cloudflare account: it researches each company, cites a quote for every claim, and drafts every reply for you to approve."
+  description="Your AI agent researches each company and writes the email, with a quote from their own site behind each fact. You approve every email before it is sent."
 >
   <section class="ce-section site-hero" aria-labelledby="hero">
     <div class="ce-section__inner">
       <div class="ce-section__intro site-hero__intro">
         <h1 id="hero" class="site-display">Cold email that cites its sources.</h1>
         <p class="site-lead site-muted">
-          {BRAND.name} researches each company, writes outreach where every claim points to a quote from
-          their own site, sends from your own mailboxes, and drafts every reply for you to approve.
+          Your own AI agent researches each company and writes the first email, with a quote from
+          their site behind each fact. You approve it, and it goes out from your own mailbox.
         </p>
         <div class="site-actions">
-          <a class="ce-btn ce-btn--primary ce-btn--lg" href="/docs/self-hosting/">Read the self-hosting guide</a>
-          <a class="ce-btn ce-btn--lg" href="/docs/">Browse the docs</a>
-          <span class="ui-small site-muted">Open source. Runs on your Cloudflare account.</span>
+          {
+            app ? (
+              <a class="ce-btn ce-btn--primary ce-btn--lg" href={app}>
+                Get started
+              </a>
+            ) : (
+              <a class="ce-btn ce-btn--primary ce-btn--lg" href={guide} data-missing="APP_URL">
+                Read the self-hosting guide
+              </a>
+            )
+          }
+          <a class="ce-btn ce-btn--lg" href={BRAND.repositoryUrl}>View the source</a>
         </div>
       </div>
       <AnnotatedExample />
@@ -60,10 +71,10 @@ const faq = [
   <section class="ce-section ce-section--panel" aria-labelledby="how">
     <div class="ce-section__inner">
       <div class="ce-section__intro">
-        <h2 id="how" class="site-heading">From a persona to a reply</h2>
+        <h2 id="how" class="site-heading">How it works</h2>
         <p class="site-lead site-muted">
-          Describe who you sell to once. {BRAND.name} does the research and the first draft; you make
-          every call that matters.
+          Your agent does the reading and writing. {BRAND.name} checks its work and does the sending.
+          You make every call that matters.
         </p>
       </div>
       <ol class="ce-steps site-steps">
@@ -90,43 +101,24 @@ const faq = [
       <div class="ce-section__intro">
         <h2 id="approve" class="site-heading">Nothing leaves without you</h2>
         <p class="site-body site-muted">
-          {BRAND.name} drafts; people decide. Every first email waits in Review with the quotes behind
-          it, and every claim about a company must match a page {BRAND.name} saved.
+          Every first email waits in Review with the quotes behind it, the reason to write now and
+          what speaks against it. Nothing is sent until a person approves it.
         </p>
       </div>
       <Screenshot
-        light={reviewLight}
-        dark={reviewDark}
-        alt="The Review screen: a researched company, its first email with two footnotes, and the quotes they point to."
+        light={{ wide: reviewLight, phone: phoneLight }}
+        dark={{ wide: reviewDark, phone: phoneDark }}
+        alt="The Review screen: a first email with two footnotes, the reason to write now, and the two quotes the footnotes point to."
       />
     </div>
   </section>
 
-  <section class="ce-section ce-section--panel" aria-labelledby="inbox">
+  <section class="ce-section ce-section--panel" aria-labelledby="guardrails">
     <div class="ce-section__inner">
       <div class="ce-section__intro">
-        <h2 id="inbox" class="site-heading">Every mailbox, one inbox</h2>
-        <p class="site-body site-muted">
-          Replies from all your mailboxes land in one list, labelled by what they mean. Out-of-office
-          pauses the sequence until they are back, referrals become new contacts, and unsubscribes
-          are honoured everywhere at once. Personal mail is never stored.
-        </p>
-      </div>
-      <Screenshot
-        light={inboxLight}
-        dark={inboxDark}
-        alt="The Inbox: replies labelled Interested, Question, Referral and Not now, with a drafted reply waiting for approval."
-      />
-    </div>
-  </section>
-
-  <section class="ce-section" aria-labelledby="guardrails">
-    <div class="ce-section__inner">
-      <div class="ce-section__intro">
-        <h2 id="guardrails" class="site-heading">Guardrails your domain will thank you for</h2>
+        <h2 id="guardrails" class="site-heading">Guardrails, on from the first send</h2>
         <p class="site-lead site-muted">
-          Safe defaults, on from the first send. You can tighten them; loosening them takes a
-          deliberate choice.
+          These are the defaults every workspace starts with.
         </p>
       </div>
       <div class="ce-table-wrap">
@@ -148,27 +140,21 @@ const faq = [
   </section>
 
   <section class="ce-section ce-section--inverse" aria-labelledby="oss">
-    <div class="ce-section__inner site-split">
+    <div class="ce-section__inner">
       <div class="ce-section__intro">
-        <h2 id="oss" class="site-heading">Open source, in your own Cloudflare account</h2>
+        <h2 id="oss" class="site-heading">Open source, and yours to run</h2>
         <p class="site-body">
-          Run the whole product on your Cloudflare account, with your data staying there. One script
-          creates every resource and deploys both Workers; the app's setup page does the rest.
+          Use the hosted service, or run the whole product on your own Cloudflare account and keep
+          the data there. It is the same code.
         </p>
         <div class="site-actions">
-          <a class="ce-btn ce-btn--primary" href="/docs/self-hosting/">Read the self-hosting guide</a>
-          <a class="ce-btn" href="/docs/self-hosting/upgrades/">How upgrades work</a>
+          <a class="ce-btn" href={guide}>Read the self-hosting guide</a>
         </div>
       </div>
-      <pre class="ce-code site-code"><code><span class="ce-code__comment"># Deploy to your own Cloudflare account</span>
-<span class="ce-code__prompt">$ </span>git clone https://github.com/&lt;you&gt;/&lt;your-copy&gt;.git {BRAND.slug}
-<span class="ce-code__prompt">$ </span>cd {BRAND.slug} &amp;&amp; corepack enable &amp;&amp; pnpm install
-<span class="ce-code__prompt">$ </span>node scripts/setup-cloudflare.mjs --deploy
-<span class="ce-code__comment"># Then finish setup in the browser</span></code></pre>
     </div>
   </section>
 
-  <section class="ce-section ce-section--panel" aria-labelledby="faq">
+  <section class="ce-section" aria-labelledby="faq">
     <div class="ce-section__inner site-narrow">
       <h2 id="faq" class="site-heading">Questions</h2>
       <div class="ce-faq">

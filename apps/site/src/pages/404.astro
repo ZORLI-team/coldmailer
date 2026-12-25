@@ -1,0 +1,19 @@
+---
+/* What Cloudflare serves for an address the site does not have. */
+import { BRAND } from "@ce/brand";
+import SiteLayout from "../components/site-layout.astro";
+---
+
+<SiteLayout title={`Page not found | ${BRAND.name}`} description="This address has no page.">
+  <section class="ce-section">
+    <div class="ce-section__inner">
+      <div class="ce-section__intro">
+        <h1 class="site-heading">Page not found</h1>
+        <p class="site-lead site-muted">This address has no page. It may have moved.</p>
+        <div class="site-actions">
+          <a class="ce-btn ce-btn--primary ce-btn--lg" href="/">Go to the home page</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</SiteLayout>

@@ -19,7 +19,7 @@ Set these in the dashboard under **Workers & Pages** > *the Worker* > **Settings
 | Build variable `TURBO_TELEMETRY_DISABLED` | `1` | `1` |
 | Build variable `WRANGLER_SEND_METRICS` | `false` | `false` |
 
-The site Worker (`apps/site`) follows the same pattern when it arrives in the Launch phase.
+The site has a Worker of its own: see "The site" below.
 
 ### What each deploy command runs
 
@@ -43,6 +43,37 @@ Workers Builds is connected in the dashboard; agents do not do this (decision D-
 7. Save, then **Retry build** (or push to `main`) and watch the build log: `pnpm verify` runs, then Chromium is installed and the browser suites run, then the build, then the deploy command.
 
 Runtime variables and secrets (only `MASTER_KEY` is required) are separate from build variables: see docs/staging.md.
+
+## The site
+
+The landing page and the legal pages (`apps/site`) are static files on a third Worker, `zorli-site`. It shares nothing with the app and the API: building or deploying it changes neither.
+
+Create it once in the dashboard: **Workers & Pages** > **Create** > **Import a repository**, pick this repository, and set:
+
+| Setting | Value |
+| --- | --- |
+| Project name | `zorli-site` |
+| Root directory | `apps/site` |
+| Build command | `pnpm verify && pnpm --filter @ce/app exec playwright install chromium && pnpm --workspace-root run test:e2e && pnpm build` |
+| Deploy command | `pnpm run deploy` |
+| Production branch | `main` |
+| Non-production branch builds | Off |
+| Build watch paths | `apps/site/*`, `docs/legal/*`, `docs/plan/CONSTANTS.md`, `docs/screenshots/review/*`, `packages/brand/*`, `packages/ui/*`, `pnpm-lock.yaml` |
+
+Under **Build variables and secrets** add `NODE_VERSION` = `22` and:
+
+| Variable | What it is |
+| --- | --- |
+| `APP_URL` | The app's address, for **Get started** and **Sign in**, such as `https://app.example.com` |
+| `SITE_URL` | The site's own address, such as `https://example.com`. Optional: it adds the canonical link for search engines |
+| `LEGAL_NAME` | The legal name of the company or person that runs the service |
+| `LEGAL_ADDRESS` | Its postal address, on one line |
+| `LEGAL_EMAIL` | A monitored mailbox for privacy, abuse and legal questions |
+| `LEGAL_LAW` | Whose law governs the terms, such as `Ireland` |
+
+These are public: they appear on the pages. Without `APP_URL` or a `LEGAL_` value the build works, but the deploy command stops and names what is missing. After changing one, build again.
+
+Then connect the domain: the Worker > **Settings** > **Domains & Routes** > **Add** > **Custom domain**.
 
 ## MASTER_KEY never changes
 
