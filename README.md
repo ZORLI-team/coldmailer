@@ -82,7 +82,7 @@ What each check runs is in [docs/deploy.md](docs/deploy.md).
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `apps/api`          | The API Worker (Hono): REST API, sign-in, webhooks, tracking hosts, MCP, queue consumers, Workflows, Durable Objects, cron |
 | `apps/app`          | The web app (Vite and React), served as static files by its own Worker                                                     |
-| `apps/site`         | The project site: landing page, docs and changelog, built from this repository's files                                     |
+| `apps/site`         | The project site: one landing page and the legal pages, static                                                               |
 | `packages/core`     | Domain types, constants, events, errors and validation                                                                     |
 | `packages/db`       | D1 schema, migrations and the workspace-scoped repository                                                                  |
 | `packages/adapters` | Mail and scheduling adapters: the only place provider APIs are called                                                      |

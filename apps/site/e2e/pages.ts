@@ -1,11 +1,8 @@
-/**
- * The site's pages the browser checks and screenshots visit, one of each kind.
- * `fullPage` false keeps a long guide's screenshot to its first screen.
- */
+/** The site's pages the browser checks and screenshots visit. */
 export const SITE_PAGES = [
-  { name: "home", path: "/", fullPage: true },
-  { name: "docs", path: "/docs/", fullPage: true },
-  { name: "guide", path: "/docs/self-hosting/", fullPage: false },
-  { name: "changelog", path: "/changelog/", fullPage: true },
-  { name: "not-found", path: "/no-such-page/", fullPage: true },
+  { name: "home", path: "/" },
+  { name: "privacy", path: "/privacy/" },
+  { name: "terms", path: "/terms/" },
+  { name: "acceptable-use", path: "/acceptable-use/" },
+  { name: "not-found", path: "/no-such-page/" },
 ] as const;

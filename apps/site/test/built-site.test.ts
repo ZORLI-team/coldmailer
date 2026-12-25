@@ -1,15 +1,14 @@
 /**
  * Checks of the built site in dist/ (`pnpm test` runs `astro build` first):
- * static files only, @ce/ui tokens and fonts, pages from docs/, nothing from
- * outside, no legal drafts, and no broken links.
+ * static files only, @ce/ui tokens and fonts, the landing page and the legal
+ * pages from docs/legal/ and no others, nothing from outside, no broken links.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { checkLinks } from "../scripts/check-links.mjs";
-import { pageParts } from "../src/lib/markdown.ts";
-import { PUBLISHED_DOCS, pathOf } from "../src/lib/published-docs.ts";
+import { LEGAL_PAGES } from "../src/lib/legal.ts";
 
 const DIST = fileURLToPath(new URL("../dist", import.meta.url));
 const REPO = fileURLToPath(new URL("../../../", import.meta.url));
@@ -28,31 +27,19 @@ const read = (file: string) => readFileSync(join(DIST, file), "utf8");
 const html = all.filter((file) => file.endsWith(".html"));
 const css = all.filter((file) => file.endsWith(".css"));
 const scripts = all.filter((file) => /\.(m?js)$/.test(file));
-const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const pageFor = (slug: string) => read(join(pathOf(slug), "index.html"));
 
 describe("the built site", () => {
   it("AC-F054-1 builds to static files only: pages, styles, scripts, fonts and images", () => {
-    expect(html).toContain("index.html");
-    expect(html).toContain("404.html");
-    expect(html).toContain("changelog/index.html");
+    expect(html.toSorted()).toEqual(
+      [
+        "404.html",
+        "index.html",
+        ...LEGAL_PAGES.map((page) => `${page.slug}/index.html`),
+      ].toSorted(),
+    );
     const kinds = new Set(all.map((file) => file.split(".").pop()));
     for (const kind of kinds)
-      expect([
-        "html",
-        "css",
-        "js",
-        "woff2",
-        "png",
-        "svg",
-        "txt",
-        "json",
-        "pf_meta",
-        "pf_fragment",
-        "pf_index",
-        "pagefind",
-        "wasm",
-      ]).toContain(kind);
+      expect(["html", "css", "js", "woff2", "png", "svg", "txt", "_headers"]).toContain(kind);
     expect(all.some((file) => file.startsWith("_worker") || file.includes("server"))).toBe(false);
   });
 
@@ -69,8 +56,7 @@ describe("the built site", () => {
         readFileSync(join(UI, `fonts/${font}.woff2`)),
       );
     }
-    expect(styles).toContain("--sl-font:var(--font-sans)");
-    for (const page of ["index.html", "docs/index.html"])
+    for (const page of html)
       expect(read(page)).toMatch(/<link rel="stylesheet" href="\/_astro\/[^"]+\.css"/);
   });
 
@@ -86,28 +72,32 @@ describe("the built site", () => {
     }
   });
 
-  it("AC-F054-2 publishes a page for every listed docs file, titled from its Markdown", () => {
-    for (const doc of PUBLISHED_DOCS) {
-      const { title } = pageParts(readFileSync(join(REPO, doc.source), "utf8"), doc.slug);
-      expect(pageFor(doc.slug), doc.source).toMatch(
-        new RegExp(`<h1 id="_top"[^>]*>${escape(title.replaceAll("&", "&amp;"))}</h1>`),
-      );
+  it("AC-F054-2 publishes each legal page from its file in docs/legal/, section by section", () => {
+    for (const page of LEGAL_PAGES) {
+      const source = readFileSync(join(REPO, "docs/legal", page.file), "utf8");
+      const built = read(`${page.slug}/index.html`);
+      expect(built, page.file).toMatch(new RegExp(`<h1[^>]*>${page.title}</h1>`));
+      const sections = source.match(/^## .+$/gm) ?? [];
+      expect(sections.length).toBeGreaterThan(3);
+      expect(built.match(/<h2 id=/g), page.file).toHaveLength(sections.length);
+      expect(built, page.file).not.toMatch(/\{\{|%7B/);
+      expect(built, page.file).not.toMatch(/href="(?!https:)[^"]*\.md"/);
     }
-    const home = pageFor("docs");
-    for (const doc of PUBLISHED_DOCS) expect(home).toContain(`href="${pathOf(doc.slug)}"`);
   });
 
-  it("AC-F054-2 leaves the legal drafts, the plan and the gate notes off the site (CR-095)", () => {
-    expect(all.filter((file) => /legal|privacy|terms|plan\/|gates/i.test(file))).toEqual([]);
-    for (const page of html) {
-      expect(read(page), page).not.toContain("DRAFT: not legal advice");
-      expect(read(page), page).not.toContain("Acceptable use policy");
-    }
+  it("AC-F054-2 leaves the unfinished data processing addendum off the site", () => {
+    for (const page of html) expect(read(page), page).not.toMatch(/addendum|DRAFT/);
+  });
+
+  it("links every legal page from every page", () => {
+    for (const page of html)
+      for (const { slug } of LEGAL_PAGES) expect(read(page), page).toContain(`href="/${slug}/"`);
   });
 
   it("AC-F054-3 loads no script, stylesheet, font, image or frame from another host", () => {
+    // A canonical link names the site's own address; the browser never loads it.
     const outside =
-      /<(script|link|img|iframe|source|video|audio)\b[^>]*\s(src|href|srcset)="(https?:)?\/\//i;
+      /<(?!link rel="canonical")(script|link|img|iframe|source|video|audio)\b[^>]*\s(src|href|srcset)="(https?:)?\/\//i;
     for (const page of html) expect(read(page), page).not.toMatch(outside);
     for (const file of css) {
       expect(read(file), file).not.toMatch(/url\(\s*["']?(https?:)?\/\//i);

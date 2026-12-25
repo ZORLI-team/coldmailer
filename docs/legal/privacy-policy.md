@@ -1,119 +1,106 @@
 # Privacy policy
 
-> **DRAFT: not legal advice; requires review before publication.** Written from the product's plan and code for a qualified lawyer to review. Do not publish, link or rely on it until that review is done. Placeholders are in `[square brackets]`.
+Last updated: 25 December 2026
 
-Last updated: `[date of publication]`
-
-This policy explains what `[Operator legal name]` ("we") collects when you use the hosted Zorli service, what we collect about the people our customers write to, why, how long we keep it, and who else handles it. It does not apply to copies of the open-source software that other people run themselves; they are responsible for their own data.
+This policy says what {{company}} ("we") collects when you use the hosted {{product}} service or visit its website, what we hold about the people our customers write to, why, for how long, and who else handles it. It does not cover copies of the open-source software that other people run; they are responsible for their own data.
 
 ## 1. Who we are
 
-`[Operator legal name]`, `[registered address]`, `[company number]`. Privacy contact: `[privacy email]`. `[EU or UK representative, if required]`. `[Data protection officer, if required]`.
+The service is run by {{company}}, {{address}}. For anything about privacy, write to {{email}}.
 
 ## 2. Two groups of people, two roles
 
-| Whose data | Examples | Our role |
+| Whose data | What it is | Our role |
 | --- | --- | --- |
-| **Users**: people who sign up and work in a workspace | Name, email, sign-in, workspace membership, plan and credits | We decide why and how it is used (controller). |
-| **Prospects and contacts**: people our users research or email | Work email address, name, job title, company, messages exchanged, public pages about their company | Our customer decides whom to contact and why (controller). We process it on their behalf under our data processing addendum (processor). |
+| **Users**, who sign up and work in a workspace | Name, email, sign-in, workspace membership, plan and credits | We decide why and how it is used (controller) |
+| **Prospects**, whom our users research or email | Work email address, name, job title, company, messages exchanged, public pages about their company | Our customer decides whom to contact and why (controller). We handle the data on their instructions (processor) |
 
-If you are a prospect and want to know what a sender holds about you, or want it deleted, ask the sender; section 9 explains how we help.
+If you are a prospect and want to know what a sender holds about you, or want it deleted, ask the sender first. Section 9 says how we help.
 
 ## 3. What we collect about users
 
-- **Account and workspace data.** Name, email address, sign-in records, workspaces, roles and invitations. Sign-in, workspaces, roles, billing, credits and notifications are provided by BuildBase (section 7).
-- **Billing data.** Plan, credit balance and usage. Card details are handled by BuildBase's payment provider `[confirm provider]`; we do not store card numbers.
-- **Connected mailboxes.** The address of each mailbox you connect and the access you grant (Google sign-in tokens, or an SMTP and IMAP password). These secrets are encrypted (AES-256-GCM with a per-account key) and are never included in exports.
-- **What you create.** Offers, personas, templates, campaigns, sequences, drafts, approvals, settings, API keys (stored only as a hash), webhook endpoints and the record of who did what (audit log).
-- **Agent connections.** If you connect an AI assistant through our MCP endpoint, the grant you approved and the actions it takes on your behalf.
-- **Technical data.** A sign-in cookie that keeps you signed in (strictly necessary; we set no advertising or analytics cookies), and request logs kept by Cloudflare for security and operation `[confirm log retention]`.
+- **Account and workspace.** Name, email address, sign-in records, workspaces, roles and invitations.
+- **Billing.** Plan, credit balance and usage. Payments are handled by our billing provider; we do not store card numbers.
+- **Connected mailboxes.** The address of each mailbox you connect and the access you grant: Google sign-in tokens, or an SMTP and IMAP password. These secrets are encrypted and are never included in exports.
+- **What you create.** Offers, personas, campaigns, sequences, drafts, approvals, settings, API keys (stored only as a hash) and a record of who did what.
+- **Agent connections.** If you connect an AI agent, the access you approved and what it does on your behalf.
+- **Technical data.** Request logs, kept for a short time for security and to fix faults.
 
-We do not use analytics, advertising or error-tracking services, and the app loads no outside scripts or fonts.
+## 4. What we handle about prospects for our customers
 
-## 4. What we process about prospects for our customers
+- **Company and contact records** that a user imports or finds through research: company name and domain, people's names, job titles and work email addresses, and where each address came from.
+- **Research.** Public pages from the company's own website, up to {{RESEARCH_MAX_PAGES}} for each company. We follow each site's robots.txt. From these pages we save short quotes, facts and the notes and drafts that rest on them.
+- **Email.** Messages sent from a connected mailbox through the service, and the replies. When we read a connected mailbox, messages that are not in a conversation the service started, and not from a known contact or company, are skipped before anything is stored.
+- **Opt-outs.** When someone unsubscribes, bounces or is deleted, we keep a one-way hash of their address on a do-not-contact list, so that no workspace emails them through the service again.
+- **Open and click tracking, only if a user turns it on.** It is off by default, and opens are never tracked for recipients we can place in France. When it is on, we record the time, a shortened IP address, country, network and browser type.
 
-- **Company and contact records** a user imports from a file or a domain list, or finds through research: company name and domain, people's names, job titles, work email addresses, and where each address came from and when it was checked.
-- **Research.** Up to `[8]` public pages per company from the company's own website (RESEARCH_MAX_PAGES), fetched honouring robots.txt and cached for `[30]` days (PAGE_CACHE_DAYS); quoted snippets ("evidence") saved from those pages; and the angles, fit scores and drafts written from them.
-- **Email.** Messages sent from a connected mailbox through the product, and replies to them. When we read a connected mailbox, messages that are not in a thread the product started and not from a known contact or company domain are skipped before anything is stored. Personal mail is not kept.
-- **Unsubscribes and suppression.** When someone unsubscribes, bounces or is deleted, we keep a one-way hash of their address on a do-not-contact list so they are never emailed or re-imported again.
-- **Open and click tracking, only if a user turns it on.** Tracking is off by default and is turned on per campaign, step or link. Open tracking is never applied to recipients in France (TRACKING_BLOCKED_COUNTRIES) and we suggest leaving it off for the EU and UK. When it is on, we record the time, a shortened IP address (the first 24 bits of IPv4 or 48 bits of IPv6; the rest is dropped before storage), country, network number and browser user agent, and use them to label the event as a machine (for example a mail security scanner) or a person. Tracking events are deleted after `[365]` days by default (TRACKING_RETENTION_DAYS, which a workspace can change).
+## 5. Mail from Google accounts
 
-## 5. Why we use data and our legal bases
+If you connect a Google mailbox, we ask for permission to read mail, so that we can show replies and keep conversations in step, and to send mail, so that the emails you approve go out from your own address. We use Google data for nothing else.
 
-`[Lawyer to confirm the bases for each jurisdiction.]`
+{{product}}'s use and transfer of information received from Google APIs adheres to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements. We do not use this data for advertising, do not sell it, and do not use it to create, train or improve AI models. People at our company do not read it unless you ask us to, or unless security or the law requires it.
 
-| Purpose | Data | Basis (draft) |
-| --- | --- | --- |
-| Provide the service you signed up for | Users' account, mailbox and workspace data | Contract |
-| Billing and credits | Plan, usage, credits | Contract; legal obligation for tax records |
-| Security, abuse prevention and enforcing the acceptable use policy | Sign-in records, audit log, sending health such as bounce rates | Legitimate interests |
-| Service emails (sign-in, billing, alerts) | Name, email | Contract |
-| Processing prospect data for customers | Section 4 | On the customer's instructions; the customer needs its own basis, commonly legitimate interests for business-to-business outreach |
+You can disconnect a mailbox in the app, or remove our access in your [Google account](https://myaccount.google.com/permissions), at any time.
 
-We do not sell personal data, we do not build a shared contact database, and we do not use one customer's prospect data for another customer. `[Confirm and state whether any customer data is used to train or improve AI models; the product as built does not do this.]`
+## 6. AI agents
 
-## 6. AI features
+We run no AI model. Research, first emails and reply drafts are written by the AI agent that you connect with your own account, for example Claude, ChatGPT or Cursor. To do that work the agent reads data in your workspace, which can include prospect data and email text. That data goes to the agent's provider under your own agreement with them. We send nothing to an AI provider unless you connect an agent. No email that an agent writes is sent until a person approves it.
 
-We run no AI model. Research, first emails and reply drafts are written by the AI agent a member connects with their own account (for example Claude, ChatGPT or Cursor). What the agent reads to do that work, which can include prospect data and email text, goes to its provider under the member's or the customer's own agreement with it. Nothing an agent writes is sent without a person approving it.
+## 7. Why we use data
 
-## 7. Who else handles data (sub-processors)
+| Purpose | Legal basis |
+| --- | --- |
+| Providing the service, support and service emails | Our contract with you |
+| Billing and tax records | Our contract with you, and legal obligation |
+| Security, preventing abuse and enforcing our rules | Our legitimate interest in a safe service |
+| Handling prospect data for a customer | The customer's instructions. The customer needs a legal basis of its own |
+
+We do not sell personal data, we do not run a shared contact database, and we do not use one customer's prospect data for another customer.
+
+## 8. Who else handles data
 
 | Provider | What for | When |
 | --- | --- | --- |
-| Cloudflare, Inc. | Hosting, database, file storage, queues, reading web pages (Browser Run), tracking domains | Always |
-| BuildBase `[legal entity]` | Sign-in, workspaces, roles, billing, credits, notifications, agent sign-in | Always |
-| Google (Gmail) | Sending and reading mail in the mailboxes users connect | Only when a user connects that kind of mailbox; the user's own account with that provider |
-| The provider of the AI agent a member connects | AI features (section 6) | Only when a member connects an agent; the member's own account with that provider |
-| Any SMTP or IMAP host | Sending and reading mail | Only when a user connects such a mailbox |
+| Cloudflare | Hosting, database, file storage and reading public web pages | Always |
+| BuildBase | Sign-in, workspaces, roles, billing, credits and notifications | Always |
+| Google, or your SMTP and IMAP host | Sending and reading mail in the mailboxes you connect | Only when you connect a mailbox there |
+| Your AI agent's provider | The work described in section 6 | Only when you connect an agent |
+| Cal.com or Calendly | Telling the service that a meeting was booked | Only when you connect one |
 
-The optional services act on the workspace's own account and key. `[Lawyer to decide which of these are our sub-processors and which are third parties the customer engages directly.]` We will give `[30]` days' notice of a new sub-processor at `[link]`.
+The last three act on your own account with them. These providers may handle data outside your country, including in the United States. Where the law asks for a safeguard for such a transfer, we rely on the ones in our providers' terms, such as the EU standard contractual clauses. We may also share data when the law requires it, or with a buyer if the business is sold, under this policy.
 
-## 8. International transfers
+## 9. Your rights
 
-Cloudflare and BuildBase may process data outside your country, including in the United States. `[Describe transfer safeguards, for example the EU Standard Contractual Clauses and UK Addendum, or the EU-US Data Privacy Framework where a provider is certified. Confirm the data location settings used for the hosted service.]`
+Depending on where you live, you may have the right to see, correct, delete, restrict or object to the use of your data, to receive a copy of it, and to complain to a data protection authority. We answer within one month.
 
-## 9. Your rights and how we answer them
-
-Depending on where you live you may have the right to access, correct, delete, restrict or object to the use of your data, to receive a copy, and to complain to a data protection authority.
-
-- **Users** can ask us at `[privacy email]`. Workspace admins can export everything their workspace holds as a file.
-- **Prospects** should ask the sender. Every cold email sent through the service carries a one-click unsubscribe link and a reply-to-stop line; unsubscribing stops all further mail from that sender at once. A workspace admin can delete a person everywhere in the workspace in one action: their contact record, messages, evidence, drafts and tracking events are removed and only the one-way hash of their address is kept so they are not emailed again. Copies the workspace has made elsewhere, such as in its own CRM, must be deleted there. If you cannot reach the sender, write to `[privacy email]` and we will pass the request on and help them answer it.
-
-We answer within `[one month]` `[confirm per law]`.
+- **Users** can write to {{email}}. Workspace admins can export everything their workspace holds.
+- **Prospects** can stop all further email with their mail app's unsubscribe button, or by replying "stop". A sender can delete you from their workspace in one action; only the one-way hash of your address stays, so that you are not emailed again. If you cannot reach the sender, write to {{email}} and we will pass your request on and help them answer it.
 
 ## 10. How long we keep data
 
 | Data | How long |
 | --- | --- |
-| Users' account data | While the account is open, then `[period]` |
-| Workspace data, including prospect data | Until the customer deletes it or closes the workspace; a closed workspace's data is deleted `[90]` days later (ARCHIVED_WORKSPACE_RETENTION_DAYS) |
-| Cached research pages | `[30]` days (PAGE_CACHE_DAYS) |
-| Tracking events | `[365]` days by default (TRACKING_RETENTION_DAYS) |
-| Internal event log (ids and hashes, not message text) | `[365]` days by default (EVENT_RETENTION_DAYS) |
-| Do-not-contact hashes | Kept for as long as the service runs, so an unsubscribed or deleted person is never emailed again |
-| Workspace export files | `[7]` days after the export is written, then deleted (EXPORT_RETENTION_DAYS) |
-| Billing and tax records | As the law requires, `[period]` |
+| Account data | While your account is open. Write to us to have it deleted |
+| Workspace data, including prospect data | Until the customer deletes it, or {{ARCHIVED_WORKSPACE_RETENTION_DAYS}} days after the workspace is closed |
+| Saved copies of public web pages | {{PAGE_CACHE_DAYS}} days |
+| Open and click records | {{TRACKING_RETENTION_DAYS}} days, unless the workspace chooses another period |
+| Workspace export files | {{EXPORT_RETENTION_DAYS}} days |
+| Database backups | Up to 30 days |
+| Do-not-contact hashes | As long as the service runs, so that an opt-out lasts |
+| Billing and tax records | As long as the law requires |
 
-## 11. Security
+## 11. Cookies
 
-Secrets are encrypted at rest; sign-in uses a secure, HTTP-only cookie; every database query is limited to one workspace; access follows roles; exporting and deleting people need a recent sign-in and are recorded in the audit log. No system is perfectly secure; we will tell affected customers and authorities about a breach as the law requires.
+The app sets one cookie, which keeps you signed in, and saves choices such as light or dark theme in your browser. The website sets no cookies. We use no analytics, advertising or tracking services on either.
 
-## 12. Children
+## 12. Security
 
-The service is for businesses and is not meant for anyone under `[16]`.
+Mailbox passwords and tokens are encrypted, each workspace's data is kept apart from the others, and access follows the roles a workspace sets. No system is perfectly secure. If a breach affects your data, we will tell you and the authorities as the law requires.
 
-## 13. Changes
+## 13. Children
 
-We will post changes here and tell users by email `[number]` days before a material change takes effect.
+The service is for businesses. It is not meant for anyone under 18.
 
-## 14. Contact
+## 14. Changes and contact
 
-`[privacy email]`, `[postal address]`. You may complain to your local data protection authority `[name the lead authority, if any]`.
-
-## Questions for the reviewing lawyer
-
-1. Which privacy laws apply (for example GDPR, UK GDPR, CCPA/CPRA, other US state laws, PIPEDA), and does the policy need region-specific sections?
-2. Are the optional, customer-connected services (AI agents, Google) our sub-processors or the customer's own processors?
-3. Do we owe prospects a notice of our own (for example under GDPR Article 14), or does the customer's notice cover it?
-4. Retention periods marked `[period]`, and whether the export file lifetime (7 days) suits.
-5. Whether tracking opens and clicks needs consent in any market beyond France, and whether the defaults should change.
+We will post changes here, and email workspace owners at least 30 days before an important one takes effect. Questions go to {{email}}.

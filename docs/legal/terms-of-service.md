@@ -1,96 +1,94 @@
 # Terms of service
 
-> **DRAFT: not legal advice; requires review before publication.** Written from the product's plan and code for a qualified lawyer to review. Do not publish, link or rely on it until that review is done. Placeholders are in `[square brackets]`.
+Last updated: 25 December 2026
 
-Last updated: `[date of publication]`
-
-These terms are an agreement between `[Operator legal name]` ("we") and the business that creates a workspace on the hosted Zorli service ("you"). By creating an account or workspace you accept them on behalf of that business and confirm you may do so. The service is for business use only.
+These terms are an agreement between {{company}}, {{address}} ("we"), and the business that uses the hosted {{product}} service ("you"). By creating an account or a workspace you accept them for that business and confirm that you may do so. The service is for business use only.
 
 ## 1. The service
 
-The service helps you research companies, write outreach emails that cite their sources, send them from mailboxes you own, and answer replies. It sends only from mailboxes you connect (Google or your own SMTP and IMAP host); it never sends cold email through a bulk email provider. The software is open source; these terms cover our hosted service, not copies you run yourself, which the software licence (AGPL-3.0 for the apps) governs.
+{{product}} helps you research companies, write emails that cite their sources, send them from mailboxes you own, and answer the replies. The software is open source. These terms cover our hosted service. A copy that you run yourself is covered by the [software licence]({{repository}}/blob/main/LICENSE) instead.
 
 ## 2. Accounts and workspaces
 
-- You sign in through BuildBase, our sign-in and billing provider. Keep your sign-in secure and tell us about unauthorised use at `[security email]`.
-- A workspace owner controls who joins, their roles, the connected mailboxes and the workspace's data, and is responsible for what members, API keys and connected AI agents do in it.
-- AI agents you connect act as the person who granted them, with the same permissions, and cannot bypass approval rules.
+- Keep your sign-in secure, and tell us about unauthorised use at {{email}}.
+- A workspace's owner decides who joins, their roles and the mailboxes connected, and is responsible for what members, API keys and AI agents do in it.
+- An AI agent you connect acts as the person who approved it, with the same permissions. It cannot send email or approve a draft.
 
 ## 3. Your responsibilities
 
-You are the sender of every email sent from your workspace. You must:
+You are the sender of every email that leaves your workspace. You must:
 
 1. Follow the [acceptable use policy](acceptable-use-policy.md), including its cold email rules.
-2. Have a lawful basis to contact each person you import or email, and give them any notice the law requires.
-3. Comply with the laws that apply to your outreach, which may include CAN-SPAM (US), CASL (Canada), GDPR and ePrivacy rules as implemented locally (EU), UK GDPR and PECR (UK), and others `[lawyer to confirm list]`.
-4. Comply with the terms of your mail providers (Google or your SMTP host) and of any optional service you connect.
-5. Review what AI writes before it is sent. Drafts can be wrong. A person approves every email unless you turn on autopilot for a reply type, and you are responsible for what is sent either way.
+2. Have a legal basis to contact each person you import or email, and give them any notice the law requires.
+3. Follow the laws that apply to your outreach, such as CAN-SPAM in the US, CASL in Canada, and the GDPR and ePrivacy rules in the EU and UK.
+4. Follow the terms of your mailbox provider and of any tool or AI agent you connect.
+5. Read what an agent has written before you approve it. Drafts can be wrong, and you are responsible for what you send.
 
-## 4. Built-in safeguards
+## 4. Safeguards
 
-The service ships with safeguards that you may not work around: a one-click unsubscribe link on every cold email, a do-not-contact list checked before every send, a required postal address and opt-out line before a campaign can launch, human-volume sending limits, sequences that stop when someone at the company replies, and mailboxes that pause automatically when bounces rise. Open and click tracking is off by default. Some of these limits can be adjusted within the ranges the service allows; changing them does not move responsibility for compliance to us.
+The service has safeguards that you may not work around: one-click unsubscribe in every cold email, a do-not-contact list checked before every send, sending limits, sequences that stop when someone replies, and mailboxes that pause when bounces rise. They help you, but following the law remains your responsibility.
 
-## 5. Plans, credits and payment
+## 5. Plans and payment
 
-- Paid plans, credits and quotas are managed through BuildBase. Prices are at `[pricing link]`.
-- Research runs and AI drafting reserve credits before they start and settle afterwards; work pauses when credits run out.
-- Fees are `[billed in advance, non-refundable except as the law requires]`. Taxes are extra. `[Renewal, cancellation and refund terms.]`
-- We may change prices with `[30]` days' notice.
+- If you choose a paid plan or buy credits, the price is the one shown in the app when you buy. Taxes are extra where they apply.
+- Paid plans renew until you cancel. When you cancel, the plan runs to the end of the period you have paid for.
+- Fees already paid are not refunded, except where the law requires it.
+- We will tell you at least 30 days before a price you pay changes.
 
 ## 6. Your data
 
-- You own the data you put in the service, including prospect data and email. You give us the rights we need to run the service for you, and nothing more.
-- For personal data about prospects, we act as your processor under the [data processing addendum](data-processing-addendum.md), which forms part of these terms.
-- You can export your workspace at any time and delete any person from it in one action. `[State what happens to data after the workspace closes and for how long.]`
-- Our [privacy policy](privacy-policy.md) explains how we handle users' own data.
+You own the data you put into the service. You let us handle it only to run the service for you. You can export your workspace and delete any person from it at any time. After a workspace is closed, its data is deleted {{ARCHIVED_WORKSPACE_RETENTION_DAYS}} days later. Our [privacy policy](privacy-policy.md) says how we handle personal data.
 
-## 7. Optional services
+## 7. Personal data we handle for you
 
-We run no AI model. Research and writing are done by the AI agent you connect with your own account, such as Claude, ChatGPT or Cursor. Your use of it is governed by your agreement with its provider. We are not responsible for it.
+For personal data about your prospects, you are the controller and we are your processor. The data is the business contact details, public research and email messages in your workspace, and we handle it for as long as you use the service. We will:
 
-## 8. Suspension
+- handle it only on your instructions, which are these terms and what you do in the service, unless the law requires otherwise;
+- make sure that everyone who can access it is bound to keep it confidential;
+- protect it with suitable technical and organisational measures;
+- help you answer requests from the people it is about, and meet your own duties on security, breaches and impact assessments;
+- tell you without undue delay if we learn of a breach that affects it;
+- delete it after your workspace is closed, as section 6 says, and let you export it before then;
+- give you the information you need to show that these duties are met, and allow reasonable audits.
 
-We may pause sending, a mailbox, a campaign or a workspace without notice if we reasonably believe it breaks these terms or the acceptable use policy, harms the service or other customers' sending reputation, or creates legal risk. We will tell you why where we can and restore access when the issue is fixed. Our systems also pause mailboxes automatically when bounce rates pass the limit.
+You agree that we use the providers listed in our [privacy policy](privacy-policy.md) to handle this data, under terms that protect it to the same standard, and we remain responsible for their work. We will tell you at least 30 days before we add one, and you may object or close your workspace.
 
-## 9. Availability and changes
+## 8. Your AI agent and other tools
 
-We aim to keep the service available but do not promise it will be uninterrupted or error-free `[or: see the service level agreement]`. We may change features; we will give notice before removing a feature you pay for `[period]`.
+We run no AI model. Research and writing are done by the AI agent you connect with your own account. Your use of that agent, and of any other tool you connect, is covered by your agreement with its provider. We are not responsible for them.
 
-## 10. Intellectual property
+## 9. Pausing and ending
 
-The software is open source under its licences. Our name, logos and the hosted service itself are ours. Feedback you give us we may use freely.
+You may close your workspace at any time. We may pause sending, a mailbox or a workspace if we reasonably believe that it breaks these terms, harms the service or other people's sending, or creates legal risk. We will tell you why where we can, and restore access once it is fixed. We may end these terms with 30 days' notice, or at once for a serious breach.
 
-## 11. Disclaimers
+## 10. Changes to the service
 
-`[Lawyer to draft.]` The service, including AI-written content, research results, fit scores and address checks, is provided "as is". We do not promise that any email will be delivered, read or answered, or that any address found is correct.
+We work to keep the service available, but we do not promise that it will never be interrupted or free of errors. We may change features, and will give notice before we remove one that you pay for.
 
-## 12. Limitation of liability
+## 11. Our rights
 
-`[Lawyer to draft: cap (for example fees paid in the previous 12 months), exclusions for indirect loss, and carve-outs the law requires.]`
+The software is open source under its licences. Our name, logo and the hosted service are ours. We may use feedback you give us freely.
 
-## 13. Indemnity
+## 12. No warranty
 
-You will defend and indemnify us against claims arising from emails you send, data you import, and your breach of these terms or the law. `[Lawyer to review scope.]`
+The service is provided "as is". We do not promise that an email will be delivered, read or answered, or that research, addresses or drafts are correct. We exclude all other warranties as far as the law allows.
 
-## 14. Term and termination
+## 13. Limit of liability
 
-You may close your workspace at any time. We may end these terms with `[30]` days' notice, or at once for a serious breach. Sections that by their nature should survive (data, disclaimers, liability, indemnity, governing law) survive.
+As far as the law allows, neither of us is liable to the other for lost profits, lost business or indirect loss. Our total liability in any 12 months is limited to what you paid us for the service in those 12 months. Nothing in these terms limits liability that the law does not allow to be limited.
 
-## 15. Governing law and disputes
+## 14. Claims about your email
 
-`[Governing law, courts or arbitration, and consumer-law carve-outs if needed.]`
+If someone makes a claim against us because of emails you sent, data you imported, or your breach of these terms or the law, you will cover our reasonable costs and losses from it.
+
+## 15. Law and disputes
+
+These terms are governed by the law of {{law}}, and its courts decide any dispute. Please write to us first; most problems can be settled that way.
 
 ## 16. Changes to these terms
 
-We will post changes here and tell workspace owners by email at least `[30]` days before a material change takes effect. Using the service after that date means you accept the change.
+We will post changes here, and email workspace owners at least 30 days before an important one takes effect. If you go on using the service after that date, you accept the change.
 
 ## 17. Contact
 
-`[legal email]`, `[postal address]`.
-
-## Questions for the reviewing lawyer
-
-1. Liability cap, disclaimers and indemnity wording for each market.
-2. Whether autopilot (AI replies sent without approval) needs extra terms or an explicit acceptance when it is turned on.
-3. Refund and cancellation terms, including credits left unused.
-4. Whether business-only use must be checked at sign-up.
+{{company}}, {{address}}. Email: {{email}}.
