@@ -17,11 +17,14 @@ import {
   sequenceSteps,
   type Database,
   type Row,
+  type SQL,
 } from "@ce/db";
 import {
   afterValue,
+  anyOf,
   byCreation,
   defineList,
+  readPage,
   type ListRead,
   type Page,
 } from "../../http/lists/index.ts";
@@ -71,6 +74,7 @@ export const SEQUENCES = defineList({
   sorts: byCreation(sequences.id),
   defaultSort: "-createdAt",
   filters: { archived: archivedFilter(sequences.archivedAt) },
+  countable: true,
   pageSize: SEQUENCES_PAGE_SIZE,
   legacy: afterValue("before", z.string().regex(idPattern("seq"))),
 });
@@ -79,7 +83,19 @@ export const SEQUENCES = defineList({
 export const ENROLLMENTS = defineList({
   sorts: byCreation(enrollments.id),
   defaultSort: "-createdAt",
-  filters: {},
+  filters: {
+    status: anyOf(
+      enrollments.status,
+      z.enum(enrollments.status.enumValues),
+      "Only enrolments in this state.",
+    ),
+    mailboxId: anyOf(
+      enrollments.mailboxId,
+      z.string().regex(idPattern("mbx")),
+      "Only enrolments that send from this mailbox.",
+    ),
+  },
+  countable: true,
   pageSize: SEQUENCES_PAGE_SIZE,
   legacy: afterValue("before", z.string().regex(idPattern("enr"))),
 });
@@ -96,18 +112,14 @@ export async function findEnrollment(
   return row ?? null;
 }
 
-/** One page of a sequence's enrolments. */
+/** One page of the enrolments among `made`: a sequence's, or a campaign's. */
 export async function enrollmentPage(
   db: Database,
   workspaceId: Id<"ws">,
-  sequenceId: string,
+  made: SQL | undefined,
   read: ListRead<string>,
 ): Promise<Page<EnrollmentRow, string>> {
-  const rows = await db.forWorkspace(workspaceId).select(enrollments, {
-    ...read,
-    where: and(eq(enrollments.sequenceId, sequenceId), read.where),
-  });
-  return read.pageOf(rows);
+  return await readPage(db.forWorkspace(workspaceId), enrollments, read, made);
 }
 
 /** A running or waiting enrolment of the address in the workspace, if any. */

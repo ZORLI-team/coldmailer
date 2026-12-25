@@ -123,7 +123,9 @@ const summaryFields = {
 };
 
 export const campaignSummarySchema = z.object(summaryFields).openapi("CampaignSummary");
-export const campaignPageSchema = listAnswer("CampaignPage", campaignSummarySchema, z.string());
+export const campaignPageSchema = listAnswer("CampaignPage", campaignSummarySchema, z.string(), {
+  countable: true,
+});
 
 const checkSchema = z
   .object({

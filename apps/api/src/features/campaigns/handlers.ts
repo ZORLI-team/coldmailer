@@ -17,11 +17,12 @@
  * (CR-123, PERF-9): when more are left, `campaign.batch_queued` names where
  * the next batch starts, and its handler goes on the same way.
  */
+import { madeByCampaign } from "../sequences/campaign-window.ts";
 import { CAMPAIGN_FANOUT_BATCH_SIZE } from "@ce/core/constants";
 import type { EventEnvelope } from "@ce/core/events";
 import { idSchema, type Id } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
-import { and, asc, campaigns, companyClaims, enrollments, eq, gt, gte, inArray, lte } from "@ce/db";
+import { and, asc, campaigns, companyClaims, enrollments, eq, gt, inArray } from "@ce/db";
 import { z } from "zod";
 import type { EventHandler, HandlerContext } from "../../events/registry.ts";
 import { workerDeps, type SequenceDeps } from "../sequences/deps.ts";
@@ -65,9 +66,7 @@ async function liveBatch(
   if (campaign === undefined) return [];
   return await workspace.select(enrollments, {
     where: and(
-      eq(enrollments.sequenceId, batch.sequenceId),
-      gte(enrollments.createdAt, campaign.createdAt),
-      campaign.archivedAt === null ? undefined : lte(enrollments.createdAt, campaign.archivedAt),
+      madeByCampaign(campaign),
       inArray(enrollments.status, LIVE_STATUSES),
       batch.after === null ? undefined : gt(enrollments.id, batch.after),
     ),

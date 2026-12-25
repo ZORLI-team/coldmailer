@@ -210,7 +210,12 @@ describe("lists (CR-208)", () => {
       expect.objectContaining({
         name: "status",
         required: false,
-        schema: expect.objectContaining({ type: "array" }) as unknown,
+        schema: expect.objectContaining({
+          anyOf: [
+            expect.objectContaining({ type: "string" }),
+            expect.objectContaining({ type: "array" }),
+          ],
+        }) as unknown,
       }),
       expect.objectContaining({ name: "scoredSince", required: false }),
       expect.objectContaining({ name: "scoredUntil", required: false }),

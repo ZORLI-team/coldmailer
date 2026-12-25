@@ -22,11 +22,13 @@ import {
   personPlace,
   placeIsAt,
   type ScopedRepository,
+  type SQL,
 } from "@ce/db";
 import { afterValue, byCreation, defineList, type ListRead } from "../../http/lists/index.ts";
 
 export interface PeopleQuery {
-  readonly stage?: PersonStage | undefined;
+  /** Only people at any of these stages. */
+  readonly stages?: readonly PersonStage[] | undefined;
   readonly companyId?: string | undefined;
   /** Part of a name, address or company. */
   readonly search?: string | undefined;
@@ -54,9 +56,12 @@ export interface Placed {
 
 const STRANGER = "enr_";
 
+const atAnyOf = (place: SQL<string>, stages: readonly PersonStage[] | undefined) =>
+  stages === undefined ? undefined : or(...stages.map((stage) => placeIsAt(place, stage)));
+
 async function contactPage(
   workspace: ScopedRepository,
-  { stage, companyId, search }: PeopleQuery,
+  { stages, companyId, search }: PeopleQuery,
   { before, limit }: Part,
 ): Promise<Placed[]> {
   const place = personPlace();
@@ -83,7 +88,7 @@ async function contactPage(
                 ),
               ),
             ),
-        stage === undefined ? undefined : placeIsAt(place, stage),
+        atAnyOf(place, stages),
       ),
       groupBy: [contacts.id],
       orderBy: [desc(contacts.id)],
@@ -94,7 +99,7 @@ async function contactPage(
 
 async function strangerPage(
   workspace: ScopedRepository,
-  { stage, search }: PeopleQuery,
+  { stages, search }: PeopleQuery,
   { before, limit }: Part,
 ): Promise<Placed[]> {
   const place = enrolledPlace();
@@ -108,7 +113,7 @@ async function strangerPage(
         search === undefined
           ? undefined
           : or(containsAny(enrollments.name, [search]), containsAny(enrollments.address, [search])),
-        stage === undefined ? undefined : placeIsAt(place, stage),
+        atAnyOf(place, stages),
       ),
       groupBy: [enrollments.id],
       orderBy: [desc(enrollments.id)],

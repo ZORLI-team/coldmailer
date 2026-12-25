@@ -940,6 +940,8 @@ export type WaitingDraftPage = {
   next: number | null;
   /** Send as `cursor` for the next page; null on the last page. */
   nextCursor: string | null;
+  /** How many rows match, on all pages together; only with `include=total`. */
+  total?: number;
 };
 
 export type WaitingDraft = {
@@ -1023,6 +1025,8 @@ export type SequencePage = {
   next: string | null;
   /** Send as `cursor` for the next page; null on the last page. */
   nextCursor: string | null;
+  /** How many rows match, on all pages together; only with `include=total`. */
+  total?: number;
 };
 
 export type SequenceSummary = {
@@ -1136,6 +1140,8 @@ export type EnrolmentPage = {
   next: string | null;
   /** Send as `cursor` for the next page; null on the last page. */
   nextCursor: string | null;
+  /** How many rows match, on all pages together; only with `include=total`. */
+  total?: number;
 };
 
 export type ArchiveState = {
@@ -1453,6 +1459,8 @@ export type OfferPage = {
   next: string | null;
   /** Send as `cursor` for the next page; null on the last page. */
   nextCursor: string | null;
+  /** How many rows match, on all pages together; only with `include=total`. */
+  total?: number;
 };
 
 export type OfferSummary = {
@@ -1892,6 +1900,8 @@ export type CompanyPage = {
   next: string | null;
   /** Send as `cursor` for the next page; null on the last page. */
   nextCursor: string | null;
+  /** How many rows match, on all pages together; only with `include=total`. */
+  total?: number;
 };
 
 export type CompanySummary = {
@@ -3988,6 +3998,8 @@ export type CampaignPage = {
   next: string | null;
   /** Send as `cursor` for the next page; null on the last page. */
   nextCursor: string | null;
+  /** How many rows match, on all pages together; only with `include=total`. */
+  total?: number;
 };
 
 export type CampaignSummary = {
@@ -4522,6 +4534,8 @@ export type WebhookDeliveryList = {
   next: string | null;
   /** Send as `cursor` for the next page; null on the last page. */
   nextCursor: string | null;
+  /** How many rows match, on all pages together; only with `include=total`. */
+  total?: number;
 };
 
 export type ApiKeyList = {

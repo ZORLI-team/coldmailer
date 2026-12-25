@@ -31,8 +31,9 @@ export const listPeopleRoute = defineRoute({
     const query = c.req.valid("query");
     const { stage, companyId, q: search } = query;
     const member = { workspaceId, userId };
+    const stages = typeof stage === "string" ? [stage] : stage;
     const read = listRead(PEOPLE, query);
-    return c.json(await peoplePage(runtime, member, { stage, companyId, search }, read), 200);
+    return c.json(await peoplePage(runtime, member, { stages, companyId, search }, read), 200);
   },
 });
 

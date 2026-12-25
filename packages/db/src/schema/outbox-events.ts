@@ -33,6 +33,12 @@ export const outboxEvents = sqliteTable(
       table.type,
       table.createdAt,
     ),
+    index("outbox_events_workspace_subject").on(
+      table.workspaceId,
+      table.subject,
+      table.createdAt,
+      table.id,
+    ),
     index("outbox_events_unsent")
       .on(table.createdAt)
       .where(sql`${table.dispatchedAt} is null`),

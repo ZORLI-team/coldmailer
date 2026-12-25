@@ -6,6 +6,8 @@
  * they go first, but are not listed. People of a campaign that is not running
  * wait for a person, not for a mailbox, so they are left out.
  */
+import type { CampaignRow } from "../sequences/campaign.ts";
+import { campaignThatMade } from "../sequences/campaign-window.ts";
 import { SEND_QUEUE_MAX } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
@@ -74,7 +76,8 @@ interface Next {
 /** The step each enrolment sends next, by its mailbox. */
 export interface Upcoming {
   readonly byMailbox: ReadonlyMap<string, readonly Next[]>;
-  readonly campaigns: ReadonlyMap<string, Row<typeof campaigns>>;
+  /** The campaign that made each enrolment, by the enrolment's id. */
+  readonly campaigns: ReadonlyMap<string, CampaignRow>;
   readonly complete: boolean;
 }
 
@@ -109,11 +112,12 @@ export async function upcoming(context: QueueContext): Promise<Upcoming> {
       where: inJsonList(campaigns.sequenceId, [...new Set(rows.map((row) => row.sequenceId))]),
     }),
   ]);
-  const bySequence = new Map(campaignRows.map((row) => [row.sequenceId, row]));
+  const byEnrollment = new Map<string, CampaignRow>();
   const byMailbox = new Map<string, Next[]>();
   for (const row of rows) {
-    const campaign = bySequence.get(row.sequenceId);
-    if (campaign !== undefined && campaign.status !== "active") continue;
+    const campaign = campaignThatMade(campaignRows, row);
+    if (campaign !== null && campaign.status !== "active") continue;
+    if (campaign !== null) byEnrollment.set(row.id, campaign);
     const [step, ...later] = (
       steps.get(`${row.sequenceId}:${String(row.sequenceVersion)}`) ?? []
     ).slice(row.stepsSent);
@@ -126,7 +130,7 @@ export async function upcoming(context: QueueContext): Promise<Upcoming> {
     };
     byMailbox.set(row.mailboxId, [...(byMailbox.get(row.mailboxId) ?? []), { row, coming }]);
   }
-  return { byMailbox, campaigns: bySequence, complete: rows.length < SEND_QUEUE_MAX };
+  return { byMailbox, campaigns: byEnrollment, complete: rows.length < SEND_QUEUE_MAX };
 }
 
 /** `known` saves reading the enrolments again when the caller has them (`schedule.ts`). */
@@ -158,7 +162,7 @@ export async function waitingEmails(context: QueueContext, known?: Upcoming): Pr
       return emails.flatMap(({ row, coming: { key, from } }) => {
         const answer = expected.get(key);
         if (from > now || answer === undefined) return [];
-        const campaign = next.campaigns.get(row.sequenceId);
+        const campaign = next.campaigns.get(row.id);
         return [
           {
             enrollmentId: row.id,

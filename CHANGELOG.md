@@ -6,6 +6,12 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- API: filter, sort and count the lists (CR-210). Repeat a field for any of several values, such as `?status=active&status=paused`.
+  - Companies: `sort=name`, `industry`, `source`, `addedSince`, `addedUntil`, and more than one `stage`. People: more than one `stage`. Campaigns: `status`, `personaId`, `offerId`. Enrolments: `status`, `mailboxId`. The review queue and the rejected companies: `personaId`. Waiting drafts: `mailboxId`. Webhook deliveries: `status`, `eventType`.
+  - `include=total` also answers how many items match, on the lists of companies, campaigns, sequences, offers, enrolments, do-not-contact domains, waiting drafts and webhook deliveries.
+  - Campaigns that used the same sequence one after the other no longer show each other's people, and an archived one no longer keeps the new one's emails out of **Waiting to send**.
+  - The threads behind a number in **Results** are the ones it counted: by the day of the first email, and unsubscribes by link also under their step and mailbox (from now on).
+  - Self-hosters: migration `0080_list_indexes` adds seven indexes, replaces one and adds two columns. No new resource, permission or console step.
 - API: every list pages the same way (CR-209). Send `limit` (up to 100, 50 for events) and `cursor`, and read `nextCursor`; most lists also take `sort`. The older `before`, `after`, `offset`, `page` and `next` keep working and are marked as deprecated. Lists that ignored a `limit` before now follow it.
   - Drafts that started waiting at the same moment are no longer skipped between pages, and an item that leaves the review queue or the task list no longer hides the next one, when you page with `cursor`. A page of personas is no longer short because some are archived.
   - Self-hosters: nothing to do.

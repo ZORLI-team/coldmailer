@@ -200,7 +200,9 @@ const waitingSchema = z
     updatedAt: z.number().int(),
   })
   .openapi("WaitingDraft");
-export const waitingPageSchema = listAnswer("WaitingDraftPage", waitingSchema, z.number().int());
+export const waitingPageSchema = listAnswer("WaitingDraftPage", waitingSchema, z.number().int(), {
+  countable: true,
+});
 
 export function waitingRecord(row: DraftView["draft"]) {
   return {

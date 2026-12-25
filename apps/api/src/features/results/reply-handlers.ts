@@ -113,6 +113,11 @@ export function replyCounter(): EventHandler {
             replyPosition: after.replied ? position : null,
             replyMailboxId: after.replied ? mailboxId : null,
             repliedAt: after.replied ? (facts.repliedAt ?? event.occurredAt) : null,
+            ...(after.unsubscribed &&
+              !facts.unsubscribed && {
+                unsubscribePosition: position ?? step.position,
+                unsubscribeMailboxId: mailboxId ?? step.mailboxId,
+              }),
             unsubscribedAt: after.unsubscribed ? (facts.unsubscribedAt ?? event.occurredAt) : null,
           },
           eq(resultEnrollments.enrollmentId, facts.enrollmentId),
@@ -157,7 +162,12 @@ export function unsubscribeCounter(): EventHandler {
       context.add(
         workspace.update(
           resultEnrollments,
-          { unsubscribed: true, unsubscribedAt: event.occurredAt },
+          {
+            unsubscribed: true,
+            unsubscribedAt: event.occurredAt,
+            unsubscribePosition: step.position,
+            unsubscribeMailboxId: message.mailboxId,
+          },
           eq(resultEnrollments.enrollmentId, facts.enrollmentId),
         ),
       );

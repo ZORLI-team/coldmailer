@@ -14,6 +14,7 @@
  *   reason and score it was rejected with, plus who moved it and when.
  *   Rows from before the built-in AI was removed (CR-186) may say `model`.
  */
+import { sql } from "drizzle-orm";
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { scopeColumns } from "./columns.ts";
 
@@ -57,6 +58,14 @@ export const fitScores = sqliteTable(
       table.workspaceId,
       table.status,
       table.companyId,
+    ),
+    // The review queue, best fit first (CR-210): a fit without a score stands last.
+    index("fit_scores_workspace_status_score").on(
+      table.workspaceId,
+      table.status,
+      sql`coalesce(${table.score}, -1) desc`,
+      table.companyId,
+      table.personaId,
     ),
   ],
 );

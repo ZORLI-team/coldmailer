@@ -156,7 +156,9 @@ export const companySummarySchema = z
     }),
   })
   .openapi("CompanySummary");
-export const companyPageSchema = listAnswer("CompanyPage", companySummarySchema, z.string());
+export const companyPageSchema = listAnswer("CompanyPage", companySummarySchema, z.string(), {
+  countable: true,
+});
 export const companySchema = z
   .object({
     ...companyFields,

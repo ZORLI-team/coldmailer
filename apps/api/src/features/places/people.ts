@@ -19,7 +19,6 @@ import {
   fitScores,
   inJsonList,
   isNotNull,
-  ne,
   or,
   tasks,
   type Row,
@@ -27,6 +26,7 @@ import {
 } from "@ce/db";
 import type { EventRuntime } from "../../events/runtime.ts";
 import { visiblePersonaIdsIn, type PersonaViewer } from "../personas/visible.ts";
+import { campaignThatMade } from "../sequences/campaign-window.ts";
 import { enrollmentsWithLook } from "../sequences/http/views.ts";
 import { type ListRead, type Page } from "../../http/lists/index.ts";
 import { placedPage, type PeopleQuery, type Placed } from "./people-page.ts";
@@ -153,13 +153,12 @@ export async function peoplePage(
     if (row !== null) enrolled.set(person.id, row);
   }
   const rows = [...enrolled.values()];
-  const [viewOf, running] = await Promise.all([
+  const [viewOf, using] = await Promise.all([
     enrollmentsWithLook(runtime, member.workspaceId, rows),
     workspace.select(campaigns, {
-      where: and(
-        inJsonList(campaigns.sequenceId, [...new Set(rows.map(({ sequenceId }) => sequenceId))]),
-        ne(campaigns.status, "archived"),
-      ),
+      where: inJsonList(campaigns.sequenceId, [
+        ...new Set(rows.map(({ sequenceId }) => sequenceId)),
+      ]),
     }),
   ]);
   const person = new Map(people.map((row) => [row.id, row]));
@@ -172,7 +171,7 @@ export async function peoplePage(
     const task = taskOf(id);
     // What an enrolment did not decide has no campaign and no next email.
     const view = row === null || !SEQUENCED.has(stage) ? null : viewOf(row);
-    const campaign = running.find((each) => each.sequenceId === view?.sequenceId);
+    const campaign = view === null || row === null ? null : campaignThatMade(using, row);
     const why = whyLeftOut(reason, task, known, fits);
     return {
       id,

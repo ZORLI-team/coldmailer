@@ -14,6 +14,6 @@ export {
   type OrderKey,
 } from "./define.ts";
 export { LIST_ERRORS } from "./errors.ts";
-export { anyOf, since, until } from "./filters.ts";
+export { anyOf, anyWhere, containing, equals, since, until } from "./filters.ts";
 export { afterText, afterValue, BY_OFFSET, BY_PAGE } from "./legacy.ts";
-export { listRead, type ListQuery, type ListRead, type Page } from "./read.ts";
+export { listRead, readPage, type ListQuery, type ListRead, type Page } from "./read.ts";

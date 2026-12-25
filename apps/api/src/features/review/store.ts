@@ -7,6 +7,7 @@
  * offered again, whatever a later run wrote for them (CR-177).
  */
 import { REVIEW_PAGE_SIZE } from "@ce/core/constants";
+import { idPattern } from "@ce/core/ids";
 import { UNFINISHED_TASK_STATUSES } from "@ce/core/tasks";
 import {
   and,
@@ -28,9 +29,17 @@ import {
   type ScopedRepository,
   inJsonList,
 } from "@ce/db";
+import { z } from "@hono/zod-openapi";
 import type { AngleRow } from "../angles/index.ts";
 import { contactBeingEmailed } from "./live.ts";
-import { BY_OFFSET, defineList, type ListRead, type Page } from "../../http/lists/index.ts";
+import {
+  anyOf,
+  BY_OFFSET,
+  defineList,
+  readPage,
+  type ListRead,
+  type Page,
+} from "../../http/lists/index.ts";
 
 export type ReviewRow = Row<typeof angleReviews>;
 export type ReviewFields = Omit<ReviewRow, "workspaceId" | "createdAt" | "updatedAt">;
@@ -97,7 +106,13 @@ export const REVIEW = defineList({
     ],
   },
   defaultSort: "-score",
-  filters: {},
+  filters: {
+    personaId: anyOf(
+      fitScores.personaId,
+      z.string().regex(idPattern("prs")),
+      "Only first emails for this persona.",
+    ),
+  },
   pageSize: REVIEW_PAGE_SIZE,
   legacy: BY_OFFSET,
 });
@@ -107,9 +122,11 @@ export async function queueCompanies(
   workspace: ScopedRepository,
   read: ListRead<number>,
 ): Promise<Page<FitRow, number>> {
-  const rows = await workspace.select(fitScores, {
-    ...read,
-    where: and(
+  return await readPage(
+    workspace,
+    fitScores,
+    read,
+    and(
       eq(fitScores.status, "accepted"),
       workspace.exists(
         angles,
@@ -119,10 +136,8 @@ export async function queueCompanies(
           unreviewed(workspace),
         ),
       ),
-      read.where,
     ),
-  });
-  return read.pageOf(rows);
+  );
 }
 
 /** The unreviewed angles these runs wrote for these companies. */

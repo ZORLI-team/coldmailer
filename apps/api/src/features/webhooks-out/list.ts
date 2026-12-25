@@ -4,11 +4,19 @@
  * delivery id as the cursor), without the bodies sent.
  */
 import { WEBHOOK_DELIVERIES_PAGE_SIZE } from "@ce/core/constants";
+import { EVENT_TYPE_PATTERN } from "@ce/core/events";
 import { idPattern, type Id } from "@ce/core/ids";
-import { and, eq, webhookDeliveries, type Database } from "@ce/db";
+import { eq, webhookDeliveries, type Database } from "@ce/db";
 import type { DeliveryRow } from "./deliveries.ts";
 import type { EndpointRow } from "./endpoints.ts";
-import { afterValue, byCreation, defineList, type ListRead } from "../../http/lists/index.ts";
+import {
+  afterValue,
+  anyOf,
+  byCreation,
+  defineList,
+  readPage,
+  type ListRead,
+} from "../../http/lists/index.ts";
 import { z } from "@hono/zod-openapi";
 
 export function endpointView(row: EndpointRow) {
@@ -48,7 +56,19 @@ export function deliveryView(row: DeliveryRow) {
 export const DELIVERIES = defineList({
   sorts: byCreation(webhookDeliveries.id),
   defaultSort: "-createdAt",
-  filters: {},
+  filters: {
+    status: anyOf(
+      webhookDeliveries.status,
+      z.enum(webhookDeliveries.status.enumValues),
+      "Only deliveries in this state.",
+    ),
+    eventType: anyOf(
+      webhookDeliveries.eventType,
+      z.string().regex(EVENT_TYPE_PATTERN),
+      "Only deliveries of this event.",
+    ),
+  },
+  countable: true,
   pageSize: WEBHOOK_DELIVERIES_PAGE_SIZE,
   legacy: afterValue("before", z.string().regex(idPattern("dlv"))),
 });
@@ -59,10 +79,8 @@ export async function listDeliveries(
   endpointId: string,
   read: ListRead<string>,
 ) {
-  const found = await db.forWorkspace(workspaceId).select(webhookDeliveries, {
-    ...read,
-    where: and(eq(webhookDeliveries.endpointId, endpointId), read.where),
-  });
-  const { rows, ...next } = read.pageOf(found);
+  const ofEndpoint = eq(webhookDeliveries.endpointId, endpointId);
+  const workspace = db.forWorkspace(workspaceId);
+  const { rows, ...next } = await readPage(workspace, webhookDeliveries, read, ofEndpoint);
   return { items: rows.map(deliveryView), ...next };
 }

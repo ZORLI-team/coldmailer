@@ -84,7 +84,7 @@ export async function schedule(context: QueueContext): Promise<Schedule> {
   ]);
   const due = new Map(waiting.items.map((each) => [each.enrollmentId, each]));
   const items = [...next.byMailbox.values()].flat().map(({ row, coming }): ScheduledPerson => {
-    const campaign = next.campaigns.get(row.sequenceId);
+    const campaign = next.campaigns.get(row.id);
     const waits = due.get(row.id);
     const first: Pick<ScheduledEmail, "state" | "at"> =
       waits === undefined

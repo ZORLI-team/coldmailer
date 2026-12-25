@@ -88,6 +88,11 @@ export const webhookDeliveries = sqliteTable(
       table.endpointId,
       table.createdAt,
     ),
+    index("webhook_deliveries_workspace_endpoint_id").on(
+      table.workspaceId,
+      table.endpointId,
+      table.id,
+    ),
     uniqueIndex("webhook_deliveries_workspace_event_endpoint")
       .on(table.workspaceId, table.eventId, table.endpointId)
       .where(sql`replay_of is null`),

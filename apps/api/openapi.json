@@ -1994,6 +1994,11 @@
           "nextCursor": {
             "type": ["string", "null"],
             "description": "Send as `cursor` for the next page; null on the last page."
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many rows match, on all pages together; only with `include=total`."
           }
         },
         "required": ["items", "next", "nextCursor"]
@@ -2158,6 +2163,11 @@
           "nextCursor": {
             "type": ["string", "null"],
             "description": "Send as `cursor` for the next page; null on the last page."
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many rows match, on all pages together; only with `include=total`."
           }
         },
         "required": ["items", "next", "nextCursor"]
@@ -2384,6 +2394,11 @@
           "nextCursor": {
             "type": ["string", "null"],
             "description": "Send as `cursor` for the next page; null on the last page."
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many rows match, on all pages together; only with `include=total`."
           }
         },
         "required": ["items", "next", "nextCursor"]
@@ -3084,6 +3099,11 @@
           "nextCursor": {
             "type": ["string", "null"],
             "description": "Send as `cursor` for the next page; null on the last page."
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many rows match, on all pages together; only with `include=total`."
           }
         },
         "required": ["items", "next", "nextCursor"]
@@ -4099,6 +4119,11 @@
           "nextCursor": {
             "type": ["string", "null"],
             "description": "Send as `cursor` for the next page; null on the last page."
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many rows match, on all pages together; only with `include=total`."
           }
         },
         "required": ["items", "next", "nextCursor"]
@@ -8538,6 +8563,11 @@
           "nextCursor": {
             "type": ["string", "null"],
             "description": "Send as `cursor` for the next page; null on the last page."
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many rows match, on all pages together; only with `include=total`."
           }
         },
         "required": ["items", "next", "nextCursor"]
@@ -9634,6 +9664,11 @@
           "nextCursor": {
             "type": ["string", "null"],
             "description": "Send as `cursor` for the next page; null on the last page."
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many rows match, on all pages together; only with `include=total`."
           }
         },
         "required": ["items", "next", "nextCursor"]
@@ -13507,6 +13542,17 @@
           {
             "schema": {
               "type": "string",
+              "enum": ["total"],
+              "description": "`total` also answers how many rows match, on all pages together."
+            },
+            "required": false,
+            "description": "`total` also answers how many rows match, on all pages together.",
+            "name": "include",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "enum": ["updatedAt", "-updatedAt"],
               "default": "-updatedAt",
               "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first."
@@ -13514,6 +13560,24 @@
             "required": false,
             "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first.",
             "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                { "type": "string", "pattern": "^mbx_[0-9A-HJKMNP-TV-Z]{26}$" },
+                {
+                  "type": "array",
+                  "items": { "type": "string", "pattern": "^mbx_[0-9A-HJKMNP-TV-Z]{26}$" },
+                  "minItems": 1,
+                  "maxItems": 50
+                }
+              ],
+              "description": "Only drafts that would leave from this mailbox. Repeat it for any of several."
+            },
+            "required": false,
+            "description": "Only drafts that would leave from this mailbox. Repeat it for any of several.",
+            "name": "mailboxId",
             "in": "query"
           }
         ],
@@ -14105,6 +14169,17 @@
           {
             "schema": {
               "type": "string",
+              "enum": ["total"],
+              "description": "`total` also answers how many rows match, on all pages together."
+            },
+            "required": false,
+            "description": "`total` also answers how many rows match, on all pages together.",
+            "name": "include",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "enum": ["createdAt", "-createdAt"],
               "default": "-createdAt",
               "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first."
@@ -14444,6 +14519,17 @@
           {
             "schema": {
               "type": "string",
+              "enum": ["total"],
+              "description": "`total` also answers how many rows match, on all pages together."
+            },
+            "required": false,
+            "description": "`total` also answers how many rows match, on all pages together.",
+            "name": "include",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "enum": ["createdAt", "-createdAt"],
               "default": "-createdAt",
               "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first."
@@ -14451,6 +14537,45 @@
             "required": false,
             "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first.",
             "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                { "type": "string", "enum": ["active", "paused", "stopped", "completed"] },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": ["active", "paused", "stopped", "completed"]
+                  },
+                  "minItems": 1,
+                  "maxItems": 50
+                }
+              ],
+              "description": "Only enrolments in this state. Repeat it for any of several."
+            },
+            "required": false,
+            "description": "Only enrolments in this state. Repeat it for any of several.",
+            "name": "status",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                { "type": "string", "pattern": "^mbx_[0-9A-HJKMNP-TV-Z]{26}$" },
+                {
+                  "type": "array",
+                  "items": { "type": "string", "pattern": "^mbx_[0-9A-HJKMNP-TV-Z]{26}$" },
+                  "minItems": 1,
+                  "maxItems": 50
+                }
+              ],
+              "description": "Only enrolments that send from this mailbox. Repeat it for any of several."
+            },
+            "required": false,
+            "description": "Only enrolments that send from this mailbox. Repeat it for any of several.",
+            "name": "mailboxId",
             "in": "query"
           }
         ],
@@ -14760,24 +14885,49 @@
         "parameters": [
           {
             "schema": {
-              "type": "string",
-              "enum": [
-                "not_started",
-                "researching",
-                "writing",
-                "in_review",
-                "queued",
-                "in_sequence",
-                "paused",
-                "replied",
-                "finished",
-                "stopped",
-                "left_out"
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "not_started",
+                    "researching",
+                    "writing",
+                    "in_review",
+                    "queued",
+                    "in_sequence",
+                    "paused",
+                    "replied",
+                    "finished",
+                    "stopped",
+                    "left_out"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "not_started",
+                      "researching",
+                      "writing",
+                      "in_review",
+                      "queued",
+                      "in_sequence",
+                      "paused",
+                      "replied",
+                      "finished",
+                      "stopped",
+                      "left_out"
+                    ]
+                  },
+                  "minItems": 1,
+                  "maxItems": 50
+                }
               ],
-              "description": "Only people at this stage."
+              "description": "Only people at this stage. Repeat it for any of several."
             },
             "required": false,
-            "description": "Only people at this stage.",
+            "description": "Only people at this stage. Repeat it for any of several.",
             "name": "stage",
             "in": "query"
           },
@@ -15411,6 +15561,17 @@
             "required": false,
             "description": "Rows on the page.",
             "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["total"],
+              "description": "`total` also answers how many rows match, on all pages together."
+            },
+            "required": false,
+            "description": "`total` also answers how many rows match, on all pages together.",
+            "name": "include",
             "in": "query"
           },
           {
@@ -16466,7 +16627,18 @@
           {
             "schema": {
               "type": "string",
-              "enum": ["createdAt", "-createdAt"],
+              "enum": ["total"],
+              "description": "`total` also answers how many rows match, on all pages together."
+            },
+            "required": false,
+            "description": "`total` also answers how many rows match, on all pages together.",
+            "name": "include",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["createdAt", "-createdAt", "name", "-name"],
               "default": "-createdAt",
               "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first."
             },
@@ -16485,6 +16657,117 @@
             "required": false,
             "description": "`true` lists the archived items instead of the others.",
             "name": "archived",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "description": "Only companies whose name or domain contains this, in any case.",
+              "example": "copperleaf"
+            },
+            "required": false,
+            "description": "Only companies whose name or domain contains this, in any case.",
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "not_started",
+                    "researching",
+                    "needs_look",
+                    "fits",
+                    "not_a_fit",
+                    "failed",
+                    "do_not_contact"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "not_started",
+                      "researching",
+                      "needs_look",
+                      "fits",
+                      "not_a_fit",
+                      "failed",
+                      "do_not_contact"
+                    ]
+                  },
+                  "minItems": 1,
+                  "maxItems": 50
+                }
+              ],
+              "description": "Only companies at this stage. Repeat it for any of several."
+            },
+            "required": false,
+            "description": "Only companies at this stage. Repeat it for any of several.",
+            "name": "stage",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                { "type": "string", "minLength": 1, "maxLength": 200 },
+                {
+                  "type": "array",
+                  "items": { "type": "string", "minLength": 1, "maxLength": 200 },
+                  "minItems": 1,
+                  "maxItems": 50
+                }
+              ],
+              "description": "Only companies of this industry, written as the company has it. Repeat it for any of several."
+            },
+            "required": false,
+            "description": "Only companies of this industry, written as the company has it. Repeat it for any of several.",
+            "name": "industry",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                { "type": "string", "enum": ["csv", "domains", "discovery", "mail"] },
+                {
+                  "type": "array",
+                  "items": { "type": "string", "enum": ["csv", "domains", "discovery", "mail"] },
+                  "minItems": 1,
+                  "maxItems": 50
+                }
+              ],
+              "description": "Only companies that came in this way. Repeat it for any of several."
+            },
+            "required": false,
+            "description": "Only companies that came in this way. Repeat it for any of several.",
+            "name": "source",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "description": "Added at this time (ms since the epoch) or later."
+            },
+            "required": false,
+            "description": "Added at this time (ms since the epoch) or later.",
+            "name": "addedSince",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "description": "Added before this time (ms since the epoch)."
+            },
+            "required": false,
+            "description": "Added before this time (ms since the epoch).",
+            "name": "addedUntil",
             "in": "query"
           },
           {
@@ -16555,38 +16838,6 @@
             "required": false,
             "description": "Only companies whose latest research read their pages and did not see this site signal, such as `online_booking`. Companies never researched, or not checked for an own signal yet, are left out.",
             "name": "withoutSignal",
-            "in": "query"
-          },
-          {
-            "schema": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 500,
-              "description": "Only companies whose name or domain contains this, in any case.",
-              "example": "copperleaf"
-            },
-            "required": false,
-            "description": "Only companies whose name or domain contains this, in any case.",
-            "name": "q",
-            "in": "query"
-          },
-          {
-            "schema": {
-              "type": "string",
-              "enum": [
-                "not_started",
-                "researching",
-                "needs_look",
-                "fits",
-                "not_a_fit",
-                "failed",
-                "do_not_contact"
-              ],
-              "description": "Only companies at this stage, such as `researching` or `not_a_fit`."
-            },
-            "required": false,
-            "description": "Only companies at this stage, such as `researching` or `not_a_fit`.",
-            "name": "stage",
             "in": "query"
           }
         ],
@@ -20118,6 +20369,24 @@
             "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first.",
             "name": "sort",
             "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                { "type": "string", "pattern": "^prs_[0-9A-HJKMNP-TV-Z]{26}$" },
+                {
+                  "type": "array",
+                  "items": { "type": "string", "pattern": "^prs_[0-9A-HJKMNP-TV-Z]{26}$" },
+                  "minItems": 1,
+                  "maxItems": 50
+                }
+              ],
+              "description": "Only companies rejected for this persona. Repeat it for any of several."
+            },
+            "required": false,
+            "description": "Only companies rejected for this persona. Repeat it for any of several.",
+            "name": "personaId",
+            "in": "query"
           }
         ],
         "responses": {
@@ -20427,6 +20696,24 @@
             "required": false,
             "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first.",
             "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                { "type": "string", "pattern": "^prs_[0-9A-HJKMNP-TV-Z]{26}$" },
+                {
+                  "type": "array",
+                  "items": { "type": "string", "pattern": "^prs_[0-9A-HJKMNP-TV-Z]{26}$" },
+                  "minItems": 1,
+                  "maxItems": 50
+                }
+              ],
+              "description": "Only first emails for this persona. Repeat it for any of several."
+            },
+            "required": false,
+            "description": "Only first emails for this persona. Repeat it for any of several.",
+            "name": "personaId",
             "in": "query"
           }
         ],
@@ -21728,6 +22015,17 @@
           {
             "schema": {
               "type": "string",
+              "enum": ["total"],
+              "description": "`total` also answers how many rows match, on all pages together."
+            },
+            "required": false,
+            "description": "`total` also answers how many rows match, on all pages together.",
+            "name": "include",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "enum": ["createdAt", "-createdAt"],
               "default": "-createdAt",
               "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first."
@@ -21735,6 +22033,60 @@
             "required": false,
             "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first.",
             "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                { "type": "string", "enum": ["draft", "active", "paused", "archived"] },
+                {
+                  "type": "array",
+                  "items": { "type": "string", "enum": ["draft", "active", "paused", "archived"] },
+                  "minItems": 1,
+                  "maxItems": 50
+                }
+              ],
+              "description": "Only campaigns in this state. Repeat it for any of several."
+            },
+            "required": false,
+            "description": "Only campaigns in this state. Repeat it for any of several.",
+            "name": "status",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                { "type": "string", "pattern": "^prs_[0-9A-HJKMNP-TV-Z]{26}$" },
+                {
+                  "type": "array",
+                  "items": { "type": "string", "pattern": "^prs_[0-9A-HJKMNP-TV-Z]{26}$" },
+                  "minItems": 1,
+                  "maxItems": 50
+                }
+              ],
+              "description": "Only campaigns to this persona. Repeat it for any of several."
+            },
+            "required": false,
+            "description": "Only campaigns to this persona. Repeat it for any of several.",
+            "name": "personaId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                { "type": "string", "pattern": "^ofr_[0-9A-HJKMNP-TV-Z]{26}$" },
+                {
+                  "type": "array",
+                  "items": { "type": "string", "pattern": "^ofr_[0-9A-HJKMNP-TV-Z]{26}$" },
+                  "minItems": 1,
+                  "maxItems": 50
+                }
+              ],
+              "description": "Only campaigns with this offer. Repeat it for any of several."
+            },
+            "required": false,
+            "description": "Only campaigns with this offer. Repeat it for any of several.",
+            "name": "offerId",
             "in": "query"
           }
         ],
@@ -21863,6 +22215,17 @@
             "required": false,
             "description": "Rows on the page.",
             "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["total"],
+              "description": "`total` also answers how many rows match, on all pages together."
+            },
+            "required": false,
+            "description": "`total` also answers how many rows match, on all pages together.",
+            "name": "include",
             "in": "query"
           },
           {
@@ -22404,7 +22767,7 @@
       "get": {
         "operationId": "listCampaignEnrollments",
         "tags": ["campaigns"],
-        "summary": "The campaign's enrolments (its sequence's), newest first",
+        "summary": "The campaign's enrolments, newest first",
         "x-permission": "resources.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
@@ -22454,6 +22817,17 @@
           {
             "schema": {
               "type": "string",
+              "enum": ["total"],
+              "description": "`total` also answers how many rows match, on all pages together."
+            },
+            "required": false,
+            "description": "`total` also answers how many rows match, on all pages together.",
+            "name": "include",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "enum": ["createdAt", "-createdAt"],
               "default": "-createdAt",
               "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first."
@@ -22461,6 +22835,45 @@
             "required": false,
             "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first.",
             "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                { "type": "string", "enum": ["active", "paused", "stopped", "completed"] },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": ["active", "paused", "stopped", "completed"]
+                  },
+                  "minItems": 1,
+                  "maxItems": 50
+                }
+              ],
+              "description": "Only enrolments in this state. Repeat it for any of several."
+            },
+            "required": false,
+            "description": "Only enrolments in this state. Repeat it for any of several.",
+            "name": "status",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                { "type": "string", "pattern": "^mbx_[0-9A-HJKMNP-TV-Z]{26}$" },
+                {
+                  "type": "array",
+                  "items": { "type": "string", "pattern": "^mbx_[0-9A-HJKMNP-TV-Z]{26}$" },
+                  "minItems": 1,
+                  "maxItems": 50
+                }
+              ],
+              "description": "Only enrolments that send from this mailbox. Repeat it for any of several."
+            },
+            "required": false,
+            "description": "Only enrolments that send from this mailbox. Repeat it for any of several.",
+            "name": "mailboxId",
             "in": "query"
           }
         ],
@@ -23803,6 +24216,17 @@
           {
             "schema": {
               "type": "string",
+              "enum": ["total"],
+              "description": "`total` also answers how many rows match, on all pages together."
+            },
+            "required": false,
+            "description": "`total` also answers how many rows match, on all pages together.",
+            "name": "include",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "enum": ["createdAt", "-createdAt"],
               "default": "-createdAt",
               "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first."
@@ -23810,6 +24234,45 @@
             "required": false,
             "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first.",
             "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                { "type": "string", "enum": ["pending", "retrying", "delivered", "failed"] },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": ["pending", "retrying", "delivered", "failed"]
+                  },
+                  "minItems": 1,
+                  "maxItems": 50
+                }
+              ],
+              "description": "Only deliveries in this state. Repeat it for any of several."
+            },
+            "required": false,
+            "description": "Only deliveries in this state. Repeat it for any of several.",
+            "name": "status",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                { "type": "string", "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$" },
+                {
+                  "type": "array",
+                  "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$" },
+                  "minItems": 1,
+                  "maxItems": 50
+                }
+              ],
+              "description": "Only deliveries of this event. Repeat it for any of several."
+            },
+            "required": false,
+            "description": "Only deliveries of this event. Repeat it for any of several.",
+            "name": "eventType",
             "in": "query"
           }
         ],

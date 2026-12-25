@@ -14,8 +14,15 @@ import {
   type ScopedQuery,
   type ScopedRepository,
 } from "@ce/db";
-import { afterText, defineList, type ListRead, type Page } from "../../http/lists/index.ts";
-import { ID_BODY_PATTERN } from "@ce/core/ids";
+import {
+  afterText,
+  anyOf,
+  defineList,
+  readPage,
+  type ListRead,
+  type Page,
+} from "../../http/lists/index.ts";
+import { ID_BODY_PATTERN, idPattern } from "@ce/core/ids";
 import { z } from "@hono/zod-openapi";
 
 export type FitRow = Row<typeof fitScores>;
@@ -82,7 +89,13 @@ export const REJECTED = defineList({
     ],
   },
   defaultSort: "-companyCreatedAt",
-  filters: {},
+  filters: {
+    personaId: anyOf(
+      fitScores.personaId,
+      z.string().regex(idPattern("prs")),
+      "Only companies rejected for this persona.",
+    ),
+  },
   pageSize: FIT_PAGE_SIZE,
   legacy: afterText(
     "before",
@@ -96,11 +109,7 @@ export async function rejectedPage(
   workspace: ScopedRepository,
   read: ListRead<string>,
 ): Promise<Page<FitRow, string>> {
-  const rows = await workspace.select(fitScores, {
-    ...read,
-    where: and(eq(fitScores.status, "rejected"), read.where),
-  });
-  return read.pageOf(rows);
+  return await readPage(workspace, fitScores, read, eq(fitScores.status, "rejected"));
 }
 
 /** Moves a rejected company back: accepted by a person, its reason and score kept. */

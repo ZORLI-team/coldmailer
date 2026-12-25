@@ -326,7 +326,7 @@ export const useListAttributes = createQueryHook("listAttributes");
 /** List the workspace's Cal.com and Calendly connections: `GET /v1/booking-connections`, needs `settings.read`. */
 export const useListBookingConnections = createQueryHook("listBookingConnections");
 
-/** The campaign's enrolments (its sequence's), newest first: `GET /v1/campaigns/{id}/enrollments`, needs `resources.read`. */
+/** The campaign's enrolments, newest first: `GET /v1/campaigns/{id}/enrollments`, needs `resources.read`. */
 export const useListCampaignEnrollments = createQueryHook("listCampaignEnrollments");
 
 /** The workspace's campaigns, newest first: `GET /v1/campaigns`, needs `resources.read`. */

@@ -30,7 +30,7 @@ import {
   removedSchema,
   suppressPersonSchema,
 } from "./schemas.ts";
-import { listRead } from "../../../http/lists/index.ts";
+import { listRead, readPage } from "../../../http/lists/index.ts";
 import { dncDomains } from "@ce/db";
 
 const TAGS = ["do-not-contact"];
@@ -52,8 +52,10 @@ export const listDncRoute = defineRoute({
   handler: async (c) => {
     const { runtime, member } = await campaignContextOf(c);
     const read = listRead(DNC_DOMAINS, c.req.valid("query"));
-    const { rows, ...next } = read.pageOf(
-      await runtime.db.forWorkspace(member.workspaceId).select(dncDomains, read),
+    const { rows, ...next } = await readPage(
+      runtime.db.forWorkspace(member.workspaceId),
+      dncDomains,
+      read,
     );
     const items = rows.map((row) => ({
       domain: row.domain,

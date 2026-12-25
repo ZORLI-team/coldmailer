@@ -1228,7 +1228,7 @@ export interface Operations {
     output: Schemas.BookingConnectionList;
     errorStatus: 401 | 403;
   };
-  /** The campaign's enrolments (its sequence's), newest first: `GET /v1/campaigns/{id}/enrollments`, needs `resources.read`. */
+  /** The campaign's enrolments, newest first: `GET /v1/campaigns/{id}/enrollments`, needs `resources.read`. */
   listCampaignEnrollments: {
     input: {
       path: {
@@ -1241,8 +1241,16 @@ export interface Operations {
         cursor?: string;
         /** Rows on the page. */
         limit?: number;
+        /** `total` also answers how many rows match, on all pages together. */
+        include?: "total";
         /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
         sort?: "createdAt" | "-createdAt";
+        /** Only enrolments in this state. Repeat it for any of several. */
+        status?:
+          | ("active" | "paused" | "stopped" | "completed")
+          | ("active" | "paused" | "stopped" | "completed")[];
+        /** Only enrolments that send from this mailbox. Repeat it for any of several. */
+        mailboxId?: string | string[];
       };
     };
     inputRequired: true;
@@ -1259,8 +1267,18 @@ export interface Operations {
         cursor?: string;
         /** Rows on the page. */
         limit?: number;
+        /** `total` also answers how many rows match, on all pages together. */
+        include?: "total";
         /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
         sort?: "createdAt" | "-createdAt";
+        /** Only campaigns in this state. Repeat it for any of several. */
+        status?:
+          | ("draft" | "active" | "paused" | "archived")
+          | ("draft" | "active" | "paused" | "archived")[];
+        /** Only campaigns to this persona. Repeat it for any of several. */
+        personaId?: string | string[];
+        /** Only campaigns with this offer. Repeat it for any of several. */
+        offerId?: string | string[];
       };
     };
     inputRequired: false;
@@ -1277,10 +1295,43 @@ export interface Operations {
         cursor?: string;
         /** Rows on the page. */
         limit?: number;
+        /** `total` also answers how many rows match, on all pages together. */
+        include?: "total";
         /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
-        sort?: "createdAt" | "-createdAt";
+        sort?: "createdAt" | "-createdAt" | "name" | "-name";
         /** `true` lists the archived items instead of the others. */
         archived?: "true" | "false";
+        /** Only companies whose name or domain contains this, in any case. */
+        q?: string;
+        /** Only companies at this stage. Repeat it for any of several. */
+        stage?:
+          | (
+              | "not_started"
+              | "researching"
+              | "needs_look"
+              | "fits"
+              | "not_a_fit"
+              | "failed"
+              | "do_not_contact"
+            )
+          | (
+              | "not_started"
+              | "researching"
+              | "needs_look"
+              | "fits"
+              | "not_a_fit"
+              | "failed"
+              | "do_not_contact"
+            )[];
+        /** Only companies of this industry, written as the company has it. Repeat it for any of several. */
+        industry?: string | string[];
+        /** Only companies that came in this way. Repeat it for any of several. */
+        source?:
+          ("csv" | "domains" | "discovery" | "mail") | ("csv" | "domains" | "discovery" | "mail")[];
+        /** Added at this time (ms since the epoch) or later. */
+        addedSince?: number | null;
+        /** Added before this time (ms since the epoch). */
+        addedUntil?: number | null;
         /** Only companies whose latest research saw this site signal (CR-141), such as `google_ads`, or an own signal's id (CR-180). */
         signal?:
           | (
@@ -1319,17 +1370,6 @@ export interface Operations {
               | "tag_manager"
             )
           | string;
-        /** Only companies whose name or domain contains this, in any case. */
-        q?: string;
-        /** Only companies at this stage, such as `researching` or `not_a_fit`. */
-        stage?:
-          | "not_started"
-          | "researching"
-          | "needs_look"
-          | "fits"
-          | "not_a_fit"
-          | "failed"
-          | "do_not_contact";
       };
     };
     inputRequired: false;
@@ -1378,6 +1418,8 @@ export interface Operations {
         cursor?: string;
         /** Rows on the page. */
         limit?: number;
+        /** `total` also answers how many rows match, on all pages together. */
+        include?: "total";
         /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
         sort?: "domain" | "-domain";
       };
@@ -1427,8 +1469,16 @@ export interface Operations {
         cursor?: string;
         /** Rows on the page. */
         limit?: number;
+        /** `total` also answers how many rows match, on all pages together. */
+        include?: "total";
         /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
         sort?: "createdAt" | "-createdAt";
+        /** Only enrolments in this state. Repeat it for any of several. */
+        status?:
+          | ("active" | "paused" | "stopped" | "completed")
+          | ("active" | "paused" | "stopped" | "completed")[];
+        /** Only enrolments that send from this mailbox. Repeat it for any of several. */
+        mailboxId?: string | string[];
       };
     };
     inputRequired: true;
@@ -1535,6 +1585,8 @@ export interface Operations {
         cursor?: string;
         /** Rows on the page. */
         limit?: number;
+        /** `total` also answers how many rows match, on all pages together. */
+        include?: "total";
         /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
         sort?: "createdAt" | "-createdAt";
         /** `true` lists the archived items instead of the others. */
@@ -1567,19 +1619,34 @@ export interface Operations {
   listPeople: {
     input: {
       query?: {
-        /** Only people at this stage. */
+        /** Only people at this stage. Repeat it for any of several. */
         stage?:
-          | "not_started"
-          | "researching"
-          | "writing"
-          | "in_review"
-          | "queued"
-          | "in_sequence"
-          | "paused"
-          | "replied"
-          | "finished"
-          | "stopped"
-          | "left_out";
+          | (
+              | "not_started"
+              | "researching"
+              | "writing"
+              | "in_review"
+              | "queued"
+              | "in_sequence"
+              | "paused"
+              | "replied"
+              | "finished"
+              | "stopped"
+              | "left_out"
+            )
+          | (
+              | "not_started"
+              | "researching"
+              | "writing"
+              | "in_review"
+              | "queued"
+              | "in_sequence"
+              | "paused"
+              | "replied"
+              | "finished"
+              | "stopped"
+              | "left_out"
+            )[];
         companyId?: string;
         /** Only people whose name, address or company contains this, in any case. */
         q?: string;
@@ -1632,6 +1699,8 @@ export interface Operations {
         limit?: number;
         /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
         sort?: "companyCreatedAt" | "-companyCreatedAt";
+        /** Only companies rejected for this persona. Repeat it for any of several. */
+        personaId?: string | string[];
       };
     };
     inputRequired: false;
@@ -1701,6 +1770,8 @@ export interface Operations {
         limit?: number;
         /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
         sort?: "score" | "-score";
+        /** Only first emails for this persona. Repeat it for any of several. */
+        personaId?: string | string[];
       };
     };
     inputRequired: false;
@@ -1738,6 +1809,8 @@ export interface Operations {
         cursor?: string;
         /** Rows on the page. */
         limit?: number;
+        /** `total` also answers how many rows match, on all pages together. */
+        include?: "total";
         /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
         sort?: "createdAt" | "-createdAt";
         /** `true` lists the archived items instead of the others. */
@@ -1900,8 +1973,12 @@ export interface Operations {
         cursor?: string;
         /** Rows on the page. */
         limit?: number;
+        /** `total` also answers how many rows match, on all pages together. */
+        include?: "total";
         /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
         sort?: "updatedAt" | "-updatedAt";
+        /** Only drafts that would leave from this mailbox. Repeat it for any of several. */
+        mailboxId?: string | string[];
       };
     };
     inputRequired: false;
@@ -1921,8 +1998,16 @@ export interface Operations {
         cursor?: string;
         /** Rows on the page. */
         limit?: number;
+        /** `total` also answers how many rows match, on all pages together. */
+        include?: "total";
         /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
         sort?: "createdAt" | "-createdAt";
+        /** Only deliveries in this state. Repeat it for any of several. */
+        status?:
+          | ("pending" | "retrying" | "delivered" | "failed")
+          | ("pending" | "retrying" | "delivered" | "failed")[];
+        /** Only deliveries of this event. Repeat it for any of several. */
+        eventType?: string | string[];
       };
     };
     inputRequired: true;
@@ -4343,7 +4428,7 @@ export const operations = {
     method: "GET",
     path: "/v1/campaigns/{id}/enrollments",
     pathParams: ["id"],
-    queryParams: ["before", "cursor", "limit", "sort"],
+    queryParams: ["before", "cursor", "limit", "include", "sort", "status", "mailboxId"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4354,7 +4439,7 @@ export const operations = {
     method: "GET",
     path: "/v1/campaigns",
     pathParams: [],
-    queryParams: ["before", "cursor", "limit", "sort"],
+    queryParams: ["before", "cursor", "limit", "include", "sort", "status", "personaId", "offerId"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4369,12 +4454,17 @@ export const operations = {
       "before",
       "cursor",
       "limit",
+      "include",
       "sort",
       "archived",
-      "signal",
-      "withoutSignal",
       "q",
       "stage",
+      "industry",
+      "source",
+      "addedSince",
+      "addedUntil",
+      "signal",
+      "withoutSignal",
     ],
     headerParams: [],
     body: false,
@@ -4408,7 +4498,7 @@ export const operations = {
     method: "GET",
     path: "/v1/campaigns/do-not-contact",
     pathParams: [],
-    queryParams: ["after", "cursor", "limit", "sort"],
+    queryParams: ["after", "cursor", "limit", "include", "sort"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4441,7 +4531,7 @@ export const operations = {
     method: "GET",
     path: "/v1/sequences/{id}/enrollments",
     pathParams: ["id"],
-    queryParams: ["before", "cursor", "limit", "sort"],
+    queryParams: ["before", "cursor", "limit", "include", "sort", "status", "mailboxId"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4550,7 +4640,7 @@ export const operations = {
     method: "GET",
     path: "/v1/offers",
     pathParams: [],
-    queryParams: ["before", "cursor", "limit", "sort", "archived"],
+    queryParams: ["before", "cursor", "limit", "include", "sort", "archived"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4605,7 +4695,7 @@ export const operations = {
     method: "GET",
     path: "/v1/fit/rejected",
     pathParams: [],
-    queryParams: ["before", "cursor", "limit", "sort"],
+    queryParams: ["before", "cursor", "limit", "sort", "personaId"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4638,7 +4728,7 @@ export const operations = {
     method: "GET",
     path: "/v1/review",
     pathParams: [],
-    queryParams: ["offset", "cursor", "limit", "sort"],
+    queryParams: ["offset", "cursor", "limit", "sort", "personaId"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4682,7 +4772,7 @@ export const operations = {
     method: "GET",
     path: "/v1/sequences",
     pathParams: [],
-    queryParams: ["before", "cursor", "limit", "sort", "archived"],
+    queryParams: ["before", "cursor", "limit", "include", "sort", "archived"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4834,7 +4924,7 @@ export const operations = {
     method: "GET",
     path: "/v1/drafts/waiting",
     pathParams: [],
-    queryParams: ["before", "cursor", "limit", "sort"],
+    queryParams: ["before", "cursor", "limit", "include", "sort", "mailboxId"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4845,7 +4935,7 @@ export const operations = {
     method: "GET",
     path: "/v1/webhook-endpoints/{id}/deliveries",
     pathParams: ["id"],
-    queryParams: ["before", "cursor", "limit", "sort"],
+    queryParams: ["before", "cursor", "limit", "include", "sort", "status", "eventType"],
     headerParams: [],
     body: false,
     successStatus: 200,

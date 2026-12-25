@@ -122,6 +122,12 @@ export const enrollments = sqliteTable(
   },
   (table) => [
     index("enrollments_workspace_sequence").on(table.workspaceId, table.sequenceId, table.id),
+    index("enrollments_workspace_sequence_status").on(
+      table.workspaceId,
+      table.sequenceId,
+      table.status,
+      table.id,
+    ),
     index("enrollments_workspace_address").on(table.workspaceId, table.address),
     // One running or waiting enrolment per address, whatever races (CR-123, DATA-1).
     uniqueIndex("enrollments_workspace_live_address")
