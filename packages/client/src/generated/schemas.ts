@@ -2350,6 +2350,10 @@ export type CompanyDirectory = {
   release: string | null;
   /** Who the data is from. */
   attribution: string | null;
+  /** The sizes `size` can ask for; none when the list knows no company sizes. */
+  sizes: (
+    "1-10" | "11-50" | "51-200" | "201-500" | "501-1000" | "1001-5000" | "5001-10000" | "10001+"
+  )[];
   countries: {
     code: string;
     companies: number;
@@ -2385,6 +2389,17 @@ export type CompanyDirectoryResults = {
     location: string;
     /** How many places name this website. */
     places: number;
+    /** How many people work there; null when not known. */
+    size:
+      | "1-10"
+      | "11-50"
+      | "51-200"
+      | "201-500"
+      | "501-1000"
+      | "1001-5000"
+      | "5001-10000"
+      | "10001+"
+      | null;
     /** The workspace has it already. */
     inWorkspace: boolean;
   }[];

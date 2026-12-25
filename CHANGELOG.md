@@ -10,13 +10,15 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 - See what is waiting to be sent (CR-202). **Mailboxes** has a **Waiting to send** list: each approved email that is due, what it waits for (its turn, the daily limit, the send window or a pause) and about when it should go. A campaign's and a sequence's contacts say the same. API: `GET /v1/send-queue`. Self-hosters: nothing to do.
 - Emails over a mailbox's daily limit now go out in order (CR-201): follow-ups first, then the emails you approved first. Before, the order was close to random, and new first emails could delay follow-ups. Self-hosters: nothing to do.
 - An approved reply is no longer held back by its mailbox's daily limit (CR-200). It still counts toward the limit and keeps the gap between emails; cold emails wait instead. A day with many replies can therefore show a few more emails than the limit. Self-hosters: nothing to do.
+- Company size in Find companies (CR-198). When the list has sizes, the search has a **Company size** filter, each company shows its size where it is known, and industries such as "Computer software" stand beside the kinds of business. `find_companies` takes `sizes`.
+  - Self-hosters: download People Data Labs' free company list yourself and run `node scripts/company-directory.mjs --sizes <file>`. Without it everything works as before. See docs/self-hosting/company-list.md.
 - A nudge for people who showed interest and went quiet (CR-196). Four days after your answer, your agent writes one short message in the same conversation. It waits in the inbox until you approve it.
   - Each reply of theirs gets one nudge at most. There is none when either of you wrote since, or a meeting is booked.
   - It starts with answers you send from now on. Switch it off under **Settings**, **Task types**: **Nudge someone who went quiet**.
   - API: `nudge` in a draft, the event `conversation.quiet`, and the cause `nudge` of `draft.created`. Self-hosters: migration `0078_nudges` adds two columns and replaces an index. No new resource, permission or console step.
 - Find companies in a built-in list (CR-195). **Companies**, **Find companies** searches businesses that have a website by what they do, country, region and town. Pick the ones you want and add them; companies you have already and your do-not-contact list are left out.
   - Your agent can do the same with `find_companies`, and saves what it finds with each company's name, kind of business and place.
-  - The list does not know company size, and a kind of business can be wrong, so research checks each company's own site as before.
+  - Without the file of CR-198 the list does not know company size, and a kind of business can be wrong, so research checks each company's own site as before.
   - Self-hosters: the screen says there is no list until you load one with `node scripts/company-directory.mjs`. [company-list.md](docs/self-hosting/company-list.md) has the steps. It uses the bucket you have; no new resource, permission, key or migration.
 - Replies are followed through (CR-191).
   - When someone says to write to a colleague instead, the colleague is saved at the company, also when the reply gives only a name. They wait with the company's new people until you ask for their first email, and nothing goes out before you approve it.

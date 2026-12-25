@@ -617,7 +617,7 @@ export const useSaveSignature = createMutationHook("saveSignature");
 /** Connect the Cloudflare for SaaS zone that carries tracking domains: `PUT /v1/tracking-domains/setup`, needs `instance_settings.update`, and a recent sign-in. */
 export const useSaveTrackingDomainsSetup = createMutationHook("saveTrackingDomainsSetup");
 
-/** Find companies in the company list by kind, region, town and name: `GET /v1/company-directory/{country}/companies`, needs `resources.read`. */
+/** Find companies in the company list by kind, region, town, name and size: `GET /v1/company-directory/{country}/companies`, needs `resources.read`. */
 export const useSearchCompanyDirectory = createQueryHook("searchCompanyDirectory");
 
 /** Search the threads of the mailboxes you may read: `GET /v1/search`, needs `threads.read_shared`. */
