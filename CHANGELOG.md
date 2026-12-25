@@ -7,6 +7,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 ### Added
 
 - An approved reply is no longer held back by its mailbox's daily limit (CR-200). It still counts toward the limit and keeps the gap between emails; cold emails wait instead. A day with many replies can therefore show a few more emails than the limit. Self-hosters: nothing to do.
+- Follow-ups written for each person (CR-197). Add "follow up 1, by AI" to a later email of a sequence, or start from the new starter sequence, and your agent writes that text together with the first email. Review shows all the emails, and you approve them together. Sequences without it stay as they are.
 - Company size in Find companies (CR-198). When the list has sizes, the search has a **Company size** filter, each company shows its size where it is known, and industries such as "Computer software" stand beside the kinds of business. `find_companies` takes `sizes`.
   - Self-hosters: download People Data Labs' free company list yourself and run `node scripts/company-directory.mjs --sizes <file>`. Without it everything works as before. See docs/self-hosting/company-list.md.
 - A nudge for people who showed interest and went quiet (CR-196). Four days after your answer, your agent writes one short message in the same conversation. It waits in the inbox until you approve it.

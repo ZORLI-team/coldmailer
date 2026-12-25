@@ -8,6 +8,7 @@ export * from "./codes.ts";
 export * from "./example.ts";
 export * from "./findings.ts";
 export * from "./first-email.ts";
+export * from "./follow-ups.ts";
 export * from "./form.ts";
 export * from "./improve.ts";
 export * from "./kinds.ts";

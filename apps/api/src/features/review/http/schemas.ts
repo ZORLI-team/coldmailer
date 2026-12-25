@@ -10,6 +10,7 @@ import { z } from "@hono/zod-openapi";
 import { isTimeZone } from "../../sequences/window.ts";
 import { CALIBRATION_MARKS, REJECT_REASONS } from "../events.ts";
 import { PROPOSAL_KINDS } from "../proposals/propose.ts";
+import { followUpsSchema } from "./follow-up-schema.ts";
 
 const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
 const id = (prefix: string) => z.string().regex(new RegExp(`^${prefix}_${ULID}$`));
@@ -137,7 +138,9 @@ export const reviewItemSchema = z
     writtenAt: z.number().int().openapi({
       description: "When the email was written, or written again. Approving names it.",
     }),
-    aiSlots: z.array(z.string()).openapi({ description: "The first email's AI slots, in order." }),
+    aiSlots: z.array(z.string()).openapi({
+      description: "The first email's AI slots, in order, then those of its follow-ups.",
+    }),
     slots: z.record(z.string(), z.string()),
     edit: z
       .object({ by: z.string(), byAgent: z.boolean(), at: z.number().int() })
@@ -150,6 +153,7 @@ export const reviewItemSchema = z
       description:
         "The email as the campaign in `sentBy` sends it, before its signature and footer; as it was written when no campaign does.",
     }),
+    followUps: followUpsSchema,
     sentBy: z
       .object({
         campaignId: z.string(),

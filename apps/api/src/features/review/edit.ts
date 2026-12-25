@@ -13,6 +13,8 @@
  * text takes the edit away.
  */
 import { AppError } from "@ce/core/errors";
+import { FOLLOW_UP_MAX_WORDS } from "@ce/core/constants";
+import { isFollowUpSlot } from "@ce/core/tasks";
 import { assertFirstEmailLint, renderTemplate, type RenderedText } from "@ce/core/templates";
 import { and, angles, eq, type ScopedRepository } from "@ce/db";
 import { briefsOf, evidenceOf } from "../../workflows/research/store.ts";
@@ -83,7 +85,7 @@ async function sourcesOf(
 }
 
 function editedTexts(angle: AngleRow, changes: Readonly<Record<string, string>>) {
-  const names = aiSlotsOf(angle);
+  const names = aiSlotsOf(angle, Object.keys(changes).filter(isFollowUpSlot));
   const unknown = Object.keys(changes).filter((name) => !names.includes(name));
   if (unknown.length > 0)
     throw new AppError(REVIEW_ERRORS.slotUnknown, { details: { unknown, slots: names } });
@@ -112,10 +114,18 @@ export async function editFirstEmail(
   });
   // Refuses an empty slot (`template.slot_empty`) and an email over the limits (`template.lint_failed`).
   const email: RenderedText = renderTemplate(angle.template, { data, ai: slots });
-  assertFirstEmailLint(email.text, (await sendingPolicy(runtime, logger, member.workspaceId)).lint);
+  const { lint } = await sendingPolicy(runtime, logger, member.workspaceId);
+  assertFirstEmailLint(email.text, lint);
+  const followUps = Object.keys(slots)
+    .filter(isFollowUpSlot)
+    .map((name) => {
+      const { text } = renderTemplate({ subject: "", body: `{{ai:${name}}}` }, { data, ai: slots });
+      assertFirstEmailLint(text, { ...lint, maxWords: FOLLOW_UP_MAX_WORDS });
+      return text;
+    });
   const figures = unsupportedFigures(
     await sourcesOf(workspace, member, angle, data),
-    `${email.subject}\n${email.text}`,
+    [email.subject, email.text, ...followUps].join("\n"),
   );
   if (figures.length > 0)
     throw new AppError(REVIEW_ERRORS.figureUnsupported, { details: { figures } });

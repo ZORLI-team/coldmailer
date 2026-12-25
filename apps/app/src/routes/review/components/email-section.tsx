@@ -6,7 +6,7 @@
 import { rw } from "./messages.ts";
 import type { ReviewItem } from "../queries.ts";
 import { isUsed } from "./changed-email.ts";
-import { FirstEmail } from "./first-email.tsx";
+import { FirstEmail, FollowUps } from "./first-email.tsx";
 import { SlotEditor } from "./slot-editor.tsx";
 
 function SentBy({ sentBy }: { sentBy: NonNullable<ReviewItem["sentBy"]> }) {
@@ -56,6 +56,7 @@ export function EmailSection({ item, saved, editing, onChange }: EmailSectionPro
           <>
             {item.sentBy === null ? null : <SentBy sentBy={item.sentBy} />}
             <FirstEmail email={item.email} claims={item.claims} />
+            <FollowUps followUps={item.followUps} claims={item.claims} />
           </>
         )}
       </div>

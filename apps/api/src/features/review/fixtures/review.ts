@@ -122,13 +122,17 @@ export async function mailboxFor(
 }
 
 /** A sequence whose emails use the angle's slots (`slots` replaces the first email's body). */
-export async function sequenceFor(as: As, body = DEFAULT_FIRST_EMAIL.body): Promise<Id<"seq">> {
+export async function sequenceFor(
+  as: As,
+  body = DEFAULT_FIRST_EMAIL.body,
+  later: readonly string[] = ["Hi {{first_name}}, did this reach the right person?"],
+): Promise<Id<"seq">> {
   await complianceFooterFor(as.workspaceId);
   const response = await send("POST", "/v1/sequences", as, {
     name: "Researched first email",
     steps: [
       { delayDays: 0, subject: DEFAULT_FIRST_EMAIL.subject, body },
-      { delayDays: 3, subject: null, body: "Hi {{first_name}}, did this reach the right person?" },
+      ...later.map((text) => ({ delayDays: 3, subject: null, body: text })),
     ],
   });
   if (response.status !== 201) throw new Error(`sequence not saved: ${String(response.status)}`);
