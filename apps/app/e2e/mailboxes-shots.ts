@@ -57,10 +57,18 @@ async function withWorkingDay(page: Page): Promise<void> {
   });
 }
 
+/** A mailbox's own row: the emails waiting to be sent name their mailbox too (CR-202). */
+export function mailboxRow(page: Page, address: string) {
+  return page
+    .getByRole("table", { name: "Mailboxes, their sends today and their health" })
+    .getByRole("row")
+    .filter({ hasText: address });
+}
+
 /** Opens the Mailboxes screen with the demo's mailboxes and domains on it. */
 export async function openMailboxes(stack: Stack, page: Page): Promise<void> {
   await page.goto(`${stack.appOrigin}/mailboxes`);
-  await page.getByRole("row").filter({ hasText: "founder@example.com" }).waitFor();
+  await mailboxRow(page, "founder@example.com").waitFor();
   await page.getByRole("table", { name: "Sending domains and their DNS checks" }).waitFor();
 }
 

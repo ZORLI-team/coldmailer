@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { axeViolations, scrollsSideways } from "./browser.ts";
 import { seedDemoDatabase } from "./demo-seed.ts";
 import { passingDomain, startFakeDns, useFakeResolver, type FakeDns } from "./fake-dns.ts";
-import { openMailboxes } from "./mailboxes-shots.ts";
+import { mailboxRow, openMailboxes } from "./mailboxes-shots.ts";
 import { finishSetup } from "./setup-flow.ts";
 import { startStack, type Stack } from "./stack.ts";
 
@@ -67,7 +67,7 @@ describe("CR-168 in the browser", () => {
     await page.getByText(`Sending from ${FOUNDER} is paused`, { exact: false }).waitFor();
     const resume = page.getByRole("button", { name: `Resume sending from ${FOUNDER}` });
     await resume.waitFor();
-    await row(page, FOUNDER).getByText("Paused", { exact: true }).waitFor();
+    await mailboxRow(page, FOUNDER).getByText("Paused", { exact: true }).waitFor();
     await fits(page, FOUNDER);
     await resume.click();
     await page.getByText(`Sending resumed from ${FOUNDER}.`).waitFor();

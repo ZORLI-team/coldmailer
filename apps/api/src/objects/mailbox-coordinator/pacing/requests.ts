@@ -71,3 +71,19 @@ export type StartSyncInput = z.input<typeof startSyncInputSchema>;
 /** Reads the mailbox now with the catch-up syncs (a push arrived, the mailbox connected). */
 export const syncNowInputSchema = z.strictObject(cause);
 export type SyncNowInput = z.input<typeof syncNowInputSchema>;
+
+/** The list of waiting emails asks when each should go (CR-202). */
+export const forecastInputSchema = z.strictObject({
+  policy: pacingPolicyInputSchema.optional(),
+  coming: z.array(
+    z.strictObject({
+      key: slotKeySchema,
+      turn: turnSchema,
+      /** From when it may go: when it is due. */
+      from: z.number().int(),
+      /** How long after it each email behind it is due, in ms: they go first when they are. */
+      then: z.array(z.number().int().nonnegative()).default([]),
+    }),
+  ),
+});
+export type ForecastInput = z.input<typeof forecastInputSchema>;

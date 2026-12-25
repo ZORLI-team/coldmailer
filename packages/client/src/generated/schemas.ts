@@ -1103,6 +1103,29 @@ export type ArchiveState = {
   archivedAt: number | null;
 };
 
+export type WaitingEmails = {
+  items: WaitingEmail[];
+  /** False when the workspace has more running enrolments than SEND_QUEUE_MAX, so some may be missing. */
+  complete: boolean;
+};
+
+export type WaitingEmail = {
+  enrollmentId: string;
+  sequenceId: string;
+  campaignId: string | null;
+  campaignName: string | null;
+  name: string | null;
+  email: string;
+  mailboxId: string;
+  mailboxAddress: string;
+  /** Which email of the sequence, from 1. */
+  step: number;
+  /** `gap`: it is next, after the gap between emails. `daily_cap`: the mailbox's daily limit. `window`: the send window in the recipient's time zone. `paused`: until sending is resumed. */
+  waitsFor: "gap" | "daily_cap" | "window" | "paused";
+  /** About when it should go (ms since the epoch); null while sending is paused. */
+  expectedAt: number | null;
+};
+
 export type MailboxHealthList = {
   items: MailboxHealth[];
 };

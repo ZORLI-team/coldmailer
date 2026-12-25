@@ -24,8 +24,10 @@ export {
   type PacingPolicy,
   type PacingPolicyInput,
 } from "./policy.ts";
+export type { Expected, QueueView } from "./forecast.ts";
 export type {
   BounceInput,
+  ForecastInput,
   PauseInput,
   ReleaseSlotInput,
   ReserveSlotInput,

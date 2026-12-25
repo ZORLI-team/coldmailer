@@ -35,7 +35,7 @@ export class Planner {
   readonly #policy: PacingPolicy;
   /** Days laid out here that the ramp has not counted yet: each lifts the cap of the days after it. */
   readonly #newDays = new Set<number>();
-  /** The earliest time still worth trying, by window: a fuller timeline never frees an earlier one. */
+  /** The earliest time still worth trying, by start and window: a fuller timeline never frees an earlier one. */
   readonly #tried = new Map<string, number>();
 
   constructor(times: readonly number[], ramp: RampState, policy: PacingPolicy) {
@@ -67,9 +67,20 @@ export class Planner {
     return this.#roomFrom(at) === at;
   }
 
+  /** The earliest time from `from` with room and `gap` ms from the others, whatever the recipient's window. */
+  nextRoom(from: number, gap: number): number {
+    let at = from;
+    for (;;) {
+      const next = this.#roomFrom(this.spacedFrom(at, gap));
+      if (next === at) return at;
+      at = next;
+    }
+  }
+
   /** Adds a send at its earliest time from `from`, `gap` ms from the others, and answers that time. */
   place(from: number, gap: number, hours: Hours | null): number {
-    const key = hours === null || hours.window === null ? "" : hours.timeZone;
+    const zone = hours === null || hours.window === null ? "" : hours.timeZone;
+    const key = `${String(from)} ${zone}`;
     let at = Math.max(from, this.#tried.get(key) ?? from);
     for (;;) {
       const next = this.#roomFrom(this.spacedFrom(opensFrom(at, hours), gap));

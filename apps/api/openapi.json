@@ -2298,6 +2298,57 @@
         },
         "required": ["kind", "id", "archivedAt"]
       },
+      "WaitingEmails": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/WaitingEmail" } },
+          "complete": {
+            "type": "boolean",
+            "description": "False when the workspace has more running enrolments than SEND_QUEUE_MAX, so some may be missing."
+          }
+        },
+        "required": ["items", "complete"]
+      },
+      "WaitingEmail": {
+        "type": "object",
+        "properties": {
+          "enrollmentId": { "type": "string" },
+          "sequenceId": { "type": "string" },
+          "campaignId": { "type": ["string", "null"] },
+          "campaignName": { "type": ["string", "null"] },
+          "name": { "type": ["string", "null"] },
+          "email": { "type": "string" },
+          "mailboxId": { "type": "string" },
+          "mailboxAddress": { "type": "string" },
+          "step": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "Which email of the sequence, from 1."
+          },
+          "waitsFor": {
+            "type": "string",
+            "enum": ["gap", "daily_cap", "window", "paused"],
+            "description": "`gap`: it is next, after the gap between emails. `daily_cap`: the mailbox's daily limit. `window`: the send window in the recipient's time zone. `paused`: until sending is resumed."
+          },
+          "expectedAt": {
+            "type": ["integer", "null"],
+            "description": "About when it should go (ms since the epoch); null while sending is paused."
+          }
+        },
+        "required": [
+          "enrollmentId",
+          "sequenceId",
+          "campaignId",
+          "campaignName",
+          "name",
+          "email",
+          "mailboxId",
+          "mailboxAddress",
+          "step",
+          "waitsFor",
+          "expectedAt"
+        ]
+      },
       "MailboxHealthList": {
         "type": "object",
         "properties": {
@@ -13768,6 +13819,36 @@
           },
           "404": {
             "description": "No such enrolment in this workspace.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/send-queue": {
+      "get": {
+        "operationId": "listWaitingEmails",
+        "tags": ["sequences"],
+        "summary": "Sequence emails that are due and not sent yet, soonest first",
+        "description": "Each with what it waits for and about when it should go. The times are a forecast: replies and new follow-ups go first and move them later. People of a campaign that is a draft or paused are left out.",
+        "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "responses": {
+          "200": {
+            "description": "The waiting emails.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/WaitingEmails" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

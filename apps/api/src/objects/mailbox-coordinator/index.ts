@@ -16,9 +16,11 @@ import {
   cryptoRandom,
   Pacer,
   type BounceInput,
+  type ForecastInput,
   type PacingPolicyInput,
   type PacingStatus,
   type PauseInput,
+  type QueueView,
   type ReleaseSlotInput,
   type ReserveSlotInput,
   type ResumeInput,
@@ -163,6 +165,10 @@ export class MailboxCoordinator extends DurableObject<CoordinatorEnv> {
 
   pacing(policy?: PacingPolicyInput): Promise<PacingStatus | null> {
     return this.#pacer.status(policy);
+  }
+
+  forecast(input: ForecastInput): Promise<QueueView> {
+    return this.#pacer.forecast(input);
   }
 
   /** Starts the catch-up sync of a mailbox that is not tracked for tokens (AC-F021-4). */

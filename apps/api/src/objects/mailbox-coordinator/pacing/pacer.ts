@@ -21,6 +21,7 @@ import { caughtUp, runCatchUpSyncs, withCatchUp, type CatchUpAccessToken } from 
 import { resolvePolicy, type PacingPolicyInput } from "./policy.ts";
 import {
   bounceInputSchema,
+  forecastInputSchema,
   pauseInputSchema,
   releaseSlotInputSchema,
   reserveSlotInputSchema,
@@ -28,6 +29,7 @@ import {
   startSyncInputSchema,
   syncNowInputSchema,
   type BounceInput,
+  type ForecastInput,
   type PauseInput,
   type ReleaseSlotInput,
   type ReserveSlotInput,
@@ -35,6 +37,7 @@ import {
   type StartSyncInput,
   type SyncNowInput,
 } from "./requests.ts";
+import { forecast, type QueueView } from "./forecast.ts";
 import { capAt, MS_PER_DAY, pruned, release, reserve, type SlotAnswer } from "./slots.ts";
 import {
   newPacingState,
@@ -250,6 +253,13 @@ export class Pacer {
   async status(policy?: PacingPolicyInput): Promise<PacingStatus | null> {
     const state = await this.load();
     return state === null ? null : this.#status(state, this.#host.now(), policy);
+  }
+
+  /** When each email that will ask should go; stores nothing (CR-202). */
+  async forecast(input: ForecastInput): Promise<QueueView> {
+    const given = parseWith(forecastInputSchema, input, { source: "coordinator forecast" });
+    const { coming, policy } = given;
+    return forecast(await this.load(), coming, resolvePolicy(policy), this.#host.now());
   }
 
   #status(state: PacingState, now: number, policy?: PacingPolicyInput): PacingStatus {

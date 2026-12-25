@@ -26,6 +26,7 @@ import { dateOf, stateOf } from "../../sequences/components/labels.ts";
 import { useCampaignEnrolments, type Campaign } from "../queries.ts";
 import { lw } from "./messages.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
+import { useWaitingLine } from "../../../components/waiting/waiting.ts";
 import "../../../styles/screens/campaigns.css";
 import { StuckSends } from "./stuck-send.tsx";
 
@@ -47,6 +48,7 @@ export function CampaignEnrolments({
   addressOf: (mailboxId: string) => string;
 }) {
   const enrolments = useCampaignEnrolments(campaign.id);
+  const waitingLine = useWaitingLine();
   let body;
   if (enrolments.isPending)
     body = <Loading shape="list" label={lw("campaigns.enrolments.loading")} />;
@@ -104,7 +106,7 @@ export function CampaignEnrolments({
                               : "campaigns.enrolments.waitsResume",
                           )
                         : state.reason === null
-                          ? undefined
+                          ? waitingLine(enrolment.id)
                           : sqw(state.reason)
                     }
                   />

@@ -24,6 +24,7 @@ import { SenderDialog } from "./index/components/sender-dialog.tsx";
 import { SignatureDialog } from "./index/components/signature-dialog.tsx";
 import { TestEmailDialog } from "./index/components/test-email-dialog.tsx";
 import { SharingDialog, SharingProblem } from "./index/components/sharing.tsx";
+import { WaitingEmails } from "./index/components/waiting-emails.tsx";
 import { useMailboxesStyles } from "../../styles/screens/mailboxes.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import {
@@ -154,6 +155,7 @@ function MailboxesScreen() {
             mayShare={mayShare}
           />
         </section>
+        <WaitingEmails />
         <SharingDialog
           mailbox={sharing}
           share={share}

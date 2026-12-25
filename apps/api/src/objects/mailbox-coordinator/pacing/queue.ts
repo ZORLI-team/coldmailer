@@ -20,7 +20,7 @@ export function byTurn(left: Waiting, right: Waiting): number {
 }
 
 /** The gap the plan leaves between two emails: the middle of the random one. */
-function planGap(policy: PacingPolicy): number {
+export function planGap(policy: PacingPolicy): number {
   return ((policy.spacingMinSeconds + policy.spacingMaxSeconds) / 2) * MS_PER_SECOND;
 }
 

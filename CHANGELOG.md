@@ -6,6 +6,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- See what is waiting to be sent (CR-202). **Mailboxes** has a **Waiting to send** list: each approved email that is due, what it waits for (its turn, the daily limit, the send window or a pause) and about when it should go. A campaign's and a sequence's contacts say the same. API: `GET /v1/send-queue`. Self-hosters: nothing to do.
 - Emails over a mailbox's daily limit now go out in order (CR-201): follow-ups first, then the emails you approved first. Before, the order was close to random, and new first emails could delay follow-ups. Self-hosters: nothing to do.
 - An approved reply is no longer held back by its mailbox's daily limit (CR-200). It still counts toward the limit and keeps the gap between emails; cold emails wait instead. A day with many replies can therefore show a few more emails than the limit. Self-hosters: nothing to do.
 - Follow-ups written for each person (CR-197). Add "follow up 1, by AI" to a later email of a sequence, or start from the new starter sequence, and your agent writes that text together with the first email. Review shows all the emails, and you approve them together. Sequences without it stay as they are.
