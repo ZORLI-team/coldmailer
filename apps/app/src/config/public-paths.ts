@@ -1,9 +1,10 @@
-import { APP_ROUTES } from "@ce/core/app-routes";
 /**
  * Paths anyone may open without signing in, shown without the app's
  * navigation: sign-in, first-run setup, the error pages and, in development,
  * the UI gallery. Every other path needs a session (AC-F015-3).
  */
+import { APP_ROUTES } from "@ce/core/app-routes";
+
 export const SIGN_IN_PATH = APP_ROUTES.signIn;
 export const SETUP_PATH = APP_ROUTES.setup;
 /** Home's section name, first in the navigation; `/home` opens `/`, where Home lives (T-092). */

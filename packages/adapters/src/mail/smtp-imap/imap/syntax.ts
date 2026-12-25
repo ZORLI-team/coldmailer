@@ -1,9 +1,9 @@
-import { MINUTES_PER_HOUR, MS_PER_MINUTE } from "@ce/core/time";
 /**
  * The IMAP4rev1 syntax the client needs (RFC 3501): quoting what it sends,
  * and reading what servers answer into tokens (atoms, quoted strings,
  * literals, parenthesised lists, NIL), plus INTERNALDATE.
  */
+import { MINUTES_PER_HOUR, MS_PER_MINUTE } from "@ce/core/time";
 
 export type ImapToken =
   | { readonly t: "atom"; readonly v: string }

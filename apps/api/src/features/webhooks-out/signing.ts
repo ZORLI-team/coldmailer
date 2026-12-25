@@ -1,4 +1,3 @@
-import { MS_PER_SECOND } from "@ce/core/time";
 /**
  * How a delivery is signed (AC-F048-1). Each endpoint has its own secret
  * (`whsec_` and 32 random bytes, base64url), kept in the workspace's vault.
@@ -7,6 +6,8 @@ import { MS_PER_SECOND } from "@ce/core/time";
  * `<timestamp>.<body>` under the secret. Receivers recompute it and refuse
  * old timestamps.
  */
+import { MS_PER_SECOND } from "@ce/core/time";
+
 export const SECRET_PREFIX = "whsec_";
 const SECRET_BYTES = 32;
 

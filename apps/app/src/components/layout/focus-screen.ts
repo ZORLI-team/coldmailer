@@ -1,4 +1,3 @@
-import { APP_ROUTES } from "@ce/core/app-routes";
 /**
  * Screens a phone shows on their own, without the bottom tab bar (CR-118;
  * board MobileThread): an open inbox thread, so its sticky approve bar has
@@ -6,6 +5,7 @@ import { APP_ROUTES } from "@ce/core/app-routes";
  * mailbox), so their Back and Next footer does (CR-123, UI-8). The top bar's
  * menu and each screen's own way back stay the ways out.
  */
+import { APP_ROUTES } from "@ce/core/app-routes";
 
 /** The wizards, shown without the tab bar. */
 const WIZARDS: ReadonlySet<string> = new Set([APP_ROUTES.newCampaign, APP_ROUTES.connectMailbox]);
