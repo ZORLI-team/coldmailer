@@ -19,7 +19,7 @@ Set these in the dashboard under **Workers & Pages** > *the Worker* > **Settings
 | Build variable `TURBO_TELEMETRY_DISABLED` | `1` | `1` |
 | Build variable `WRANGLER_SEND_METRICS` | `false` | `false` |
 
-The site has a Worker of its own: see "The site" below.
+The site is a Cloudflare Pages project, not a Worker: see "The site" below.
 
 ### What each deploy command runs
 
@@ -46,21 +46,22 @@ Runtime variables and secrets (only `MASTER_KEY` is required) are separate from 
 
 ## The site
 
-The landing page and the legal pages (`apps/site`) are static files on a third Worker, `zorli-site`. It shares nothing with the app and the API: building or deploying it changes neither.
+The landing page and the legal pages (`apps/site`) are static files on a Cloudflare Pages project, `zorli-site`. It shares nothing with the app and the API: building or deploying it changes neither. A pull request's checks test it before it reaches `main`.
 
-Create it once in the dashboard: **Workers & Pages** > **Create** > **Import a repository**, pick this repository, and set:
+Create it once in the dashboard: **Workers & Pages** > **Create** > **Pages** > **Connect to Git**, pick this repository, and set:
 
-| Setting | Value |
-| --- | --- |
-| Project name | `zorli-site` |
-| Root directory | `apps/site` |
-| Build command | `pnpm verify && pnpm --filter @ce/app exec playwright install chromium && pnpm --workspace-root run test:e2e && pnpm build` |
-| Deploy command | `pnpm run deploy` |
-| Production branch | `main` |
-| Non-production branch builds | Off |
-| Build watch paths | `apps/site/*`, `docs/legal/*`, `docs/plan/CONSTANTS.md`, `docs/screenshots/review/*`, `packages/brand/*`, `packages/ui/*`, `pnpm-lock.yaml` |
+- **Production branch**: `main`.
+- **Framework preset**: Astro.
+- **Build command**, which stops when a detail below is missing:
 
-Under **Build variables and secrets** add `NODE_VERSION` = `22` and:
+  ```bash
+  pnpm --filter @ce/site build && pnpm --filter @ce/site check-ready
+  ```
+
+- **Build output directory**: `apps/site/dist`.
+- **Root directory**: empty, so that pnpm installs from the repository's lockfile.
+
+Under **Environment variables** add `NODE_VERSION` = `22`, `PNPM_VERSION` = the version in the root `package.json`, and:
 
 | Variable | What it is |
 | --- | --- |
@@ -71,9 +72,13 @@ Under **Build variables and secrets** add `NODE_VERSION` = `22` and:
 | `LEGAL_EMAIL` | A monitored mailbox for privacy, abuse and legal questions |
 | `LEGAL_LAW` | Whose law governs the terms, such as `Ireland` |
 
-These are public: they appear on the pages. Without `APP_URL` or a `LEGAL_` value the build works, but the deploy command stops and names what is missing. After changing one, build again.
+These are public: they appear on the pages. Without `APP_URL` or a `LEGAL_` value the build stops and names what is missing. After changing one, build again.
 
-Then connect the domain: the Worker > **Settings** > **Domains & Routes** > **Add** > **Custom domain**.
+Then, in the project:
+
+- **Custom domains**: add the domain in `SITE_URL`. If you also add its `www` name, redirect `www` to it with a redirect rule, never the other way round, because the pages name `SITE_URL` as their address.
+- **Settings** > **Builds**: turn preview deployments off, or every branch gets a public copy of the site. Limit builds to the paths the site is made from: `apps/site/*`, `docs/legal/*`, `docs/plan/CONSTANTS.md`, `docs/screenshots/review/*`, `packages/brand/*`, `packages/ui/*` and `pnpm-lock.yaml`.
+- Leave Web Analytics off. The privacy policy says that the site uses none.
 
 ## MASTER_KEY never changes
 

@@ -15,7 +15,7 @@ The legal pages of the hosted service. The project site publishes the first thre
 
 Text in double curly brackets is filled in when the site is built, so no company detail is kept in this repository:
 
-- `{{company}}`, `{{address}}`, `{{email}}` and `{{law}}` come from the build variables `LEGAL_NAME`, `LEGAL_ADDRESS`, `LEGAL_EMAIL` and `LEGAL_LAW` ([docs/deploy.md](../deploy.md), "The site"). A build without them shows a visible gap, and the deploy command refuses it.
+- `{{company}}`, `{{address}}`, `{{email}}` and `{{law}}` come from the build variables `LEGAL_NAME`, `LEGAL_ADDRESS`, `LEGAL_EMAIL` and `LEGAL_LAW` ([docs/deploy.md](../deploy.md), "The site"). A build without them shows a visible gap, and `check-ready` refuses it.
 - `{{product}}` and `{{repository}}` come from the brand config.
 - Names in capitals, such as `{{PAGE_CACHE_DAYS}}`, are policy numbers from [CONSTANTS.md](../plan/CONSTANTS.md).
 

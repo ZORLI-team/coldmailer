@@ -111,6 +111,13 @@ describe("the built site", () => {
     for (const file of [...html, ...css, ...scripts]) expect(read(file), file).not.toMatch(known);
   });
 
+  it("AC-F054-3 asks Cloudflare not to hide email addresses behind a script", () => {
+    for (const page of html)
+      expect(read(page), page).toMatch(
+        /<main id="main">\s*<!--email_off-->[\s\S]*<!--\/email_off-->\s*<\/main>/,
+      );
+  });
+
   it("every link, image, script and #fragment on the site resolves (link checker)", () => {
     expect(existsSync(DIST)).toBe(true);
     expect(checkLinks(DIST)).toEqual([]);
