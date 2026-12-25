@@ -1,18 +1,23 @@
 /**
- * Home's first card in a workspace with no offer, persona or sequence yet
- * (CR-151): start from the website's address, which drafts all three.
+ * Home's first card once an agent is connected and the workspace has no
+ * offer, persona or sequence yet (CR-151, CR-186): one prompt from the
+ * website's address, with which the agent writes all three.
  */
-import { Button } from "@ce/ui";
-import { Link } from "@tanstack/react-router";
+import { AgentFill } from "../../../components/guide/agent-fill.tsx";
+import { gt } from "../../../components/guide/messages.ts";
 import { ht } from "./messages.ts";
 import type { HomeStep } from "./steps.ts";
 
-const DRAFTED: ReadonlySet<string> = new Set(["offer", "persona", "sequence"]);
+const WRITTEN: ReadonlySet<string> = new Set(["offer", "persona", "sequence"]);
 
-/** Whether the website start still has all it drafts to draft. */
+/** Whether the agent is there and still has all three to write. */
 export function startsFromWebsite(steps: readonly HomeStep[]): boolean {
-  const drafted = steps.filter((step) => DRAFTED.has(step.id));
-  return drafted.length === DRAFTED.size && drafted.every((step) => step.status === "todo");
+  const written = steps.filter((step) => WRITTEN.has(step.id));
+  return (
+    steps.some((step) => step.id === "agent" && step.status === "done") &&
+    written.length === WRITTEN.size &&
+    written.every((step) => step.status === "todo")
+  );
 }
 
 export function WebsiteStart() {
@@ -23,9 +28,7 @@ export function WebsiteStart() {
       </h2>
       <p className="ui-body ce-home-muted">{ht("website.text")}</p>
       <div>
-        <Button asChild variant="primary">
-          <Link to="/start">{ht("website.action")}</Link>
-        </Button>
+        <AgentFill prompt={gt("for.start")} label={ht("website.action")} variant="primary" />
       </div>
     </section>
   );

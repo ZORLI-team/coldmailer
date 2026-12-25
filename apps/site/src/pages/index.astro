@@ -18,8 +18,8 @@ import { parsePolicy } from "../lib/policy.ts";
 
 const rows = guardrails(parsePolicy(constantsTable));
 const steps = [
-  ["Describe who you sell to", "Chat with the persona agent. It writes the persona and a reason for every choice."],
-  ["Research each company", "It reads their own pages and saves the quotes that matter."],
+  ["Describe who you sell to", "Your own AI agent writes the persona with you, with a reason for every choice."],
+  ["Research each company", "Your agent reads their own pages. Every quote it saves is checked."],
   ["Draft with footnotes", "Every claim about them points to a saved quote."],
   ["You approve", "Approve, edit or reject each prospect before anything sends."],
   ["Send from your mailboxes", "Google Workspace or any SMTP mailbox, at a human pace."],
@@ -30,7 +30,7 @@ const faq = [
   ["Do you sell or buy contact data?", `No. You bring your own lists or domains, and ${BRAND.name} researches the companies you choose from their own websites.`],
   ["Can the AI send without me?", "No. Every first email and every reply waits for a person to approve it."],
   ["Which mailboxes work?", "Google Workspace and Gmail, and any mailbox with SMTP and IMAP."],
-  ["Which AI models does it use?", "Cloudflare Workers AI by default. You can plug in any other model with your own key."],
+  ["Which AI models does it use?", "Yours. Connect Claude, ChatGPT, Cursor or any agent that speaks MCP; it does the reading and writing, and you approve."],
   ["What does it cost to run?", "The code is free and open source. You pay Cloudflare for your own account (the Workers Paid plan) and any model or data provider you add a key for."],
 ];
 ---

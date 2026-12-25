@@ -95,9 +95,9 @@ export const suggestionSchema = z
     saidAt: z.number().int(),
     threadId: z.string().nullable(),
     messageId: z.string(),
-    origin: z.enum(["model", "reread"]).openapi({
+    origin: z.enum(["model", "reread", "agent"]).openapi({
       description:
-        "`model` when the workspace's model read it in a message we sent; `reread` when re-reading old sent mail found it.",
+        "`model` when the workspace's model read it in a message we sent; `reread` when re-reading old sent mail found it; `agent` when an agent named it while reading a reply.",
     }),
     status: z.enum(["suggested", "kept", "dismissed"]),
     decidedBy: z.string().nullable(),

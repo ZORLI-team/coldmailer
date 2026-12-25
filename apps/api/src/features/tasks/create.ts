@@ -11,6 +11,7 @@ import {
   UNFINISHED_TASK_STATUSES,
   type TaskField,
   type TaskPriority,
+  type TaskRewrite,
 } from "@ce/core/tasks";
 import {
   and,
@@ -49,6 +50,8 @@ export interface NewTask {
   readonly details: string;
   /** A form of its own, in place of the type's. */
   readonly fields?: readonly TaskField[] | undefined;
+  /** The draft it writes again; only the product names one. */
+  readonly rewrite?: TaskRewrite | undefined;
   /** Tools it needs beside its type's. */
   readonly tools?: readonly string[] | undefined;
   readonly companyId?: string | undefined;
@@ -192,6 +195,7 @@ function rowOf(
     title: input.title,
     details: input.details,
     fields: input.fields === undefined ? null : [...input.fields],
+    rewrite: input.rewrite ?? null,
     tools: [...new Set([...content.tools, ...(input.tools ?? [])])],
     ...subject,
     messageId: input.messageId ?? null,

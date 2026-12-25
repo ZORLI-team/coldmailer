@@ -16,6 +16,13 @@ const PROVIDER: Record<Schemas.Mailbox["provider"], HomeKey> = {
 
 const SENDS: ReadonlySet<Schemas.Mailbox["status"]> = new Set(["connected", "degraded"]);
 
+/** Done once an agent asked for work: a sign-in alone does none of it (CR-186). */
+export function agentStep({ connected }: Schemas.TaskAgents): Outcome {
+  return connected
+    ? { status: "done", detail: ht("step.agent.done") }
+    : { status: "todo", detail: ht("step.agent.todo") };
+}
+
 /** The domain of the first mailbox, a likely sending domain and product site. */
 export function mailboxDomain(reads: StepReads): string | null {
   const address = reads.mailboxes.data?.items[0]?.address;

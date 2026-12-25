@@ -53,10 +53,14 @@ export function useQueuePage(offset: number | null, enabled = true) {
   );
 }
 
-export function useReviewItem(contactId: string | undefined) {
+/** One contact's first email, worded by `campaignId`, or by the campaign an approval would use. */
+export function useReviewItem(contactId: string | undefined, campaignId?: string) {
   const chosen = useWorkspaceChosen();
   return useGetReviewItem(
-    { path: { contactId: contactId ?? "" } },
+    {
+      path: { contactId: contactId ?? "" },
+      ...(campaignId === undefined ? {} : { query: { campaignId } }),
+    },
     { enabled: chosen && contactId !== undefined },
   );
 }

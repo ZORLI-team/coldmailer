@@ -69,7 +69,7 @@ export const rewriteDraftTool = defineOutreachTool({
   name: "rewrite_draft",
   title: "Rewrite a reply draft",
   description:
-    "Has a reply draft written again following your instruction. The new version passes the same checks and still waits for a person's approval; nothing is sent.",
+    "Asks one of the workspace's agents, as a task, to write a reply draft again following an instruction. To write the new text yourself use queue_reply_for_approval. The new version passes the same checks and still waits for a person's approval; nothing is sent.",
   access: "write",
   input: z.object({
     workspaceId: workspaceField,
@@ -105,33 +105,17 @@ export const createReplyDraftTool = defineOutreachTool({
   name: "create_reply_draft",
   title: "Create a reply draft",
   description:
-    "Creates the reply draft of a thread that has none, answering the prospect's newest message: give `body` to write the reply yourself, or leave it out to have it drafted (following `instruction` when you give one, with the same checks as any draft). The draft waits for a person's approval in the app; nothing is sent. A thread with an open draft answers a conflict: read it with get_thread_draft and change it with rewrite_draft or queue_reply_for_approval.",
+    "Creates the reply draft of a thread that has none, answering the prospect's newest message, from the `body` you write after reading the thread with get_thread. The draft gets the same checks as any draft and waits for a person's approval in the app; nothing is sent. A thread with an open draft answers a conflict: read it with get_thread_draft and change it with queue_reply_for_approval.",
   access: "write",
-  input: z
-    .object({
-      workspaceId: workspaceField,
-      threadId: z.string().regex(THREAD_ID),
-      body: z
-        .string()
-        .min(1)
-        .max(DRAFT_BODY_MAX_CHARACTERS)
-        .optional()
-        .describe("The reply's text, without a signature (it is added when sent)."),
-      instruction: z
-        .string()
-        .trim()
-        .min(1)
-        .max(DRAFT_INSTRUCTION_MAX_CHARACTERS)
-        .optional()
-        .describe("Without body: what the drafted reply should do."),
-    })
-    .refine((input) => input.body === undefined || input.instruction === undefined, {
-      error: "Give body or instruction, not both.",
-    }),
-  run: async ({ threadId, body, instruction }, api) => {
-    return waiting(
-      await api.send("POST", `/v1/threads/${threadId}/draft`, { body, instruction }),
-      api,
-    );
-  },
+  input: z.object({
+    workspaceId: workspaceField,
+    threadId: z.string().regex(THREAD_ID),
+    body: z
+      .string()
+      .min(1)
+      .max(DRAFT_BODY_MAX_CHARACTERS)
+      .describe("The reply's text, without a signature (it is added when sent)."),
+  }),
+  run: async ({ threadId, body }, api) =>
+    waiting(await api.send("POST", `/v1/threads/${threadId}/draft`, { body }), api),
 });

@@ -14,6 +14,12 @@ const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
 const id = (prefix: string) => z.string().regex(new RegExp(`^${prefix}_${ULID}$`));
 
 export const contactParamsSchema = z.object({ contactId: id("ct") });
+export const itemQuerySchema = z.object({
+  campaignId: id("cmp").optional().openapi({
+    description:
+      "Shows the email as this campaign words it; left out, the campaign an approval would use.",
+  }),
+});
 export const personaParamsSchema = z.object({ id: id("prs") });
 export const markParamsSchema = z.object({ id: id("prs"), companyId: id("co") });
 export const queueQuerySchema = z.object({
@@ -132,7 +138,23 @@ export const reviewItemSchema = z
         description:
           "Who changed the email since it was written and when, `byAgent` when their agent did; null when no one has. Approving names its `at`.",
       }),
-    email: z.object({ subject: z.string(), body: z.string() }).nullable(),
+    email: z.object({ subject: z.string(), body: z.string() }).nullable().openapi({
+      description:
+        "The email as the campaign in `sentBy` sends it, before its signature and footer; as it was written when no campaign does.",
+    }),
+    sentBy: z
+      .object({
+        campaignId: z.string(),
+        name: z.string(),
+        otherSubjects: z.array(z.string()).openapi({
+          description: "The campaign's other subject lines, when it tests more than one.",
+        }),
+      })
+      .nullable()
+      .openapi({
+        description:
+          "The campaign whose first email this is; null when none targets the persona yet.",
+      }),
     claims: z.array(
       z.object({
         number: z.number().int(),

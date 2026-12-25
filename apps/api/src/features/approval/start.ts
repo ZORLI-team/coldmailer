@@ -25,7 +25,9 @@ import {
   type DraftReplyMode,
   type Row,
 } from "@ce/db";
+import { ANSWER_REPLY } from "@ce/core/tasks";
 import type { DraftBasis, DraftRequest, Landed } from "../drafting/index.ts";
+import { agentsDo } from "../tasks/replies/setting.ts";
 import { INTENT_TABLE, type TriageIntent } from "../triage/index.ts";
 import { auditRow, dispatchAll, scopeOf, type ApprovalContext } from "./approve.ts";
 import { authorizeApproval } from "./access.ts";
@@ -199,6 +201,13 @@ export async function startDraft(
   const basis = await basisFor(context, request.threadId);
   try {
     if (request.body !== null) return await startFromBody(context, basis, request.body);
+    if (
+      await agentsDo(
+        context.runtime.db.forWorkspace(context.approver.viewer.workspaceId),
+        ANSWER_REPLY,
+      )
+    )
+      throw new AppError(APPROVAL_ERRORS.textNeeded);
     const landed = await write({
       basis,
       instruction: request.instruction,

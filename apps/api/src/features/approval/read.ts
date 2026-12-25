@@ -23,6 +23,7 @@ import {
   type Database,
 } from "@ce/db";
 import { authorizeContentRead } from "../../platform/ownership/index.ts";
+import { rewriteUnderway } from "../tasks/replies/rewrite.ts";
 import { assigneeOf, mayApprove, ownershipOf, type Approver } from "./access.ts";
 import {
   draftedVersion,
@@ -47,6 +48,8 @@ export interface DraftView {
   readonly drafted: VersionRow | null;
   readonly approval: ApprovalRow | null;
   readonly canApprove: boolean;
+  /** What a person asked an agent to change in this version, until it is written. */
+  readonly rewriting: { readonly taskId: string; readonly instruction: string } | null;
 }
 
 async function authorizeMailbox(
@@ -69,12 +72,13 @@ async function authorizeMailbox(
 
 async function viewOf(context: ReadContext, draft: DraftRow, canApprove: boolean) {
   const repository = context.db.forWorkspace(context.approver.viewer.workspaceId);
-  const [current, drafted, approval] = await Promise.all([
+  const [current, drafted, approval, rewriting] = await Promise.all([
     versionOf(repository, draft.id, draft.version),
     draftedVersion(repository, draft.id, draft.version),
     latestApproval(repository, draft.id),
+    rewriteUnderway(repository, draft),
   ]);
-  return { draft, current, drafted, approval, canApprove };
+  return { draft, current, drafted, approval, canApprove, rewriting };
 }
 
 export async function readDraft(context: ReadContext, draftId: string): Promise<DraftView> {

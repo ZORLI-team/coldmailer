@@ -128,7 +128,7 @@ describe("campaigns", () => {
     await screen.findByText("Fix these before it can launch or resume.");
     expect(
       screen.getByText(
-        "The sequence asks the AI to write accounting tool, proof point and hours saved, which research never fills in. Write them yourself in the sequence or take them out.",
+        "The sequence asks your agent to write accounting tool, proof point and hours saved, which research never fills in. Write them yourself in the sequence or take them out.",
       ),
     ).toBeTruthy();
     expect(screen.queryByText(/proof_point|accounting_tool/)).toBeNull();

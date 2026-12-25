@@ -6,6 +6,7 @@
 import { auditLog, draftApprovals, drafts, eq, outboxEvents } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import { useWebhooksApi } from "../../http/routes/webhooks/buildbase/fixtures/webhooks-api.ts";
+import { keepBuiltInAi } from "../../platform/provisioning/fixtures/built-in-ai.ts";
 import { database } from "../inbox/fixtures/inbox.ts";
 import { labelled, storedThread, type StoredThread } from "../inbox/fixtures/threads.ts";
 import { mailboxOf, team, waitingDraftIn, type Team } from "./fixtures/team.ts";
@@ -101,6 +102,7 @@ describe("starting a reply draft", () => {
 
   it("T-088 without a text, the drafting pipeline writes it; with no model it needs input", async () => {
     const t = await team(api);
+    await keepBuiltInAi(database(), t.workspaceId);
     const thread = await repliedThread(t, t.member, "personal", "not_now");
     const response = await start(t, t.member, thread.threadId, {
       instruction: "Offer a call next month.",

@@ -7,7 +7,6 @@
 import {
   useAddApprovedAnswer,
   useCreateOffer,
-  useDraftOffer,
   useGetOffer,
   useRemoveApprovedAnswer,
   useSaveOfferVersion,
@@ -43,7 +42,6 @@ export function useOfferChanges() {
   return {
     create: useCreateOffer({ onSuccess: refresh("listOffers") }),
     save: useSaveOfferVersion({ onSuccess: refresh("listOffers", "getOffer") }),
-    draft: useDraftOffer(),
     addAnswer: useAddApprovedAnswer({ onSuccess: refresh("getOffer") }),
     removeAnswer: useRemoveApprovedAnswer({ onSuccess: refresh("getOffer") }),
   };

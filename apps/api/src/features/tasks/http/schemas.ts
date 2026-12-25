@@ -280,6 +280,13 @@ export const agentsSchema = z
       types: z.array(z.string()),
       people: z.array(z.string()),
     }),
+    connected: z.boolean().openapi({
+      description: "Whether an agent ever asked for work in this workspace.",
+    }),
+    waiting: z.number().int().openapi({
+      description:
+        "Tasks an agent could take now while none is running; 0 while one is. Nobody else does them.",
+    }),
   })
   .openapi("TaskAgents");
 export const pausesSchema = agentsSchema.shape.pauses.openapi("TaskPauses");

@@ -33,10 +33,7 @@ import {
   type ScreenTab,
 } from "../../../components/layout/screen-tabs.tsx";
 import { pew } from "../components/messages.ts";
-import { AgentChat } from "../components/agent-chat/agent-chat.tsx";
-import { AgentLayout } from "../components/agent-chat/agent-layout.tsx";
-import { usePersonaAgent } from "../components/agent-chat/use-persona-agent.ts";
-import { bodyOf, draftOf, EMPTY_DRAFT } from "../components/draft.ts";
+import { bodyOf, draftOf } from "../components/draft.ts";
 import { PersonaEditor } from "../components/persona-editor.tsx";
 import { PersonaView } from "../components/persona-view.tsx";
 import { usePersonasStyles } from "../../../styles/screens/personas.ts";
@@ -155,7 +152,6 @@ function PersonaTabs({ persona }: { persona: Persona }) {
   const open = useOpenTab(TABS, Route.useSearch().tab);
   const changes = usePersonaChanges();
   const saved = usePersona(id, undefined);
-  const agent = usePersonaAgent(EMPTY_DRAFT);
   const editing = open === "fits" || open === "signals";
   return (
     <>
@@ -165,37 +161,30 @@ function PersonaTabs({ persona }: { persona: Persona }) {
         <ResearchPanel personaId={id} />
       </ScreenPart>
       <ScreenPart shown={editing}>
-        <AgentLayout
-          chat={<AgentChat personaKey={id} draftNow={agent.draftNow} onDraft={agent.setProposal} />}
-        >
-          <PersonaEditor
-            key={persona.version}
-            section={open === "signals" ? "signals" : "fits"}
-            onProblemIn={(tab) => void navigate({ search: { tab }, resetScroll: false })}
-            onDiscard={() => {
-              changes.save.reset();
-              void saved.refetch();
-            }}
-            initial={draftOf(persona)}
-            proposal={agent.proposal}
-            onDraftChange={agent.onDraftChange}
-            offer={persona.offer}
-            saveLabel={pew("personas.editor.save", { version: persona.version + 1 })}
-            saving={changes.save.isPending}
-            error={changes.save.error}
-            onSave={(draft) => {
-              changes.save.mutate(
-                { path: { id }, body: { ...bodyOf(draft), version: persona.version } },
-                {
-                  onSuccess: (next) => {
-                    agent.setProposal(null);
-                    toast(pew("personas.editor.saved", { version: next.version }));
-                  },
+        <PersonaEditor
+          key={persona.version}
+          section={open === "signals" ? "signals" : "fits"}
+          onProblemIn={(tab) => void navigate({ search: { tab }, resetScroll: false })}
+          onDiscard={() => {
+            changes.save.reset();
+            void saved.refetch();
+          }}
+          initial={draftOf(persona)}
+          offer={persona.offer}
+          saveLabel={pew("personas.editor.save", { version: persona.version + 1 })}
+          saving={changes.save.isPending}
+          error={changes.save.error}
+          onSave={(draft) => {
+            changes.save.mutate(
+              { path: { id }, body: { ...bodyOf(draft), version: persona.version } },
+              {
+                onSuccess: (next) => {
+                  toast(pew("personas.editor.saved", { version: next.version }));
                 },
-              );
-            }}
-          />
-        </AgentLayout>
+              },
+            );
+          }}
+        />
       </ScreenPart>
       <ScreenPart shown={open === "versions"}>
         <Versions key={persona.version} persona={persona} />

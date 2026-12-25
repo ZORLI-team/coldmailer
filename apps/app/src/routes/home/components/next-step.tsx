@@ -2,14 +2,12 @@
  * Home's next-step card (T-092, CR-126; boards Main and MobileHome): the
  * first step still to do, with why it matters, about how long it takes and
  * what to have ready; its button here and the prompt for an agent (both
- * ways, src/components/guide/two-ways.tsx), with a way to connect an agent
- * for whoever has none yet. Once every step is done it is the "you're set
+ * ways, src/components/guide/two-ways.tsx). Once every step is done it is the "you're set
  * up" moment: what happens from here, and the inbox, Review and Results.
  */
-import { Button, TextLink } from "@ce/ui";
+import { Button } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { TwoWays } from "../../../components/guide/two-ways.tsx";
-import { AGENT_PATH } from "../../../components/layout/app-nav.tsx";
 import { setupPathMode } from "../../../lib/setup-path-mode.ts";
 import { ht } from "./messages.ts";
 import { StepAnchor } from "./step-link.tsx";
@@ -92,6 +90,7 @@ export function NextStep({ step, total, launched = false, second = false }: Next
         text={step.detail}
         headingLevel={2}
         prompt={step.prompt}
+        promptLabel={step.id === "agent" ? ht("next.thenPaste") : undefined}
         action={
           <Button asChild variant={second ? "secondary" : "primary"}>
             <StepAnchor link={step.action.link} onClick={setupPathMode.start}>
@@ -100,12 +99,6 @@ export function NextStep({ step, total, launched = false, second = false }: Next
           </Button>
         }
       />
-      <div className="ce-home-next__agent">
-        <p className="ui-small ce-home-muted">{ht("next.noAgent")}</p>
-        <TextLink asChild standalone size="label">
-          <Link to={AGENT_PATH}>{ht("next.connectAgent")}</Link>
-        </TextLink>
-      </div>
       <Facts step={step} />
     </section>
   );

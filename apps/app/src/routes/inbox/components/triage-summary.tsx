@@ -1,6 +1,6 @@
 /**
  * The agent's read of the newest reply: its label and one-line summary, or
- * "Needs a look" when it was not sure, and on demand why: the rule, the
+ * that an agent reads it next, or "Needs a look" when it was not sure, and on demand why: the rule, the
  * person (or their agent) who picked it, or the model's confidence against
  * TRIAGE_CONFIDENCE_MIN, with the questions the reply asked.
  */
@@ -23,6 +23,15 @@ function reason(triage: Triage): string {
 
 export function TriageSummary({ triage }: { triage: Triage | null }) {
   if (triage === null) return null;
+  // Nobody has read it yet, so it is not a reply an agent was unsure about (CR-186).
+  if (triage.status === "needs_review" && triage.reviewReason === "agent")
+    return (
+      <div className="ce-inbox__triage">
+        <Notice tone="agent" title={iw("inbox.triage.waitingTitle")}>
+          {iw("inbox.triage.waitingText")}
+        </Notice>
+      </div>
+    );
   const { intent } = triage;
   const label = isIntent(intent) ? iw(intentKey(intent)) : null;
   const review = triage.status === "needs_review" || label === null;

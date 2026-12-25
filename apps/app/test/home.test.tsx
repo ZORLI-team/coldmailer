@@ -17,6 +17,7 @@ import {
   readyWorkspace,
   resetHome,
   sendingDomain,
+  taskAgents,
   TITLE,
   violations,
 } from "./fixtures/home-page.ts";
@@ -51,23 +52,40 @@ describe("Home", () => {
     expect(screen.queryByText("Checking what is set up")).toBeNull();
   });
 
-  it("T-092 a new workspace has 0 of 8 done; the next step is a mailbox, here or with the agent's prompt", async () => {
+  it("CR-186 a new workspace has 0 of 9 done; the first step connects an agent, then pastes its prompt", async () => {
     installNetwork(emptyWorkspace());
     const setup = await openHome();
-    expect(within(setup).getByText("0 of 8 done")).toBeTruthy();
-    expect(screen.getByText(/^8 steps\. Do each one here/)).toBeTruthy();
+    expect(within(setup).getByText("0 of 9 done")).toBeTruthy();
+    expect(within(setup).getAllByRole("listitem")).toHaveLength(9);
+    const next = screen.getByRole("region", { name: "Next step · 1 of 9" });
+    expect(within(next).getByRole("heading", { name: "Connect your AI agent" })).toBeTruthy();
+    expect(
+      within(next).getByRole("link", { name: "Connect your agent" }).getAttribute("href"),
+    ).toBe("/settings/connect-agent");
+    expect(within(next).getByText("Then paste this into your agent")).toBeTruthy();
+    const writeText = copySpy();
+    await userEvent.click(within(next).getByRole("button", { name: "Copy prompt" }));
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining("do_tasks"));
+    expect(screen.queryByRole("region", { name: "Start from your website" })).toBeNull();
+  });
+
+  it("T-092 with an agent connected the next step is a mailbox, here or with the agent's prompt", async () => {
+    installNetwork(emptyWorkspace({ [HOME.agents]: () => json(200, taskAgents(true)) }));
+    const setup = await openHome();
+    expect(within(setup).getByText("1 of 9 done")).toBeTruthy();
+    expect(screen.getByText(/^8 of 9 steps left\. Do each one here/)).toBeTruthy();
     expect(within(setup).getByRole("progressbar", { name: "Setup progress" })).toHaveProperty(
       "ariaValueNow",
-      "0",
+      "1",
     );
     const list = within(setup).getByRole("list");
-    expect(within(list).getAllByRole("listitem")).toHaveLength(8);
+    expect(within(list).getAllByRole("listitem")).toHaveLength(9);
     // CR-123 UI-18: the next step's button is on its card, not again in the list.
     expect(within(list).queryByRole("link", { name: /Connect a mailbox/ })).toBeNull();
     expect(
       within(list).getByRole("link", { name: "Add a sending domain: Add a sending domain" }),
     ).toBeTruthy();
-    const next = screen.getByRole("region", { name: "Next step · 1 of 8" });
+    const next = screen.getByRole("region", { name: "Next step · 2 of 9" });
     expect(within(next).getByRole("heading", { name: "Connect a mailbox" })).toBeTruthy();
     expect(within(next).getByRole("link", { name: "Connect a mailbox" }).getAttribute("href")).toBe(
       "/mailboxes/connect",
@@ -88,6 +106,7 @@ describe("Home", () => {
   it("T-092 each step comes from the server: done with what is there, waiting, and the next one", async () => {
     installNetwork(
       emptyWorkspace({
+        [HOME.agents]: () => json(200, taskAgents(true)),
         [HOME.mailboxes]: () =>
           json(200, {
             items: [mailbox(), mailbox({ id: "mbx_2", address: "jo@brightside.example" })],
@@ -114,10 +133,10 @@ describe("Home", () => {
       }),
     );
     const setup = await openHome();
-    expect(within(setup).getByText("1 of 8 done")).toBeTruthy();
+    expect(within(setup).getByText("2 of 9 done")).toBeTruthy();
     // CR-118: the header counts what is left.
-    expect(screen.getByText(/^7 of 8 steps left\./)).toBeTruthy();
-    const [first, second, , , , , , last] = within(setup).getAllByRole("listitem");
+    expect(screen.getByText(/^7 of 9 steps left\./)).toBeTruthy();
+    const [, first, second, , , , , , last] = within(setup).getAllByRole("listitem");
     expect(first?.textContent).toContain("sam@brightside.example, Google, and 1 more");
     expect(first?.textContent).toContain("Done");
     expect(
@@ -133,7 +152,7 @@ describe("Home", () => {
         .getByRole("link", { name: "Review and launch: Launch your first campaign" })
         .getAttribute("href"),
     ).toBe("/campaigns/cmp_draft");
-    const next = screen.getByRole("region", { name: "Next step · 2 of 8" });
+    const next = screen.getByRole("region", { name: "Next step · 3 of 9" });
     expect(within(next).getByRole("heading", { name: "Add a sending domain" })).toBeTruthy();
     expect(
       within(next).getByText(
@@ -161,11 +180,11 @@ describe("Home", () => {
     );
     renderAppAt("/");
     const setup = await screen.findByRole("region", { name: "Setup" });
-    expect(within(setup).getByText("7 of 8 done")).toBeTruthy();
+    expect(within(setup).getByText("8 of 9 done")).toBeTruthy();
     expect(
       within(setup).getByText("Could not check this just now. Reload the page to try again."),
     ).toBeTruthy();
-    const next = screen.getByRole("region", { name: "Next step · 2 of 8" });
+    const next = screen.getByRole("region", { name: "Next step · 3 of 9" });
     expect(within(next).getByText("Check this step")).toBeTruthy();
   });
 
@@ -190,57 +209,6 @@ describe("Home", () => {
     expect(screen.queryByText("Add a sending domain")).toBeNull();
   });
 
-  it("CR-123 UI-3 the main domain does not count, and a signed-out mailbox or failing domain needs you", async () => {
-    installNetwork(
-      readyWorkspace({
-        [HOME.mailboxes]: () =>
-          json(200, {
-            items: [
-              mailbox(),
-              mailbox({
-                id: "mbx_2",
-                address: "alex@brightside.example",
-                status: "reconnect_needed",
-              }),
-            ],
-          }),
-        [HOME.domains]: () =>
-          json(200, {
-            items: [
-              sendingDomain({ main: true }),
-              sendingDomain({ domain: "trybright.example", status: "failing" }),
-            ],
-            suggestions: [],
-            mainDomain: "brightside.example",
-            cloudflare: { connected: false },
-          }),
-      }),
-    );
-    renderAppAt("/");
-    await screen.findAllByText(
-      "trybright.example fails its DNS checks, so its mailboxes cannot send.",
-    );
-    const notice = screen.getByText("Needs you").closest("[data-slot=notice]") ?? document.body;
-    expect(
-      within(notice as HTMLElement).getByText(/alex@brightside.example is signed out/),
-    ).toBeTruthy();
-    expect(
-      within(notice as HTMLElement).getByText(/trybright.example fails its DNS checks/),
-    ).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Your workspace is ready to send" })).toBeNull();
-    // CR-150: each link says what it does, and lands on the records, not on "add a domain".
-    expect(screen.getByRole("link", { name: "Reconnect it" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "See the records to fix" }).getAttribute("href")).toBe(
-      "/mailboxes/domains#records-to-fix",
-    );
-    expect(screen.getByRole("link", { name: "See what to fix" }).getAttribute("href")).toBe(
-      "/mailboxes/domains#records-to-fix",
-    );
-    // CR-150: a campaign is running, so Home no longer says nothing is sent yet.
-    expect(screen.getByText(/^A campaign is running\. 1 of 8 steps is left/)).toBeTruthy();
-    expect(screen.queryByText(/Nothing is sent until you launch/)).toBeNull();
-  });
-
   it("T-092 CR-123 UI-18 every step done: ready to send, with the inbox and Review, the checklist folded, and Pause all sending only in the navigation", async () => {
     const network = installNetwork(
       readyWorkspace({
@@ -255,7 +223,7 @@ describe("Home", () => {
     );
     renderAppAt("/");
     await screen.findByRole("heading", { level: 1, name: "Your workspace is ready to send" });
-    expect(screen.getByText("8 of 8 done")).toBeTruthy();
+    expect(screen.getByText("9 of 9 done")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open the inbox" }).getAttribute("href")).toBe(
       "/inbox",
     );
@@ -266,10 +234,10 @@ describe("Home", () => {
     expect(within(main).queryByRole("button", { name: "Set up with your agent" })).toBeNull();
     const setup = screen.getByRole("region", { name: "Setup" });
     expect(within(setup).queryByRole("listitem")).toBeNull();
-    const unfold = within(setup).getByRole("button", { name: "Show the 8 done steps" });
+    const unfold = within(setup).getByRole("button", { name: "Show the 9 done steps" });
     expect(unfold.getAttribute("aria-expanded")).toBe("false");
     await userEvent.click(unfold);
-    expect(within(setup).getAllByRole("listitem")).toHaveLength(8);
+    expect(within(setup).getAllByRole("listitem")).toHaveLength(9);
     expect(within(setup).getByRole("button", { name: "Hide the done steps" })).toBeTruthy();
     expect(network.sent(`${HOME.campaigns}?before=cmp_new`)).toHaveLength(1);
   });

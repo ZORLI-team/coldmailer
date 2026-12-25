@@ -1,5 +1,6 @@
 // CR-185: giving out tasks. Each goes to one agent, in the stored order, to an
 // agent that can do it and may see it; asking twice gives the same one.
+import { TASK_NEXT_WAIT_SECONDS } from "@ce/core/constants";
 import { describe, expect, it } from "vitest";
 import {
   addTask,
@@ -7,6 +8,7 @@ import {
   clock,
   DAY,
   decide,
+  field,
   member,
   minute,
   MINUTE,
@@ -194,6 +196,22 @@ describe("taking the next task", () => {
     expect((await two.ask()).message).toContain("Other agents");
     await decide(person, task.id, "do_it_myself");
     expect((await two.ask()).message).toContain("wait for a person");
+  });
+
+  it("CR-186 a finished task may lead to the next one, so the agent asks again for a minute before it stops", async () => {
+    const { person } = await team();
+    await addTask(person, { fields: [field("city")] });
+    const worker = new Worker(person);
+    const done = await worker.result(await worker.take(), [{ name: "city", value: "Lyon" }]);
+    expect(done.code, done.message).toBe("task.accepted");
+    expect(await worker.ask()).toMatchObject({
+      code: "task.none_ready",
+      next_step: "wait_and_retry",
+      retry_after_seconds: TASK_NEXT_WAIT_SECONDS,
+      message: "The next tasks are being prepared. Ask again in a moment.",
+    });
+    clock.advance(2 * MINUTE);
+    expect(await worker.ask()).toMatchObject({ code: "task.none_ready", next_step: "stop" });
   });
 
   it("CR-185 tells an agent with a number Zorli does not know to ask for a new one", async () => {

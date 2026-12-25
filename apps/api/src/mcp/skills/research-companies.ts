@@ -21,7 +21,7 @@ const STEPS = [
 ] as const;
 
 const SETUP =
-  "No persona is saved yet, so nothing here says which companies fit. Do not guess: offer to draft one from the user's product page (`draft_offer_from_url`, then `draft_persona_from_offer`), save what they agree to, and load this skill again.";
+  "No persona is saved yet, so nothing here says which companies fit. Do not guess: read the user's product page, write an offer from what it says and a persona of who buys it, show them both, save what they agree to (`create_offer`, then `create_persona`), and load this skill again.";
 
 function offerLines(offer: SkillOffer): string[] {
   return [

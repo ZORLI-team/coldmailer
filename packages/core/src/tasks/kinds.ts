@@ -65,6 +65,8 @@ export const TASK_CANCEL_REASONS = Object.freeze([
   "no_more_mail",
   "they_answered",
   "researched_again",
+  /** A person asked for the same draft to be written again, in other words. */
+  "asked_again",
 ] as const);
 export type TaskCancelReason = (typeof TASK_CANCEL_REASONS)[number];
 

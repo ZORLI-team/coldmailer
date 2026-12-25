@@ -88,6 +88,7 @@ const TABLES = [
   "site_signals",
   "suppressions",
   "task_agents",
+  "task_alerts",
   "task_history",
   "task_links",
   "task_pauses",
@@ -222,6 +223,7 @@ describe("migrations on local D1", () => {
       "0071_research_tasks.sql",
       "0072_email_groups.sql",
       "0073_type_suggestions.sql",
+      "0074_agents_do_the_work.sql",
     ]);
   });
 

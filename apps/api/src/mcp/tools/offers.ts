@@ -51,7 +51,7 @@ export const createOfferTool = defineOutreachTool({
   name: "create_offer",
   title: "Create an offer",
   description:
-    "Creates an offer (its version 1), shared with the workspace. Every field is required; use draft_offer_from_url for a first draft. Sends no email.",
+    "Creates an offer (its version 1), shared with the workspace. Write every field yourself: read the product's page and state only what it says, since replies may claim exactly this. Show it to the person before you save it. Sends no email.",
   access: "write",
   input: z.object({ workspaceId: workspaceField, offer: offerInputSchema }),
   run: async ({ offer }, api) => {
@@ -76,27 +76,5 @@ export const updateOfferTool = defineOutreachTool({
     linked(
       await api.send("PUT", `/v1/offers/${id}`, { ...offer, version }),
       api.appUrl(APP_PATHS.offer(id)),
-    ),
-});
-
-export const draftOfferFromUrlTool = defineOutreachTool({
-  name: "draft_offer_from_url",
-  title: "Draft an offer from a product page",
-  description:
-    "Reads the product page at a public https address and has a model draft an offer from it. Costs model credits in hosted mode. Saves nothing: check the draft, then create_offer. Sends no email.",
-  access: "write",
-  openWorld: true,
-  input: z.object({
-    workspaceId: workspaceField,
-    productUrl: z
-      .string()
-      .trim()
-      .min(1)
-      .describe("The product's page, such as https://example.com."),
-  }),
-  run: async ({ productUrl }, api) =>
-    linked(
-      await api.send("POST", "/v1/offers/draft", { productUrl }),
-      api.appUrl(`${APP_PATHS.offers}/new`),
     ),
 });

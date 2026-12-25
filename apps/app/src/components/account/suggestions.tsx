@@ -188,9 +188,9 @@ export function Suggestions({ account, changes }: { account: Account; changes: A
                     }),
                 formatDate(item.saidAt),
                 aw(
-                  item.origin === "model"
-                    ? "account.suggested.byModel"
-                    : "account.suggested.byReread",
+                  item.origin === "reread"
+                    ? "account.suggested.byReread"
+                    : "account.suggested.byAgent",
                 ),
               ]
                 .filter((part) => part !== null)

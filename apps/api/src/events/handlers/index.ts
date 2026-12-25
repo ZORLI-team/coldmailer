@@ -55,6 +55,7 @@ import {
   escalationNotifier,
   interestedNotifier,
   lateNotifier,
+  unattendedNotifier,
   pauseNotifier,
   providerAppNotifier,
   reminderNotifier,
@@ -176,6 +177,7 @@ export const handlers = createHandlerRegistry()
   .on("contact.suppressed", workEnder())
   .on("task.late", lateNotifier())
   .on("task.late", replyHeld())
+  .on("tasks.unattended", unattendedNotifier())
   // Approval (T-036): reminders for waiting drafts, the undo hold, then the send.
   .on("draft.created", reminderStarter())
   .on("draft.approved", replyHolder())

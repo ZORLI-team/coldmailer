@@ -26,6 +26,7 @@ import {
   followUpDue,
   interestedReply,
   workLate,
+  workUnattended,
 } from "./reply-notices.ts";
 
 export type NotificationBuilder = (
@@ -45,6 +46,7 @@ export const NOTIFICATION_HANDLERS = Object.freeze({
   alert: "notifications.system_alert",
   followUp: "notifications.follow_up_due",
   late: "notifications.tasks_late",
+  unattended: "notifications.tasks_unattended",
 });
 
 /** A handler that sends what `build` makes of the event (nothing when it answers null). */
@@ -88,3 +90,5 @@ export const followUpNotifier = (source?: NotifyDepsSource) =>
   notificationHandler(H.followUp, followUpDue, source);
 export const lateNotifier = (source?: NotifyDepsSource) =>
   notificationHandler(H.late, workLate, source);
+export const unattendedNotifier = (source?: NotifyDepsSource) =>
+  notificationHandler(H.unattended, workUnattended, source);

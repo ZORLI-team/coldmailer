@@ -3,9 +3,7 @@
  * Worker, the App Worker and the fake BuildBase, with the demo seeded
  * (InvoiceBot at version 2 with one approved answer), the signed-in founder
  * follows Personas to their offers, saves an edit as version 3 and reads
- * version 1, adds an approved answer, and describes a new offer from the
- * agent's draft of a product page. The agent's request is answered in the
- * browser (the page is never fetched and no model is asked), so nothing
+ * version 1, adds an approved answer, and describes a new offer. Nothing
  * outside localhost is reached. Both screens pass axe with no sideways
  * scroll at 375 and 1280 px in both themes.
  */
@@ -13,7 +11,7 @@ import { chromium, type Browser, type BrowserContext, type Page } from "playwrig
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { axeViolations, scrollsSideways } from "./browser.ts";
 import { seedDemoDatabase } from "./demo-seed.ts";
-import { answerOfferDraft, openDemoOffer } from "./offers-shots.ts";
+import { openDemoOffer } from "./offers-shots.ts";
 import { finishSetup } from "./setup-flow.ts";
 import { startStack, type Stack } from "./stack.ts";
 
@@ -83,21 +81,12 @@ describe("the offer screens", () => {
     await page.close();
   });
 
-  it("AC-F033-2 describes a new offer from the agent's draft of the product page, then saves it", async () => {
+  it("CR-186 a person describes a new offer and saves it", async () => {
     const page = await founder.newPage();
-    const asked = await answerOfferDraft(stack, page);
     await page.goto(`${stack.appOrigin}/offers/new`);
-    const agent = page.getByRole("form", { name: "Draft from your product page" });
-    await agent
-      .getByLabel("Page to read", { exact: true })
-      .fill("https://studio.invoicebot.example");
-    await agent.getByRole("button", { name: "Draft from this page" }).click();
-    await agent.getByText("Drafted from InvoiceBot for studios.").waitFor();
-    expect(asked).toEqual([{ productUrl: "https://studio.invoicebot.example" }]);
     const form = page.getByRole("form", { name: "Offer" });
-    expect(await form.getByLabel("Name", { exact: true }).inputValue()).toBe(
-      "InvoiceBot for studios",
-    );
+    await form.getByLabel("Name", { exact: true }).fill("InvoiceBot for studios");
+    await form.getByLabel("One-liner", { exact: true }).fill("It reminds studios' clients to pay.");
     await form.getByRole("button", { name: "Save offer" }).click();
     await page.getByRole("heading", { level: 1, name: "InvoiceBot for studios" }).waitFor();
     await page.getByText("Saved InvoiceBot for studios.").waitFor();

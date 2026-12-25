@@ -123,7 +123,7 @@ export async function letAgentsReply(workspaceId: Id<"ws">, replies = true): Pro
   await repository.delete(settings, eq(settings.section, "agent_work"));
   await repository.insert(settings, {
     section: "agent_work",
-    value: { replies },
+    value: { replies, research: false },
     version: 1,
     updatedBy: OWNER,
   });

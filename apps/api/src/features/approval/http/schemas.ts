@@ -97,6 +97,10 @@ const draftSchema = z
     drafted: z.object({ version: z.number().int(), body: z.string() }).nullable(),
     approval: approvalSchema.nullable(),
     canApprove: z.boolean(),
+    rewriting: z.object({ taskId: z.string(), instruction: z.string() }).nullable().openapi({
+      description:
+        "The change an agent was asked to make in this version and has not made yet. The version stays as it is until then.",
+    }),
     updatedAt: z.number().int(),
   })
   .openapi("Draft");
@@ -144,7 +148,7 @@ export function versionRecord(row: VersionRow) {
 }
 
 export function draftRecord(view: DraftView) {
-  const { draft, current, drafted, approval } = view;
+  const { draft, current, drafted, approval, rewriting } = view;
   return {
     id: draft.id,
     threadId: draft.threadId,
@@ -180,6 +184,7 @@ export function draftRecord(view: DraftView) {
             outcomeCode: approval.outcomeCode,
           },
     canApprove: view.canApprove,
+    rewriting,
     updatedAt: draft.updatedAt,
   };
 }

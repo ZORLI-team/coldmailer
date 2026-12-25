@@ -12,7 +12,17 @@ import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
 import { READ_REPLY } from "@ce/core/tasks";
-import { and, desc, eq, lt, messages, threads, triageResults, type ScopedRepository } from "@ce/db";
+import {
+  and,
+  desc,
+  eq,
+  lt,
+  messages,
+  threads,
+  triageResults,
+  type ScopedRepository,
+  type TriageDetails,
+} from "@ce/db";
 import type { HandlerContext } from "../../events/registry.ts";
 import type { ModelRunner } from "../models/index.ts";
 import type { SuppressContext } from "../suppression/index.ts";
@@ -31,6 +41,7 @@ import { planFor, type IntentPlan } from "./intents.ts";
 import { CLASSIFY_PROMPT_VERSION } from "./prompts/classify-v1.ts";
 import { readStored, type BlobReader } from "./read.ts";
 import { headerVerdict } from "./rules.ts";
+import { returnDateIn } from "./return-date.ts";
 import { asksToStop } from "./stop-words.ts";
 import { mayAskToStop, saysAway } from "./away-words.ts";
 import { whoAskedToStop } from "./who-asked.ts";
@@ -53,11 +64,11 @@ export interface TriageDeps {
 
 type MessageRow = typeof messages.$inferSelect;
 
-export async function lastSentText(
+/** The last email we sent in the conversation before `row`; null when there is none. */
+export async function lastSentBefore(
   repository: ScopedRepository,
-  blobs: BlobReader,
   row: MessageRow,
-): Promise<string | null> {
+): Promise<MessageRow | null> {
   if (row.threadId === null) return null;
   const [sent] = await repository.select(messages, {
     where: and(
@@ -69,9 +80,26 @@ export async function lastSentText(
     orderBy: [desc(messages.createdAt)],
     limit: 1,
   });
-  if (sent?.rawKey == null) return null;
-  return (await readStored(blobs, sent.rawKey)).text;
+  return sent ?? null;
 }
+
+export async function lastSentText(
+  repository: ScopedRepository,
+  blobs: BlobReader,
+  row: MessageRow,
+): Promise<string | null> {
+  const rawKey = (await lastSentBefore(repository, row))?.rawKey ?? null;
+  return rawKey === null ? null : (await readStored(blobs, rawKey)).text;
+}
+
+/** What an absence notice says when only rules read it; null when it names no day (CR-186). */
+const awayUntil = (returnDate: string | null): TriageDetails | null =>
+  returnDate === null
+    ? null
+    : {
+        ...{ questions: [], proposedTimes: [], referral: null, followUpDate: null },
+        ...{ language: null, returnDate },
+      };
 
 async function decideFor(
   deps: TriageDeps,
@@ -84,20 +112,24 @@ async function decideFor(
   if (row.rawKey === null)
     throw new AppError(TRIAGE_ERRORS.rawMissing, { details: { messageId: row.id } });
   const read = await readStored(deps.blobs, row.rawKey);
+  const arrivedOn = new Date(row.sentAt ?? row.createdAt).toISOString().slice(0, 10);
   const verdict = headerVerdict({ bounce: false, headers: read.headers, subject: read.subject });
   if (verdict === "unsubscribe") return { decision: ruled("unsubscribe"), asked: false };
   // CR-164: a person's plain "stop" never waits for a model.
   if (verdict === null && asksToStop(read.text))
     return { decision: ruled("unsubscribe"), asked: false };
   // An automatic reply nobody reads is an absence notice when its words say so (CR-185).
-  const unread = () => ruled(saysAway(read.subject, read.text) ? "out_of_office" : "auto_reply");
+  const unread = () =>
+    saysAway(read.subject, read.text)
+      ? ruled("out_of_office", awayUntil(returnDateIn(read.text, arrivedOn)))
+      : ruled("auto_reply");
   if (await agentsDo(repository, READ_REPLY))
     return {
       decision: verdict === "auto_reply" ? unread() : leftToAgent(mayAskToStop(read.text)),
       asked: false,
     };
   const classification = await classifyReply(deps.runner, call, {
-    arrivedOn: new Date(row.sentAt ?? row.createdAt).toISOString().slice(0, 10),
+    arrivedOn,
     automatic: verdict === "auto_reply",
     subject: read.subject,
     reply: read.text,

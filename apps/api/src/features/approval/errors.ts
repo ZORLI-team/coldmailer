@@ -40,6 +40,12 @@ export const APPROVAL_ERRORS = Object.freeze({
     status: 503,
     description: "The mail provider failed to take the approved reply; it is tried again.",
   }),
+  textNeeded: defineErrorCode("approval.text_needed", {
+    kind: "permanent",
+    status: 409,
+    description:
+      "This workspace's agents write its replies: read the thread, write the text yourself and send it as `body`.",
+  }),
   draftOpen: defineErrorCode("approval.draft_open", {
     kind: "permanent",
     status: 409,

@@ -38,7 +38,8 @@ import { commitChange, retrying } from "../change.ts";
 import { MS_PER_MINUTE, type Condition, type TaskContext } from "../context.ts";
 import { createTask, type CreatedTask, type NewTask } from "../create.ts";
 import { ended } from "../states.ts";
-import { typesOf } from "../types/store.ts";
+import { typeOf, typesOf } from "../types/store.ts";
+import { formWithPromises } from "./promises.ts";
 
 /** Who adds and applies these tasks. */
 const PRODUCT = "system";
@@ -122,7 +123,7 @@ async function answeredAlready(
 async function add(
   context: TaskContext,
   reply: ReplyAt,
-  task: Pick<NewTask, "type" | "title" | "details" | "dueAt" | "waitsFor">,
+  task: Pick<NewTask, "type" | "title" | "details" | "fields" | "dueAt" | "waitsFor">,
 ): Promise<CreatedTask> {
   const { messageId, threadId, mailboxId } = reply;
   await cancelTasks(context, earlier(reply), "wrote_again");
@@ -158,6 +159,10 @@ export async function askToRead(
   { mayStop }: { mayStop: boolean },
 ): Promise<CreatedTask> {
   const { from, subject } = await namesOf(context, reply);
+  const { content } = await typeOf(
+    { db: context.runtime.db, repository: context.repository },
+    READ_REPLY,
+  );
   const minutes = mayStop ? TASK_POSSIBLE_STOP_MINUTES : TASK_READ_REPLY_MINUTES;
   return await add(context, reply, {
     type: READ_REPLY,
@@ -166,6 +171,7 @@ export async function askToRead(
       `${from} replied to "${subject}". Say what the reply means.`,
       ...(mayStop ? ["It may ask not to be emailed again, so look for that first."] : []),
     ].join("\n"),
+    fields: await formWithPromises(context, reply.messageId, content.fields),
     dueAt: context.runtime.now() + minutes * MS_PER_MINUTE,
   });
 }

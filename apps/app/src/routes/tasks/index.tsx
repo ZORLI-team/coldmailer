@@ -15,6 +15,7 @@ import { useTasksStyles } from "../../styles/screens/tasks.ts";
 import { AddTask } from "./components/add-task.tsx";
 import { Agents } from "./components/agents.tsx";
 import { tkw } from "./components/messages.ts";
+import { Nobody } from "./components/nobody.tsx";
 import { TaskList } from "./components/task-list.tsx";
 import { TaskSheet } from "./components/task-sheet.tsx";
 import { parseTasksSearch, type TasksTab } from "./components/search-params.ts";
@@ -56,6 +57,7 @@ function TasksScreen() {
         }
       />
       <ScreenTabs label={tkw("parts")} tabs={TABS} open={tab} />
+      <Nobody />
       <ScreenPart shown>
         {tab === "list" ? <TaskList search={search} nameOf={nameOf} /> : <Agents nameOf={nameOf} />}
       </ScreenPart>

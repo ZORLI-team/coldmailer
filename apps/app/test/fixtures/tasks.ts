@@ -191,6 +191,8 @@ export const agents = (change: Partial<Schemas.TaskAgents["pauses"]> = {}): Sche
     },
   ],
   pauses: { workspace: false, types: [], people: [], ...change },
+  connected: true,
+  waiting: 0,
 });
 
 export const listKey = (query: string) => `GET ${API}/v1/tasks?${query}`;

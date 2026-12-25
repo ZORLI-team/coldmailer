@@ -14,13 +14,14 @@ import { formatMoment } from "../../../lib/format.ts";
 import { rw } from "./messages.ts";
 import { useDecisions, useReviewItem, type EmailGroup, type ReviewItem } from "../queries.ts";
 import { ApproveDialog } from "./approve-dialog.tsx";
-import { FirstEmail } from "./first-email.tsx";
+import { withChanges } from "./changed-email.ts";
+import { EmailSection } from "./email-section.tsx";
 import { useApproveInGroup } from "./groups/approve-in-group.ts";
 import { REASON_KEYS } from "./labels.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { RejectPicker } from "./reject-picker.tsx";
-import { SlotEditor } from "./slot-editor.tsx";
 import { Sources } from "./sources.tsx";
+import { unsourced } from "./unsourced.ts";
 
 function fitLine(item: ReviewItem): string {
   const brief = item.company.brief ?? "";
@@ -64,13 +65,24 @@ function FirstTry({ item }: { item: ReviewItem }) {
 
 function Checks({ item }: { item: ReviewItem }) {
   if (item.edit !== null) return <Rewritten edit={item.edit} />;
-  if (item.status === "ready")
+  if (item.status === "ready") {
+    const open = unsourced(item);
+    if (open.length > 0)
+      return (
+        <Notice
+          tone="caution"
+          title={rw(open.length === 1 ? "review.unsourced.one" : "review.unsourced.many")}
+        >
+          {open.map((sentence) => `“${sentence}”`).join(" ")} {rw("review.unsourced.text")}
+        </Notice>
+      );
     return (
       <p className="ce-review__check">
         <Icon name="verified" />
         {rw("review.checked", { company: item.company.name })}
       </p>
     );
+  }
   return (
     <Notice tone="caution" title={rw("review.flagged.title")}>
       {item.failedChecks.length === 0
@@ -90,6 +102,7 @@ function Body({ item, group }: { item: ReviewItem; group: EmailGroup | undefined
   const changes = edited
     ? Object.fromEntries(item.aiSlots.map((name) => [name, slots[name] ?? ""]))
     : null;
+  const shown = withChanges(item, slots);
   const open = item.review === null;
   return (
     <>
@@ -127,25 +140,7 @@ function Body({ item, group }: { item: ReviewItem; group: EmailGroup | undefined
       {inGroup === null ? null : <ApiProblem area="review" error={decisions.approve.error} />}
       <div className="ce-review__columns">
         <div className="ce-review__main">
-          <section className="ce-review__email" aria-label={rw("review.email.title")}>
-            <div className="ce-review__email-head">
-              <span className="ui-label">{rw("review.email.title")}</span>
-              {item.contact.email === null ? null : (
-                <span className="ce-review__muted ui-small">
-                  {rw("review.email.to", { address: item.contact.email.address })}
-                </span>
-              )}
-            </div>
-            <div className="ce-review__email-body">
-              {editing ? (
-                <SlotEditor names={item.aiSlots} values={slots} onChange={setSlots} />
-              ) : item.email === null ? (
-                <p className="ce-review__muted">{rw("review.email.none")}</p>
-              ) : (
-                <FirstEmail email={item.email} claims={item.claims} />
-              )}
-            </div>
-          </section>
+          <EmailSection item={shown} saved={item} editing={editing} onChange={setSlots} />
           <div className="ce-review__angle">
             <div>
               <h3 className="ui-label">{rw("review.useCase")}</h3>
@@ -156,7 +151,7 @@ function Body({ item, group }: { item: ReviewItem; group: EmailGroup | undefined
               <p>{item.pain ?? rw("review.none")}</p>
             </div>
           </div>
-          <Checks item={item} />
+          <Checks item={shown} />
           <FirstTry item={item} />
         </div>
         <Sources item={item} />
@@ -165,7 +160,7 @@ function Body({ item, group }: { item: ReviewItem; group: EmailGroup | undefined
         <ApproveDialog
           open
           onOpenChange={setApproving}
-          item={item}
+          item={shown}
           slots={changes}
           approve={decisions.approve}
         />
@@ -181,7 +176,7 @@ export interface AnglePaneProps {
 }
 
 export function AnglePane({ contactId, group }: AnglePaneProps) {
-  const item = useReviewItem(contactId);
+  const item = useReviewItem(contactId, group?.campaignId);
   return (
     <section className="ce-review__detail" aria-label={rw("review.detail.label")}>
       <TextLink asChild standalone size="small" className="ce-review__back">

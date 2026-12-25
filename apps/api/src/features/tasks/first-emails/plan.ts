@@ -13,6 +13,7 @@ import {
   type AngleContext,
   type AnglePlan,
 } from "../../angles/index.ts";
+import { wordingFor } from "../../review/as-sent.ts";
 import type { TaskContext, TaskRow } from "../context.ts";
 import { briefOfTask, type Brief } from "../research/asks.ts";
 
@@ -69,7 +70,29 @@ export async function emailOf(context: TaskContext, task: TaskRow) {
 const material = (context: AngleContext): string =>
   [ANGLE_RULES.join("\n"), angleUserMessage(context)].join("\n\n");
 
+/** The email the texts go into, when the campaign that sends it words its own around them (CR-186). */
+async function campaignWording(
+  { runtime, workspaceId }: TaskContext,
+  { personaId }: Brief,
+  { template }: AngleContext,
+): Promise<string[]> {
+  const wording = await wordingFor(runtime.db, workspaceId, { personaId }, { sequenceId: null });
+  if (wording === null) return [];
+  const { campaign, subjects, body } = wording;
+  if (body === template.body && subjects.every((subject) => subject === template.subject))
+    return [];
+  return [
+    [
+      `The campaign "${campaign.name}" puts your texts into this email. It may leave some out here and use them in a later one, so write every text, and write them so that this reads well as a whole:`,
+      ...subjects.map((subject) => `Subject: ${subject}`),
+      body,
+    ].join("\n"),
+  ];
+}
+
 export async function toWrite(context: TaskContext, task: TaskRow): Promise<string | null> {
   const email = await emailOf(context, task);
-  return email === null ? null : material(email.context);
+  if (email === null) return null;
+  const sentAs = await campaignWording(context, email.brief, email.context);
+  return [material(email.context), ...sentAs].join("\n\n");
 }

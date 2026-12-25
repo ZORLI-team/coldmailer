@@ -3,8 +3,9 @@
  * writes "unsubscribe" or "please don't email me again" must be honoured
  * when no model is set up, the spend cap is reached or the model is down.
  * The rule is narrow on purpose: a whole sentence must say it, so "stop by
- * our office" and "don't email me, call me instead" go on to the
- * classifier, which reads everything this rule does not.
+ * our office" and "don't email me, call me instead" go on to whoever
+ * reads replies. Plain requests in the languages of `ELSEWHERE` count too
+ * (CR-186); any other wording waits for a reader, with emails held.
  */
 
 /** Courtesies around the request, which change nothing about it. */
@@ -37,6 +38,36 @@ const REQUESTS: readonly RegExp[] = [
   /^(?:unsubscribe|opt) (?:me|us)(?: out)?$/u,
 ];
 
+const POLITE =
+  "(?:(?:bitte|s'il vous pla[iî]t|svp|merci de|por favor|per favore|per cortesia|alstublieft|graag)[ ,]+)?";
+const POLITE_AFTER =
+  "(?:[ ,]+(?:bitte|mehr|s'il vous pla[iî]t|svp|merci|por favor|gracias|per favore|grazie|alstublieft|obrigad[oa]))*";
+
+/** The same requests in German, French, Spanish, Italian, Dutch and Portuguese, each a whole sentence. */
+const ELSEWHERE: readonly RegExp[] = [
+  // German
+  "(?:(?:schicken|senden|schreiben) sie (?:mir|uns) )?keine (?:weiteren )?(?:e-?mails?|mails?|nachrichten)(?: mehr)?(?: (?:schicken|senden))?",
+  "(?:nehmen|streichen|entfernen|l[öo]schen) sie (?:mich|uns) (?:aus|von) (?:ihrer|ihrem|der|dem) (?:mailing-?|e-?mail-?)?(?:liste|verteiler)",
+  "(?:mich |uns )?(?:abmelden|austragen)",
+  // French
+  "ne (?:m'|nous )(?:[ée]crivez|contactez|envoyez) plus(?: (?:d'e-?mails?|de (?:mails?|messages?)))?",
+  "(?:me |nous )?(?:d[ée]sinscrire|d[ée]sabonner)",
+  "(?:d[ée]sinscrivez|d[ée]sabonnez|retirez)-(?:moi|nous)(?: de (?:votre|la) liste)?",
+  // Spanish
+  "no (?:me|nos) (?:escriban?|contacten?|env[ií]en?)(?: m[áa]s)?(?: (?:correos?|e-?mails?|mensajes?))?",
+  "(?:quiero )?dar(?:me|nos) de baja",
+  "(?:den|d[ée])(?:me|nos) de baja",
+  // Italian
+  "non (?:mi|ci) (?:scriva|scrivete|contatti|contattate|mandi|mandate)(?: pi[ùu])?(?: (?:e-?mail|messaggi))?",
+  "(?:cancellatemi|cancellami|mi cancelli|disiscrivetemi)(?: dalla (?:vostra |sua )?(?:mailing )?list[ae]?)?",
+  // Dutch
+  "(?:stuur|mail) (?:mij|me|ons) (?:geen (?:e-?mails?|mails?|berichten)|niet)(?: meer)?",
+  "(?:mij |me |ons )?(?:afmelden|uitschrijven)",
+  // Portuguese
+  "n[ãa]o (?:me|nos) (?:escrevam?|contactem?|contatem?|enviem?)(?: mais)?(?: (?:e-?mails?|mensagens))?",
+  "(?:removam?|retirem?)-?(?: )?(?:me|nos) da (?:sua |vossa )?lista",
+].map((words) => new RegExp(`^${POLITE}(?:${words})${POLITE_AFTER}$`, "u"));
+
 /** Words that ask to stop only as the whole first line: alone they say nothing else. */
 const BARE = /^(?:stop|unsubscribe|opt[ -]?out|remove me|remove|stop e-?mails?|take me off)$/u;
 
@@ -64,5 +95,8 @@ export function asksToStop(text: string): boolean {
   if (first !== undefined && BARE.test(bare(first.replace(/[.!]+$/u, "")))) return true;
   return lines
     .flatMap((line) => line.split(/[.!?;]+(?:\s|$)/u))
-    .some((sentence) => REQUESTS.some((request) => request.test(bare(sentence))));
+    .some((sentence) => {
+      const words = bare(sentence);
+      return [...REQUESTS, ...ELSEWHERE].some((request) => request.test(words));
+    });
 }

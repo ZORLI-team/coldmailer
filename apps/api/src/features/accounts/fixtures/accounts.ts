@@ -104,17 +104,32 @@ export interface Sent {
   readonly to: MimeParty;
 }
 
-/** Our email to `to`, sent through `send` (a sequence's first step), then threaded and linked. */
+/**
+ * Our email to `to`, sent through `send` (a sequence's first step, or a
+ * reply written `within` a thread), then threaded and linked.
+ */
 export async function writeTo(
   mailbox: ReadableMailbox,
   to: MimeParty,
   body: string,
   subject = "Supplier payments",
+  within?: { readonly threadId: Id<"thr">; readonly after: Sent },
 ): Promise<Sent> {
   const message = coldEmail(mailbox, {
     to: [to],
     template: { kind: "inline", subject, body },
     values: { data: {}, ai: {} },
+    ...(within === undefined
+      ? {}
+      : {
+          purpose: "reply",
+          thread: {
+            threadId: within.threadId,
+            inReplyTo: within.after.rfcMessageId,
+            references: [within.after.rfcMessageId],
+            providerThreadId: null,
+          },
+        }),
   });
   let outcome = await send(sendContext(), message);
   if (outcome.outcome === "deferred") {

@@ -45,4 +45,5 @@ export * from "./accounts.ts";
 export * from "./attributes.ts";
 export * from "./account-history.ts";
 export * from "./task-rules.ts";
+export * from "./task-agents.ts";
 export * from "./tasks.ts";

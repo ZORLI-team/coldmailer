@@ -37,6 +37,8 @@ export interface FindInput {
   /** The research run, or null when a person asked. */
   readonly runId: string | null;
   readonly actor: string | null;
+  /** The time zone the people work in, when research found it (CR-186). */
+  readonly timeZone?: string | null;
 }
 
 export interface FindSummary {
@@ -92,6 +94,7 @@ export async function save(
   );
   const uow = workspace.unitOfWork();
   const now = runtime.now();
+  const timeZone = input.timeZone ?? null;
   let checked = 0;
   let valid = 0;
   let added = 0;
@@ -159,7 +162,7 @@ export async function save(
         name: target.name,
         firstName: nameParts(target.name)?.first ?? null,
         title: target.title,
-        timeZone: null,
+        timeZone,
         status: "new",
         importId: null,
         addedBy: input.actor ?? CONTACT_FINDING_ACTOR,
@@ -167,6 +170,10 @@ export async function save(
       }),
     );
   }
+  if (timeZone !== null)
+    // Never over one a person or an import gave.
+    for (const person of plan.known.filter((each) => each.timeZone === null))
+      uow.add(workspace.update(contacts, { timeZone }, eq(contacts.id, person.id)));
   for (const { person, source, detail } of plan.recheck)
     if (person.email !== null) await record(person.id, person.email, person.name, source, detail);
   await uow.commit();

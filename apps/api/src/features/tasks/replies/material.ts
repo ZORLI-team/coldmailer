@@ -71,7 +71,8 @@ export async function basisOf(context: WorkContext, task: TaskRow): Promise<Draf
   const intent = reply?.label.intent ?? null;
   if (reply === null || intent === null || !Object.hasOwn(INTENT_TABLE, intent)) return null;
   const mode = INTENT_TABLE[intent as TriageIntent].reply;
-  if (mode === "none") return null;
+  // A person asked for a draft, whatever the label asks for.
+  if (mode === "none" && task.rewrite === null) return null;
   return {
     threadId: reply.label.threadId as Id<"thr">,
     mailboxId: reply.label.mailboxId as Id<"mbx">,
@@ -80,7 +81,7 @@ export async function basisOf(context: WorkContext, task: TaskRow): Promise<Draf
     contactId: task.contactId as Id<"ct"> | null,
     companyId: task.companyId as Id<"co"> | null,
     intent,
-    mode,
+    mode: mode === "none" ? "full" : mode,
   };
 }
 
@@ -121,6 +122,8 @@ async function toAnswer(context: WorkContext, task: TaskRow): Promise<string | n
   const built = await answerContext(context, task);
   if (built === null) return null;
   const results = built.context.results ?? [];
+  const { draftToRewrite } = await import("./rewrite.ts");
+  const draft = await draftToRewrite(context.repository, task);
   return [
     UNTRUSTED_TEXT_RULE,
     renderContext(built.context),
@@ -132,6 +135,7 @@ async function toAnswer(context: WorkContext, task: TaskRow): Promise<string | n
             ...results.map(({ label, text }) => `${label}:\n${quoteUntrusted(label, text)}`),
           ].join("\n"),
         ]),
+    ...(draft === null ? [] : [draft]),
   ].join("\n\n");
 }
 

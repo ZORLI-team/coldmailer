@@ -134,6 +134,7 @@ export const findContactsStep = charged("find contacts", async (context, state) 
     context.params,
     state.extraction?.pages ?? state.pages,
     state.agent?.people ?? [],
+    state.agent?.timeZone ?? null,
   );
   return { kind: "continue", state };
 });

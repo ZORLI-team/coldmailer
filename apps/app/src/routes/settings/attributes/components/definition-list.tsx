@@ -1,6 +1,6 @@
 /**
  * The workspace's attributes by what they are kept about (CR-127): each
- * with its title, key, type and what it means to the AI; Owners and Admins
+ * with its title, key, type and what it means to your agent; Owners and Admins
  * edit and archive them, and restore archived ones.
  */
 import { Button, toast } from "@ce/ui";

@@ -8,15 +8,17 @@ import { normalizeAddress } from "@ce/adapters/addresses";
 import { unknownMustHaves } from "@ce/core/fit";
 import {
   sentText,
+  TIME_ZONE,
   unanswered,
   verdictsOf,
   type TaskAnswers,
   type TaskFieldProblem,
 } from "@ce/core/tasks";
 import type { TaskContext, TaskRow } from "../context.ts";
+import { personaRank, type PersonaTargets } from "../../contacts/find/titles.ts";
 import type { PageLooker } from "../work/pages.ts";
-import { asksOf, briefOfTask, personaOf } from "./asks.ts";
-import { peopleIn, type NamedPerson } from "./people.ts";
+import { asksOf, briefOfTask, personaOf, type Persona } from "./asks.ts";
+import { givenTimeZone, peopleIn, timeZoneIn, type NamedPerson } from "./people.ts";
 
 function longQuotes(answers: TaskAnswers): TaskFieldProblem[] {
   return Object.entries(answers)
@@ -29,10 +31,34 @@ function longQuotes(answers: TaskAnswers): TaskFieldProblem[] {
     }));
 }
 
-/** Whether the page names the person, and shows the address given for them. */
+function timeZoneProblem(answers: TaskAnswers): TaskFieldProblem[] {
+  const given = givenTimeZone(answers);
+  if (given === null || timeZoneIn(answers) !== null) return [];
+  return [
+    {
+      name: TIME_ZONE.name,
+      code: "breaks_rule",
+      sent: sentText(given),
+      expected: "The time zone's own name, such as Europe/London; else leave it out",
+    },
+  ];
+}
+
+function titlesWanted({ titles, seniority }: PersonaTargets): string {
+  const one = [
+    ...(titles.length === 0 ? [] : [`with one of these titles: ${titles.join(", ")}`]),
+    ...(seniority.length === 0 ? [] : [`at one of these levels: ${seniority.join(", ")}`]),
+  ];
+  return one.length === 0
+    ? "For each person, their job title as the page gives it"
+    : `Someone ${one.join(", or ")}. Leave everyone else out`;
+}
+
+/** Whether the page names the person, the persona looks for them, and the page shows the address given for them. */
 async function personProblem(
   pages: PageLooker,
-  { name, page, address }: NamedPerson,
+  { name, title, page, address }: NamedPerson,
+  persona: Persona,
 ): Promise<TaskFieldProblem | null> {
   const wrong = (sent: string | null, expected: string): TaskFieldProblem => ({
     name: "people",
@@ -44,6 +70,13 @@ async function personProblem(
   // A page nobody can open is no proof that the person exists.
   if ((await pages.quoteOnPage(page, name)) !== "yes")
     return wrong(name, "A name written as it is on the page given for them; else leave them out");
+  // Contact finding keeps only the people the persona looks for: say so while the agent can look on.
+  const wanted = { titles: persona.titles.values, seniority: persona.seniority.values };
+  if (personaRank(title, wanted) === null)
+    return {
+      ...wrong(`${name}, ${title ?? "no title"}`, titlesWanted(wanted)),
+      code: "breaks_rule",
+    };
   if (address === null) return null;
   if (normalizeAddress(address) === null || (await pages.quoteOnPage(page, address)) !== "yes")
     return wrong(address, "Only an address that the page shows; else leave the address empty");
@@ -59,11 +92,14 @@ export async function researchProblems(
   const brief = await briefOfTask(context, task);
   const persona = brief === null ? null : await personaOf(context.repository, brief);
   if (persona === null) return [];
-  const people = await Promise.all(peopleIn(answers).map((each) => personProblem(pages, each)));
+  const people = await Promise.all(
+    peopleIn(answers).map((each) => personProblem(pages, each, persona)),
+  );
   const first = people.find((problem) => problem !== null);
   const open = finish ? unanswered(asksOf(persona), answers) : [];
   return [
     ...longQuotes(answers),
+    ...timeZoneProblem(answers),
     ...(first === undefined ? [] : [first]),
     ...open.map((name) => ({
       name,

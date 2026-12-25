@@ -23,7 +23,7 @@ Agents sign in through their own BuildBase auth client, which the instance admin
 
 ## A prompt for every step
 
-On every screen that asks you to write something (an offer, a persona, a sequence, an import, a sending domain, a new campaign), **Fill in with your AI** opens the address to connect and the exact prompt for that screen, with a copy button. Your AI shows you what it wrote and saves it once you agree.
+On every screen that asks you to write something (an offer, a persona, a sequence, an import, a sending domain, a new campaign), **Fill in with your agent** opens the address to connect and the exact prompt for that screen, with a copy button. Your AI shows you what it wrote and saves it once you agree.
 
 Home gives the exact prompt for the step you are on, with **Copy prompt**, and one that works through everything still missing:
 
@@ -54,7 +54,7 @@ Home gives the exact prompt for the step you are on, with **Copy prompt**, and o
 
 **Tasks**, in the navigation, is a list of work for your agents. Add a task with **Add a task**: pick a type, such as **Look something up**, give it a title and say what the agent needs to know. Then tell any connected agent:
 
-> Work through the tasks in Zorli. Take one, do it as its steps say, send the result, then take the next. Stop when there are none left.
+> Work through the tasks in Zorli. Take one, do it as its steps say, hand in the result, then take the next. Stop when there are none left.
 
 Several agents can work at once. Each task goes to one agent, and if that agent stops, another takes over with what was saved so far.
 
@@ -82,7 +82,7 @@ The agent searches the web itself, so use an app with web search turned on. It s
 
 ## Tell it what to keep in mind: attributes
 
-An attribute is one fact you keep about a company, a contact or someone on your team, with what it means to the AI. Reply drafts read the values you set, so you say a thing once instead of in every prompt. An Owner or Admin defines them in **Settings → Attributes**, or asks the agent:
+An attribute is one fact you keep about a company, a contact or someone on your team, with what it means to your agent. Reply drafts read the values you set, so you say a thing once instead of in every prompt. An Owner or Admin defines them in **Settings → Attributes**, or asks the agent:
 
 > In Zorli, add a company attribute `price_quote_currency`, titled Quote currency, one of USD, GBP and EUR, meaning "Quote prices in this currency. Only mention it if they ask about price." Then set it to EUR for Copperleaf Digital.
 
@@ -94,7 +94,7 @@ The agent uses one tool, `manage_attributes`, and `get_company` shows what is se
 
 ## What a company was told: account memory
 
-Everything anyone in the workspace told a company (prices, discounts, terms, promises, next steps) is kept on its account, and reply drafts stay consistent with it. When you send an email, the AI also suggests what the fixed rules missed, such as "the usual discount"; nothing is used until someone keeps it. Ask the agent to go through them:
+Everything anyone in the workspace told a company (prices, discounts, terms, promises, next steps) is kept on its account, and reply drafts stay consistent with it. When your agent answers a reply, it also names promises in our earlier emails that the fixed rules missed, such as "the usual discount"; nothing is used until someone keeps it. Ask the agent to go through them:
 
 > In Zorli, show me the commitments suggested for Copperleaf Digital from our sent mail. Keep the ones that are real promises, correcting the words if needed, and dismiss the rest.
 

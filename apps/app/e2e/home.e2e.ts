@@ -1,7 +1,7 @@
 /**
  * Home in Chromium (T-092, CR-114): against the real API Worker, the App
- * Worker and the fake BuildBase. A fresh workspace has nothing done and its
- * next step opens the mailbox screen; with the demo seeded, every step comes
+ * Worker and the fake BuildBase. A fresh workspace has nothing done, and the
+ * setup bar leads from connecting an agent to the mailbox screen; with the demo seeded, every step comes
  * from the server and Pause all sending stays in the navigation (CR-123,
  * UI-18). Home and its Help sheet pass axe with no sideways scroll
  * and 44 px targets at 375, 834 and 1280 px in both themes. Nothing outside
@@ -34,19 +34,36 @@ afterAll(async () => {
 });
 
 describe("Home", () => {
-  it("T-092 a fresh workspace has 0 of 8 done, and the next step opens the mailbox screen", async () => {
+  it("T-092 a fresh workspace has 0 of 9 done, and the steps lead on from connecting an agent to the mailbox screen", async () => {
     const page = await themedPage(founder, 1280, "light");
     await openHome(stack, page);
     const setup = page.getByRole("region", { name: "Setup" });
-    await setup.getByText("0 of 8 done").waitFor();
-    expect(await setup.getByRole("listitem").count()).toBe(8);
+    await setup.getByText("0 of 9 done").waitFor();
+    expect(await setup.getByRole("listitem").count()).toBe(9);
     expect(await page.getByRole("button", { name: "Pause all sending" }).count()).toBe(1);
-    const next = page.getByRole("region", { name: "Next step · 1 of 8" });
-    await next.getByText("Or ask your agent").waitFor();
-    await next.getByRole("link", { name: "Connect a mailbox" }).click();
+    const next = page.getByRole("region", { name: "Next step · 1 of 9" });
+    await next.getByRole("link", { name: "Connect your agent" }).click();
+    await page.waitForURL(/\/settings\/connect-agent$/);
+    const bar = page.getByRole("region", { name: "Setup steps" });
+    await bar.getByText(/^Step 1 of 9/).waitFor();
+    await bar.getByRole("link", { name: "Skip for now: Connect a mailbox" }).click();
     await page.waitForURL(/\/mailboxes\/connect$/);
+    await bar.getByText("Step 2 of 9: Connect a mailbox. Do it here.").waitFor();
     await page.close();
   });
+
+  for (const width of HOME_WIDTHS)
+    for (const theme of HOME_THEMES)
+      it(`CL-UI-05 CL-UI-06 CR-151 the setup bar passes axe with no sideways scroll and 44 px targets at ${String(width)}px (${theme})`, async () => {
+        const page = await themedPage(founder, width, theme);
+        await openHome(stack, page);
+        await page.getByRole("link", { name: "Connect your agent" }).first().click();
+        await page.getByRole("region", { name: "Setup steps" }).waitFor();
+        expect(await axeViolations(page)).toEqual([]);
+        expect(await scrollsSideways(page)).toBe(false);
+        expect(await smallTargets(page)).toEqual([]);
+        await page.close();
+      });
 
   it("T-092 the navigation's Home and /home both open Home at /", async () => {
     const page = await themedPage(founder, 1280, "light");
@@ -71,7 +88,7 @@ describe("Home", () => {
     const page = await themedPage(founder, 1280, "light");
     await openHome(stack, page);
     const setup = page.getByRole("region", { name: "Setup" });
-    const progress = (await setup.getByText(/^\d of 8 done$/).textContent()) ?? "";
+    const progress = (await setup.getByText(/^\d of 9 done$/).textContent()) ?? "";
     const done = Number(progress.split(" ")[0]);
     expect(done).toBeGreaterThan(0);
     expect(await setup.locator('li[data-status="done"]').count()).toBe(done);

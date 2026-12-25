@@ -81,10 +81,9 @@ describe("offers, personas and sequences over MCP", () => {
       app_url: `${APP}/sequences/${String(sequence["id"])}`,
     });
 
-    // The template library and the persona builder's conversation are readable.
+    // The template library is readable.
     expect(await tool("list_persona_templates", {})).toHaveProperty("items");
     expect(await tool("list_sequence_templates", {})).toHaveProperty("items");
-    expect(await tool("get_persona_builder", { personaId: "new" })).toHaveProperty("draft");
   });
 
   it("T-089 the tools' input is checked as the routes check it", async () => {

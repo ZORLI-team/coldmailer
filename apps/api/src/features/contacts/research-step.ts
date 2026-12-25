@@ -18,6 +18,8 @@ export async function findContactsInRun(
   pages: readonly ResearchPage[],
   /** People an agent named, each found on the page given for them (CR-185). */
   named: readonly NamedPerson[] = [],
+  /** The time zone the people work in, when the agent found it (CR-186). */
+  timeZone: string | null = null,
 ): Promise<FindSummary | null> {
   const { runtime, logger } = research;
   const fit = await fitOf(
@@ -43,6 +45,7 @@ export async function findContactsInRun(
       personaVersion: params.personaVersion,
       runId: params.runId,
       actor: params.actor,
+      timeZone,
     },
     pages,
     named,

@@ -1,11 +1,9 @@
 /**
  * The offer screenshots (F-033, D-024), with the demo seeded: the list;
  * InvoiceBot at version 2 with its approved answer; its version 1, read
- * only; a new offer, empty and then filled from the agent's draft of the
- * product page (the agent's request is answered in the browser, so no page
- * is fetched and no model is asked); and the inbox composer saving a sent
- * reply as an approved answer (the thread's draft is shown as sent in the
- * browser, since the demo sends nothing). Nothing else is saved.
+ * only; a new offer, empty; and the inbox composer saving a sent reply as an
+ * approved answer (the thread's draft is shown as sent in the browser, since
+ * the demo sends nothing). Nothing else is saved.
  */
 import type { Page } from "playwright";
 import { seedDemoDatabase } from "./demo-seed.ts";
@@ -16,41 +14,6 @@ type Shoot = (
   state: string,
   open: (page: Page) => Promise<void>,
 ) => Promise<void>;
-
-const DRAFTED = {
-  offer: {
-    name: "InvoiceBot for studios",
-    oneLiner: "InvoiceBot chases late invoices for design studios and stops when clients pay.",
-    productUrl: "https://studio.invoicebot.example/",
-    valueProps: [
-      "Sends payment reminders on the schedule you set",
-      "Stops each reminder the moment a client pays",
-      "Works with QuickBooks Online and Xero",
-    ],
-    proofPoints: [],
-    pricing: { text: "Plans start at [YOUR PRICE] a month.", published: false },
-  },
-  page: { url: "https://studio.invoicebot.example/", title: "InvoiceBot for studios" },
-};
-
-/** Answers the agent's request in the browser; answers the bodies it was asked with. */
-export async function answerOfferDraft(stack: Stack, page: Page): Promise<unknown[]> {
-  const asked: unknown[] = [];
-  await page.route(`${stack.apiOrigin}/v1/offers/draft`, async (route) => {
-    if (route.request().method() !== "POST") return route.continue();
-    asked.push(route.request().postDataJSON());
-    return route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      headers: {
-        "Access-Control-Allow-Origin": stack.appOrigin,
-        "Access-Control-Allow-Credentials": "true",
-      },
-      body: JSON.stringify(DRAFTED),
-    });
-  });
-  return asked;
-}
 
 export async function openDemoOffer(stack: Stack, page: Page): Promise<void> {
   await page.goto(`${stack.appOrigin}/offers`);
@@ -113,14 +76,6 @@ export async function shootOffers(stack: Stack, shootIn: Shoot): Promise<void> {
   await shoot("new", async (page) => {
     await page.goto(`${stack.appOrigin}/offers/new`);
     await page.getByRole("form", { name: "Offer" }).waitFor();
-  });
-  await shoot("new-drafted", async (page) => {
-    await answerOfferDraft(stack, page);
-    await page.goto(`${stack.appOrigin}/offers/new`);
-    const agent = page.getByRole("form", { name: "Draft from your product page" });
-    await agent.getByLabel("Page to read", { exact: true }).fill(DRAFTED.page.url);
-    await agent.getByRole("button", { name: "Draft from this page" }).click();
-    await agent.getByText("Drafted from InvoiceBot for studios.").waitFor();
   });
   // The inbox composer saving Priya's sent reply as an approved answer (AC-F033-3).
   await shootIn("inbox", "save-answer", async (page) => {

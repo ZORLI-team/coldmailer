@@ -5,6 +5,7 @@
  * other update (CR-125), and never sends, launches, resumes or approves. On a phone both fold into a row each
  * (the board's "What stays with you"); the page's header already says it.
  */
+import { Icon } from "@ce/ui";
 import type { ReactNode } from "react";
 import { useViewport } from "../../../../components/layout/viewport.ts";
 import { aw, type AgentKey } from "./messages.ts";
@@ -40,7 +41,10 @@ function Box({ id, headingKey, tone, folded, children }: BoxProps) {
   if (folded)
     return (
       <details className={className}>
-        <summary className="ui-label">{aw(headingKey)}</summary>
+        <summary className="ui-label">
+          {aw(headingKey)}
+          <Icon name="openMenu" />
+        </summary>
         {children}
       </details>
     );

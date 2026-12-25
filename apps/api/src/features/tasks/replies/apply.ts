@@ -1,7 +1,8 @@
 /**
  * Acting on a finished task about a reply (CR-185): its label is set as if
  * picked in the inbox, and its answer becomes the conversation's draft,
- * which a person approves there. Both decide from what is stored now, so
+ * which a person approves there, or the next version of the one it was asked
+ * to write again (CR-186). All decide from what is stored now, so
  * an event that arrives twice, or after the prospect wrote again, changes
  * nothing more.
  */
@@ -27,6 +28,8 @@ import type { TaskRow } from "../context.ts";
 import { agentsById } from "../list.ts";
 import { agentReplyIn } from "./check.ts";
 import { answerContext, replyOf, typeKeyOf, type WorkContext } from "./material.ts";
+import { applyPromises } from "./promises.ts";
+import { landRewrite } from "./rewrite.ts";
 
 /** What the event's handler commits by itself, with the mark that it ran. */
 export interface HandlerBatch {
@@ -114,6 +117,12 @@ async function applyAnswer(
   const author = await authorOf(context, task);
   // A person's own text is theirs to judge.
   const failures = author.person ? [] : agentReplyFailures(reply, built.context);
+  const generation = writtenOnce(reply, failures, author.person ? PERSON_WRITER : AGENT_WRITER);
+  const promptVersion = author.person ? PERSON_EDIT : AGENT_TEXT;
+  if (task.rewrite !== null) {
+    await landRewrite({ repository, sink }, task, { ...built, generation, promptVersion });
+    return;
+  }
   await landReply(
     ({ messageId }) =>
       Promise.resolve(
@@ -122,13 +131,9 @@ async function applyAnswer(
           ? null
           : {
               context: built.context,
-              generation: writtenOnce(
-                reply,
-                failures,
-                author.person ? PERSON_WRITER : AGENT_WRITER,
-              ),
+              generation,
               requestedBy: author.userId,
-              promptVersion: author.person ? PERSON_EDIT : AGENT_TEXT,
+              promptVersion,
             },
       ),
     repository,
@@ -144,6 +149,9 @@ export async function applyResult(
 ): Promise<void> {
   if (task.messageId === null || task.status !== "done") return;
   const key = await typeKeyOf(context, task);
-  if (key === READ_REPLY) await applyLabel(context, task);
+  if (key === READ_REPLY) {
+    await applyLabel(context, task);
+    await applyPromises(context, batch, task);
+  }
   if (key === ANSWER_REPLY) await applyAnswer(context, batch, task);
 }

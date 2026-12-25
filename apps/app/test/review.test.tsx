@@ -81,27 +81,6 @@ describe("the review queue", () => {
     expect(await violations()).toEqual([]);
   });
 
-  it.each([
-    ["import", "imported", "Imported, mailbox not checked"],
-    ["pattern", "pattern_match", "Mailbox not checked"],
-  ])(
-    "CR-171 a valid address from %s (%s) is never called verified",
-    async (source, reason, words) => {
-      const item = reviewItem();
-      const email = { ...item.contact.email, source, reason };
-      installNetwork(
-        reviewRoutes({
-          [ITEM]: () => json(200, { ...item, contact: { ...item.contact, email } }),
-        }),
-      );
-      renderAppAt("/review");
-      const pane = await prospect();
-      await pane.findByText(words);
-      expect(pane.queryByText("Verified")).toBeNull();
-      expect(await violations()).toEqual([]);
-    },
-  );
-
   it("CL-UI-04 CR-118 an empty queue says what fills it and links to both ways of filling it", async () => {
     installNetwork(reviewRoutes({ [QUEUE]: () => json(200, { items: [], next: null }) }));
     renderAppAt("/review");

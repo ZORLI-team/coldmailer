@@ -15,6 +15,7 @@ import { flat } from "../drafting/check/text.ts";
 import { dataValuesOf, type AngleRow } from "../angles/index.ts";
 import { findPersona } from "../personas/store.ts";
 import type { PersonaViewer } from "../personas/visible.ts";
+import { wordingFor, worded, type Wording } from "./as-sent.ts";
 import { REVIEW_ERRORS } from "./errors.ts";
 import { REJECT_REASONS, type RejectReason } from "./events.ts";
 import { addressOf, visiblePersonaIds } from "./queue.ts";
@@ -51,31 +52,50 @@ export function slotTextsOf(
   return angle.editedSlots ?? angle.slots;
 }
 
-/** The first email as it stands: an edited one is rendered from its slots, with the contact's facts. */
-function emailOf(
+interface Shown {
+  readonly subject: string;
+  readonly body: string;
+}
+
+/**
+ * The first email as it stands: worded by the campaign that sends it, which
+ * may use its own words and only some of the slots (CR-186), else as it was
+ * written. An edited one is rendered from its slots.
+ */
+function emailsOf(
   angle: AngleRow,
   contact: ContactRow | undefined,
   company: CompanyRow | undefined,
-): { subject: string; body: string } | null {
-  if (angle.editedSlots === null)
-    return angle.subject === null || angle.body === null
-      ? null
-      : { subject: angle.subject, body: angle.body };
-  const { subject, text } = renderTemplate(angle.template, {
-    ai: angle.editedSlots,
+  wording: Wording | null,
+): { own: Shown | null; shown: Shown | null; otherSubjects: string[] } {
+  const values = {
+    ai: slotTextsOf(angle),
     data: dataValuesOf({
       contact: { name: contact?.name ?? null, firstName: contact?.firstName ?? null },
       company: { name: company?.name ?? null, domain: company?.domain ?? "" },
     }),
-  });
-  return { subject, body: text };
+  };
+  if (angle.editedSlots === null && (angle.subject === null || angle.body === null))
+    return { own: null, shown: null, otherSubjects: [] };
+  let own = { subject: angle.subject ?? "", body: angle.body ?? "" };
+  if (angle.editedSlots !== null) {
+    const { subject, text } = renderTemplate(angle.template, values);
+    own = { subject, body: text };
+  }
+  if (wording === null) return { own, shown: own, otherSubjects: [] };
+  const { otherSubjects, ...shown } = worded(wording, values);
+  return { own, shown, otherSubjects };
 }
 
-/** The claims still in the email: an edit may have taken one out. */
-function claimsIn(angle: AngleRow, email: { subject: string; body: string } | null) {
-  if (angle.editedSlots === null || email === null) return angle.claims;
-  const text = flat(`${email.subject}\n${email.body}`);
-  return angle.claims.filter((claim) => text.includes(flat(claim.text)));
+/** The claims still in the email: an edit, or the campaign's own wording, may leave one out. */
+function claimsIn(angle: AngleRow, own: Shown | null, shown: Shown | null) {
+  if (own === null || shown === null) return angle.claims;
+  const has = (email: Shown, claim: AngleClaim) =>
+    flat(`${email.subject}\n${email.body}`).includes(flat(claim.text));
+  // A claim the writer put in other words is in neither, and stays while the email is as written.
+  return angle.claims.filter(
+    (claim) => has(shown, claim) || (angle.editedSlots === null && !has(own, claim)),
+  );
 }
 
 interface Page {
@@ -153,7 +173,13 @@ export async function reviewableAngle(
   return angle;
 }
 
-export async function reviewDetail(db: Database, member: PersonaViewer, contactId: string) {
+/** `campaignId` names the campaign to word the email for; left out, the one an approval would use. */
+export async function reviewDetail(
+  db: Database,
+  member: PersonaViewer,
+  contactId: string,
+  campaignId?: string,
+) {
   const angle = await reviewableAngle(db, member, contactId);
   const workspace = db.forWorkspace(member.workspaceId);
   const [[company], [contact], emails, [fit], [brief], persona, review, pages] = await Promise.all([
@@ -166,7 +192,11 @@ export async function reviewDetail(db: Database, member: PersonaViewer, contactI
     reviewOf(workspace, angle.contactId, angle.runId),
     pagesOf(db, member.workspaceId, angle.claims),
   ]);
-  const email = emailOf(angle, contact, company);
+  const wording = await wordingFor(db, member.workspaceId, angle, {
+    campaignId,
+    sequenceId: review?.sequenceId ?? null,
+  });
+  const { own, shown, otherSubjects } = emailsOf(angle, contact, company, wording);
   return {
     contactId: angle.contactId,
     companyId: angle.companyId,
@@ -202,8 +232,12 @@ export async function reviewDetail(db: Database, member: PersonaViewer, contactI
       angle.editedAt === null || angle.editedBy === null
         ? null
         : { by: angle.editedBy, byAgent: angle.editedByAgent === true, at: angle.editedAt },
-    email,
-    claims: claimsView(claimsIn(angle, email), pages),
+    email: shown,
+    sentBy:
+      wording === null
+        ? null
+        : { campaignId: wording.campaign.id, name: wording.campaign.name, otherSubjects },
+    claims: claimsView(claimsIn(angle, own, shown), pages),
     review: review === null ? null : decisionOf(review),
   };
 }

@@ -1,5 +1,5 @@
 /**
- * "Fill in with your AI" (CR-154): one button, the same on every screen that
+ * "Fill in with your agent" (CR-154): one button, the same on every screen that
  * asks a person to write something an agent can write over MCP. It opens the
  * two steps that takes: connect the agent (the MCP address, and whether
  * agent sign-in is ready), then paste the prompt made for that screen. The
@@ -15,7 +15,14 @@ import { copyText } from "./agent-prompt.tsx";
 import { gt } from "./messages.ts";
 import "../../styles/screens/guide.css";
 
-export function AgentFill({ prompt }: { prompt: string }) {
+export interface AgentFillProps {
+  prompt: string;
+  /** The button's words, where "Fill in with your agent" does not say what comes out. */
+  label?: string;
+  variant?: "primary" | "secondary";
+}
+
+export function AgentFill({ prompt, label, variant = "secondary" }: AgentFillProps) {
   const [open, setOpen] = useState(false);
   const close = () => {
     setOpen(false);
@@ -23,9 +30,9 @@ export function AgentFill({ prompt }: { prompt: string }) {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button>
+        <Button variant={variant}>
           <Icon name="agentAction" />
-          {gt("fill.button")}
+          {label ?? gt("fill.button")}
         </Button>
       </SheetTrigger>
       <SheetContent title={gt("fill.button")} closeLabel={gt("fill.close")}>

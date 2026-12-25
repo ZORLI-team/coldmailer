@@ -16,6 +16,7 @@ import {
   useListPersonas,
   useListSendingDomains,
   useListSequences,
+  useListTaskAgents,
   type Schemas,
 } from "@ce/client";
 import { useSaaSWorkspaces } from "@buildbase/sdk/react";
@@ -71,6 +72,7 @@ export function useHomeReads() {
   const enabled = useWorkspaceChosen();
   const personas = useListPersonas({}, { enabled });
   return {
+    agents: useListTaskAgents({}, { enabled }),
     mailboxes: useListMailboxes({}, { enabled }),
     domains: useListSendingDomains({}, { enabled }),
     offers: useListOffers({}, { enabled }),

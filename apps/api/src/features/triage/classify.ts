@@ -77,15 +77,15 @@ export type Decision =
       readonly details: TriageDetails | null;
     };
 
-/** The label a header rule gave, with nothing read from the text. */
-export function ruled(intent: TriageIntent): Decision {
+/** The label a rule gave, with what the rule itself read. */
+export function ruled(intent: TriageIntent, details: TriageDetails | null = null): Decision {
   return {
     status: "completed",
     intent,
     confidence: null,
     source: "rules",
     summary: null,
-    details: null,
+    details,
   };
 }
 

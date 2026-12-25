@@ -9,9 +9,11 @@ import type { ResearchVerdicts, TaskAnswers } from "@ce/core/tasks";
 import {
   isAsked,
   isReliable,
+  COMPANY_NAME,
   MUST_HAVE,
   RESEARCH_COMPANY,
   SIGNAL,
+  TIME_ZONE,
   verdictsOf,
   type ResearchAsks,
 } from "@ce/core/tasks";
@@ -42,7 +44,12 @@ const list = (answers: TaskAnswers, name: string): string[] => {
     : [];
 };
 
-const KNOWN: ReadonlySet<string> = new Set([...EVIDENCE_FIELDS, "people"]);
+const KNOWN: ReadonlySet<string> = new Set([
+  ...EVIDENCE_FIELDS,
+  "people",
+  COMPANY_NAME.name,
+  TIME_ZONE.name,
+]);
 
 /** The answers to the questions the workspace added to the type. */
 function ownAnswers(answers: TaskAnswers): NonNullable<ResearchFacts["answers"]> {

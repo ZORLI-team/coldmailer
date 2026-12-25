@@ -45,6 +45,7 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `SEQUENCE_STEPS_MAX`                  | `10`                                  | steps      | fixed     | Most steps one sequence version may have.                                                                                                                                                                  |
 | `SEQUENCE_STEP_DELAY_MAX_DAYS`        | `90`                                  | days       | fixed     | Longest wait a sequence step may set after the step before it.                                                                                                                                             |
 | `OUT_OF_OFFICE_PAUSE_DAYS`            | `7`                                   | days       | fixed     | How long an absence notice without a return date pauses the contact's enrolment.                                                                                                                           |
+| `RETURN_DATE_MAX_DAYS`                | `180`                                 | days       | fixed     | The furthest day of return an absence notice is believed about when no agent read it (CR-186).                                                                                                             |
 | `SEQUENCE_WAIT_MAX_DAYS`              | `30`                                  | days       | fixed     | Longest single wait of a sequence Workflow before it checks its enrolment again.                                                                                                                           |
 | `SEQUENCE_CHECKS_MAX`                 | `500`                                 | checks     | fixed     | Most checks one enrolment's Workflow makes before it stops as expired (Workflows limit an instance's steps).                                                                                               |
 | `SEQUENCE_BLOCKED_RETRY_HOURS`        | `6`                                   | hours      | fixed     | How long an enrolment whose mailbox or domain cannot send for now waits before trying its step again; it is tried sooner when the mailbox reconnects or resumes, or the domain passes its checks (CR-123). |
@@ -395,77 +396,83 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 
 ## Tasks
 
-| Name                            | Value   | Unit       | Scope | Meaning                                                                                           |
-| ------------------------------- | ------- | ---------- | ----- | ------------------------------------------------------------------------------------------------- |
-| `TASK_HOLD_MINUTES`             | `30`    | minutes    | fixed | How long an agent holds a task without a sign of life before it opens again (CR-185).             |
-| `TASK_PAID_HOLD_MINUTES`        | `120`   | minutes    | fixed | The same for a task that makes something with a paid tool (CR-185).                               |
-| `TASK_HOLD_MAX_MINUTES`         | `480`   | minutes    | fixed | Longest hold a task type may ask for (CR-185).                                                    |
-| `TASK_HELD_PER_WORKSPACE_MAX`   | `250`   | tasks      | fixed | Most tasks a workspace's agents hold at once (CR-185).                                            |
-| `TASK_SMALL_HELD_PER_AGENT_MAX` | `5`     | tasks      | fixed | Most small tasks one agent holds at once; of any other it holds one (CR-185).                     |
-| `TASK_FAILURES_MAX`             | `3`     | attempts   | fixed | Failed attempts after which a task goes to a person (CR-185).                                     |
-| `TASK_RESULT_TRIES_MAX`         | `3`     | results    | fixed | Results with a wrong field after which the field is given up (CR-185).                            |
-| `TASK_AGENT_FAILURES_MAX`       | `5`     | failures   | fixed | Failures in a row after which an agent is paused (CR-185).                                        |
-| `TASK_TYPE_FAILING_AGENTS`      | `3`     | agents     | fixed | Agents failing at one type within TASK_TYPE_FAILING_MINUTES that pause the type instead (CR-185). |
-| `TASK_TYPE_FAILING_MINUTES`     | `60`    | minutes    | fixed | How far back failures at one type are counted together (CR-185).                                  |
-| `TASK_FIRST_RETRY_MINUTES`      | `15`    | minutes    | fixed | First wait when a website or service is down (CR-185).                                            |
-| `TASK_SECOND_RETRY_MINUTES`     | `60`    | minutes    | fixed | Second wait when a website or service is down (CR-185).                                           |
-| `TASK_LAST_RETRY_MINUTES`       | `240`   | minutes    | fixed | Third and last wait before the task goes to a person (CR-185).                                    |
-| `TASK_LOW_RAISE_DAYS`           | `2`     | days       | fixed | Age at which an open Low task moves up to Normal, once (CR-185).                                  |
-| `TASK_RESULT_REUSE_DAYS`        | `30`    | days       | fixed | How long a finished result answers the same request again (CR-185).                               |
-| `TASK_AGENT_ACTIVE_MINUTES`     | `60`    | minutes    | fixed | How long after its last call an agent is still shown as connected (CR-185).                       |
-| `TASK_SWEEP_BATCH`              | `100`   | tasks      | fixed | Most due tasks one run of the every-minute job handles (CR-185).                                  |
-| `TASK_TYPES_MAX`                | `100`   | types      | fixed | Most task types a workspace may have (CR-185).                                                    |
-| `TASK_FIELDS_MAX`               | `30`    | fields     | fixed | Most fields the form of a task may have (CR-185).                                                 |
-| `TASK_FIELD_CHOICES_MAX`        | `30`    | choices    | fixed | Most choices, or columns, one field may have (CR-185).                                            |
-| `TASK_TOOLS_MAX`                | `20`    | tools      | fixed | Most tools a task may need, or an agent may name (CR-185).                                        |
-| `TASK_LABEL_MAX_CHARACTERS`     | `120`   | characters | fixed | Longest name of a task, type, field or tool (CR-185).                                             |
-| `TASK_DETAILS_MAX_CHARACTERS`   | `8000`  | characters | fixed | Longest guide of a type, or details of a task (CR-185).                                           |
-| `TASK_NOTE_MAX_CHARACTERS`      | `2000`  | characters | fixed | Longest note on a task (CR-185).                                                                  |
-| `TASK_VALUE_MAX_CHARACTERS`     | `10000` | characters | fixed | Longest text one field may hold (CR-185).                                                         |
-| `TASK_LIST_ITEMS_MAX`           | `200`   | items      | fixed | Most items, or rows, one field may hold (CR-185).                                                 |
-| `TASK_PAGE_SIZE`                | `50`    | tasks      | fixed | Tasks on one page of the list (CR-185).                                                           |
-| `TASK_SCREEN_REFRESH_SECONDS`   | `15`    | seconds    | fixed | How often the open Tasks screen reads its list and its agents again (CR-185).                     |
-| `TASK_SENT_MAX_CHARACTERS`      | `200`   | characters | fixed | Longest part of a wrong answer sent back to the agent (CR-185).                                   |
-| `TASK_IDLE_WAIT_SECONDS`        | `120`   | seconds    | fixed | How long an agent that can wait is told to wait when no task is ready (CR-185).                   |
-| `TASK_IDLE_SPREAD_SECONDS`      | `60`    | seconds    | fixed | Over how long the agents told to wait are spread, so they do not return together (CR-185).        |
-| `TASK_WAKE_ON_TAKE`             | `20`    | tasks      | fixed | Most due tasks one ask for work puts back in the list itself, when none is ready (CR-185).        |
-| `EMAIL_GROUP_MAX` | `100` | emails | fixed | Most first emails a person approves as one group (CR-185). |
-| `EMAIL_GROUP_SAMPLE` | `20` | emails | fixed | How many of a group's emails, picked at random, are read before the rest can be approved; a person may read more, and a smaller group is read whole (CR-185). |
-| `EMAIL_GROUP_BATCH_SIZE` | `10` | emails | fixed | Most emails of a group one queue message approves or takes back; the rest go on in follow-up messages (CR-185). |
-| `EMAIL_GROUPS_SHOWN` | `10` | groups | fixed | How many of the newest groups Review lists (CR-185). |
-| `TASK_EMAILS_AHEAD_DAYS` | `3` | days | fixed | Research and first emails pause for agents once enough emails are ready or being written for the free first-email places of this many days (CR-185). |
-| `TASK_EMAILS_AHEAD_MIN` | `20` | emails | fixed | As many first emails may be ready even where the mailboxes have fewer free places, or none is connected yet (CR-185). |
-| `TASK_EMAILS_COUNTED_DAYS` | `30` | days | fixed | How far back written first emails that wait for a decision are counted for it (CR-185). |
-| `TASK_IMPROVE_AFTER` | `20` | tasks | fixed | Finished tasks of a type, since the last suggestion, before an agent is asked for one; also how many a version needs before its results are compared (CR-185). |
-| `TASK_IMPROVE_READ` | `100` | tasks | fixed | Most finished tasks of a type looked at for a suggestion, newest first (CR-185). |
-| `TASK_IMPROVE_SIGNALS_MIN` | `3` | tasks | fixed | Fewest of them that a person changed or turned down, or that went wrong, before an agent is asked (CR-185). |
-| `TASK_IMPROVE_CASES_SHOWN` | `30` | tasks | fixed | Most such tasks an agent gets to read for one suggestion (CR-185). |
-| `TASK_IMPROVE_CASES_MIN` | `2` | tasks | fixed | Fewest tasks a suggested change must name (CR-185). |
-| `TASK_IMPROVE_EARLIER_SHOWN` | `5` | suggestions | fixed | How many earlier suggestions, and notes on groups of emails, the agent sees (CR-185). |
-| `TASK_RESULTS_DAYS` | `90` | days | fixed | How far back finished tasks count in the results of a type's versions (CR-185). |
-| `TASK_TYPE_VERSIONS_SHOWN` | `20` | versions | fixed | How many of a type's newest versions are listed with their results (CR-185). |
-| `TASK_WAITS_FOR_MAX` | `10` | tasks | fixed | Most tasks one task may wait for (CR-185). |
-| `TASK_CHAIN_MAX` | `5` | tasks | fixed | Most tasks in a row that wait for each other (CR-185). |
-| `TASK_WAIT_MAX_DAYS` | `30` | days | fixed | Longest time after which a task may go on without the one it waits for (CR-185). |
-| `TASK_READ_REPLY_MINUTES` | `60` | minutes | fixed | When a reply an agent is to read is late, and the mailbox's owner is told (CR-185). |
-| `TASK_POSSIBLE_STOP_MINUTES` | `15` | minutes | fixed | As `TASK_READ_REPLY_MINUTES`, for a reply whose words may ask to stop (CR-185). |
-| `TASK_ANSWER_REPLY_HOURS` | `4` | working hours | fixed | When an answer an agent is to write is late, and the mailbox's owner is told (CR-185). |
-| `TASK_LATE_AGAIN_HOURS` | `4` | hours | fixed | The owner of a mailbox is told of late work at most once in this time (CR-185). |
-| `TASK_HOLDING_REPLY_MAX_CHARACTERS` | `500` | characters | fixed | Longest short reply that goes out for approval first when an answer is late (CR-185). |
-| `TASK_SUMMARY_MAX_WORDS` | `40` | words | fixed | Longest one-sentence summary an agent gives of a reply (CR-185). |
-| `TASK_RESEARCH_SUMMARY_MAX_WORDS` | `100` | words | fixed | Longest summary of a company an agent may hand in (CR-185). |
-| `FIT_SIGNAL_POINTS` | `10` | points | fixed | Points above the persona's threshold for each buying signal an agent's checked research shows, at most FIT_SCORE_MAX (CR-185). |
-| `TASK_RULES_MAX` | `50` | rules | fixed | Most rules a workspace may have (CR-185). |
-| `TASK_RULE_STEPS_MAX` | `4` | tasks | fixed | Most tasks one rule adds at a time; with the answer that waits for them, a chain stays within TASK_CHAIN_MAX (CR-185). |
-| `TASK_RULE_CHOICES_MAX` | `50` | choices | fixed | Most personas, or campaigns, one rule may name (CR-185). |
-| `TASK_RULE_PER_DAY` | `20` | runs | fixed | How often a rule may run in 24 hours, until the workspace says otherwise (CR-185). |
-| `TASK_RULE_PER_DAY_MAX` | `1000` | runs | fixed | The most it may be set to (CR-185). |
-| `TASK_RULE_WAIT_DAYS` | `7` | days | fixed | How long nobody must have answered after the last email, until the rule says otherwise (CR-185). |
-| `TASK_RULE_WAIT_MAX_DAYS` | `60` | days | fixed | The most it may be set to (CR-185). |
-| `TASK_RULE_ANSWER_WAIT_HOURS` | `24` | hours | fixed | How long an answer waits for the tasks a rule added for it, until the rule says otherwise (CR-185). |
-| `TASK_RULE_ANSWER_WAIT_MAX_HOURS` | `168` | hours | fixed | The most it may be set to (CR-185). |
-| `TASK_AGENT_RATE_LIMIT_REQUESTS` | `60` | requests | fixed | Most calls about its tasks one agent may make in one TASK_AGENT_RATE_LIMIT_PERIOD_SECONDS; more answer `assistant.slow_down` (CR-185). |
-| `TASK_AGENT_RATE_LIMIT_PERIOD_SECONDS` | `60` | seconds | fixed | The window of one agent's limit (Cloudflare's rate limiting binding takes 10 or 60) (CR-185). |
+| Name                                   | Value   | Unit          | Scope | Meaning                                                                                                                                                        |
+| -------------------------------------- | ------- | ------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TASK_HOLD_MINUTES`                    | `30`    | minutes       | fixed | How long an agent holds a task without a sign of life before it opens again (CR-185).                                                                          |
+| `TASK_PAID_HOLD_MINUTES`               | `120`   | minutes       | fixed | The same for a task that makes something with a paid tool (CR-185).                                                                                            |
+| `TASK_HOLD_MAX_MINUTES`                | `480`   | minutes       | fixed | Longest hold a task type may ask for (CR-185).                                                                                                                 |
+| `TASK_HELD_PER_WORKSPACE_MAX`          | `250`   | tasks         | fixed | Most tasks a workspace's agents hold at once (CR-185).                                                                                                         |
+| `TASK_SMALL_HELD_PER_AGENT_MAX`        | `5`     | tasks         | fixed | Most small tasks one agent holds at once; of any other it holds one (CR-185).                                                                                  |
+| `TASK_FAILURES_MAX`                    | `3`     | attempts      | fixed | Failed attempts after which a task goes to a person (CR-185).                                                                                                  |
+| `TASK_RESULT_TRIES_MAX`                | `3`     | results       | fixed | Results with a wrong field after which the field is given up (CR-185).                                                                                         |
+| `TASK_AGENT_FAILURES_MAX`              | `5`     | failures      | fixed | Failures in a row after which an agent is paused (CR-185).                                                                                                     |
+| `TASK_TYPE_FAILING_AGENTS`             | `3`     | agents        | fixed | Agents failing at one type within TASK_TYPE_FAILING_MINUTES that pause the type instead (CR-185).                                                              |
+| `TASK_TYPE_FAILING_MINUTES`            | `60`    | minutes       | fixed | How far back failures at one type are counted together (CR-185).                                                                                               |
+| `TASK_FIRST_RETRY_MINUTES`             | `15`    | minutes       | fixed | First wait when a website or service is down (CR-185).                                                                                                         |
+| `TASK_SECOND_RETRY_MINUTES`            | `60`    | minutes       | fixed | Second wait when a website or service is down (CR-185).                                                                                                        |
+| `TASK_LAST_RETRY_MINUTES`              | `240`   | minutes       | fixed | Third and last wait before the task goes to a person (CR-185).                                                                                                 |
+| `TASK_LOW_RAISE_DAYS`                  | `2`     | days          | fixed | Age at which an open Low task moves up to Normal, once (CR-185).                                                                                               |
+| `TASK_RESULT_REUSE_DAYS`               | `30`    | days          | fixed | How long a finished result answers the same request again (CR-185).                                                                                            |
+| `TASK_AGENT_ACTIVE_MINUTES`            | `60`    | minutes       | fixed | How long after its last call an agent is still shown as connected (CR-185).                                                                                    |
+| `TASK_SWEEP_BATCH`                     | `100`   | tasks         | fixed | Most due tasks one run of the every-minute job handles (CR-185).                                                                                               |
+| `TASK_TYPES_MAX`                       | `100`   | types         | fixed | Most task types a workspace may have (CR-185).                                                                                                                 |
+| `TASK_FIELDS_MAX`                      | `30`    | fields        | fixed | Most fields the form of a task may have (CR-185).                                                                                                              |
+| `TASK_FIELD_CHOICES_MAX`               | `30`    | choices       | fixed | Most choices, or columns, one field may have (CR-185).                                                                                                         |
+| `TASK_TOOLS_MAX`                       | `20`    | tools         | fixed | Most tools a task may need, or an agent may name (CR-185).                                                                                                     |
+| `TASK_LABEL_MAX_CHARACTERS`            | `120`   | characters    | fixed | Longest name of a task, type, field or tool (CR-185).                                                                                                          |
+| `TASK_DETAILS_MAX_CHARACTERS`          | `8000`  | characters    | fixed | Longest guide of a type, or details of a task (CR-185).                                                                                                        |
+| `TASK_NOTE_MAX_CHARACTERS`             | `2000`  | characters    | fixed | Longest note on a task (CR-185).                                                                                                                               |
+| `TASK_VALUE_MAX_CHARACTERS`            | `10000` | characters    | fixed | Longest text one field may hold (CR-185).                                                                                                                      |
+| `TASK_LIST_ITEMS_MAX`                  | `200`   | items         | fixed | Most items, or rows, one field may hold (CR-185).                                                                                                              |
+| `TASK_PAGE_SIZE`                       | `50`    | tasks         | fixed | Tasks on one page of the list (CR-185).                                                                                                                        |
+| `TASK_SCREEN_REFRESH_SECONDS`          | `15`    | seconds       | fixed | How often the open Tasks screen reads its list and its agents again (CR-185).                                                                                  |
+| `TASK_SENT_MAX_CHARACTERS`             | `200`   | characters    | fixed | Longest part of a wrong answer sent back to the agent (CR-185).                                                                                                |
+| `TASK_IDLE_WAIT_SECONDS`               | `120`   | seconds       | fixed | How long an agent that can wait is told to wait when no task is ready (CR-185).                                                                                |
+| `TASK_IDLE_SPREAD_SECONDS`             | `60`    | seconds       | fixed | Over how long the agents told to wait are spread, so they do not return together (CR-185).                                                                     |
+| `TASK_NEXT_WAIT_SECONDS`               | `20`    | seconds       | fixed | How soon an agent asks again while the next tasks are being prepared (CR-186).                                                                                 |
+| `TASK_FOLLOW_SECONDS`                  | `60`    | seconds       | fixed | How long after a finished task another one may still follow from it, so an agent is not told to stop (CR-186).                                                 |
+| `TASK_PREPARE_MAX_SECONDS`             | `600`   | seconds       | fixed | How long a company's pages may take to read before its research no longer counts as on its way (CR-186).                                                       |
+| `TASK_WAKE_ON_TAKE`                    | `20`    | tasks         | fixed | Most due tasks one ask for work puts back in the list itself, when none is ready (CR-185).                                                                     |
+| `EMAIL_GROUP_MAX`                      | `100`   | emails        | fixed | Most first emails a person approves as one group (CR-185).                                                                                                     |
+| `EMAIL_GROUP_SAMPLE`                   | `20`    | emails        | fixed | How many of a group's emails, picked at random, are read before the rest can be approved; a person may read more, and a smaller group is read whole (CR-185).  |
+| `EMAIL_GROUP_BATCH_SIZE`               | `10`    | emails        | fixed | Most emails of a group one queue message approves or takes back; the rest go on in follow-up messages (CR-185).                                                |
+| `EMAIL_GROUPS_SHOWN`                   | `10`    | groups        | fixed | How many of the newest groups Review lists (CR-185).                                                                                                           |
+| `TASK_EMAILS_AHEAD_DAYS`               | `3`     | days          | fixed | Research and first emails pause for agents once enough emails are ready or being written for the free first-email places of this many days (CR-185).           |
+| `TASK_EMAILS_AHEAD_MIN`                | `20`    | emails        | fixed | As many first emails may be ready even where the mailboxes have fewer free places, or none is connected yet (CR-185).                                          |
+| `TASK_EMAILS_COUNTED_DAYS`             | `30`    | days          | fixed | How far back written first emails that wait for a decision are counted for it (CR-185).                                                                        |
+| `TASK_IMPROVE_AFTER`                   | `20`    | tasks         | fixed | Finished tasks of a type, since the last suggestion, before an agent is asked for one; also how many a version needs before its results are compared (CR-185). |
+| `TASK_IMPROVE_READ`                    | `100`   | tasks         | fixed | Most finished tasks of a type looked at for a suggestion, newest first (CR-185).                                                                               |
+| `TASK_IMPROVE_SIGNALS_MIN`             | `3`     | tasks         | fixed | Fewest of them that a person changed or turned down, or that went wrong, before an agent is asked (CR-185).                                                    |
+| `TASK_IMPROVE_CASES_SHOWN`             | `30`    | tasks         | fixed | Most such tasks an agent gets to read for one suggestion (CR-185).                                                                                             |
+| `TASK_IMPROVE_CASES_MIN`               | `2`     | tasks         | fixed | Fewest tasks a suggested change must name (CR-185).                                                                                                            |
+| `TASK_IMPROVE_EARLIER_SHOWN`           | `5`     | suggestions   | fixed | How many earlier suggestions, and notes on groups of emails, the agent sees (CR-185).                                                                          |
+| `TASK_RESULTS_DAYS`                    | `90`    | days          | fixed | How far back finished tasks count in the results of a type's versions (CR-185).                                                                                |
+| `TASK_TYPE_VERSIONS_SHOWN`             | `20`    | versions      | fixed | How many of a type's newest versions are listed with their results (CR-185).                                                                                   |
+| `TASK_WAITS_FOR_MAX`                   | `10`    | tasks         | fixed | Most tasks one task may wait for (CR-185).                                                                                                                     |
+| `TASK_CHAIN_MAX`                       | `5`     | tasks         | fixed | Most tasks in a row that wait for each other (CR-185).                                                                                                         |
+| `TASK_WAIT_MAX_DAYS`                   | `30`    | days          | fixed | Longest time after which a task may go on without the one it waits for (CR-185).                                                                               |
+| `TASK_READ_REPLY_MINUTES`              | `60`    | minutes       | fixed | When a reply an agent is to read is late, and the mailbox's owner is told (CR-185).                                                                            |
+| `TASK_POSSIBLE_STOP_MINUTES`           | `15`    | minutes       | fixed | As `TASK_READ_REPLY_MINUTES`, for a reply whose words may ask to stop (CR-185).                                                                                |
+| `TASK_ANSWER_REPLY_HOURS`              | `4`     | working hours | fixed | When an answer an agent is to write is late, and the mailbox's owner is told (CR-185).                                                                         |
+| `TASK_LATE_AGAIN_HOURS`                | `4`     | hours         | fixed | The owner of a mailbox is told of late work at most once in this time (CR-185).                                                                                |
+| `TASK_UNATTENDED_HOURS`                | `2`     | hours         | fixed | How long a task waits, with no agent asking for work, before the workspace's admins are told (CR-186).                                                         |
+| `TASK_UNATTENDED_AGAIN_HOURS`          | `24`    | hours         | fixed | The admins are told that no agent is working at most once in this time (CR-186).                                                                               |
+| `TASK_UNATTENDED_CHECK_MINUTES`        | `15`    | minutes       | fixed | How often the task job looks for workspaces whose work waits with no agent (CR-186).                                                                           |
+| `TASK_HOLDING_REPLY_MAX_CHARACTERS`    | `500`   | characters    | fixed | Longest short reply that goes out for approval first when an answer is late (CR-185).                                                                          |
+| `TASK_SUMMARY_MAX_WORDS`               | `40`    | words         | fixed | Longest one-sentence summary an agent gives of a reply (CR-185).                                                                                               |
+| `TASK_RESEARCH_SUMMARY_MAX_WORDS`      | `100`   | words         | fixed | Longest summary of a company an agent may hand in (CR-185).                                                                                                    |
+| `FIT_SIGNAL_POINTS`                    | `10`    | points        | fixed | Points above the persona's threshold for each buying signal an agent's checked research shows, at most FIT_SCORE_MAX (CR-185).                                 |
+| `TASK_RULES_MAX`                       | `50`    | rules         | fixed | Most rules a workspace may have (CR-185).                                                                                                                      |
+| `TASK_RULE_STEPS_MAX`                  | `4`     | tasks         | fixed | Most tasks one rule adds at a time; with the answer that waits for them, a chain stays within TASK_CHAIN_MAX (CR-185).                                         |
+| `TASK_RULE_CHOICES_MAX`                | `50`    | choices       | fixed | Most personas, or campaigns, one rule may name (CR-185).                                                                                                       |
+| `TASK_RULE_PER_DAY`                    | `20`    | runs          | fixed | How often a rule may run in 24 hours, until the workspace says otherwise (CR-185).                                                                             |
+| `TASK_RULE_PER_DAY_MAX`                | `1000`  | runs          | fixed | The most it may be set to (CR-185).                                                                                                                            |
+| `TASK_RULE_WAIT_DAYS`                  | `7`     | days          | fixed | How long nobody must have answered after the last email, until the rule says otherwise (CR-185).                                                               |
+| `TASK_RULE_WAIT_MAX_DAYS`              | `60`    | days          | fixed | The most it may be set to (CR-185).                                                                                                                            |
+| `TASK_RULE_ANSWER_WAIT_HOURS`          | `24`    | hours         | fixed | How long an answer waits for the tasks a rule added for it, until the rule says otherwise (CR-185).                                                            |
+| `TASK_RULE_ANSWER_WAIT_MAX_HOURS`      | `168`   | hours         | fixed | The most it may be set to (CR-185).                                                                                                                            |
+| `TASK_AGENT_RATE_LIMIT_REQUESTS`       | `60`    | requests      | fixed | Most calls about its tasks one agent may make in one TASK_AGENT_RATE_LIMIT_PERIOD_SECONDS; more answer `assistant.slow_down` (CR-185).                         |
+| `TASK_AGENT_RATE_LIMIT_PERIOD_SECONDS` | `60`    | seconds       | fixed | The window of one agent's limit (Cloudflare's rate limiting binding takes 10 or 60) (CR-185).                                                                  |
 
 ## Budgets
 

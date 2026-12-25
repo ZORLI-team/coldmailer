@@ -104,6 +104,7 @@ describe("the outbox sweeper", () => {
       "approval_reminders",
       "follow_ups",
       "tasks",
+      "unattended_tasks",
       "tracking_domains",
       "tracking_retention",
       "webhook_retries",

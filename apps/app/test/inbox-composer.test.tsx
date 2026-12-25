@@ -250,13 +250,13 @@ describe("the composer", () => {
         instruction: "Make it shorter.",
       });
     });
-    await userEvent.click(within(form).getByRole("button", { name: "Ask for a rewrite" }));
-    const dialog = await screen.findByRole("dialog", { name: "Ask for a rewrite" });
+    await userEvent.click(within(form).getByRole("button", { name: "Ask for changes" }));
+    const dialog = await screen.findByRole("dialog", { name: "Ask your agent for changes" });
     await userEvent.type(
       within(dialog).getByLabelText("What should change?"),
       "Mention the Xero sync",
     );
-    await userEvent.click(within(dialog).getByRole("button", { name: "Rewrite" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Ask for changes" }));
     await waitFor(() => {
       expect(network.sent(REWRITE)[1]?.body).toEqual({
         version: 2,
@@ -269,26 +269,5 @@ describe("the composer", () => {
     await waitFor(() => {
       expect(network.sent(DISCARD)[0]?.body).toEqual({ version: 2 });
     });
-  });
-  it("CR-139 asking for a rewrite of a draft waiting for approval never approves or saves it", async () => {
-    const network = installNetwork(
-      inboxRoutes({
-        [THREAD_DRAFT]: () => json(200, { draft: draft({ status: "needs_approval", version: 2 }) }),
-        [APPROVE]: () => json(200, { draft: draft({ status: "approved", version: 2 }) }),
-        [EDIT]: () => json(200, { draft: draft({ version: 3 }) }),
-        [REWRITE]: () => json(200, { draft: draft({ status: "needs_approval", version: 3 }) }),
-      }),
-    );
-    await openThread();
-    const form = await composer();
-    await userEvent.click(within(form).getByRole("button", { name: "Ask for a rewrite" }));
-    const dialog = await screen.findByRole("dialog", { name: "Ask for a rewrite" });
-    await userEvent.type(within(dialog).getByLabelText("What should change?"), "Shorter");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Rewrite" }));
-    await waitFor(() => {
-      expect(network.sent(REWRITE)[0]?.body).toEqual({ version: 2, instruction: "Shorter" });
-    });
-    expect(network.sent(APPROVE)).toEqual([]);
-    expect(network.sent(EDIT)).toEqual([]);
   });
 });

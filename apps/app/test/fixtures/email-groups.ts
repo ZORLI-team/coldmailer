@@ -2,7 +2,7 @@
 import { ACCESS, access } from "./attributes.ts";
 import { CAMPAIGN_ID } from "./campaigns.ts";
 import { API, json, type Routes } from "./fake-api.ts";
-import { DANIEL, RHEA, RUN, reviewItem, reviewRoutes } from "./review.ts";
+import { DANIEL, ITEM, RHEA, RUN, reviewItem, reviewRoutes } from "./review.ts";
 
 export const GROUP_ID = "egr_01JD0000000000000000000001";
 export const GROUPS = `GET ${API}/v1/email-groups`;
@@ -85,7 +85,8 @@ export function groupRoutes(group: () => unknown, extra: Routes = {}): Routes {
         groups: [],
       }),
     [GROUP]: () => json(200, group()),
-    [`GET ${API}/v1/review/${RHEA}`]: () =>
+    [`${ITEM}?campaignId=${CAMPAIGN_ID}`]: () => json(200, reviewItem()),
+    [`GET ${API}/v1/review/${RHEA}?campaignId=${CAMPAIGN_ID}`]: () =>
       json(
         200,
         reviewItem({

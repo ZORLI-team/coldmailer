@@ -1,7 +1,7 @@
 /**
  * An offer being edited (F-033): its name, one-liner, product address,
- * value props, proof points and pricing policy, beside the agent that
- * drafts them from the product page (AC-F033-2). Saving an offer that
+ * value props, proof points and pricing policy; the person's agent can write
+ * them from the product page instead (AC-F033-2, CR-186). Saving an offer that
  * exists writes a new version; earlier ones stay readable (AC-F033-1).
  * Problems are said by the field before anything is sent.
  */
@@ -10,9 +10,7 @@ import { OFFER_TEXT_MAX_CHARACTERS } from "@ce/core/constants";
 import { Button, CheckboxField, Field, Input, Textarea } from "@ce/ui";
 import { useState, type ReactNode, type SyntheticEvent } from "react";
 import { ofw } from "./messages.ts";
-import type { OfferChanges } from "../queries.ts";
-import { AgentDraft } from "./agent-draft.tsx";
-import { draftOf, problemsOf, type ListKey, type OfferDraft } from "./draft.ts";
+import { problemsOf, type ListKey, type OfferDraft } from "./draft.ts";
 import { ListField } from "./list-field.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { UnsavedGuard } from "../../../components/unsaved/unsaved-guard.tsx";
@@ -25,10 +23,9 @@ export interface OfferEditorProps {
   saving: boolean;
   error: ApiError | null;
   onSave: (draft: OfferDraft) => void;
-  agent: OfferChanges["draft"];
   /** A new offer may be saved as it is (its problems are then said); an edit needs a change. */
   isNew?: boolean;
-  /** Shown under the agent: the approved answers, for an offer that exists. */
+  /** Beside the form: the approved answers, for an offer that exists. */
   aside?: ReactNode;
 }
 
@@ -38,7 +35,7 @@ const LISTS: readonly { key: ListKey; prefix: "valueProps" | "proofPoints" }[] =
 ];
 
 export function OfferEditor(props: OfferEditorProps) {
-  const { initial, saveLabel, saving, error, onSave, agent, isNew = false, onDiscard } = props;
+  const { initial, saveLabel, saving, error, onSave, isNew = false, onDiscard } = props;
   const [draft, setDraft] = useState(initial);
   const [tried, setTried] = useState(false);
   // The fields as last sent to be saved: the save's own navigation is not asked about.
@@ -164,17 +161,7 @@ export function OfferEditor(props: OfferEditorProps) {
           ) : null}
         </div>
       </form>
-      <div className="ce-offer__aside">
-        <AgentDraft
-          draft={agent}
-          initialAddress={initial.productUrl}
-          onDrafted={(content) => {
-            setDraft(draftOf(content));
-            setTried(false);
-          }}
-        />
-        {props.aside}
-      </div>
+      <div className="ce-offer__aside">{props.aside}</div>
     </div>
   );
 }

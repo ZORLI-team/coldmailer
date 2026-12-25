@@ -12,6 +12,7 @@
  * - `task_skips`: the tasks an agent gave up, which it is not offered again.
  * - `task_links`: the tasks a task waits for, whose results it then gets.
  * - `task_pauses`: the workspace, a person or a type that is paused.
+ * - `task_alerts`: when the workspace was last told that no agent is working.
  * Rules that add tasks are in `task-rules.ts`.
  */
 import type {
@@ -22,6 +23,7 @@ import type {
   TaskHistoryKind,
   TaskIfAwaitedFails,
   TaskPriority,
+  TaskRewrite,
   TaskStatus,
 } from "@ce/core/tasks";
 import { sql } from "drizzle-orm";
@@ -89,6 +91,8 @@ export const tasks = sqliteTable(
     details: text("details").notNull(),
     /** The task's own form, in place of its type's; null to use the type's. */
     fields: text("fields", { mode: "json" }).$type<TaskField[]>(),
+    /** The draft it writes again on a person's words (CR-186); null for any other task. */
+    rewrite: text("rewrite", { mode: "json" }).$type<TaskRewrite>(),
     /** The tools it needs, its type's among them; an agent without one is not offered it. */
     tools: text("tools", { mode: "json" }).$type<string[]>().notNull(),
     /** What it is about; each may be null. */
@@ -186,6 +190,9 @@ export const tasks = sqliteTable(
     index("tasks_contact").on(table.workspaceId, table.contactId),
     index("tasks_run").on(table.workspaceId, table.runId),
     index("tasks_thread").on(table.workspaceId, table.threadId),
+    index("tasks_open_age")
+      .on(table.workspaceId, table.createdAt)
+      .where(sql`status = 'open'`),
     index("tasks_wake")
       .on(table.wakeAt)
       .where(sql`wake_at is not null`),
@@ -223,49 +230,6 @@ export const taskHistory = sqliteTable(
   ],
 );
 
-export const taskAgents = sqliteTable(
-  "task_agents",
-  {
-    ...scopeColumns(),
-    /** A `wrk_` id. */
-    id: text("id").primaryKey(),
-    /** Its place among the workspace's agents: "Agent 7". */
-    number: integer("number").notNull(),
-    name: text("name").notNull(),
-    /** The person whose sign-in it works under. */
-    userId: text("user_id").notNull(),
-    /** The person and the request that made it: asked again, it gets the same number. */
-    startKey: text("start_key").notNull(),
-    tools: text("tools", { mode: "json" }).$type<string[]>().notNull(),
-    /** The types a person limits it to; null for all. */
-    typeIds: text("type_ids", { mode: "json" }).$type<string[]>(),
-    /** Failures since its last accepted result. */
-    failures: integer("failures").notNull(),
-    pausedAt: integer("paused_at"),
-    /** Who paused it: a user id, or null for Zorli after too many failures. */
-    pausedBy: text("paused_by"),
-    lastSeenAt: integer("last_seen_at").notNull(),
-  },
-  (table) => [
-    uniqueIndex("task_agents_number").on(table.workspaceId, table.number),
-    uniqueIndex("task_agents_start").on(table.workspaceId, table.startKey),
-    index("task_agents_seen").on(table.workspaceId, table.lastSeenAt),
-  ],
-);
-
-export const taskSkips = sqliteTable(
-  "task_skips",
-  {
-    ...scopeColumns(),
-    taskId: text("task_id").notNull(),
-    agentId: text("agent_id").notNull(),
-  },
-  (table) => [
-    primaryKey({ columns: [table.agentId, table.taskId] }),
-    index("task_skips_workspace").on(table.workspaceId, table.agentId, table.taskId),
-  ],
-);
-
 export const taskLinks = sqliteTable(
   "task_links",
   {
@@ -283,16 +247,4 @@ export const taskLinks = sqliteTable(
     index("task_links_workspace").on(table.workspaceId, table.taskId),
     index("task_links_waits_for").on(table.workspaceId, table.waitsForId),
   ],
-);
-
-export const taskPauses = sqliteTable(
-  "task_pauses",
-  {
-    ...scopeColumns(),
-    /** `workspace`, a user id, or a `tty_` id. */
-    scope: text("scope").notNull(),
-    /** Who paused it: a user id, or null for Zorli after several agents failed. */
-    pausedBy: text("paused_by"),
-  },
-  (table) => [uniqueIndex("task_pauses_workspace_scope").on(table.workspaceId, table.scope)],
 );

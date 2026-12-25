@@ -2,7 +2,15 @@
 import type { Schemas } from "@ce/client";
 
 export type StepId =
-  "mailbox" | "domain" | "offer" | "persona" | "sequence" | "companies" | "calibrate" | "campaign";
+  | "agent"
+  | "mailbox"
+  | "domain"
+  | "offer"
+  | "persona"
+  | "sequence"
+  | "companies"
+  | "calibrate"
+  | "campaign";
 
 export type StepStatus = "done" | "todo" | "waiting" | "unknown";
 
@@ -22,7 +30,9 @@ export type StepLink =
         | "/companies"
         | "/companies/import"
         | "/campaigns"
-        | "/campaigns/new";
+        | "/campaigns/new"
+        | "/settings/connect-agent"
+        | "/tasks";
       /** The part of the screen to land on. */
       hash?: string;
     }
@@ -58,6 +68,7 @@ export interface Read<T> {
 }
 
 export interface StepReads {
+  agents: Read<Schemas.TaskAgents>;
   mailboxes: Read<Schemas.MailboxList>;
   domains: Read<Schemas.SendingDomainList>;
   offers: Read<Schemas.OfferPage>;

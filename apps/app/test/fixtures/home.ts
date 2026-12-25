@@ -3,6 +3,7 @@ import { campaignSummary } from "./campaigns.ts";
 import { API, json, readyRoutes, type Routes } from "./fake-api.ts";
 
 export const HOME = {
+  agents: `GET ${API}/v1/task-agents`,
   mailboxes: `GET ${API}/v1/mailboxes`,
   domains: `GET ${API}/v1/domains`,
   offers: `GET ${API}/v1/offers`,
@@ -80,10 +81,19 @@ export function sendingDomain(overrides: Record<string, unknown> = {}) {
 
 const empty = { items: [], next: null };
 
+/** Whether an agent ever asked for work, and how many tasks wait while none runs (CR-186). */
+export const taskAgents = (connected: boolean, waiting = 0) => ({
+  items: [],
+  pauses: { workspace: false, types: [], people: [] },
+  connected,
+  waiting,
+});
+
 /** A new workspace: nothing set up, agent sign-in ready. */
 export function emptyWorkspace(extra: Routes = {}): Routes {
   return {
     ...readyRoutes(),
+    [HOME.agents]: () => json(200, taskAgents(false)),
     [HOME.mailboxes]: () => json(200, { items: [] }),
     [HOME.domains]: () =>
       json(200, {
@@ -105,6 +115,7 @@ export function emptyWorkspace(extra: Routes = {}): Routes {
 /** Every step done, one campaign sending. */
 export function readyWorkspace(extra: Routes = {}): Routes {
   return emptyWorkspace({
+    [HOME.agents]: () => json(200, taskAgents(true)),
     [HOME.mailboxes]: () => json(200, { items: [mailbox()] }),
     [HOME.domains]: () =>
       json(200, {

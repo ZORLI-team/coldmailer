@@ -60,7 +60,7 @@ async function recipientOf(repository: ScopedRepository, message: MessageRow) {
  * commitments and earlier suggestions from this mailbox, a shared one or
  * no mailbox. A teammate's private mailbox stays out of the prompt (CR-139).
  */
-async function knownOf(
+export async function knownOf(
   repository: ScopedRepository,
   companyId: string,
   mailboxId: string,
@@ -84,7 +84,7 @@ export async function suggestionWrites(
     readonly message: MessageRow;
     readonly companyId: string;
     readonly suggestions: readonly Suggestion[];
-    readonly origin: "model" | "reread";
+    readonly origin: "model" | "reread" | "agent";
   },
 ): Promise<ScopedQuery<unknown>[]> {
   const { message, companyId, suggestions, origin } = input;

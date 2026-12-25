@@ -2077,6 +2077,12 @@
           },
           "approval": { "$ref": "#/components/schemas/DraftApproval" },
           "canApprove": { "type": "boolean" },
+          "rewriting": {
+            "type": ["object", "null"],
+            "properties": { "taskId": { "type": "string" }, "instruction": { "type": "string" } },
+            "required": ["taskId", "instruction"],
+            "description": "The change an agent was asked to make in this version and has not made yet. The version stays as it is until then."
+          },
           "updatedAt": { "type": "integer" }
         },
         "required": [
@@ -2096,6 +2102,7 @@
           "drafted",
           "approval",
           "canApprove",
+          "rewriting",
           "updatedAt"
         ]
       },
@@ -5034,8 +5041,8 @@
           "messageId": { "type": "string" },
           "origin": {
             "type": "string",
-            "enum": ["model", "reread"],
-            "description": "`model` when the workspace's model read it in a message we sent; `reread` when re-reading old sent mail found it."
+            "enum": ["model", "reread", "agent"],
+            "description": "`model` when the workspace's model read it in a message we sent; `reread` when re-reading old sent mail found it; `agent` when an agent named it while reading a reply."
           },
           "status": { "type": "string", "enum": ["suggested", "kept", "dismissed"] },
           "decidedBy": { "type": ["string", "null"] },
@@ -7508,9 +7515,17 @@
               "people": { "type": "array", "items": { "type": "string" } }
             },
             "required": ["workspace", "types", "people"]
+          },
+          "connected": {
+            "type": "boolean",
+            "description": "Whether an agent ever asked for work in this workspace."
+          },
+          "waiting": {
+            "type": "integer",
+            "description": "Tasks an agent could take now while none is running; 0 while one is. Nobody else does them."
           }
         },
-        "required": ["items", "pauses"]
+        "required": ["items", "pauses", "connected", "waiting"]
       },
       "TaskAgent": {
         "type": "object",
@@ -7956,7 +7971,22 @@
           "email": {
             "type": ["object", "null"],
             "properties": { "subject": { "type": "string" }, "body": { "type": "string" } },
-            "required": ["subject", "body"]
+            "required": ["subject", "body"],
+            "description": "The email as the campaign in `sentBy` sends it, before its signature and footer; as it was written when no campaign does."
+          },
+          "sentBy": {
+            "type": ["object", "null"],
+            "properties": {
+              "campaignId": { "type": "string" },
+              "name": { "type": "string" },
+              "otherSubjects": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "The campaign's other subject lines, when it tests more than one."
+              }
+            },
+            "required": ["campaignId", "name", "otherSubjects"],
+            "description": "The campaign whose first email this is; null when none targets the persona yet."
           },
           "claims": {
             "type": "array",
@@ -8009,6 +8039,7 @@
           "slots",
           "edit",
           "email",
+          "sentBy",
           "claims",
           "review"
         ]
@@ -14164,7 +14195,7 @@
         "operationId": "rewriteDraft",
         "tags": ["drafts"],
         "summary": "Have the draft written again following your instruction",
-        "description": "The new version passes the same checks as the first, or the draft needs your input.",
+        "description": "Where the workspace's agents answer replies, one is asked to write it: the draft stays as it is, with the request in `rewriting`, until the new version takes its place. That version passes the same checks as the first, or the draft needs your input.",
         "x-permission": "drafts.approve",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
@@ -14287,7 +14318,7 @@
         "operationId": "startThreadDraft",
         "tags": ["drafts"],
         "summary": "Start a reply draft in a thread that has none; it waits for approval",
-        "description": "Answers the thread's newest triaged message from the prospect. With `body` the text is the reply (Needs approval); otherwise the drafting pipeline writes it, following `instruction` when given (Needs approval, or Needs your input when its checks fail). Nothing is sent: a person approves the draft.",
+        "description": "Answers the thread's newest triaged message from the prospect. With `body` the text is the reply (Needs approval). Without it, where the workspace's agents answer replies, it is refused (`approval.text_needed`); otherwise the drafting pipeline writes it, following `instruction` when given (Needs approval, or Needs your input when its checks fail). Nothing is sent: a person approves the draft.",
         "x-permission": "drafts.approve",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
@@ -14342,7 +14373,7 @@
             }
           },
           "409": {
-            "description": "The thread has an open draft (`approval.draft_open`), no labelled message from the prospect (`approval.nothing_to_answer`), a closing one (`approval.thread_closed`), an automatic one (`approval.automatic_reply`), or its newest message was already answered (`approval.already_answered`).",
+            "description": "The thread has an open draft (`approval.draft_open`), no labelled message from the prospect (`approval.nothing_to_answer`), a closing one (`approval.thread_closed`), an automatic one (`approval.automatic_reply`), no `body` where agents write the replies (`approval.text_needed`), or its newest message was already answered (`approval.already_answered`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -20205,6 +20236,17 @@
             "required": true,
             "name": "contactId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^cmp_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "Shows the email as this campaign words it; left out, the campaign an approval would use."
+            },
+            "required": false,
+            "description": "Shows the email as this campaign words it; left out, the campaign an approval would use.",
+            "name": "campaignId",
+            "in": "query"
           }
         ],
         "responses": {

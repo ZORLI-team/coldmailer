@@ -1,7 +1,7 @@
 /**
  * `/settings/attributes` (CR-127): the facts the workspace keeps about
  * companies, contacts and its own members, each with a key that says what
- * it holds, a title and what it means to the AI. Everyone sees them;
+ * it holds, a title and what it means to your agent. Everyone sees them;
  * Owners and Admins (`settings.update`) add, edit, archive and restore
  * them. Values are set on the company page and beside inbox threads; each
  * member sets their own under About you, and an Owner or Admin picks anyone

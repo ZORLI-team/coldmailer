@@ -50,7 +50,8 @@ export const startDraftRoute = defineRoute({
     summary: "Start a reply draft in a thread that has none; it waits for approval",
     description:
       "Answers the thread's newest triaged message from the prospect. With `body` the text is " +
-      "the reply (Needs approval); otherwise the drafting pipeline writes it, following " +
+      "the reply (Needs approval). Without it, where the workspace's agents answer replies, it is " +
+      "refused (`approval.text_needed`); otherwise the drafting pipeline writes it, following " +
       "`instruction` when given (Needs approval, or Needs your input when its checks fail). " +
       "Nothing is sent: a person approves the draft.",
     request: {
@@ -72,7 +73,8 @@ export const startDraftRoute = defineRoute({
       409: errorResponse(
         "The thread has an open draft (`approval.draft_open`), no labelled message from the " +
           "prospect (`approval.nothing_to_answer`), a closing one (`approval.thread_closed`), an " +
-          "automatic one (`approval.automatic_reply`), or " +
+          "automatic one (`approval.automatic_reply`), no `body` where agents write the replies " +
+          "(`approval.text_needed`), or " +
           "its newest message was already answered (`approval.already_answered`).",
       ),
     },

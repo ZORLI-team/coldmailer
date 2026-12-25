@@ -1,4 +1,4 @@
-// CR-154: "Fill in with your AI" on every screen an agent can fill in over
+// CR-154: "Fill in with your agent" on every screen an agent can fill in over
 // MCP: how to connect it, the prompt made for that screen, and what to do
 // when agent sign-in is not ready. Scripted network, fake values only.
 import { readdirSync, readFileSync } from "node:fs";
@@ -16,7 +16,7 @@ vi.mock("@buildbase/sdk/react", async () => (await import("./fixtures/sdk.ts")).
 beforeEach(resetHome.before);
 afterEach(resetHome.after);
 
-const FILL = "Fill in with your AI";
+const FILL = "Fill in with your agent";
 
 async function openFill(path: string) {
   renderAppAt(path);
@@ -24,9 +24,8 @@ async function openFill(path: string) {
   return within(await screen.findByRole("dialog", { name: FILL }));
 }
 
-describe("Fill in with your AI", () => {
+describe("Fill in with your agent", () => {
   for (const [path, asks] of [
-    ["/start", /draft an offer from my product page.*draft a persona from that offer/],
     ["/offers/new", /draft an offer from my product page/],
     ["/personas/new", /draft a persona from my offer/],
     ["/sequences/new", /write a sequence of three short emails/],
@@ -72,15 +71,13 @@ describe("Fill in with your AI", () => {
       .join("\n");
     const needs: Record<string, string[]> = {
       "for.start": [
-        "draft_offer_from_url",
         "create_offer",
-        "draft_persona_from_offer",
         "create_persona",
         "list_sequence_templates",
         "start_sequence_from_template",
       ],
-      "for.offer": ["draft_offer_from_url", "create_offer"],
-      "for.persona": ["list_offers", "draft_persona_from_offer", "create_persona"],
+      "for.offer": ["create_offer"],
+      "for.persona": ["list_offers", "create_persona"],
       "for.sequence": ["list_sequence_templates", "create_sequence"],
       "for.companies": ["preview_import", "import_companies"],
       "for.domain": ["add_domain", "check_domain"],

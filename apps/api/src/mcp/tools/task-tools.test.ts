@@ -53,7 +53,7 @@ async function addTask(token: string, over: Record<string, unknown> = {}): Promi
 }
 
 describe("do_tasks", () => {
-  it("CR-185 takes a task, saves a part, corrects a field, finishes and stops, by the answers alone", async () => {
+  it("CR-185 takes a task, saves a part, corrects a field, finishes and asks for more, by the answers alone", async () => {
     const t = await outreachTeam(api);
     const id = await addTask(t.memberToken);
     const first = await next(t.memberToken, { name: "Research" });
@@ -100,7 +100,12 @@ describe("do_tasks", () => {
     expect(done.outcome).toMatchObject({ code: "task.accepted", next_step: "take_next" });
     expect(done.outcome.app_url).toBe(`${APP}/tasks?task=${id}`);
     const last = await next(t.memberToken, { agent: mine.agent });
-    expect(last.outcome).toMatchObject({ ok: true, code: "task.none_ready", next_step: "stop" });
+    expect(last.outcome).toMatchObject({
+      ok: true,
+      code: "task.none_ready",
+      // Another task may still follow from the one just finished.
+      next_step: "wait_and_retry",
+    });
   });
 
   it("CR-185 a second agent gets another task, and goes on from one that was given back", async () => {

@@ -1,7 +1,7 @@
 /** The review screens' answers in jsdom: the demo's queue, Northwind's angle, and a persona's calibration. */
 import { API, json, type Routes } from "./fake-api.ts";
 import { PERSONA_ID, personaRoutes } from "./personas.ts";
-import { campaignRoutes } from "./campaigns.ts";
+import { CAMPAIGN_ID, campaignRoutes } from "./campaigns.ts";
 
 export const QUEUE = `GET ${API}/v1/review`;
 export const NEXT = `GET ${API}/v1/review?offset=50`;
@@ -88,6 +88,11 @@ export function reviewItem(overrides: Record<string, unknown> = {}) {
       subject: SLOTS.subject,
       body: `Hi Daniel,\n\n${SLOTS.opener}\n\n${SLOTS.bridge}\n\n${SLOTS.ask}`,
     },
+    sentBy: {
+      campaignId: CAMPAIGN_ID,
+      name: "Agency finance leads",
+      otherSubjects: [] as string[],
+    },
     claims: [
       {
         number: 1,
@@ -112,6 +117,19 @@ export function reviewItem(overrides: Record<string, unknown> = {}) {
             kind: "evidence",
             pageTitle: "Careers page",
             url: "https://northwindstudio.example/careers",
+          },
+        ],
+      },
+      {
+        number: 3,
+        text: "InvoiceBot sends reminders and stops each one the moment a client pays",
+        about: "product",
+        sources: [
+          {
+            quote: "Stops each reminder the moment a client pays",
+            kind: "offer",
+            pageTitle: null,
+            url: null,
           },
         ],
       },

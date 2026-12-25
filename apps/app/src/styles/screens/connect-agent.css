@@ -134,11 +134,15 @@
 .ce-agent__box summary {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   min-height: var(--control-lg);
   cursor: pointer;
 }
 details.ce-agent__box {
   padding: 0 var(--space-4);
+}
+details.ce-agent__box[open] summary svg {
+  transform: rotate(180deg);
 }
 details.ce-agent__box[open] {
   padding-bottom: var(--space-4);

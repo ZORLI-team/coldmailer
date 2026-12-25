@@ -5,7 +5,7 @@ import { getEvent, type EventEnvelope } from "@ce/core/events";
 import { autoReply } from "@ce/testing/fixtures/mime";
 import { describe, expect, it } from "vitest";
 import { draftRows, labelAs, modelCalls } from "../../drafting/fixtures/drafting.ts";
-import { later, servers } from "../../triage/fixtures/triage.ts";
+import { clock, later, servers } from "../../triage/fixtures/triage.ts";
 import { eventsOfType } from "../../inbound/fixtures/inbound.ts";
 import type { HandlerContext } from "../../../events/registry.ts";
 import { workLate } from "../../notifications/reply-notices.ts";
@@ -60,6 +60,21 @@ describe("mail that needs no agent", () => {
     expect(await labelOf(talk.workspaceId)).toMatchObject({ intent: "auto_reply" });
     expect(await taskRows(talk.workspaceId)).toEqual([]);
     expect(modelCalls()).toEqual([]);
+  });
+
+  it("CR-186 an absence notice that names the day pauses them until then", async () => {
+    const talk = await conversation();
+    await awayMail(talk, "I am out of the office and back on 14 March 2199.");
+    const { details } = await labelOf(talk.workspaceId);
+    // A day too far away is not believed.
+    expect(details).toBeNull();
+    const soon = new Date(clock.now() + 10 * 24 * 60 * MINUTE).toISOString().slice(0, 10);
+    await awayMail(talk, `I am out of the office until ${soon}.`);
+    expect(await labelOf(talk.workspaceId)).toMatchObject({
+      intent: "out_of_office",
+      details: { returnDate: soon },
+    });
+    expect(await taskRows(talk.workspaceId)).toEqual([]);
   });
 
   it("CR-185 an absence notice leaves the answer to the reply before it as it is", async () => {

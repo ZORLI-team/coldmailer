@@ -42,6 +42,29 @@ const question = (name: string, label: string, help: string): TaskField => ({
   help,
 });
 
+/**
+ * Where in time the people work (CR-186), so emails to them go out in their
+ * working hours without a person looking it up for each one.
+ */
+export const TIME_ZONE: TaskField = Object.freeze({
+  name: "time_zone",
+  label: "Their time zone",
+  kind: "text",
+  required: false,
+  source: false,
+  help: "The time zone of the place where the people you name work, by its own name, such as Europe/London. Leave it out when no page says where that is.",
+});
+
+/** What the company calls itself (CR-186): an import of domains knows only those, and emails name it. */
+export const COMPANY_NAME: TaskField = Object.freeze({
+  name: "company_name",
+  label: "Their name",
+  kind: "text",
+  required: false,
+  source: false,
+  help: "The company's name as it writes it itself, without Ltd, Inc or a slogan, such as Copperleaf. Emails to them use it. Leave it out when no page says it.",
+});
+
 /** The form for a company: what rules it out first, then what it must have, the type's fields, and signals. */
 export function researchForm(type: readonly TaskField[], asks: ResearchAsks): TaskField[] {
   const own = [
@@ -67,8 +90,9 @@ export function researchForm(type: readonly TaskField[], asks: ResearchAsks): Ta
       `true when a page shows this: ${signal}. Otherwise not_found: true.`,
     ),
   );
-  const taken = new Set([...own, ...signals].map(({ name }) => name));
-  return [...own, ...type.filter(({ name }) => !taken.has(name)), ...signals];
+  const after = [COMPANY_NAME, TIME_ZONE, ...signals];
+  const taken = new Set([...own, ...after].map(({ name }) => name));
+  return [...own, ...type.filter(({ name }) => !taken.has(name)), ...after];
 }
 
 export interface RuleAnswer {

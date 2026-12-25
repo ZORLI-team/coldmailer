@@ -90,6 +90,7 @@ export const WHY = Object.freeze({
   browser: "a browser redirect or live connection, not an API call",
   data: "exporting or erasing workspace data stays a person's",
   judges: "it judges, stops or restarts agents' own work, which stays a person's",
+  writes: "the agent writes it itself, and saves it with the create tool",
   approves: "it decides who may approve replies, which stays a person's",
 } as const);
 

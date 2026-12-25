@@ -6,7 +6,7 @@ import { stubD1 } from "./stub-d1.ts";
 describe("createTaskReader(env.DB)", () => {
   it("CR-185 only reads, and is frozen", () => {
     const reader = createTaskReader(stubD1().d1);
-    expect(Object.keys(reader)).toEqual(["due"]);
+    expect(Object.keys(reader)).toEqual(["due", "unattended"]);
     expect(Object.isFrozen(reader)).toBe(true);
   });
 });

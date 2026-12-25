@@ -68,7 +68,7 @@ describe("Settings: Attributes", () => {
       "preferred_meeting_length",
     );
     await userEvent.type(
-      dialog.getByRole("textbox", { name: "What it means to the AI" }),
+      dialog.getByRole("textbox", { name: "What it means to your agent" }),
       "Propose meetings of this many minutes.",
     );
     await userEvent.click(dialog.getByRole("button", { name: "Save attribute" }));
@@ -93,7 +93,7 @@ describe("Settings: Attributes", () => {
     expect(companies.getByText("One of: EUR, USD")).toBeTruthy();
     expect(
       companies.getByText(
-        "What it means to the AI: Quote prices in this currency. Only mention it if they ask about price.",
+        "What it means to your agent: Quote prices in this currency. Only mention it if they ask about price.",
       ),
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Add an attribute" })).toBeNull();
@@ -182,7 +182,7 @@ describe("Settings: Attributes, an admin with no member attributes yet (CR-130)"
     );
     await userEvent.type(dialog.getByRole("textbox", { name: "Title" }), "Calendar link");
     await userEvent.type(
-      dialog.getByRole("textbox", { name: "What it means to the AI" }),
+      dialog.getByRole("textbox", { name: "What it means to your agent" }),
       "Offer this link when they want to meet.",
     );
     await userEvent.click(dialog.getByRole("button", { name: "Save attribute" }));
@@ -254,7 +254,9 @@ describe("attributes on the company page", () => {
     expect(screen.getByText("Holds the budget: Yes")).toBeTruthy();
     await userEvent.click(about.getByRole("button", { name: "Set Quote currency" }));
     const dialog = within(await screen.findByRole("dialog"));
-    expect(dialog.getByText(/What it means to the AI: Quote prices in this currency/)).toBeTruthy();
+    expect(
+      dialog.getByText(/What it means to your agent: Quote prices in this currency/),
+    ).toBeTruthy();
     await userEvent.click(dialog.getByRole("combobox", { name: "Value" }));
     await userEvent.click(await screen.findByRole("option", { name: "EUR" }));
     await userEvent.click(dialog.getByRole("button", { name: "Save" }));

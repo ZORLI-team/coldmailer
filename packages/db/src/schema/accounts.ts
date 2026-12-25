@@ -25,13 +25,13 @@ const COMMITMENT_KINDS = ["price", "discount", "term", "promise", "next_step"] a
 const ACCOUNT_SOURCES = ["extracted", "manual"] as const;
 const RELATIONSHIP_KINDS = ["introduced_by", "reports_to"] as const;
 const SUGGESTION_STATUSES = ["suggested", "kept", "dismissed"] as const;
-const SUGGESTION_ORIGINS = ["model", "reread"] as const;
+const SUGGESTION_ORIGINS = ["model", "reread", "agent"] as const;
 export type CommitmentKind = (typeof COMMITMENT_KINDS)[number];
 export type AccountSource = (typeof ACCOUNT_SOURCES)[number];
 export type RelationshipKind = (typeof RELATIONSHIP_KINDS)[number];
 /** A suggestion waits (`suggested`) until a person keeps or dismisses it (CR-131). */
 export type SuggestionStatus = (typeof SUGGESTION_STATUSES)[number];
-/** Who found it: the workspace's model, or re-reading old mail with today's rules. */
+/** Who found it: the workspace's model, re-reading old mail with today's rules, or an agent (CR-186). */
 export type SuggestionOrigin = (typeof SUGGESTION_ORIGINS)[number];
 
 /** A term's measure: payment days (net 30), trial days, or contract length in months. */

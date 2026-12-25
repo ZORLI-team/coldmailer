@@ -13,7 +13,9 @@ import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import type { AppEnv } from "../../../http/types.ts";
 import { coordinatorFor } from "../../../objects/mailbox-coordinator/client.ts";
-import { rewriteDraft } from "../../drafting/index.ts";
+import { DRAFTING_ERRORS, rewriteDraft } from "../../drafting/index.ts";
+import { askToRewrite, isRewritable } from "../../tasks/replies/rewrite.ts";
+import { agentsDo } from "../../tasks/replies/setting.ts";
 import { createModelRunner } from "../../models/index.ts";
 import { modelsOf } from "../../models/http/context.ts";
 import { DRAFTS_APPROVE } from "../access.ts";
@@ -31,6 +33,7 @@ import {
   versionBodySchema,
 } from "./schemas.ts";
 import { AppError } from "@ce/core/errors";
+import { ANSWER_REPLY } from "@ce/core/tasks";
 
 const responses = {
   200: {
@@ -132,7 +135,9 @@ export const rewriteRoute = defineRoute({
     tags: ["drafts"],
     summary: "Have the draft written again following your instruction",
     description:
-      "The new version passes the same checks as the first, or the draft needs your input.",
+      "Where the workspace's agents answer replies, one is asked to write it: the draft stays as it " +
+      "is, with the request in `rewriting`, until the new version takes its place. That version " +
+      "passes the same checks as the first, or the draft needs your input.",
     request: {
       params: draftParamsSchema,
       body: { required: true, content: { "application/json": { schema: rewriteBodySchema } } },
@@ -147,6 +152,18 @@ export const rewriteRoute = defineRoute({
     if (draft.version !== version)
       throw new AppError(APPROVAL_ERRORS.versionChanged, { details: { version: draft.version } });
     const { viewer } = context.approver;
+    const repository = context.db.forWorkspace(viewer.workspaceId);
+    if (await agentsDo(repository, ANSWER_REPLY)) {
+      if (!isRewritable(draft))
+        throw new AppError(DRAFTING_ERRORS.notRewritable, { details: { status: draft.status } });
+      const { runtime, correlationId, logger } = context;
+      await askToRewrite(
+        { runtime, repository, workspaceId: viewer.workspaceId, correlationId, logger },
+        draft,
+        { instruction, by: viewer.userId },
+      );
+      return await answer(c, id);
+    }
     await rewriteDraft(
       {
         runtime: context.runtime,

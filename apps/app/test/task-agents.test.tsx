@@ -139,7 +139,7 @@ describe("the agents at work", () => {
       }),
     );
     renderAppAt("/tasks?tab=agents");
-    await screen.findByRole("heading", { name: "No agent has asked for work yet" });
+    await screen.findByRole("heading", { name: "No agent is working right now" });
     const main = within(screen.getByRole("main"));
     expect(main.getByRole("link", { name: "Connect an agent" })).toBeTruthy();
     expect(screen.getByText(/do_tasks tool/)).toBeTruthy();

@@ -80,6 +80,7 @@
   "task.failed": "A task's result was rejected",
   "task.finished": "A task was finished",
   "task.late": "A task waited too long",
+  "tasks.unattended": "Tasks waited with no agent working",
   "thread.matched": "An email was matched to its conversation",
   "tracking.classified": "A person opened an email or clicked a link",
   "tracking.click_recorded": "A link click was recorded",

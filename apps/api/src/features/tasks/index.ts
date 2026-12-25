@@ -8,6 +8,7 @@ import { taskTypeRoutes } from "./http/type-routes.ts";
 import { workRoutes } from "./http/work-routes.ts";
 
 export { setTasksClock } from "./http/context.ts";
+export { unattendedJob } from "./work/unattended.ts";
 export { wakeTasks } from "./work/wake.ts";
 
 /** The routes with the path each group is under; the fixed paths of tasks (`/next`) come before `/{taskId}`. */

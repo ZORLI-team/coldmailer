@@ -59,8 +59,7 @@
   "account.removeText": "Reply drafts stop using it. This cannot be undone.",
   "account.failed": "That did not save. Try again.",
   "account.suggested.title": "Suggested from your sent mail",
-  "account.suggested.text": "The AI read these in emails you sent. Replies ignore them until someone keeps one.",
-  "account.suggested.byModel": "read by the AI",
+  "account.suggested.text": "Found in emails you sent. Replies ignore them until someone keeps one.",
   "account.suggested.byReread": "found re-reading old mail",
   "account.suggested.keep": "Keep",
   "account.suggested.dismiss": "Dismiss",
@@ -68,7 +67,7 @@
   "account.suggested.dismissOne": "Dismiss: {text}",
   "account.suggested.keepTitle": "Keep what was said",
   "account.suggested.keepText": "It becomes something we told them: replies to anyone at this company stay consistent with it.",
-  "account.suggested.wordsHint": "Correct the words if the AI got them wrong.",
+  "account.suggested.wordsHint": "Correct the words if they are not quite right.",
   "account.figure.hint": "The figure replies are checked against. Leave it empty when the words state none.",
   "account.figure.amount": "Amount",
   "account.figure.amountHint": "A number, such as 49 or 1200.",
@@ -128,5 +127,6 @@
   "account.timeline.type.note": "Note",
   "account.timeline.type.people": "Who is who",
   "account.timeline.type.attribute": "Attribute",
-  "account.timeline.type.meeting": "Meeting"
+  "account.timeline.type.meeting": "Meeting",
+  "account.suggested.byAgent": "read by an agent"
 }

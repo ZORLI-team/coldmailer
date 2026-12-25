@@ -6,6 +6,16 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- Your own AI agent does the thinking (CR-186). Research, first emails and replies are now work for the agents you connect, in every workspace. Zorli keeps the rules, the checks, the sending and your approval.
+  - **Before you upgrade:** connect an agent, or this work waits. The upgrade switches **Agents read and answer replies** and **Agents research companies and write first emails** on in every workspace, also where they were off. Until the built-in AI is removed in a later version, you can switch them off again under **Settings**, **Task types**.
+  - Home's first setup step is **Connect your AI agent**. Then one prompt has it write your offer, persona and first sequence from your website.
+  - When work waits and no agent is running, Home and **Tasks** say so with the prompt that starts one, and the workspace's admins are told after 2 hours, at most once a day.
+  - A plain request to stop, in more languages, and an out-of-office notice that names the day of return are acted on at once, without an agent.
+  - Ask for changes to a reply draft and your agent writes it again. The draft stays until then, and your own edit is never written over.
+  - **Review** shows each first email exactly as its campaign sends it, says which sentences no source stands behind, and picks your own time zone when nobody knows theirs.
+  - Agents also save a company's name and time zone, are told which job titles fit when they name the wrong person, and wait for work that is on its way instead of stopping.
+  - Promises and prices in your replies now reach the company's account too.
+  - API: `GET /v1/review/{contactId}` takes `campaignId` and answers `email` and `sentBy`. Self-hosters: migration `0074_agents_do_the_work` adds one empty table, a column and an index, and changes the `agent_work` setting as above. The alert uses the notification event `tasks_late`; no new resource, permission or console step.
 - Tasks for your AI agents (CR-185). **Tasks**, in the navigation, lists work for the agents you connect: look something up with its source, make a sample, or a type of your own. Tell an agent "work through the tasks in Zorli" and it takes one task at a time, returns what the task asks for, and goes on. Many agents can work at once, and no two get the same task.
   - Results a prospect would see wait for you: approve, ask for changes, reject, or change them yourself. Each answer shows the page it is from, the words quoted, and whether the quote was found there. When an agent stops, the next one goes on with what was saved and why it stopped.
   - One task can wait for others, and then gets their results: **Add a task that waits for this**, under **More** on an open task. You choose what happens if the first one does not work out.
@@ -83,6 +93,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Removed
 
+- The chat with the persona agent, **Draft from your product page** and the **Start with my website** screen (CR-186). Use **Fill in with your agent** instead. The agent tools `draft_offer_from_url`, `draft_persona_from_offer`, `get_persona_builder`, `message_persona_builder` and `reset_persona_builder` are gone; agents write with `create_offer` and `create_persona`.
 - The optional add-ons (CR-147): HubSpot sync, Slack alerts, company discovery with Exa, address finding with Hunter and address checking with ZeroBounce.
   - Companies are imported from a CSV file or a list of domains. People are found on the pages research saved, and their addresses checked for syntax, the domain's mail servers and its address pattern. Notifications go out by email and push.
   - Nothing imported, found or synced before is deleted. An address ZeroBounce found invalid stays invalid.

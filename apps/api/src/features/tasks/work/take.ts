@@ -196,9 +196,14 @@ async function nothing(
   request: TakeRequest,
   notNow: readonly string[],
 ): Promise<TaskOutcome> {
-  const { why, readyAt } = await whyNone(context, agent, viewer, { ...request, notNow });
+  const {
+    why,
+    readyAt,
+    soon = false,
+  } = await whyNone(context, agent, viewer, { ...request, notNow });
   const now = context.runtime.now();
-  const wait = Math.max(waitOf(agent), Math.ceil(((readyAt ?? now) - now) / MS_PER_SECOND));
+  const until = Math.ceil(((readyAt ?? now) - now) / MS_PER_SECOND);
+  const wait = soon ? until : Math.max(waitOf(agent), until);
   return answer(
     context,
     "task.none_ready",
@@ -206,7 +211,7 @@ async function nothing(
     {
       message: why,
       next_useful_time: readyAt === null ? null : new Date(readyAt).toISOString(),
-      ...(request.canWait === true
+      ...(request.canWait === true || soon
         ? { next_step: "wait_and_retry" as const, retry_after_seconds: wait }
         : {}),
     },

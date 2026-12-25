@@ -16,11 +16,11 @@ import { MAIL_ERRORS, type OutgoingMail } from "@ce/adapters";
 import { BRAND } from "@ce/brand";
 import { AppError, isAppError, toAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
-import { slotsOf } from "@ce/core/templates";
 import { parseWith } from "@ce/core/validation";
 import { companies, contacts, eq, type CampaignFooter } from "@ce/db";
 import { coordinatorFor } from "../../objects/mailbox-coordinator/client.ts";
 import { dataValuesOf } from "../angles/index.ts";
+import { namedWhenEmpty, type ShownValues, type SlotTexts } from "../merge-tags/named.ts";
 import { reviewableAngle, slotTextsOf } from "../review/index.ts";
 import { checkSendable } from "../send/checks.ts";
 import { compose } from "../send/compose.ts";
@@ -54,14 +54,7 @@ export interface TestEmailSent {
   readonly text: string;
 }
 
-type SlotTexts = Record<string, string | null>;
-
-interface Values {
-  readonly data: SlotTexts;
-  readonly ai: Readonly<SlotTexts>;
-}
-
-const SAMPLE: Values = Object.freeze({
+const SAMPLE: ShownValues = Object.freeze({
   data: dataValuesOf({
     contact: { name: "Alex Sample", firstName: "Alex" },
     company: { name: "Sample Company", domain: "company.example" },
@@ -74,7 +67,11 @@ const TEST_PREFIX = "[Test] ";
 const NO_UNSUBSCRIBE_LINK = "[unsubscribe link]";
 
 /** The contact's own values, and the text of their first email's AI slots. */
-async function valuesOf(context: SendContext, member: Member, contactId: string): Promise<Values> {
+async function valuesOf(
+  context: SendContext,
+  member: Member,
+  contactId: string,
+): Promise<ShownValues> {
   const { db } = context.runtime;
   // Answers 404 for a contact whose persona the member may not see, or that has no first email.
   const angle = await reviewableAngle(db, member, contactId);
@@ -90,19 +87,6 @@ async function valuesOf(context: SendContext, member: Member, contactId: string)
     }),
     ai: slotTextsOf(angle),
   };
-}
-
-/** Every slot of the email given something to show: its value, else its name in brackets. */
-function filled(texts: readonly string[], values: Values): { data: SlotTexts; ai: SlotTexts } {
-  const data = { ...values.data };
-  const ai = { ...values.ai };
-  for (const slot of slotsOf(...texts)) {
-    const known = slot.kind === "ai" ? ai : data;
-    if ((known[slot.name] ?? "") !== "" || !slot.required) continue;
-    known[slot.name] =
-      slot.kind === "ai" ? `[${slot.name}: written for each contact]` : `[${slot.name}]`;
-  }
-  return { data, ai };
 }
 
 interface Content {
@@ -139,7 +123,11 @@ async function contentOf(
   return {
     subject,
     body: step.body,
-    values: filled([subject, step.body], values),
+    values: namedWhenEmpty(
+      [subject, step.body],
+      values,
+      (name) => `[${name}: written for each contact]`,
+    ),
     footer: await workspaceFooter(context.runtime, context.logger, member.workspaceId),
   };
 }

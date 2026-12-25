@@ -93,6 +93,24 @@ describe("an open thread", () => {
     expect(await violations()).toEqual([]);
   });
 
+  it("CR-186 a reply no agent has read yet says so, not that the agent was unsure", async () => {
+    installNetwork(
+      inboxRoutes({
+        [THREAD]: () =>
+          json(
+            200,
+            threadView({
+              triage: triage({ status: "needs_review", intent: null, reviewReason: "agent" }),
+            }),
+          ),
+      }),
+    );
+    const pane = await openThread();
+    expect(within(pane).getByText("Waiting for your agent.")).toBeTruthy();
+    expect(within(pane).queryByText(/was not sure/)).toBeNull();
+    expect(within(pane).queryByText("Why does it need a look?")).toBeNull();
+  });
+
   it("picks the label of a reply that needs a look", async () => {
     const intent = `PUT ${API}/v1/threads/${PRIYA}/intent`;
     const network = installNetwork(

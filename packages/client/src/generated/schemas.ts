@@ -988,6 +988,11 @@ export type Draft = {
   } | null;
   approval: DraftApproval;
   canApprove: boolean;
+  /** The change an agent was asked to make in this version and has not made yet. The version stays as it is until then. */
+  rewriting: {
+    taskId: string;
+    instruction: string;
+  } | null;
   updatedAt: number;
 } | null;
 
@@ -2321,8 +2326,8 @@ export type AccountCommitmentSuggestion = {
   saidAt: number;
   threadId: string | null;
   messageId: string;
-  /** `model` when the workspace's model read it in a message we sent; `reread` when re-reading old sent mail found it. */
-  origin: "model" | "reread";
+  /** `model` when the workspace's model read it in a message we sent; `reread` when re-reading old sent mail found it; `agent` when an agent named it while reading a reply. */
+  origin: "model" | "reread" | "agent";
   status: "suggested" | "kept" | "dismissed";
   decidedBy: string | null;
   decidedAt: number | null;
@@ -3502,6 +3507,10 @@ export type TaskAgents = {
     types: string[];
     people: string[];
   };
+  /** Whether an agent ever asked for work in this workspace. */
+  connected: boolean;
+  /** Tasks an agent could take now while none is running; 0 while one is. Nobody else does them. */
+  waiting: number;
 };
 
 export type TaskAgent = {
@@ -3715,9 +3724,17 @@ export type ReviewItem = {
     byAgent: boolean;
     at: number;
   } | null;
+  /** The email as the campaign in `sentBy` sends it, before its signature and footer; as it was written when no campaign does. */
   email: {
     subject: string;
     body: string;
+  } | null;
+  /** The campaign whose first email this is; null when none targets the persona yet. */
+  sentBy: {
+    campaignId: string;
+    name: string;
+    /** The campaign's other subject lines, when it tests more than one. */
+    otherSubjects: string[];
   } | null;
   claims: {
     number: number;

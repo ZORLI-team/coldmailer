@@ -18,7 +18,7 @@
 import type { EventEnvelope } from "@ce/core/events";
 import { idSchema, isId, newId, type Id } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
-import { and, eq, isNull, messages } from "@ce/db";
+import { and, eq, isNull, messages, threads, type ScopedRepository } from "@ce/db";
 import { z } from "zod";
 import { workerEnv } from "../../config/index.ts";
 import type { EventHandler, HandlerContext } from "../../events/registry.ts";
@@ -29,7 +29,7 @@ import {
 } from "../../objects/mailbox-coordinator/client.ts";
 import { coordinatorOverrides } from "../../objects/mailbox-coordinator/overrides.ts";
 import { knownParty } from "./directory.ts";
-import { matchThread } from "./match.ts";
+import { matchThread, type ThreadMatch } from "./match.ts";
 import { planThread } from "./plan.ts";
 
 export const INBOUND_HANDLERS = Object.freeze({
@@ -94,26 +94,38 @@ export function syncStarter(): EventHandler {
   } satisfies EventHandler);
 }
 
+/** The thread a reply was written in: it joins it as any message does, so the account hears of it (CR-186). */
+async function ownThread(
+  workspace: ScopedRepository,
+  threadId: string,
+): Promise<ThreadMatch | null> {
+  const [thread] = await workspace.select(threads, { where: eq(threads.id, threadId), limit: 1 });
+  return thread === undefined ? null : { kind: "thread", thread, rule: "references" };
+}
+
 async function threadSent(event: EventEnvelope, context: HandlerContext): Promise<void> {
   const { messageId } = parseWith(sentPayload, event.payload, {
     source: "message.sent payload",
   });
   const workspace = context.repository;
   const [row] = await workspace.select(messages, { where: eq(messages.id, messageId), limit: 1 });
-  if (row === undefined || row.threadId !== null) return;
+  if (row === undefined) return;
   const mailboxId = row.mailboxId as Id<"mbx">;
   const to = row.addresses.to.map((address) => address.toLowerCase());
   const cc = row.addresses.cc.map((address) => address.toLowerCase());
-  const placed = await matchThread(workspace, {
-    mailboxId,
-    references: [
-      ...(row.inReplyTo === null ? [] : [row.inReplyTo]),
-      ...[...row.references].reverse(),
-    ],
-    providerThreadId: row.providerThreadId,
-    subjectKey: "",
-    counterparts: [],
-  });
+  const placed =
+    row.threadId === null
+      ? await matchThread(workspace, {
+          mailboxId,
+          references: [
+            ...(row.inReplyTo === null ? [] : [row.inReplyTo]),
+            ...[...row.references].reverse(),
+          ],
+          providerThreadId: row.providerThreadId,
+          subjectKey: "",
+          counterparts: [],
+        })
+      : { match: await ownThread(workspace, row.threadId) };
   const [recipient] = to;
   const known =
     placed.match === null && recipient !== undefined

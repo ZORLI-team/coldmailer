@@ -4,6 +4,7 @@
 // the domain opens on the company, a reply that copies in or names a
 // colleague records who introduced them, and what we write becomes
 // commitments. Against local D1 and R2 and the fake mail servers.
+import type { Id } from "@ce/core/ids";
 import { accountCommitments, accountRelationships, asc, companies, contacts, eq } from "@ce/db";
 import { gmailReply } from "@ce/testing/fixtures/mime";
 import { describe, expect, it } from "vitest";
@@ -157,5 +158,25 @@ describe("same domain, same company", () => {
       source: "extracted",
       text: "The Team plan is $49 per user per month, with a 14-day free trial.",
     });
+  });
+
+  it("CR-186 a reply written in the thread is read too, and is its latest message", async () => {
+    const { workspaceId, mailbox, rows } = await workspace();
+    const acme = company();
+    const after = await writeTo(mailbox, acme.raj, "Hi Raj,\n\nWorth a short call?");
+    const [opened] = await threadsOf(workspaceId);
+    const threadId = opened?.id as Id<"thr">;
+    clock.advance(60_000);
+    const text = "We can do $39 per user per month.";
+    const { messageId } = await writeTo(mailbox, acme.raj, text, `Re: ${after.subject}`, {
+      threadId,
+      after,
+    });
+    expect(await rows.select(accountCommitments)).toMatchObject([
+      { kind: "price", threadId, messageId, toAddress: acme.raj.address },
+    ]);
+    const [thread, ...others] = await threadsOf(workspaceId);
+    expect(others).toEqual([]);
+    expect(thread?.lastMessageAt).toBeGreaterThan(opened?.lastMessageAt ?? 0);
   });
 });

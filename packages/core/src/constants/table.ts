@@ -48,6 +48,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   SEQUENCE_STEPS_MAX: policy(10, "steps", "fixed"),
   SEQUENCE_STEP_DELAY_MAX_DAYS: policy(90, "days", "fixed"),
   OUT_OF_OFFICE_PAUSE_DAYS: policy(7, "days", "fixed"),
+  RETURN_DATE_MAX_DAYS: policy(180, "days", "fixed"),
   SEQUENCE_WAIT_MAX_DAYS: policy(30, "days", "fixed"),
   SEQUENCE_CHECKS_MAX: policy(500, "checks", "fixed"),
   SEQUENCE_BLOCKED_RETRY_HOURS: policy(6, "hours", "fixed"),

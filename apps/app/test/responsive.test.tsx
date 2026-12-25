@@ -158,7 +158,7 @@ describe("the inbox on a phone and a tablet", () => {
       within(menu)
         .getAllByRole("menuitem")
         .map((item) => item.textContent),
-    ).toEqual(["Make it shorter", "Ask for a rewrite", "Discard"]);
+    ).toEqual(["Make it shorter", "Ask for changes", "Discard"]);
     await userEvent.click(within(menu).getByRole("menuitem", { name: "Make it shorter" }));
     await waitFor(() => {
       expect(network.sent(REWRITE)).toHaveLength(1);

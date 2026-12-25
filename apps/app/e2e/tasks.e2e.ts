@@ -171,13 +171,10 @@ describe("tasks", () => {
     await page.close();
   });
 
-  it("CR-185 a person gives replies to agents in Settings, and it stays that way", async () => {
+  it("CR-186 agents do the replies from the start, and the types they use can be edited", async () => {
     const page = await founder.newPage();
     await openTypes(stack, page);
     const replies = page.getByRole("switch", { name: "On: Agents read and answer replies" });
-    await replies.click();
-    await page.getByText("New replies are tasks for your agents.").waitFor();
-    await page.reload();
     await page.getByText(/Each reply becomes a task/).waitFor();
     expect(await replies.getAttribute("aria-checked")).toBe("true");
     // Its own fields stay; what the workspace adds may go.
@@ -215,7 +212,7 @@ describe("tasks", () => {
     await waits.waitFor();
     expect(await waits.getAttribute("aria-checked")).toBe("true");
 
-    // Replies are the agents' since the test before.
+    // Replies are the agents' from the start (CR-186).
     await openTypes(stack, page);
     const holding = page.getByRole("textbox", { name: "Short reply when an answer takes long" });
     await holding.fill("Thank you. The full answer follows soon.");
