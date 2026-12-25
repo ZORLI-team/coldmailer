@@ -39,6 +39,37 @@ function annotated(text: string, claims: readonly Claim[]): ReactNode[] {
   return nodes;
 }
 
+const partsOf = (body: string) =>
+  body
+    .split(/\n\s*\n/)
+    .map((part) => part.trim())
+    .filter((part) => part !== "");
+
+/** The later emails (CR-197), each with when it goes out if nobody answers. */
+export function FollowUps({
+  followUps,
+  claims,
+}: {
+  followUps: ReviewItem["followUps"];
+  claims: readonly Claim[];
+}) {
+  return followUps.map(({ position, delayDays, subject, body }) => (
+    <section key={position} aria-label={rw("review.followUp.label", { number: position - 1 })}>
+      <p className="ce-review__muted ui-small">
+        {rw(delayDays === 1 ? "review.followUp.afterOne" : "review.followUp.after", {
+          number: position - 1,
+          days: delayDays,
+        })}
+      </p>
+      <Letter subject={subject === null ? undefined : rw("review.email.subject", { subject })}>
+        {partsOf(body).map((part, at) => (
+          <p key={at}>{annotated(part, claims)}</p>
+        ))}
+      </Letter>
+    </section>
+  ));
+}
+
 export function FirstEmail({
   email,
   claims,
@@ -46,10 +77,7 @@ export function FirstEmail({
   email: NonNullable<ReviewItem["email"]>;
   claims: readonly Claim[];
 }) {
-  const parts = email.body
-    .split(/\n\s*\n/)
-    .map((part) => part.trim())
-    .filter((part) => part !== "");
+  const parts = partsOf(email.body);
   return (
     <Letter subject={rw("review.email.subject", { subject: email.subject })}>
       {parts.map((part, at) => (

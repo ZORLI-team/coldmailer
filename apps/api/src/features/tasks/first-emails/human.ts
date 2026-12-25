@@ -13,11 +13,13 @@ import {
   TASK_RESULT_TRIES_MAX,
 } from "@ce/core/constants";
 import {
-  FIRST_EMAIL_SLOTS,
+  EMPTY_FOLLOW_UP_PHRASES,
+  isFollowUpSlot,
   openingOf,
   saysPhrase,
   sentText,
   STOCK_PHRASES,
+  WRITTEN_SLOTS,
   type TaskFieldProblem,
 } from "@ce/core/tasks";
 import { angles, desc, eq } from "@ce/db";
@@ -94,11 +96,44 @@ function citedOf(answer: AngleAnswer, { evidence }: AngleContext) {
     });
 }
 
+/** Whether a statement is only in a follow-up, so the first email does not rest on it (CR-197). */
+function onlyLater({ slots }: AngleAnswer, claim: string): boolean {
+  const has = (later: boolean) =>
+    slots.some(
+      ({ name, text }) => isFollowUpSlot(name) === later && flat(text).includes(flat(claim)),
+    );
+  return has(true) && !has(false);
+}
+
+/** The follow-ups with a sentence that an email before them has: each must say something new. */
+export function repeatedSentences({ slots }: AngleAnswer): TaskFieldProblem[] {
+  const said = new Set<string>();
+  return slots.flatMap(({ name, text }) => {
+    const sentences = text.trim().split(SENTENCE_BREAK).filter(says);
+    const again = isFollowUpSlot(name)
+      ? sentences.find((sentence) => said.has(bare(sentence)))
+      : undefined;
+    for (const sentence of sentences) said.add(bare(sentence));
+    return again === undefined
+      ? []
+      : [
+          problem(
+            name,
+            again,
+            "Something the emails before it do not say; this sentence is in one",
+          ),
+        ];
+  });
+}
+
 /** What makes the reason to write no reason: nothing seen at the company, or old news. */
 export function reasonProblems(answer: AngleAnswer, context: AngleContext): TaskFieldProblem[] {
   const claims = answer.claims.filter(
     ({ about, text, sources }) =>
-      about === "prospect" && says(text) && sources.some(({ quote }) => says(quote)),
+      about === "prospect" &&
+      !onlyLater(answer, text) &&
+      says(text) &&
+      sources.some(({ quote }) => says(quote)),
   );
   // Without one, this email would fit any company.
   if (claims.length === 0)
@@ -150,14 +185,15 @@ export async function soundProblems(
     voiceOf(context.repository),
     recentOpeners(context, task),
   ]);
-  const texts = answer.slots.filter(({ name }) =>
-    (FIRST_EMAIL_SLOTS as readonly string[]).includes(name),
-  );
+  const texts = answer.slots.filter(({ name }) => WRITTEN_SLOTS.includes(name));
   const theirs = evidence.map(({ text }) => text).join("\n");
   // A phrase the company uses itself may be what the email is about.
   const stock = STOCK_PHRASES.filter((phrase) => !saysPhrase(theirs, phrase));
   const problems = texts.flatMap(({ name, text }) => {
-    const said = [...stock, ...bannedPhrases].filter((phrase) => saysPhrase(text, phrase));
+    const empty = isFollowUpSlot(name) ? EMPTY_FOLLOW_UP_PHRASES : [];
+    const said = [...stock, ...empty, ...bannedPhrases].filter((phrase) =>
+      saysPhrase(text, phrase),
+    );
     if (text.includes(LONG_DASH)) said.push(LONG_DASH);
     return said.length === 0
       ? []

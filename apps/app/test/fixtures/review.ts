@@ -90,6 +90,12 @@ export function reviewItem(overrides: Record<string, unknown> = {}) {
       subject: SLOTS.subject,
       body: `Hi Daniel,\n\n${SLOTS.opener}\n\n${SLOTS.bridge}\n\n${SLOTS.ask}`,
     },
+    followUps: [] as {
+      position: number;
+      delayDays: number;
+      subject: string | null;
+      body: string;
+    }[],
     sentBy: {
       campaignId: CAMPAIGN_ID,
       name: "Agency finance leads",

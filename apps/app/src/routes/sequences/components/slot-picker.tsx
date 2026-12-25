@@ -16,16 +16,18 @@ import {
 } from "@ce/ui";
 import { TagGroups } from "../../../components/merge-tags/tag-items.tsx";
 import { sqw } from "./messages.ts";
-import { AI_SLOTS, DATA_SLOTS, slotToken } from "./slots.ts";
+import { AI_SLOTS, DATA_SLOTS, FOLLOW_UP_SLOTS, slotToken } from "./slots.ts";
 import { slotWords } from "./slot-text.tsx";
 
 export interface SlotPickerProps {
   /** Which field it adds to, for its accessible name: "the subject". */
   field: string;
+  /** Whether it is for a later email, which may be written for each person (CR-197). */
+  later?: boolean;
   onPick: (token: string) => void;
 }
 
-export function SlotPicker({ field, onPick }: SlotPickerProps) {
+export function SlotPicker({ field, later = false, onPick }: SlotPickerProps) {
   const group = (kind: "data" | "ai", names: readonly string[]) =>
     names.map((name) => (
       <DropdownMenuItem
@@ -54,7 +56,7 @@ export function SlotPicker({ field, onPick }: SlotPickerProps) {
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
             <DropdownMenuLabel>{sqw("sequences.slot.byAi")}</DropdownMenuLabel>
-            {group("ai", AI_SLOTS)}
+            {group("ai", later ? [...FOLLOW_UP_SLOTS, ...AI_SLOTS] : AI_SLOTS)}
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <TagGroups onPick={onPick} />

@@ -133,6 +133,12 @@
 .ce-review__email-body .ce-letter p {
   margin: 0 0 var(--space-3);
 }
+.ce-review__email-body > section {
+  margin-top: var(--space-4);
+}
+.ce-review__email-body > section > .ce-review__muted {
+  margin: 0 0 var(--space-3);
+}
 .ce-review__slots {
   display: flex;
   flex-direction: column;

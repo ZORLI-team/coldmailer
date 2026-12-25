@@ -7380,7 +7380,7 @@
           "aiSlots": {
             "type": "array",
             "items": { "type": "string" },
-            "description": "The first email's AI slots, in order."
+            "description": "The first email's AI slots, in order, then those of its follow-ups."
           },
           "slots": { "type": "object", "additionalProperties": { "type": "string" } },
           "edit": {
@@ -7398,6 +7398,20 @@
             "properties": { "subject": { "type": "string" }, "body": { "type": "string" } },
             "required": ["subject", "body"],
             "description": "The email as the campaign in `sentBy` sends it, before its signature and footer; as it was written when no campaign does."
+          },
+          "followUps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "position": { "type": "integer", "description": "2 for the first follow-up." },
+                "delayDays": { "type": "integer" },
+                "subject": { "type": ["string", "null"] },
+                "body": { "type": "string" }
+              },
+              "required": ["position", "delayDays", "subject", "body"]
+            },
+            "description": "The campaign's later emails to them, sent while nobody answers; empty when no campaign sends it."
           },
           "sentBy": {
             "type": ["object", "null"],
@@ -7466,6 +7480,7 @@
           "slots",
           "edit",
           "email",
+          "followUps",
           "sentBy",
           "claims",
           "review"
