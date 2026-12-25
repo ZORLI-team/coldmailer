@@ -3,6 +3,7 @@ import {
   IMPORT_COLUMNS_MAX,
   IMPORT_CSV_MAX_CHARACTERS,
   IMPORT_FIELD_MAX_CHARACTERS,
+  IMPORT_ROWS_MAX,
 } from "@ce/core/constants";
 import { z } from "@hono/zod-openapi";
 import { ownSignalSeenSchema, siteSignalSchema } from "../../site-signals/index.ts";
@@ -53,8 +54,27 @@ const listInput = z.strictObject({
     description: "Domains or website addresses, one per line (or separated by commas or spaces).",
   }),
 });
+const FOUND_VALUE = z.string().trim().max(IMPORT_FIELD_MAX_CHARACTERS).nullable().optional();
+const foundInput = z.strictObject({
+  source: z.literal("discovery"),
+  companies: z
+    .array(
+      z.object({
+        domain: z.string().trim().min(1).max(IMPORT_FIELD_MAX_CHARACTERS),
+        name: FOUND_VALUE,
+        industry: FOUND_VALUE,
+        location: FOUND_VALUE,
+      }),
+    )
+    .min(1)
+    .max(IMPORT_ROWS_MAX)
+    .openapi({
+      description:
+        "Companies found with a search (CR-195), such as those `searchCompanyDirectory` answers.",
+    }),
+});
 export const importInputSchema = z
-  .discriminatedUnion("source", [csvInput, listInput])
+  .discriminatedUnion("source", [csvInput, listInput, foundInput])
   .openapi("ImportInput");
 
 export const skipSchema = z
@@ -88,7 +108,7 @@ export const importSchema = z
   .object({
     id: z.string(),
     source: z.enum(["csv", "domains", "discovery"]).openapi({
-      description: "`discovery` on imports made before discovery providers were removed.",
+      description: "`discovery` when the companies were found with a search (CR-195).",
     }),
     fileName: z.string().nullable(),
     mapping: z.record(z.string(), z.string()).nullable(),
@@ -112,7 +132,7 @@ const companyFields = {
   status: z.string(),
   source: z.enum(["csv", "domains", "discovery", "mail"]).openapi({
     description:
-      "`mail` when it was made from an address's domain as the first thread opened; `discovery` when a discovery provider suggested it, before those were removed.",
+      "`mail` when it was made from an address's domain as the first thread opened; `discovery` when it was found with a search (CR-195).",
   }),
   importId: z.string().nullable(),
   addedBy: z.string(),

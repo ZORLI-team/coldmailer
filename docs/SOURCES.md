@@ -48,3 +48,15 @@ shadcn/ui components (Radix primitives, Tailwind CSS v4) come from the pinned ad
 ## Design
 
 The design system in `design/system/` is a copy of the Cold Email System design system at version 3.1 (2026-11-15), including logos, fonts, icons and the shadcn mapping; `design/screens/` holds the canvas screens as of 2026-11-05. They are the source for `packages/ui`.
+
+## Company list
+
+`scripts/company-directory.mjs` makes the list Find companies searches (CR-195) from Overture Maps Places. The data is not in this repository; each instance's operator downloads it.
+
+| Data in Overture Places from | Licence |
+| --- | --- |
+| Meta, Microsoft, PinMeTo, Krick, RenderSEO, DAC, BrightQuery, Birdeye, Uberall, OpenTravel Alliance | CDLA Permissive 2.0 |
+| Foursquare (Copyright 2024 Foursquare Labs, Inc. All rights reserved.) | Apache 2.0 |
+| AllThePlaces | CC0 1.0 |
+
+Overture's own page is the current list: https://docs.overturemaps.org/attribution. The script changes the data: it keeps a few columns, one row for each website in a country, and leaves out what docs/self-hosting/company-list.md names. The app credits "Overture Maps Foundation, overturemaps.org" under the search.

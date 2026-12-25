@@ -183,6 +183,7 @@ To check that the API is running at any time, open `https://<prefix>-api.<your s
 | [tracking-domains.md](tracking-domains.md) | To put tracking and unsubscribe links on your customers' own domains |
 | [branding.md](branding.md) | To use your own name, logo and colours |
 | [remove.md](remove.md) | To delete an instance, or start again from nothing |
+| [company-list.md](company-list.md) | To let people find companies inside Zorli, from open data kept in your own account |
 | [reference.md](reference.md) | To look up what Zorli creates and how it behaves |
 
 ## When something goes wrong

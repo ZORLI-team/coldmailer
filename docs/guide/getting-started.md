@@ -133,7 +133,7 @@ A tag with a `?` may be empty; its line is then left out. Add your own tags in e
 **Why** These are the companies research reads and writes to. **Takes** about 5 minutes. **Have ready** a CSV or a list of company domains, such as an export from your CRM.
 
 1. On Home, choose **Import companies**.
-2. Drop a CSV (a domain or work email column is enough), or paste a list of domains.
+2. Drop a CSV (a domain or work email column is enough), or paste a list of domains. No list yet? Choose **Companies**, then **Find companies**, and search by kind of business and place.
 3. Check the preview, which shows what each column feeds and what will be skipped (duplicates, unsubscribed addresses and do-not-contact domains), then import.
 
 ![Import companies: the preview before anything is saved](../screenshots/companies/import-preview-1280-light.png)

@@ -87,6 +87,10 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   runImport: tool("write", "import_companies"),
   listImports: tool("read", "list_imports"),
   getImport: read(),
+  // The built-in company list (CR-195): one tool reads its countries, kinds and companies.
+  getCompanyDirectory: tool("read", "find_companies"),
+  getCompanyDirectoryCountry: tool("read", "find_companies"),
+  searchCompanyDirectory: tool("read", "find_companies"),
   // Fit scoring (T-049).
   listRejectedCompanies: read(),
   getCompanyFit: read(),

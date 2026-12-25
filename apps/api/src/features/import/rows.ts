@@ -203,6 +203,29 @@ export function candidatesOfCsv(table: CsvTable, mapping: ColumnMapping): Candid
   return collector.result();
 }
 
+/** A company Find companies or an agent found, with what is known of it (CR-195). */
+export interface FoundCompany {
+  readonly domain: string;
+  readonly name?: string | null | undefined;
+  readonly industry?: string | null | undefined;
+  readonly location?: string | null | undefined;
+}
+
+/** The candidates among found companies: no people, and each value as it was found. */
+export function candidatesOfFound(found: readonly FoundCompany[]): Candidates {
+  refuseLong(found.length);
+  const collector = new Collector();
+  found.forEach(({ domain, name, industry, location }, at) => {
+    readRow(collector, at + 1, {
+      domain,
+      ...(name ? { company_name: name } : {}),
+      ...(industry ? { industry } : {}),
+      ...(location ? { location } : {}),
+    });
+  });
+  return collector.result();
+}
+
 /** The entries of a pasted list: one per line, or split by commas, semicolons or spaces. */
 export function listEntries(text: string): string[] {
   return text

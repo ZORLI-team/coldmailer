@@ -10,6 +10,7 @@
  * browser. Every address is on a reserved `.example` domain.
  */
 import type { Page } from "playwright";
+import { findAgencies, loadCompanyList } from "./company-list.ts";
 import { seedDemoDatabase } from "./demo-seed.ts";
 import type { Stack } from "./stack.ts";
 
@@ -196,5 +197,21 @@ export async function shootCompanies(stack: Stack, shoot: Shoot): Promise<void> 
     await chooseAgencies(page);
     await page.getByRole("button", { name: /^Import \d+ companies$/ }).click();
     await page.getByText("Import finished.").waitFor();
+  });
+  // CR-195: the built-in company list, before one is loaded and searched.
+  await shoot("find-none", async (page) => {
+    await page.goto(`${stack.appOrigin}/companies/find`);
+    await page.getByText("No company list is loaded yet.").waitFor();
+  });
+  loadCompanyList(stack);
+  await shoot("find", async (page) => {
+    await findAgencies(stack, page);
+    await page.getByRole("checkbox", { name: "Choose Orbital PR" }).click();
+    await page.getByRole("checkbox", { name: "Choose Tidewater Marketing" }).click();
+    await page.getByRole("button", { name: "Add 2 companies" }).waitFor();
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+    });
+    await page.waitForFunction(() => window.scrollY === 0);
   });
 }

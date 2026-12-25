@@ -28,6 +28,7 @@ import {
   updateCampaignTool,
 } from "./campaigns.ts";
 import {
+  findCompaniesTool,
   getCompanyTool,
   importCompaniesTool,
   listCompaniesTool,
@@ -116,6 +117,8 @@ export const OUTREACH_TOOLS: readonly AgentTool[] = Object.freeze([
   listImportsTool,
   previewImportTool,
   importCompaniesTool,
+  // CR-195: the built-in company list.
+  findCompaniesTool,
   // CR-121: research the rest of the companies for a persona (credits in hosted mode).
   getPersonaResearchTool,
   researchCompaniesTool,
@@ -139,6 +142,7 @@ export const TASK_WORK_TOOLS: ReadonlySet<string> = new Set([
   "manage_tasks",
   "get_outreach_status",
   "get_research_guide",
+  "find_companies",
   "import_companies",
   "research_companies",
   "get_company",

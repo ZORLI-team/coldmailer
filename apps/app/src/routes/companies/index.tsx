@@ -35,6 +35,14 @@ function RejectedLink() {
   );
 }
 
+function FindButton() {
+  return (
+    <Button asChild>
+      <Link to="/companies/find">{cow("companies.findAction")}</Link>
+    </Button>
+  );
+}
+
 function ImportButton() {
   return (
     <Button asChild variant="primary">
@@ -72,7 +80,12 @@ function CompaniesScreen() {
       <EmptyState
         title={cow("companies.emptyTitle")}
         text={cow("companies.emptyText")}
-        action={<ImportButton />}
+        action={
+          <>
+            <FindButton />
+            <ImportButton />
+          </>
+        }
       />
     );
   else
@@ -93,6 +106,7 @@ function CompaniesScreen() {
         actions={
           <>
             <RejectedLink />
+            <FindButton />
             <ImportButton />
           </>
         }
