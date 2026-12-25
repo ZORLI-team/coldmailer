@@ -6,6 +6,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- Move to your own domain while everything keeps running (CR-188). The app can be on a bare domain (`example.com`, with the API on `api.example.com`), and the API Worker's `APP_ORIGINS` variable may name both your new and your old app address, so agents, sequences and people on the old one go on until you move them. docs/self-hosting/domains.md has the steps. Self-hosters: nothing changes until you move, and there is no new resource or permission. Keep the API's workers.dev address on afterwards, since unsubscribe links in email already sent point at it.
 - Your own AI agent does the thinking (CR-186). Research, first emails and replies are now work for the agents you connect, in every workspace. Zorli has no AI of its own any more (see Removed) and keeps the rules, the checks, the sending and your approval.
   - **Before you upgrade:** connect an agent, or this work waits. Every workspace gives research, first emails and replies to agents. Switch a type off under **Settings**, **Task types** and a person does that step.
   - Home's first setup step is **Connect your AI agent**. Then one prompt has it write your offer, persona and first sequence from your website.
