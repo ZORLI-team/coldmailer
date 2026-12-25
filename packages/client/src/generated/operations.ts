@@ -2374,7 +2374,7 @@ export interface Operations {
     output: Schemas.TrackingDomainsSetup;
     errorStatus: 400 | 401 | 403 | 422 | 502 | 503;
   };
-  /** Find companies in the company list by kind, region, town and name: `GET /v1/company-directory/{country}/companies`, needs `resources.read`. */
+  /** Find companies in the company list by kind, region, town, name and size: `GET /v1/company-directory/{country}/companies`, needs `resources.read`. */
   searchCompanyDirectory: {
     input: {
       path: {
@@ -2390,6 +2390,17 @@ export interface Operations {
         town?: string;
         /** Part of the company's name or domain. */
         name?: string;
+        /** How many people work there; repeat it for several. Companies whose size is not known are left out. */
+        size?: (
+          | "1-10"
+          | "11-50"
+          | "51-200"
+          | "201-500"
+          | "501-1000"
+          | "1001-5000"
+          | "5001-10000"
+          | "10001+"
+        )[];
         /** The `next` of the previous page. */
         cursor?: string;
       };
@@ -5194,7 +5205,7 @@ export const operations = {
     method: "GET",
     path: "/v1/company-directory/{country}/companies",
     pathParams: ["country"],
-    queryParams: ["kind", "region", "town", "name", "cursor"],
+    queryParams: ["kind", "region", "town", "name", "size", "cursor"],
     headerParams: [],
     body: false,
     successStatus: 200,

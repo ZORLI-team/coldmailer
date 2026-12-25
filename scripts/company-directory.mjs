@@ -3,7 +3,8 @@
 /**
  * `node scripts/company-directory.mjs` (CR-195): makes the company list that
  * Find companies searches, from the newest release of Overture Maps' open
- * places, and with `--bucket` puts it in that R2 bucket. `--help` explains the
+ * places, with industries and sizes from People Data Labs' free list when it
+ * is given (CR-198), and with `--bucket` puts it in that R2 bucket. `--help` explains the
  * flags; docs/self-hosting/company-list.md walks through it.
  *
  * It needs the `duckdb` command line program. Uploading uses Wrangler with
@@ -14,6 +15,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import {
   appendFileSync,
+  createReadStream,
   createWriteStream,
   existsSync,
   mkdirSync,
@@ -28,14 +30,21 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { companiesQuery } from "./company-directory/merge.mjs";
 import {
   ATTRIBUTION,
-  companiesQuery,
   newestRelease,
   placeFiles,
   trimQuery,
 } from "./company-directory/overture.mjs";
 import { packDirectory } from "./company-directory/pack.mjs";
+import {
+  ATTRIBUTION as SIZES_ATTRIBUTION,
+  checkHeader,
+  countriesQuery,
+  countryCode,
+  readQuery,
+} from "./company-directory/peopledatalabs.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
@@ -49,6 +58,8 @@ const HELP = `Makes the company list that Find companies searches.
   --folder <path>      Where to work; default ./.company-directory
   --files <path>       Use places files already in this folder; download nothing
   --release <name>     A release other than the newest
+  --sizes <file>       People Data Labs' free company list, as CSV, which you
+                       download yourself: adds industries and company sizes
   --help               This text
 
 Without --bucket it only writes the files, so you can look at them first.
@@ -80,6 +91,31 @@ async function run(sql) {
   await done;
 }
 
+/** The first line of a file. @param {string} path */
+async function firstLine(path) {
+  const file = createReadStream(path);
+  for await (const line of createInterface({ input: file, crlfDelay: Infinity })) {
+    file.destroy();
+    return line;
+  }
+  return "";
+}
+
+/** Reads People Data Labs' file into `to`. @param {string} from @param {string} to */
+async function readSizes(from, to) {
+  checkHeader(await firstLine(from));
+  say("Reading industries and company sizes");
+  const { output, done } = duckdb(countriesQuery(from));
+  /** @type {string[]} */
+  const names = [];
+  for await (const name of createInterface({ input: output })) if (name !== "") names.push(name);
+  await done;
+  const unknown = names.filter((name) => countryCode(name) === undefined);
+  if (unknown.length === names.length) throw new Error("the --sizes file names no known country");
+  if (unknown.length > 0) say(`Left out, as countries not known: ${unknown.join(", ")}`);
+  await run(readQuery(from, to, names));
+}
+
 /** @param {string} url @param {string} to */
 async function download(url, to) {
   const response = await fetch(url);
@@ -109,6 +145,7 @@ async function main() {
       folder: { type: "string", default: ".company-directory" },
       files: { type: "string" },
       release: { type: "string" },
+      sizes: { type: "string" },
       help: { type: "boolean", default: false },
     },
   });
@@ -125,19 +162,28 @@ async function main() {
   if (spawnSync("duckdb", ["--version"]).status !== 0)
     throw new Error("the duckdb command line program is needed: https://duckdb.org/install");
 
-  const release = values.release ?? (await newestRelease(fetch));
-  if (!/^[\w.-]+$/.test(release)) throw new Error("--release is not a release's name");
+  const sizes = values.sizes === undefined ? null : resolve(values.sizes);
+  if (sizes !== null && !existsSync(sizes)) throw new Error(`there is no file ${sizes}`);
+
+  const places = values.release ?? (await newestRelease(fetch));
+  // The files of a release in use never change, so a list with sizes has another name.
+  const release = sizes === null ? places : `${places}-sizes`;
+  if (!/^[\w.-]+$/.test(places)) throw new Error("--release is not a release's name");
   const folder = resolve(values.folder);
-  const trimmed = join(folder, `trimmed-${release}-${countries.join("-") || "all"}`);
+  const trimmed = join(folder, `trimmed-${places}-${countries.join("-") || "all"}`);
   const out = join(folder, "out");
   mkdirSync(trimmed, { recursive: true });
   rmSync(out, { recursive: true, force: true });
   mkdirSync(join(out, release), { recursive: true });
 
+  // First, so that a wrong file is told before the long download.
+  const sized = sizes === null ? null : join(folder, "sizes.parquet");
+  if (sizes !== null && sized !== null) await readSizes(sizes, sized);
+
   const given = values.files === undefined ? null : resolve(values.files);
   const files =
     given === null
-      ? await placeFiles(fetch, release)
+      ? await placeFiles(fetch, places)
       : readdirSync(given)
           .filter((name) => name.endsWith(".parquet"))
           .map((name) => join(given, name));
@@ -156,11 +202,11 @@ async function main() {
   }
 
   say("Sorting and packing the companies");
-  const { output, done } = duckdb(companiesQuery(join(trimmed, "*.parquet")));
+  const { output, done } = duckdb(companiesQuery(join(trimmed, "*.parquet"), { sized, countries }));
   const [manifest] = await Promise.all([
     packDirectory(createInterface({ input: output, crlfDelay: Infinity }), {
       release,
-      attribution: ATTRIBUTION,
+      attribution: sized === null ? ATTRIBUTION : `${ATTRIBUTION}; ${SIZES_ATTRIBUTION}`,
       append: (name, data) => appendFileSync(join(out, release, name), data),
     }),
     done,
@@ -183,6 +229,7 @@ async function main() {
   }
   await put(join(out, "current.json"), MANIFEST_KEY, to);
   rmSync(trimmed, { recursive: true, force: true });
+  if (sized !== null) rmSync(sized, { force: true });
   say("Done. Find companies uses the new list now.");
 }
 

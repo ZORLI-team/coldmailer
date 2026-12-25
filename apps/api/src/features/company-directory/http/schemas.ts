@@ -1,4 +1,5 @@
 /** Request and answer schemas of `/v1/company-directory` (CR-195). */
+import { COMPANY_SIZES } from "@ce/core/company-directory";
 import {
   DIRECTORY_KINDS_MAX,
   IMPORT_FIELD_MAX_CHARACTERS,
@@ -11,6 +12,8 @@ const kind = z
   .string()
   .regex(/^[a-z0-9_]+$/)
   .max(IMPORT_FIELD_MAX_CHARACTERS);
+
+const size = z.enum(COMPANY_SIZES);
 
 export const countryParamsSchema = z.object({
   country: z
@@ -39,6 +42,17 @@ export const searchQuerySchema = z.object({
   }),
   town: words.openapi({ description: "Part of the town's name." }),
   name: words.openapi({ description: "Part of the company's name or domain." }),
+  size: z
+    .union([size.transform((one) => [one]), z.array(size).min(1).max(COMPANY_SIZES.length)])
+    .optional()
+    .openapi({
+      type: "array",
+      items: { type: "string", enum: [...COMPANY_SIZES] },
+      maxItems: COMPANY_SIZES.length,
+      description:
+        "How many people work there; repeat it for several. Companies whose size is not known are left out.",
+      example: ["11-50"],
+    }),
   cursor: words.openapi({ description: "The `next` of the previous page." }),
 });
 
@@ -49,6 +63,9 @@ export const directorySchema = z
     }),
     release: z.string().nullable(),
     attribution: z.string().nullable().openapi({ description: "Who the data is from." }),
+    sizes: z.array(size).openapi({
+      description: "The sizes `size` can ask for; none when the list knows no company sizes.",
+    }),
     countries: z.array(z.object({ code: z.string(), companies: z.number().int() })),
   })
   .openapi("CompanyDirectory");
@@ -87,6 +104,9 @@ export const directoryResultsSchema = z
         industry: z.string().openapi({ description: "Its kind of business, in words." }),
         location: z.string(),
         places: z.number().int().openapi({ description: "How many places name this website." }),
+        size: size.nullable().openapi({
+          description: "How many people work there; null when not known.",
+        }),
         inWorkspace: z.boolean().openapi({ description: "The workspace has it already." }),
       }),
     ),

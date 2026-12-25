@@ -14,6 +14,7 @@ import {
   MANIFEST_KEY,
   mayHold,
   rowOf,
+  type CompanySize,
   type CountryIndex,
   type DirectoryBlock,
   type DirectoryManifest,
@@ -48,6 +49,8 @@ export interface DirectorySearch {
   readonly town: string | null;
   /** Part of the company's name or domain. */
   readonly name: string | null;
+  /** Only companies known to have one of these sizes; any when empty. */
+  readonly sizes: readonly CompanySize[];
   readonly cursor: string | null;
 }
 
@@ -73,10 +76,11 @@ async function linesOf(store: DirectoryStore, key: string, block: DirectoryBlock
   return text.split("\n");
 }
 
-function matcherOf({ region, town, name }: DirectorySearch): (row: DirectoryRow) => boolean {
+function matcherOf({ region, town, name, sizes }: DirectorySearch): (row: DirectoryRow) => boolean {
   const [inTown, inName] = [town, name].map((text) => (text === null ? null : folded(text)));
   return (row) =>
     (region === null || row.region === region) &&
+    (sizes.length === 0 || (row.size !== null && sizes.includes(row.size))) &&
     (inTown == null || folded(row.town).includes(inTown)) &&
     (inName == null || row.domain.includes(inName) || folded(row.name).includes(inName));
 }
