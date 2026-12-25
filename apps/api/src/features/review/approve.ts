@@ -16,6 +16,7 @@
  */
 import { AppError, isAppError, toAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
+import { isFollowUpSlot } from "@ce/core/tasks";
 import { and, eq, fitScores } from "@ce/db";
 import type { EnrollmentRow } from "../sequences/store.ts";
 import { commitAndDispatch } from "../../events/publish.ts";
@@ -94,7 +95,8 @@ export async function decidableAngle(
 
 /** The slot texts to enrol with, and whether the person changed any. */
 export function approvedSlots(angle: AngleRow, changes: Readonly<Record<string, string>> = {}) {
-  const names = aiSlotsOf(angle);
+  // A person may write a follow-up the campaign asks for and nobody wrote (CR-197).
+  const names = aiSlotsOf(angle, Object.keys(changes).filter(isFollowUpSlot));
   // A slot the template lacks may come back as the AI wrote it; only a change to one is refused.
   const unknown = Object.keys(changes).filter(
     (name) => !names.includes(name) && changes[name] !== angle.slots[name],

@@ -15,11 +15,14 @@
  * - every figure in the first email appears in the stored evidence or the
  *   offer facts (or the data values, or an attribute value, CR-128), so no
  *   number is invented;
+ * - a follow-up written with it (CR-197) is held to the same, in at most
+ *   FOLLOW_UP_MAX_WORDS words;
  * - the first email, as the prospect would read it, passes the workspace's
  *   first-email lint (FIRST_EMAIL_MAX_WORDS, FIRST_EMAIL_MAX_LINKS).
  *
  * The answer is an agent's output: it is only read, never run.
  */
+import { FOLLOW_UP_MAX_WORDS } from "@ce/core/constants";
 import { lintFirstEmail, renderTemplate, slotsOf, type RenderedText } from "@ce/core/templates";
 import type { AngleClaim } from "@ce/db";
 import { appearsIn, snippetOf } from "../../../workflows/research/extract/evidence.ts";
@@ -54,6 +57,11 @@ function slotFailures(answer: AngleAnswer, context: AngleContext): AngleCheckFai
   const slots = slotsOf(context.template.subject, context.template.body);
   const ai = new Set(slots.filter((slot) => slot.kind === "ai").map((slot) => slot.name));
   const failures: AngleCheckFailure[] = [];
+  for (const name of context.template.followUps ?? []) {
+    ai.add(name);
+    if (texts[name] === undefined)
+      failures.push({ check: "slot_missing", detail: `ai:${name} has no text` });
+  }
   for (const slot of slots) {
     if (!slot.required) continue;
     if (slot.kind === "ai" && texts[slot.name] === undefined)
@@ -74,8 +82,11 @@ const SENTENCE_END = /[.?!]["'”’)]*$/;
 /** A link after the last sentence is the lint's to judge, not this check's. */
 const LAST_LINK = /\s+(?:https?:\/\/|www\.)\S+$/i;
 
-function sentenceFailures(slots: Readonly<Record<string, string>>): AngleCheckFailure[] {
-  return SENTENCE_SLOTS.flatMap((name): AngleCheckFailure[] => {
+function sentenceFailures(
+  slots: Readonly<Record<string, string>>,
+  followUps: readonly string[],
+): AngleCheckFailure[] {
+  return [...SENTENCE_SLOTS, ...followUps].flatMap((name): AngleCheckFailure[] => {
     const text = slots[name]?.trim().replace(LAST_LINK, "");
     if (text === undefined) return [];
     if (!SENTENCE_END.test(text))
@@ -163,6 +174,33 @@ function figureFailures(context: AngleContext, emailText: string): AngleCheckFai
   }));
 }
 
+/** The texts of the follow-ups, by slot. */
+const followUpsOf = (
+  { template }: Pick<AngleContext, "template">,
+  slots: Readonly<Record<string, string>>,
+) =>
+  (template.followUps ?? []).flatMap((name) => {
+    const text = slots[name];
+    return text === undefined ? [] : [{ name, text }];
+  });
+
+/** A follow-up's limits: its own words, and the first email's links. */
+export function followUpLint(text: string, { maxLinks }: Pick<AngleContext["lint"], "maxLinks">) {
+  return lintFirstEmail(text, { maxWords: FOLLOW_UP_MAX_WORDS, maxLinks }).issues;
+}
+
+function followUpFailures(
+  context: AngleContext,
+  slots: Readonly<Record<string, string>>,
+): AngleCheckFailure[] {
+  return followUpsOf(context, slots).flatMap(({ name, text }) =>
+    followUpLint(text, context.lint).map((issue) => ({
+      check: issue.code,
+      detail: `${name}: ${String(issue.found)} of at most ${String(issue.limit)}`,
+    })),
+  );
+}
+
 function lintFailures(context: AngleContext, email: RenderedText): AngleCheckFailure[] {
   return lintFirstEmail(email.text, context.lint).issues.map((issue) => ({
     check: issue.code === "too_many_words" ? "too_many_words" : "too_many_links",
@@ -188,15 +226,20 @@ export function checkAngle(answer: AngleAnswer, context: AngleContext): AngleRea
     ? null
     : renderTemplate(context.template, { data: context.data, ai: slots });
   const emailText =
-    email === null ? Object.values(slots).join("\n") : `${email.subject}\n${email.text}`;
+    email === null
+      ? Object.values(slots).join("\n")
+      : [email.subject, email.text, ...followUpsOf(context, slots).map(({ text }) => text)].join(
+          "\n",
+        );
   const cited = claimFailures(answer, context, emailText);
   return {
     failures: unique([
       ...empty,
-      ...sentenceFailures(slots),
+      ...sentenceFailures(slots, context.template.followUps ?? []),
       ...cited.failures,
       ...figureFailures(context, emailText),
       ...(email === null ? [] : lintFailures(context, email)),
+      ...followUpFailures(context, slots),
     ]),
     email,
     slots,

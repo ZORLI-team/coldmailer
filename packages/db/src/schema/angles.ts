@@ -46,6 +46,8 @@ export interface AngleCheckFailure {
 export interface AngleTemplate {
   subject: string;
   body: string;
+  /** The slots of the follow-ups written with it (CR-197); left out when there are none. */
+  followUps?: readonly string[];
 }
 
 export const angles = sqliteTable(

@@ -42,6 +42,8 @@ export const POLICY_CONSTANTS = Object.freeze({
   FIRST_EMAIL_OPENINGS_READ: policy(20, "emails", "fixed"),
   FIRST_EMAIL_OPENING_WORDS: policy(4, "words", "fixed"),
   FIRST_EMAIL_SAME_OPENING_MAX: policy(3, "emails", "fixed"),
+  FOLLOW_UPS_WRITTEN_MAX: policy(4, "emails", "fixed"),
+  FOLLOW_UP_MAX_WORDS: policy(80, "words", "fixed"),
   FIRST_EMAIL_LESSONS_SHOWN: policy(5, "emails", "fixed"),
   RESULTS_REASON_DAYS: policy(90, "days", "fixed"),
   RESULTS_REASON_PEOPLE_MIN: policy(30, "people", "fixed"),
