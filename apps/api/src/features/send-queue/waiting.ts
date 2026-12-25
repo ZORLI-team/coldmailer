@@ -31,6 +31,7 @@ import {
   stepsOf,
   turnOf,
 } from "../sequences/index.ts";
+import { mailboxBlocked } from "./blocked.ts";
 
 type EnrollmentRow = Row<typeof enrollments>;
 type Coming = ForecastInput["coming"][number];
@@ -53,9 +54,9 @@ export interface WaitingEmail {
   readonly mailboxAddress: string;
   /** Which email of the sequence, from 1. */
   readonly step: number;
-  /** `gap`: next, after the gap between emails. `paused`: until sending is resumed. */
+  /** `gap`: next, after the gap between emails. `paused`: until sending is resumed or its mailbox can send again. */
   readonly waitsFor: "gap" | "daily_cap" | "window" | "paused";
-  /** About when it should go; null while sending is paused. */
+  /** About when it should go; null while it is paused. */
   readonly expectedAt: number | null;
 }
 
@@ -143,12 +144,16 @@ export async function waitingEmails(context: QueueContext): Promise<Waiting> {
     .select(mailboxes, { where: inJsonList(mailboxes.id, ids) });
   const addressOf = new Map(addresses.map((row) => [row.id, row.address]));
   const lists = await Promise.all(
-    [...next.byMailbox].map(async ([mailboxId, emails]): Promise<WaitingEmail[]> => {
-      const stub = coordinatorFor(context.coordinators, mailboxId as Id<"mbx">);
+    [...next.byMailbox].map(async ([id, emails]): Promise<WaitingEmail[]> => {
+      const mailboxId = id as Id<"mbx">;
+      const stub = coordinatorFor(context.coordinators, mailboxId);
       const coming = emails.map((each) => each.coming);
-      const view = await stub.forecast({ policy: policy.pacing, coming });
+      const [view, blocked] = await Promise.all([
+        stub.forecast({ policy: policy.pacing, coming }),
+        mailboxBlocked(runtime, logger, workspaceId, mailboxId),
+      ]);
       const expected = new Map(view.emails.map((each) => [each.key, each]));
-      const paused = allPaused || view.paused;
+      const paused = allPaused || view.paused || blocked;
       return emails.flatMap(({ row, coming: { key, from } }) => {
         const answer = expected.get(key);
         if (from > now || answer === undefined) return [];

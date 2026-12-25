@@ -75,4 +75,12 @@ describe("emails waiting to be sent (CR-202)", () => {
     });
     expect((await list()).items).toMatchObject([{ waitsFor: "paused", expectedAt: null }]);
   });
+
+  it("CR-202 a mailbox whose domain fails its checks has no time to give", async () => {
+    const { workspaceId, sequenceId, list } = await setup();
+    moveToMonday(9);
+    const failing = await smtpMailbox(workspaceId, { domainStatus: "failing" });
+    await enrolled(failing, sequenceId);
+    expect((await list()).items).toMatchObject([{ waitsFor: "paused", expectedAt: null }]);
+  });
 });
