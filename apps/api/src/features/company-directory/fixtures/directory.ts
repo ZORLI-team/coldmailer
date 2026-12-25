@@ -14,7 +14,14 @@ import {
 
 const RELEASE = "2026-12-16.0";
 
-type Line = readonly [name: string, domain: string, region: string, town: string, places: number];
+type Line = readonly [
+  name: string,
+  domain: string,
+  region: string,
+  town: string,
+  places: number,
+  size?: string,
+];
 
 export const DENTISTS: readonly (readonly Line[])[] = [
   [
@@ -22,12 +29,12 @@ export const DENTISTS: readonly (readonly Line[])[] = [
     ["Kiln Dental", "kilndental.example", "NY", "Albany", 2],
   ],
   [
-    ["Lumen Dental", "lumendental.example", "NY", "Buffalo", 1],
+    ["Lumen Dental", "lumendental.example", "NY", "Buffalo", 1, "11-50"],
     ["Crête Dental", "cretedental.example", "NY", "Montréal Falls", 1],
   ],
 ];
 const SOFTWARE: readonly (readonly Line[])[] = [
-  [["Northwind Software", "northwind.example", "TX", "Austin", 1]],
+  [["Northwind Software", "northwind.example", "TX", "Austin", 1, "51-200"]],
 ];
 
 async function gzip(text: string): Promise<Uint8Array> {
@@ -70,6 +77,7 @@ export async function loadDirectory(blocks: readonly (readonly Line[])[] = DENTI
     format: DIRECTORY_FORMAT,
     release: RELEASE,
     attribution: "Test data",
+    sizes: true,
     countries: [{ code: "US", companies }],
   };
   await env.BLOBS.put(MANIFEST_KEY, JSON.stringify(manifest));

@@ -25,6 +25,7 @@ class Country {
     this.append = append;
     this.blockRows = blockRows;
     this.companies = 0;
+    this.sized = false;
     this.offset = 0;
     /** @type {Map<string, Kind>} */
     this.kinds = new Map();
@@ -37,15 +38,23 @@ class Country {
     this.last = "";
   }
 
-  /** @param {string[]} fields kind, path, name, domain, region, town, places */
-  add([kind = "", path = "", name = "", domain = "", region = "", town = "", places = "1"]) {
+  /** @param {string[]} fields kind, path, name, domain, region, town, places, size, counted */
+  add(fields) {
+    const [kind = "", path = "", name = "", domain = "", region = "", town = ""] = fields;
+    const [places = "1", size = "", counted = "1"] = fields.slice(6);
     if (kind !== this.kind || this.lines.length >= this.blockRows) this.flush();
     if (this.lines.length === 0) this.first = region;
     this.kind = kind;
     this.last = region;
-    this.lines.push([name, domain, region, town, places].join("\t"));
+    this.lines.push([name, domain, region, town, places, size].join("\t"));
+    if (size !== "") this.sized = true;
+    const known = this.kinds.get(kind);
+    if (known === undefined) this.kinds.set(kind, { path, rows: 0, blocks: [] });
+    // Both sources may have the kind; the longer path says what it is part of.
+    else if (path.length > known.path.length) known.path = path;
+    // A company's second kind.
+    if (counted === "0") return;
     this.companies += 1;
-    if (!this.kinds.has(kind)) this.kinds.set(kind, { path, rows: 0, blocks: [] });
     if (region === "") return;
     const seen = this.regions.get(region) ?? { code: region, companies: 0, towns: new Map() };
     seen.companies += 1;
@@ -96,10 +105,12 @@ export async function packDirectory(lines, options) {
   const countries = [];
   /** @type {Country | null} */
   let current = null;
+  let sizes = false;
   const close = () => {
     if (current === null) return;
     append(`${current.code}.json`, JSON.stringify(current.index()));
     countries.push({ code: current.code, companies: current.companies });
+    sizes ||= current.sized;
   };
   for await (const line of lines) {
     if (line === "") continue;
@@ -112,5 +123,5 @@ export async function packDirectory(lines, options) {
   }
   close();
   if (countries.length === 0) throw new Error("no companies were found; nothing was written");
-  return { format: DIRECTORY_FORMAT, release, attribution, countries };
+  return { format: DIRECTORY_FORMAT, release, attribution, sizes, countries };
 }

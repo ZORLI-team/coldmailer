@@ -22,6 +22,12 @@
   "find.regionName": "{code}: {towns}",
   "find.town": "Town",
   "find.townHint": "Optional. Part of the name is enough.",
+  "find.size": "Company size",
+  "find.sizeAny": "Any size",
+  "find.sizeHint": "Leaves out companies whose size is not known.",
+  "find.sizeSearch": "Search sizes",
+  "find.sizeNone": "No size matches.",
+  "find.sizePeople": "{size} people",
   "find.search": "Search the list",
   "find.searching": "Searching",
   "find.caption": "Companies found, with where they are and whether you have them already",
@@ -42,5 +48,7 @@
   "find.addedText": "They are ready for research, which checks each one against your persona.",
   "find.addedSkipped": "{count} left out: already here, or on your do-not-contact list.",
   "find.view": "View companies",
-  "find.source": "Data: {attribution}, release {release}. It has no company size, and a kind of business can be wrong, so research checks each company's own site."
+  "find.source": "Data: {attribution}, release {release}.",
+  "find.sourceSizes": "Sizes are not known for every company, and a size or kind can be wrong, so research checks each company's own site.",
+  "find.sourceNoSizes": "It has no company size, and a kind of business can be wrong, so research checks each company's own site."
 }
