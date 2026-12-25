@@ -8,7 +8,7 @@
  * same workers.dev subdomain or domain, named like the app with `app`
  * swapped for `api` (`zorli-app.<you>.workers.dev` finds
  * `zorli-api.<you>.workers.dev`; `app.example.com` finds
- * `api.example.com`). The App Worker's `API_BASE_URL` variable, when set,
+ * `api.example.com`, and so does a bare `example.com`). The App Worker's `API_BASE_URL` variable, when set,
  * overrides that guess (docs/configuration.md).
  *
  * Shared by the App Worker (`worker/index.ts`) and the Vite dev server.
