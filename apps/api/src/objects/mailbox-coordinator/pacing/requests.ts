@@ -5,7 +5,7 @@
 import { idSchema } from "@ce/core/ids";
 import { z } from "zod";
 import { pacingPolicyInputSchema } from "./policy.ts";
-import { slotKeySchema, slotPrioritySchema } from "./state.ts";
+import { slotKeySchema, slotPrioritySchema, turnSchema } from "./state.ts";
 
 /** What went wrong with a send, as the mailbox's limits count it. */
 export const PROBLEM_KINDS = Object.freeze(["bounce", "refusal", "complaint"] as const);
@@ -26,6 +26,8 @@ export const reserveSlotInputSchema = z.strictObject({
   policy: pacingPolicyInputSchema.optional(),
   /** `reply`: an approved reply, which takes the next free slot ahead of queued cold sends (CR-049). */
   priority: slotPrioritySchema.optional(),
+  /** A sequence email's turn: follow-ups first, then who has waited longest (CR-201). */
+  turn: turnSchema.optional(),
 });
 export type ReserveSlotInput = z.input<typeof reserveSlotInputSchema>;
 

@@ -36,7 +36,32 @@ export const slotPrioritySchema = z.enum(["cold", "reply"]);
 export type SlotPriority = z.infer<typeof slotPrioritySchema>;
 
 /** A reserved slot; `reply` marks a reply's, which queued cold sends wait behind (CR-049). */
-const slot = timed.extend({ reply: z.literal(true).optional() });
+const slot = timed.extend({
+  reply: z.literal(true).optional(),
+  /** A follow-up's, which first emails not yet due move back for (CR-201). */
+  followUp: z.literal(true).optional(),
+});
+
+/** A sequence email's turn (CR-201): what decides who goes first, and when its recipient may be written to. */
+export const turnSchema = z.strictObject({
+  followUp: z.boolean(),
+  /** Since when it waits: a first email's enrolment, a follow-up's due time. */
+  since: z.number().int(),
+  timeZone: z.string().min(1).max(100),
+  /** The send window in that time zone; null when it does not apply (a test mailbox). */
+  window: z
+    .strictObject({
+      days: z.array(z.string()).readonly(),
+      start: z.string(),
+      end: z.string(),
+    })
+    .nullable(),
+});
+export type Turn = z.infer<typeof turnSchema>;
+
+/** An email with no slot yet, and when it asks again. */
+const waitingSchema = turnSchema.extend(timed.shape);
+export type Waiting = z.infer<typeof waitingSchema>;
 
 export const pacingStateSchema = z.strictObject({
   mailboxId: idSchema("mbx"),
@@ -47,6 +72,8 @@ export const pacingStateSchema = z.strictObject({
   rampDays: rampDaysSchema.nullable().default(null),
   /** Reserved send slots, kept for the bounce window and today's count. */
   slots: z.array(slot).readonly(),
+  /** Sequence emails the day had no room for (CR-201). */
+  waiting: z.array(waitingSchema).readonly().default([]),
   /** Bounces the inbound sync reported, kept for the bounce window. */
   bounces: z.array(timed).readonly(),
   /** Sends refused by a spam filter or sender rule, and sends reported as spam (CR-169). */
@@ -82,6 +109,7 @@ export function newPacingState(identity: PacingIdentity): PacingState {
     rampStartedAt: null,
     rampDays: null,
     slots: [],
+    waiting: [],
     bounces: [],
     refusals: [],
     complaints: [],

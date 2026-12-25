@@ -16,48 +16,29 @@
  */
 import { BOUNCE_PAUSE_WINDOW_DAYS } from "@ce/core/constants";
 import type { PacingPolicy } from "./policy.ts";
-import type { PacingState, RampDays, SlotPriority } from "./state.ts";
+import { Planner } from "./planner.ts";
+import { stillWaiting, takeTurn } from "./queue.ts";
+import {
+  capAt,
+  dayOf,
+  MS_PER_DAY,
+  MS_PER_SECOND,
+  rampAfter,
+  spacingMs,
+  type RampState,
+} from "./ramp.ts";
+import type { PacingState, SlotPriority, Turn } from "./state.ts";
 
-export const MS_PER_SECOND = 1000;
-export const MS_PER_DAY = 86_400_000;
-
-/** The UTC day a time falls on, counted from the epoch. */
-export function dayOf(time: number): number {
-  return Math.floor(time / MS_PER_DAY);
-}
-
-/** The cap of the ramp's day `rampDay` (0 is the first day). */
-export function dailyCapOn(rampDay: number, policy: PacingPolicy): number {
-  const ramped = policy.rampStartPerDay + policy.rampStepPerDay * Math.max(rampDay, 0);
-  return Math.min(ramped, policy.dailyCap);
-}
-
-type RampState = Pick<PacingState, "rampStartedAt" | "rampDays">;
-
-/** Which ramp day `day` is: its count among the days with slots (a state kept before CR-139 counts calendar days). */
-export function rampDayOf(state: RampState, day: number): number {
-  if (state.rampDays !== null)
-    return day > state.rampDays.lastDay ? state.rampDays.used : state.rampDays.used - 1;
-  return state.rampStartedAt === null ? 0 : day - dayOf(state.rampStartedAt);
-}
-
-/** The ramp's days once a slot is placed on `day`. */
-export function rampAfter(state: RampState, day: number): RampDays {
-  const lastDay = Math.max(day, state.rampDays?.lastDay ?? day);
-  return { used: rampDayOf(state, lastDay) + 1, lastDay };
-}
-
-/** The cap that applies to a slot at `time`. */
-export function capAt(state: RampState, time: number, policy: PacingPolicy): number {
-  return dailyCapOn(rampDayOf(state, dayOf(time)), policy);
-}
-
-/** A random gap in [min, max] seconds, in ms; `random` answers a number in [0, 1). */
-export function spacingMs(policy: PacingPolicy, random: () => number): number {
-  const span = policy.spacingMaxSeconds - policy.spacingMinSeconds;
-  const seconds = policy.spacingMinSeconds + Math.min(Math.floor(random() * (span + 1)), span);
-  return seconds * MS_PER_SECOND;
-}
+export {
+  capAt,
+  dailyCapOn,
+  dayOf,
+  MS_PER_DAY,
+  MS_PER_SECOND,
+  rampAfter,
+  rampDayOf,
+  spacingMs,
+} from "./ramp.ts";
 
 /** The time of the mailbox's latest slot, or null before its first. */
 export function lastSlotAt(state: Pick<PacingState, "slots">): number | null {
@@ -93,7 +74,12 @@ export type SlotAnswer =
       readonly slotsThatDay: number;
     }
   | { readonly ok: false; readonly reason: "paused" | "stopped" }
-  | { readonly ok: false; readonly reason: "daily_cap"; readonly retryAt: number };
+  | {
+      readonly ok: false;
+      /** No room, or none before others whose turn comes first; or the slot would fall outside the send window. */
+      readonly reason: "daily_cap" | "window";
+      readonly retryAt: number;
+    };
 
 /** What the coordinator's `reserveSlot` answers: the token state can refuse first. */
 export type ReserveSlotAnswer =
@@ -114,20 +100,19 @@ export function pruned(state: PacingState, now: number): PacingState {
 type Slot = PacingState["slots"][number];
 
 /**
- * Cold slots not yet due: a cold send that is waiting for its time. A reply
- * goes ahead of these (CR-049); slots due now or earlier have left or are
- * leaving and never move.
+ * Whether a slot moves back for the send asking: a cold one not yet due for
+ * a reply (CR-049), and a first email's not yet due for a follow-up (CR-201).
+ * Slots due now or earlier have left or are leaving and never move.
  */
-function isQueuedCold(slot: Slot, now: number): boolean {
-  return slot.reply !== true && slot.at > now;
+function givesWay(slot: Slot, asking: Asking, now: number): boolean {
+  if (slot.at <= now || slot.reply === true) return false;
+  return asking.priority === "reply" || (asking.turn?.followUp === true && slot.followUp !== true);
 }
 
 /**
- * Places the queued cold slots behind the reply, in their order: one keeps
- * its time when it is already at least SEND_SPACING_MIN_SECONDS after the
- * slot before it, else takes a new random gap; when its 24 hours are full it
- * waits until one of their slots leaves them, so every day stays within its
- * cap.
+ * Places the slots that gave way behind the new one, in their order: one
+ * keeps its time while it is at least SEND_SPACING_MIN_SECONDS from the
+ * others and its 24 hours have room, else takes the next time that does.
  */
 function requeued(
   placed: readonly Slot[],
@@ -138,26 +123,59 @@ function requeued(
 ): { slots: Slot[]; ramp: RampState } {
   const slots = [...placed];
   let rampNow = ramp;
-  let previous = lastSlotAt({ slots }) ?? Number.NEGATIVE_INFINITY;
+  const plan = new Planner(
+    placed.map((slot) => slot.at),
+    ramp,
+    policy,
+  );
   const minGap = policy.spacingMinSeconds * MS_PER_SECOND;
   for (const slot of [...queued].sort((left, right) => left.at - right.at)) {
-    let at = slot.at >= previous + minGap ? slot.at : previous + spacingMs(policy, random);
-    while (slotsInDayTo({ slots }, at) >= capAt(rampNow, at, policy))
-      at = freeFrom(slots, at, capAt(rampNow, at, policy));
+    const kept = plan.spacedFrom(slot.at, minGap) === slot.at;
+    const at = plan.place(slot.at, kept ? minGap : spacingMs(policy, random), null);
     slots.push({ ...slot, at });
     rampNow = { ...rampNow, rampDays: rampAfter(rampNow, dayOf(at)) };
-    previous = at;
   }
   return { slots, ramp: rampNow };
 }
 
+/** Who asks for a slot: an approved reply or a cold send, and a sequence email's turn. */
+export interface Asking {
+  readonly priority: SlotPriority;
+  readonly turn: Turn | null;
+}
+
+const COLD: Asking = { priority: "cold", turn: null };
+
+/** Where the slot goes among those `ahead` of it, or why it must wait. */
+function slotFor(
+  state: PacingState,
+  ahead: readonly Slot[],
+  key: string,
+  asking: Asking,
+  policy: PacingPolicy,
+  now: number,
+  random: () => number,
+): ReturnType<typeof takeTurn> {
+  const gap = spacingMs(policy, random);
+  if (asking.turn !== null)
+    return takeTurn({ ...state, slots: ahead }, key, asking.turn, policy, now, gap);
+  const last = lastSlotAt({ slots: ahead });
+  const at = last === null ? now : Math.max(now, last + gap);
+  const dailyCap = capAt(state, at, policy);
+  // A reply counts toward the cap but never waits for it (CR-200).
+  if (asking.priority === "reply" || slotsInDayTo({ slots: ahead }, at) < dailyCap)
+    return { free: true, at };
+  return { free: false, reason: "daily_cap", retryAt: freeFrom(ahead, at, dailyCap) };
+}
+
 /**
  * Reserves the next slot for the send `key`. The same key answers the slot
- * it already has, so a retried send never takes two. A cold send queues
- * behind every slot. A reply (CR-049) keeps the spacing, but takes the next
- * slot ahead of queued cold sends, which move back behind it. It counts
- * toward the daily cap without waiting for it (CR-200, asked for by the
- * owner): someone waits for the answer, so only cold sends make room.
+ * it already has, so a retried send never takes two. A reply (CR-049) keeps
+ * the spacing, but takes the next slot ahead of queued cold sends, which
+ * move back behind it. It counts toward the daily cap without waiting for it
+ * (CR-200, asked for by the owner): someone waits for the answer, so only
+ * cold sends make room. A sequence's email comes with its turn (CR-201,
+ * `queue.ts`); a cold send without one queues behind every slot.
  */
 export function reserve(
   state: PacingState,
@@ -165,11 +183,12 @@ export function reserve(
   policy: PacingPolicy,
   now: number,
   random: () => number,
-  priority: SlotPriority = "cold",
+  asking: Asking = COLD,
 ): { state: PacingState; answer: SlotAnswer } {
   if (state.stopped) return { state, answer: { ok: false, reason: "stopped" } };
   if (state.pausedAt !== null) return { state, answer: { ok: false, reason: "paused" } };
-  const kept = pruned(state, now);
+  const recent = pruned(state, now);
+  const kept = { ...recent, waiting: stillWaiting(recent.waiting, now, policy) };
   const held = kept.slots.find((slot) => slot.key === key);
   if (held !== undefined && held.at >= now - policy.spacingMaxSeconds * MS_PER_SECOND) {
     const answer = {
@@ -182,36 +201,43 @@ export function reserve(
     return { state: kept, answer };
   }
   // A slot long past its time was never used: it is given up and the send queues again.
-  const current = held === undefined ? kept : release(kept, key);
-  const reply = priority === "reply";
-  const ahead = reply ? current.slots.filter((slot) => !isQueuedCold(slot, now)) : current.slots;
-  const last = lastSlotAt({ slots: ahead });
-  const at = last === null ? now : Math.max(now, last + spacingMs(policy, random));
-  const dailyCap = capAt(current, at, policy);
-  if (!reply && slotsInDayTo({ slots: ahead }, at) >= dailyCap) {
-    const retryAt = freeFrom(ahead, at, dailyCap);
-    return { state: current, answer: { ok: false, reason: "daily_cap", retryAt } };
+  const current = release(kept, key);
+  const ahead = current.slots.filter((slot) => !givesWay(slot, asking, now));
+  const place = slotFor(current, ahead, key, asking, policy, now, random);
+  if (!place.free) {
+    const { reason, retryAt } = place;
+    const waiting =
+      asking.turn === null
+        ? current.waiting
+        : [...current.waiting, { ...asking.turn, key, at: retryAt }];
+    return { state: { ...current, waiting }, answer: { ok: false, reason, retryAt } };
   }
+  const { at } = place;
+  const dailyCap = capAt(current, at, policy);
   const ramp: RampState = {
     rampStartedAt: current.rampStartedAt ?? at,
     rampDays: rampAfter(current, dayOf(at)),
   };
-  const placed: Slot[] = [...ahead, reply ? { key, at, reply: true } : { key, at }];
-  const moved = reply
-    ? requeued(
-        placed,
-        current.slots.filter((slot) => isQueuedCold(slot, now)),
-        ramp,
-        policy,
-        random,
-      )
-    : { slots: placed, ramp };
+  const slot: Slot = {
+    key,
+    at,
+    ...(asking.priority === "reply" ? { reply: true as const } : {}),
+    ...(asking.turn?.followUp === true ? { followUp: true as const } : {}),
+  };
+  const moving = current.slots.filter((each) => givesWay(each, asking, now));
+  const moved = requeued([...ahead, slot], moving, ramp, policy, random);
   const next: PacingState = { ...current, ...moved.ramp, slots: moved.slots };
-  const slotsThatDay = slotsInDayTo(next, at);
-  return { state: next, answer: { ok: true, key, at, dailyCap, slotsThatDay } };
+  return {
+    state: next,
+    answer: { ok: true, key, at, dailyCap, slotsThatDay: slotsInDayTo(next, at) },
+  };
 }
 
 /** Gives back the slot of a send that will not go (suppressed, failed before leaving). */
 export function release(state: PacingState, key: string): PacingState {
-  return { ...state, slots: state.slots.filter((slot) => slot.key !== key) };
+  return {
+    ...state,
+    slots: state.slots.filter((slot) => slot.key !== key),
+    waiting: state.waiting.filter((each) => each.key !== key),
+  };
 }
