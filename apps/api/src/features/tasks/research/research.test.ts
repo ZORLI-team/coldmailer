@@ -61,6 +61,7 @@ describe("a company an agent researches", () => {
       "hiring",
       "tools",
       "people",
+      "findings",
       "company_name",
       "time_zone",
       "signal_1",

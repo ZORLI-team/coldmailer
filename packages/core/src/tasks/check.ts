@@ -7,6 +7,7 @@
 import {
   TASK_LIST_ITEMS_MAX,
   TASK_SENT_MAX_CHARACTERS,
+  TASK_TABLE_MAX_CHARACTERS,
   TASK_VALUE_MAX_CHARACTERS,
 } from "../constants/index.ts";
 import type { TaskAnswer, TaskAnswerInput, TaskCell, TaskField, TaskValue } from "./form.ts";
@@ -96,8 +97,8 @@ function tableOf(value: unknown, columns: readonly string[]): Parsed {
     const given = new Map(cells as [string, TaskCell][]);
     rows.push(Object.fromEntries(columns.map((name) => [name, given.get(name) ?? null])));
   }
-  if (JSON.stringify(rows).length > TASK_VALUE_MAX_CHARACTERS)
-    return tooLong(`At most ${String(TASK_VALUE_MAX_CHARACTERS)} characters in all`);
+  if (JSON.stringify(rows).length > TASK_TABLE_MAX_CHARACTERS)
+    return tooLong(`At most ${String(TASK_TABLE_MAX_CHARACTERS)} characters in all`);
   return { value: rows };
 }
 

@@ -19,6 +19,7 @@ import type { WorkContext } from "../replies/material.ts";
 import { handedIn, held, waitsForPerson } from "../states.ts";
 import { typeVersion } from "../types/store.ts";
 import { clearFailures, countFailure, pauseIfFailing } from "./agents.ts";
+import { withFindingsRead } from "../research/findings.ts";
 import { answer, type TaskOutcome } from "./answer.ts";
 import { formOf } from "./brief.ts";
 import { checkAnswers, missingFields, type Checked } from "./check.ts";
@@ -184,9 +185,10 @@ async function decided(
 async function checkedByProduct(
   context: WorkContext,
   task: TaskRow,
-  checked: Checked,
+  read: Checked,
   sent: { readonly finish: boolean; readonly pages: PageLooker },
 ): Promise<Checked> {
+  const checked = await withFindingsRead(task, read, sent.pages);
   const known = { ...task.answers, ...checked.accepted };
   const refused = new Set(checked.problems.map(({ name }) => name));
   const problems = (await productProblems(context, task, known, sent)).filter(

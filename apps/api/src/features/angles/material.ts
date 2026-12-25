@@ -31,6 +31,11 @@ export const ANGLE_RULES: readonly string[] = [
 function evidenceLine(item: AngleEvidence): string {
   const own = item.ownSignal ?? null;
   if (own !== null) return `${item.label} (a signal we look for: "${own}"): ${item.text}`;
+  const fact = item.fact ?? null;
+  if (fact !== null) {
+    const when = item.happenedOn ?? null;
+    return `${item.label} (${when === null ? "no date known" : when}; it shows: ${fact}): ${item.text}`;
+  }
   const signal = item.signal ?? null;
   return signal === null
     ? `${item.label}: ${item.text}`
@@ -102,6 +107,7 @@ export function angleMaterial(context: AngleContext): string {
       [
         company.brief === null ? null : `Brief: ${company.brief}`,
         ...context.evidence.map((item) => evidenceLine(item)),
+        listed("Guesses, to think with and never to state", context.guesses ?? []),
       ]
         .filter((line) => line !== null)
         .join("\n"),

@@ -11,6 +11,18 @@ import type { TaskRow } from "../context.ts";
 import type { WorkContext } from "../replies/material.ts";
 import { briefOfTask, personaOf, type Persona } from "./asks.ts";
 
+/** How a good researcher works, for every company (CR-188). */
+const METHOD = [
+  "How to research, for a first email that one person writes to another:",
+  "1. Find out what they do all day and for whom, what changed lately and when, and how the work gets done.",
+  "2. Look where people write plainly: job posts, case studies, the team page, news, then the rest of the site. You may open other public pages, never one behind a sign-in.",
+  "3. Put every useful fact in findings, each with its page, exact words and date. Their own words about a problem are worth most.",
+  "4. Look for what speaks against writing now as hard as for what speaks for it, and put it in findings too.",
+  "5. A conclusion of your own is guessed. When two pages disagree, list both.",
+  "6. Leave out private life: family, health, religion, politics, a home, personal posts.",
+  "7. Stop once you have one strong reason to write, a second fact that supports it and the right person, or when new pages add nothing.",
+].join("\n");
+
 const listed = (label: string, values: readonly string[]) =>
   values.length === 0 ? null : `${label}: ${values.join("; ")}.`;
 
@@ -44,6 +56,7 @@ export async function toResearch(context: WorkContext, task: TaskRow): Promise<s
   const { sources } = await sourcePages(storedPages(context.blobs), read);
   return [
     UNTRUSTED_TEXT_RULE,
+    METHOD,
     lookFor(persona),
     ...sources.map(({ number, url, title, text }) =>
       [

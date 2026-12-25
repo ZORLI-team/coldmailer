@@ -16,6 +16,12 @@ import { wordingFor } from "../../review/as-sent.ts";
 import type { TaskContext, TaskRow } from "../context.ts";
 import { briefOfTask, type Brief } from "../research/asks.ts";
 
+/** What the researcher concluded, and what was seen on a page nobody could check. */
+const guessesOf = ({ facts }: Brief): string[] =>
+  (facts?.findings ?? [])
+    .filter(({ seen, checked }) => !seen || checked !== true)
+    .map(({ fact }) => fact);
+
 /** The plan of a finished run; null when it was researched again, is thin or no longer fits. */
 export async function planOf(
   context: Pick<TaskContext, "runtime" | "repository" | "workspaceId" | "logger">,
@@ -38,6 +44,7 @@ export async function planOf(
       thin: false,
       brief: brief.brief,
       evidence: await evidenceOf(context.repository, brief.companyId, brief.run),
+      guesses: guessesOf(brief),
     },
   );
   return plan === null ? null : { plan, brief };

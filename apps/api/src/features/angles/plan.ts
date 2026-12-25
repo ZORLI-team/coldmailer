@@ -32,6 +32,7 @@ export interface RunFindings {
   readonly thin: boolean;
   readonly brief: string | null;
   readonly evidence: readonly KeptEvidence[];
+  readonly guesses?: readonly string[];
 }
 
 export interface PlanContext {
@@ -109,6 +110,8 @@ export async function anglePlanFor(
       title: item.pageTitle,
       signal: signalLabelOf(item.supports),
       ownSignal: ownNames.get(item.supports) ?? null,
+      fact: item.fact ?? null,
+      happenedOn: item.happenedOn ?? null,
     })),
   );
   return Object.freeze({
@@ -123,6 +126,7 @@ export async function anglePlanFor(
         company: { name: company.name ?? company.domain, brief: found.brief },
         contact: { name: person.name, title: person.title },
         evidence,
+        guesses: found.guesses ?? [],
         template: DEFAULT_FIRST_EMAIL,
         data: dataValuesOf({ contact: person, company }),
         lint,
