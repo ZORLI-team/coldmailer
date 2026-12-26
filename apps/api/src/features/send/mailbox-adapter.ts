@@ -93,7 +93,15 @@ function oauthCredentials(context: AdapterContext, mailbox: MailboxIdentity) {
   const credentials: MailCredentials = {
     kind: "oauth",
     async accessToken() {
-      const answer = await stub.accessToken({ rejected, correlationId: context.correlationId });
+      const answer = await stub
+        .accessToken({ rejected, correlationId: context.correlationId })
+        .catch((error: unknown) => {
+          // The coordinator restarted: nothing was handed over, so it may be tried again (CR-220).
+          throw new AppError(SEND_ERRORS.credentialsUnavailable, {
+            details: { reason: "coordinator" },
+            cause: error,
+          });
+        });
       rejected = false;
       if (!answer.ok)
         throw new AppError(SEND_ERRORS.credentialsUnavailable, {

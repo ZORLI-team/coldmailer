@@ -4,8 +4,12 @@ import { RAMP_START_PER_DAY } from "@ce/core/constants";
 import { env } from "cloudflare:workers";
 import { newId } from "@ce/core/ids";
 import { MS_PER_HOUR } from "@ce/core/time";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { coordinatorFor } from "../../objects/mailbox-coordinator/client.ts";
+import {
+  coordinatorOverrides,
+  setCoordinatorOverrides,
+} from "../../objects/mailbox-coordinator/overrides.ts";
 import {
   check,
   clock,
@@ -21,6 +25,10 @@ import { useSend } from "../send/fixtures/send.ts";
 import { waitingEmails } from "./waiting.ts";
 
 useSend();
+// Even gaps: between two random ones wide apart, a later email may fit.
+beforeAll(() => {
+  setCoordinatorOverrides({ ...coordinatorOverrides(), random: () => 0.5 });
+});
 
 async function setup() {
   const { workspaceId } = await provisionedWorkspace();

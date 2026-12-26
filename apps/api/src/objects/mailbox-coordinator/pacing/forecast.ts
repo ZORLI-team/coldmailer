@@ -18,6 +18,8 @@ export interface Coming {
   readonly turn: Turn;
   readonly from: number;
   readonly then: readonly number[];
+  /** Answered for even when it falls due later (CR-220). */
+  readonly wanted?: boolean;
 }
 
 /** When one email should go, and what it waits for: its gap, the daily limit or the send window. */
@@ -29,7 +31,7 @@ export interface Expected {
 
 export interface QueueView {
   readonly paused: boolean;
-  /** The emails due now; one that falls due later only takes its room. */
+  /** The emails due now or wanted; another that falls due later only takes its room. */
   readonly emails: Expected[];
 }
 
@@ -94,7 +96,10 @@ export function forecast(
       pending.push(...behind(email, slot));
     }
   }
-  const due = new Set(pending.filter((each) => each.at <= now).map((each) => each.key));
+  const wanted = new Set(coming.filter((each) => each.wanted === true).map((each) => each.key));
+  const due = new Set(
+    pending.filter((each) => each.at <= now || wanted.has(each.key)).map((each) => each.key),
+  );
   let at = now;
   while (due.size > 0) {
     at = plan.nextRoom(at, planGap(policy));

@@ -10,14 +10,16 @@
  *   MAX_MAILBOXES_PER_DOMAIN);
  * - its compliance footer is set, its own or the workspace's (CR-164): a
  *   postal address and an opt-out line;
- * - its sequence's emails use only the AI slots the angle writer fills
- *   (subject, opener, bridge, ask), so an approved angle can be enrolled;
+ * - its sequence's emails and its own subject lines use only the AI slots
+ *   written for each person: the first email's and the follow-ups' (CR-220),
+ *   so an approved angle can be enrolled;
  * - every company and mailbox tag its emails, footer and signatures use has
  *   a value (CR-164), for each mailbox that lacks one.
  */
 import { isAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
+import { WRITTEN_SLOTS } from "@ce/core/tasks";
 import { slotsOf } from "@ce/core/templates";
 import type { EventRuntime } from "../../events/runtime.ts";
 import { DEFAULT_FIRST_EMAIL } from "../angles/template.ts";
@@ -101,10 +103,12 @@ async function emailsOf(runtime: EventRuntime, workspaceId: Id<"ws">, sequenceId
   return steps.flatMap((step) => [step.subject ?? "", step.body]);
 }
 
-/** The AI slots the sequence's emails need that no angle fills. */
+/** The AI slots the emails and subject lines need that nobody writes. */
 function unfilledSlots(emails: readonly string[]): string[] {
+  // An older angle's template may name slots of its own.
+  const written = [...WRITTEN_SLOTS, ...angleSlots()];
   return slotsOf(...emails)
-    .filter((slot) => slot.kind === "ai" && slot.required && !angleSlots().includes(slot.name))
+    .filter((slot) => slot.kind === "ai" && slot.required && !written.includes(slot.name))
     .map((slot) => slot.name);
 }
 
@@ -130,7 +134,7 @@ export async function launchChecks(
     );
   const footer = campaign.footer === null ? shared : completeFooter(campaign.footer);
   checks.push(check("footer", footer === null ? "footer_missing" : null));
-  const slots = unfilledSlots(emails);
+  const slots = unfilledSlots([...emails, ...campaign.subjects]);
   checks.push(check("sequence", slots.length === 0 ? null : "sequence_slots", null, slots));
   const missing = await missingMergeTags(runtime.db.forWorkspace(workspaceId), {
     mailboxIds: pool.map((entry) => entry.mailboxId),

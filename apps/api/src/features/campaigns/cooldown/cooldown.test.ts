@@ -25,7 +25,8 @@ useRecordedWorkflows();
 const COOLDOWN_MS = COOLDOWN_AFTER_SEQUENCE_DAYS * MS_PER_DAY;
 
 /** A contact approved into a launched campaign whose enrolment a person then stopped. */
-async function finishedContact() {
+/** Someone whose enrolment a person stopped, after their first email unless `emailed` is false. */
+async function finishedContact(emailed = true) {
   const setUp = await launchedCampaign();
   const approved = await send("POST", `/v1/review/${setUp.contactId}/approve`, setUp.as, {
     runId: setUp.runId,
@@ -33,6 +34,13 @@ async function finishedContact() {
   const { enrollmentId } = await approved.json<{ enrollmentId: Id<"enr"> }>();
   const stopped = await send("POST", `/v1/enrollments/${enrollmentId}/stop`, setUp.as);
   expect(stopped.status).toBe(200);
+  if (emailed) {
+    const data = db();
+    const workspace = data.forWorkspace(setUp.workspaceId);
+    await data.batch([
+      workspace.update(enrollments, { stepsSent: 1 }, eq(enrollments.id, enrollmentId)),
+    ]);
+  }
   const [row] = await db()
     .forWorkspace(setUp.workspaceId)
     .select(enrollments, { where: eq(enrollments.id, enrollmentId) });
@@ -88,20 +96,23 @@ describe("the cooldown after a sequence", () => {
     expect((await setUp.enrolIntoOther()).status).toBe(201);
   });
 
-  it("T-080 only finished enrolments in another sequence count; one that never started does not", async () => {
+  it("CR-220 someone stopped before any email went out may join another campaign at once", async () => {
+    const setUp = await finishedContact(false);
+    const workspace = db().forWorkspace(setUp.workspaceId);
+    expect(await cooldownOf(workspace, setUp.address, clock.now())).toBeNull();
+    expect((await setUp.enrolIntoOther()).status).toBe(201);
+  });
+
+  it("T-080 only finished enrolments count; one that never started does not", async () => {
     const setUp = await finishedContact();
     const data = db();
     const workspace = data.forWorkspace(setUp.workspaceId);
     const now = clock.now();
-    expect(await cooldownOf(workspace, setUp.address, setUp.other.sequence.id, now)).toEqual({
+    expect(await cooldownOf(workspace, setUp.address, now)).toEqual({
       enrollmentId: setUp.enrollmentId,
       mayJoinAt: setUp.endedAt + COOLDOWN_MS,
     });
-    // The same sequence, stopped before any email went out, holds no one back.
-    expect(await cooldownOf(workspace, setUp.address, setUp.sequenceId, now)).toBeNull();
-    expect(await cooldownOf(workspace, "someone@else.example", setUp.other.sequence.id, now)).toBe(
-      null,
-    );
+    expect(await cooldownOf(workspace, "someone@else.example", now)).toBe(null);
     await data.batch([
       workspace.update(
         enrollments,
@@ -109,7 +120,7 @@ describe("the cooldown after a sequence", () => {
         eq(enrollments.id, setUp.enrollmentId),
       ),
     ]);
-    expect(await cooldownOf(workspace, setUp.address, setUp.other.sequence.id, now)).toBeNull();
+    expect(await cooldownOf(workspace, setUp.address, now)).toBeNull();
     expect((await setUp.enrolIntoOther()).status).toBe(201);
   });
 
@@ -155,7 +166,7 @@ describe("the cooldown after a sequence", () => {
   ] as const)(
     "CR-167 a first email left %s by an enrolment that was stopped: held back is %s",
     async (status, held) => {
-      const setUp = await finishedContact();
+      const setUp = await finishedContact(false);
       const data = db();
       const workspace = data.forWorkspace(setUp.workspaceId);
       await data.batch([
@@ -174,7 +185,7 @@ describe("the cooldown after a sequence", () => {
           addresses: { to: [setUp.address], cc: [] },
         }),
       ]);
-      const cooldown = await cooldownOf(workspace, setUp.address, setUp.sequenceId, clock.now());
+      const cooldown = await cooldownOf(workspace, setUp.address, clock.now());
       expect(cooldown?.enrollmentId ?? null).toBe(held ? setUp.enrollmentId : null);
     },
   );

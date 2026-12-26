@@ -36,7 +36,7 @@ export const campaignGuard: EnrollmentGuard = async (runtime, enrolment) => {
 
   const campaign = await campaignOfSequence(runtime.db, workspaceId, enrolment.sequenceId);
   if (campaign === null) return NOTHING;
-  await assertNotCoolingDown(workspace, enrolment.address, campaign.sequenceId, runtime.now());
+  await assertNotCoolingDown(workspace, enrolment.address, runtime.now());
   if (companyDomain === null) return NOTHING;
   const claim = await claimOf(workspace, companyDomain);
   if (claim !== null) {

@@ -31,6 +31,10 @@ export const PERSON_EDIT = "edit";
 
 export const LIVE_STATES = Object.freeze(["pending", "released"] as const);
 
+/** The idempotency key a draft's approved version is sent under. */
+export const replyKeyOf = (draftId: string, version: number): string =>
+  `${draftId}:${String(version)}`;
+
 export async function findDraft(repository: ScopedRepository, draftId: string): Promise<DraftRow> {
   const [row] = await repository.select(drafts, { where: eq(drafts.id, draftId), limit: 1 });
   if (row === undefined)
@@ -92,6 +96,17 @@ export async function liveApproval(
     limit: 1,
   });
   return row ?? null;
+}
+
+/** The approval being sent under this idempotency key (`replyKeyOf`), or null. */
+export async function releasedFor(
+  repository: ScopedRepository,
+  key: string | null,
+): Promise<ApprovalRow | null> {
+  const [draftId, version] = (key ?? "").split(":");
+  if (draftId === undefined || version === undefined) return null;
+  const approval = await liveApproval(repository, draftId);
+  return approval?.state === "released" && String(approval.version) === version ? approval : null;
 }
 
 /** The draft's newest approval, or null. */

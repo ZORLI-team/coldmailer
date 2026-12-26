@@ -44,6 +44,7 @@ import {
 } from "./campaign.ts";
 import type { StopReason } from "./events.ts";
 import { BLOCK_STOPS, holdsRun } from "./blocks.ts";
+import { moveToPool } from "./rehome.ts";
 import { mailboxRemoved, messageOf } from "./outbound.ts";
 import { newReplyFor } from "./replies.ts";
 import { stepPolicy, type StepPolicy } from "./settings.ts";
@@ -57,14 +58,12 @@ import {
 } from "./store.ts";
 import {
   completeEnrollment,
-  countAttempt,
-  extendHold,
   pauseEnrollment,
-  recordSent,
   resumeEnrollment,
   stopEnrollment,
   type ChangeContext,
 } from "./transitions.ts";
+import { countAttempt, extendHold, recordSent } from "./sent.ts";
 import { dueAt, turnOf } from "./turn.ts";
 import { nextWindowOpening } from "./window.ts";
 
@@ -100,7 +99,8 @@ function ended(row: EnrollmentRow | null): CheckResult {
 async function retryLater(change: ChangeContext, row: EnrollmentRow, now: number) {
   const attempts = await countAttempt(change, row);
   const delay = RETRY_DELAYS_SECONDS[attempts - 1];
-  if (delay === undefined) return await stopped(change, row, "send_failed");
+  // The mail server is still away: the step is held and tried again, not given up (CR-220).
+  if (delay === undefined) return await held(change, row, now);
   return waitUntil(now, now + delay * MS_PER_SECOND);
 }
 
@@ -143,7 +143,9 @@ async function sendStep(
         subject: stored?.subject ?? null,
         last: step.position >= steps.length,
       });
-      return next.status === "completed" ? ended(next) : { done: false, waitMs: 0 };
+      return next.status === "active" || next.status === "paused"
+        ? { done: false, waitMs: 0 }
+        : ended(next);
     }
     case "deferred":
       return waitUntil(now, outcome.retryAt);
@@ -157,18 +159,22 @@ async function sendStep(
       }
       return await retryLater(change, row, now);
     case "in_progress":
-      return await retryLater(change, row, now);
+      // It may have left: the step waits, held by no count of tries, until its
+      // copy is found or a person settles it (`settledWaker`, CR-220).
+      return waitUntil(now, now + SEQUENCE_BLOCKED_RETRY_HOURS * MS_PER_HOUR);
   }
 }
 
 /**
  * Holds the run (`sending_blocked`) until SEQUENCE_BLOCKED_RETRY_HOURS, or
  * until woken. A mailbox removed while the enrolment was paused for a reply
- * or out of office never comes back: it waits for its campaign's pool
- * (`mailbox_removed`) instead of trying again every few hours (CR-139).
+ * or out of office never comes back: it moves to another mailbox of its
+ * campaign's pool (CR-220), or waits for one (`mailbox_removed`) instead of
+ * trying again every few hours (CR-139).
  */
 async function held(change: ChangeContext, row: EnrollmentRow, now: number) {
   if (await mailboxRemoved(change.runtime.db, row)) {
+    if ((await moveToPool(change, row)) !== null) return { done: false, waitMs: 0 } as const;
     await pauseEnrollment(change, row, "mailbox_removed");
     return waitLong;
   }
@@ -196,7 +202,9 @@ async function afterPause(
   if (due && row.pauseReason === "sending_blocked") return row;
   if (due && row.pauseReason === "out_of_office")
     return (await resumeEnrollment(change, row)) ?? row;
-  return row.resumeAt === null ? waitLong : waitUntil(now, row.resumeAt);
+  // A reply holds until it is triaged, whatever date its hold keeps for afterwards (CR-220).
+  if (row.pauseReason === "reply" || row.resumeAt === null) return waitLong;
+  return waitUntil(now, row.resumeAt);
 }
 
 /** One check; `check` counts the Workflow's checks from 1. */
@@ -232,8 +240,7 @@ export async function checkEnrollment(
     return ended({ ...row, status: "completed" });
   }
 
-  const reply = await newReplyFor(runtime.db, row);
-  if (reply !== null) {
+  if ((await newReplyFor(runtime.db, row)) !== null) {
     await pauseEnrollment(change, row, "reply");
     return waitLong;
   }

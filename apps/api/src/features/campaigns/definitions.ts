@@ -4,32 +4,32 @@
  * sequence that no other campaign runs, a pool of mailboxes the member may
  * use (their own or shared ones), A/B subject lines for the first email and
  * the compliance footer. A campaign starts as a draft; its sequence can be
- * swapped only then, since its enrolments are its sequence's. A change to
+ * swapped only then, and only while nobody is enrolled (CR-220), since its
+ * enrolments are its sequence's. A change to
  * the pool lets enrolments waiting for a removed mailbox go on from the
  * pool (AC-F018-4).
  */
 import { AppError } from "@ce/core/errors";
-import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
 import {
-  and,
   campaignMailboxes,
   campaigns,
   eq,
-  ne,
   type CampaignFooter,
   type NewRow,
   type ScopedQuery,
 } from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
-import { findResource } from "../../platform/ownership/index.ts";
-import { findMailbox } from "../mailboxes/store.ts";
-import { offerDefinition } from "../offers/index.ts";
-import { personaDefinition, type PersonaViewer } from "../personas/index.ts";
-import { completeFooter, workspaceFooter } from "../sequences/settings.ts";
+import type { PersonaViewer } from "../personas/index.ts";
 import type { SequenceRuns } from "../sequences/runs.ts";
-import { findSequence } from "../sequences/store.ts";
+import {
+  assertNobodyEnrolled,
+  assertPool,
+  assertSequenceFree,
+  assertStillLaunchable,
+  targetOf,
+} from "./definition-checks.ts";
 import { CAMPAIGN_ERRORS } from "./errors.ts";
 import { campaignCreated, type CampaignCause } from "./events.ts";
 import { reassignWaiting } from "./pool.ts";
@@ -63,106 +63,6 @@ const causeOf = (context: CampaignContext): CampaignCause => ({
   actor: context.member.userId,
   correlationId: context.correlationId,
 });
-
-async function assertSequenceFree(
-  context: CampaignContext,
-  sequenceId: string,
-  campaignId: string | null,
-) {
-  const { db } = context.runtime;
-  const { workspaceId } = context.member;
-  const sequence = await findSequence(db, workspaceId, sequenceId);
-  if (sequence === null)
-    throw new AppError(CAMPAIGN_ERRORS.referenceNotFound, { details: { sequenceId } });
-  if (sequence.archivedAt !== null)
-    throw new AppError(CAMPAIGN_ERRORS.referenceArchived, { details: { sequenceId } });
-  const [taken] = await db.forWorkspace(workspaceId).select(campaigns, {
-    // An archived campaign gives its sequence up (CR-123, FLOW-8).
-    where: and(eq(campaigns.sequenceId, sequenceId), ne(campaigns.status, "archived")),
-    limit: 1,
-  });
-  if (taken !== undefined && taken.id !== campaignId)
-    throw new AppError(CAMPAIGN_ERRORS.sequenceTaken, { details: { campaignId: taken.id } });
-}
-
-/**
- * Every pool mailbox exists and is the member's own or shared. One already
- * in the pool (`kept`, such as a teammate's own mailbox its owner put there)
- * may stay, so that saving the pool again does not refuse it (CR-139).
- */
-async function assertPool(
-  context: CampaignContext,
-  mailboxIds: readonly string[],
-  kept: ReadonlyMap<string, string> = new Map(),
-) {
-  const { db } = context.runtime;
-  const { workspaceId, userId } = context.member;
-  for (const mailboxId of new Set(mailboxIds)) {
-    if (kept.has(mailboxId)) continue;
-    const [mailbox, owner] = await Promise.all([
-      findMailbox(db, workspaceId, mailboxId as Id<"mbx">),
-      findResource(db, workspaceId, { resourceType: "mailbox", resourceId: mailboxId }),
-    ]);
-    if (mailbox === null || owner === null)
-      throw new AppError(CAMPAIGN_ERRORS.referenceNotFound, { details: { mailboxId } });
-    if (owner.scope === "personal" && owner.ownerId !== userId)
-      throw new AppError(CAMPAIGN_ERRORS.mailboxNotAllowed, { details: { mailboxId } });
-  }
-}
-
-/**
- * The persona version and the offer the campaign uses. A persona or offer
- * newly chosen may not be archived (CR-139); one the campaign already uses
- * stays, so a campaign whose persona was archived later can still be edited.
- */
-async function targetOf(
-  context: CampaignContext,
-  input: Pick<CampaignInput, "personaId" | "personaVersion" | "offerId">,
-  current: Pick<CampaignRow, "personaId" | "offerId"> | null = null,
-) {
-  const { db } = context.runtime;
-  const persona = await personaDefinition(
-    db,
-    context.member,
-    input.personaId,
-    input.personaVersion,
-  );
-  if (persona.persona.archivedAt !== null && persona.persona.id !== current?.personaId)
-    throw new AppError(CAMPAIGN_ERRORS.referenceArchived, {
-      details: { personaId: input.personaId },
-    });
-  const offerId = input.offerId === undefined ? persona.content.offerId : input.offerId;
-  if (offerId !== null) {
-    const offer = await offerDefinition(db, context.member.workspaceId, offerId);
-    if (offer.offer.archivedAt !== null && offerId !== current?.offerId)
-      throw new AppError(CAMPAIGN_ERRORS.referenceArchived, { details: { offerId } });
-  }
-  return { personaVersion: persona.content.version, offerId };
-}
-
-/**
- * A launched campaign (running or paused) keeps what its launch checked: its
- * pool is never emptied, and its own footer cleared only for the
- * workspace's (CR-139, CR-164).
- */
-async function assertStillLaunchable(
-  { runtime, logger, member }: CampaignContext,
-  current: CampaignRow,
-  changes: CampaignChanges,
-) {
-  if (current.status === "draft") return;
-  if (changes.mailboxIds !== undefined && changes.mailboxIds.length === 0)
-    throw new AppError(CAMPAIGN_ERRORS.launchChecksFailed, { details: { problem: "pool_empty" } });
-  if (changes.footer === undefined) return;
-  const footer =
-    changes.footer === null
-      ? await workspaceFooter(runtime, logger, member.workspaceId)
-      : completeFooter(changes.footer);
-  if (footer === null)
-    throw new AppError(CAMPAIGN_ERRORS.launchChecksFailed, {
-      details: { problem: "footer_missing" },
-    });
-}
 
 /** The pool's rows; a mailbox already there keeps who added it. */
 function poolRows(
@@ -252,6 +152,7 @@ export async function updateCampaign(
   const sequenceId = changes.sequenceId ?? current.sequenceId;
   if (sequenceId !== current.sequenceId) {
     if (current.status !== "draft") throw new AppError(CAMPAIGN_ERRORS.wrongState);
+    await assertNobodyEnrolled(context, current);
     await assertSequenceFree(context, sequenceId, current.id);
   }
   const kept =

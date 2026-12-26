@@ -11,6 +11,8 @@ import { idSchema } from "../ids/index.ts";
 import { defineEvent } from "./define.ts";
 
 const purpose = z.enum(["cold", "reply"]);
+/** Set when the outcome was found out later: by a person, or by its copy in the Sent folder (CR-220). */
+const settled = z.literal(true).optional();
 const idempotencyKey = z.string().min(1).max(SEND_IDEMPOTENCY_KEY_MAX_CHARACTERS);
 
 /** Why a send did not go: a check before the provider was asked said no. */
@@ -74,6 +76,7 @@ export const SEND_EVENTS = Object.freeze({
       mailboxId: idSchema("mbx"),
       purpose,
       threadId: idSchema("thr").nullable(),
+      settled,
     }),
     { topic: "send" },
   ),
@@ -91,6 +94,7 @@ export const SEND_EVENTS = Object.freeze({
       code: z.string().min(1),
       retryable: z.boolean(),
       attempt: z.number().int().positive(),
+      settled,
     }),
     { topic: "send" },
   ),

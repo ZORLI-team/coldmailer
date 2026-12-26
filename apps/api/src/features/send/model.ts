@@ -102,6 +102,8 @@ export const outboundMessageSchema = z
     signature: z.boolean().default(true),
     /** A user id, an agent id or `system`, for the row and the events. */
     actor: z.string().min(1).max(200),
+    /** When a person asked for it: later than its mark as not sent, it goes again (CR-220). */
+    askedAt: z.number().int().nullable().default(null),
     correlationId: z.string().min(1).max(200),
     causationId: idSchema("evt").nullable().default(null),
   })

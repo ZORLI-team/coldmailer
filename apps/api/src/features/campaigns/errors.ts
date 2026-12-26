@@ -12,6 +12,12 @@ export const CAMPAIGN_ERRORS = Object.freeze({
     status: 409,
     description: "Another campaign already runs this sequence; pick or create another one.",
   }),
+  sequenceHasPeople: defineErrorCode("campaign.sequence_has_people", {
+    kind: "permanent",
+    status: 409,
+    description:
+      "People are already enrolled in this campaign's sequence, so it cannot run another one. Remove them first, or create another campaign.",
+  }),
   referenceNotFound: defineErrorCode("campaign.reference_not_found", {
     kind: "permanent",
     status: 404,

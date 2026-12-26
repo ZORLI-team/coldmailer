@@ -51,7 +51,7 @@ function adapterOver(server: ScriptedServer, smtp = SCRIPTED_SMTP, timeoutMs?: n
 }
 
 /** An SMTP server on 587 that offers the given EHLO lines and accepts everything. */
-function smtpServer(extensions: readonly string[]) {
+function smtpServer(extensions: readonly string[], refused: string | null = null) {
   return scriptedServer("220 smtp.scripted.test ESMTP", (line) => {
     if (line.startsWith("EHLO"))
       return [
@@ -62,6 +62,7 @@ function smtpServer(extensions: readonly string[]) {
     if (line === "AUTH LOGIN") return ["334 VXNlcm5hbWU6"];
     if (line === btoa(SAM)) return ["334 UGFzc3dvcmQ6"];
     if (line === btoa(PASSWORD)) return ["235 2.7.0 OK"];
+    if (refused !== null && line === `RCPT TO:<${refused}>`) return ["550 5.1.1 No such user"];
     if (line.startsWith("MAIL") || line.startsWith("RCPT") || line === ".") return ["250 OK"];
     if (line === "DATA") return ["354 Go ahead"];
     if (line === "QUIT") return ["221 Bye"];
@@ -146,6 +147,16 @@ describe("the servers' answers as mail errors", () => {
     world.servers.failNext("smtp", "unavailable");
     expect(await codeOf(() => world.adapter.send(outgoingMail(SAM)))).toBe("mail.unavailable");
     expect(world.servers.submissions(SAM)).toEqual([]);
+  });
+
+  it("CR-220 a copied address the server refuses is left out; one written to fails the send", async () => {
+    const gone = "gone@prospect.example";
+    const server = smtpServer(["STARTTLS", "AUTH LOGIN"], gone);
+    const adapter = adapterOver(server);
+    await adapter.send(outgoingMail(SAM, { cc: [{ address: gone, name: null }] }));
+    expect(server.written).toContain("DATA");
+    const refused = outgoingMail(SAM, { to: [{ address: gone, name: null }] });
+    expect(await codeOf(() => adapter.send(refused))).toBe("mail.rejected");
   });
 
   it("T-026 an unknown host, or a server that never answers within the timeout, is mail.unavailable", async () => {

@@ -1,8 +1,8 @@
 /**
  * Every change of an enrolment's state, each committed with its event in one
- * batch (CL-ARCH-06): stop, pause, resume, and a step sent (which completes
- * the enrolment after its last step). A change applies only to an enrolment
- * still running or waiting, so a stopped or completed one never changes again.
+ * batch (CL-ARCH-06): stop, pause, resume, complete, move. A change applies
+ * only to an enrolment still running or waiting, so a stopped or completed
+ * one never changes again. What a send leaves is in `sent.ts`.
  */
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
@@ -44,9 +44,11 @@ interface Alongside {
   readonly events?: readonly EventInput[];
 }
 
-const isLive = (row: EnrollmentRow) => (LIVE_STATUSES as readonly string[]).includes(row.status);
+export const isLive = (row: EnrollmentRow) =>
+  (LIVE_STATUSES as readonly string[]).includes(row.status);
 
-function live(row: EnrollmentRow): SQL | undefined {
+/** The enrolment, only while it runs or waits. */
+export function live(row: EnrollmentRow): SQL | undefined {
   return and(eq(enrollments.id, row.id), inArray(enrollments.status, LIVE_STATUSES));
 }
 
@@ -128,6 +130,36 @@ export async function pauseEnrollment(
   return paused;
 }
 
+/**
+ * Holds the next step for triage of a reply, keeping the return date of an
+ * out-of-office pause it interrupts, so that a colleague's reply does not
+ * end it (CR-220).
+ */
+export async function holdForReply(
+  context: ChangeContext,
+  row: EnrollmentRow,
+): Promise<EnrollmentRow | null> {
+  const away = row.pauseReason === "out_of_office" || row.pauseReason === "reply";
+  return await pauseEnrollment(context, row, "reply", { resumeAt: away ? row.resumeAt : null });
+}
+
+/**
+ * Accounts for replies stored up to `repliesSeenAt` on an enrolment that is
+ * not held: one triaged before its arrival was handled holds nobody
+ * afterwards (CR-220). No event: nothing changes for anyone.
+ */
+export async function accountForReplies(
+  context: ChangeContext,
+  row: EnrollmentRow,
+  repliesSeenAt: number,
+): Promise<void> {
+  if (row.repliesSeenAt >= repliesSeenAt) return;
+  const { db } = context.runtime;
+  await db.batch([
+    db.forWorkspace(workspaceOf(row)).update(enrollments, { repliesSeenAt }, live(row)),
+  ]);
+}
+
 /** Lets a paused enrolment go on; replies stored up to `repliesSeenAt` no longer hold it. */
 export async function resumeEnrollment(
   context: ChangeContext,
@@ -163,88 +195,6 @@ export async function completeEnrollment(
   return await commit(context, row, changes, (next) =>
     enrollmentCompleted(context.runtime, next, context.cause),
   );
-}
-
-export interface SentStep {
-  readonly messageId: Id<"msg">;
-  readonly rfcMessageId: string;
-  readonly sentAt: number;
-  readonly providerThreadId: string | null;
-  /** The first email's subject as sent, kept for the follow-ups. */
-  readonly subject: string | null;
-  /** True when it was the sequence's last step. */
-  readonly last: boolean;
-}
-
-/** Records a sent step; after the last one the enrolment is completed (`enrollment.completed`). */
-export async function recordSent(
-  context: ChangeContext,
-  row: EnrollmentRow,
-  sent: SentStep,
-): Promise<EnrollmentRow> {
-  const { runtime, logger } = context;
-  const first = row.stepsSent === 0;
-  const changes = {
-    stepsSent: row.stepsSent + 1,
-    lastSentAt: sent.sentAt,
-    sendAttempts: 0,
-    rfcMessageIds: [...row.rfcMessageIds, sent.rfcMessageId],
-    providerThreadId: row.providerThreadId ?? sent.providerThreadId,
-    ...(first ? { firstMessageId: sent.messageId, threadSubject: sent.subject } : {}),
-    ...(sent.last ? { status: "completed" as const, endedAt: runtime.now() } : {}),
-  };
-  const workspace = runtime.db.forWorkspace(workspaceOf(row));
-  const next = { ...row, ...changes } as EnrollmentRow;
-  const uow = workspace.unitOfWork().add(workspace.update(enrollments, changes, live(row)));
-  await commitAndDispatch(
-    runtime,
-    uow,
-    sent.last ? [enrollmentCompleted(runtime, next, context.cause)] : [],
-    logger,
-  );
-  logger.info("sequence step sent", {
-    enrollmentId: row.id,
-    step: next.stepsSent,
-    messageId: sent.messageId,
-  });
-  return next;
-}
-
-/**
- * Moves the next try of an enrolment already held (`sending_blocked`) to
- * `resumeAt`, without an event: trying again and being turned back again is
- * not a new pause, so a long block does not announce a pause and a resume
- * every few hours (CR-139).
- */
-export async function extendHold(
-  context: ChangeContext,
-  row: EnrollmentRow,
-  resumeAt: number,
-): Promise<void> {
-  const { db } = context.runtime;
-  await db.batch([
-    db
-      .forWorkspace(workspaceOf(row))
-      .update(
-        enrollments,
-        { resumeAt },
-        and(
-          live(row),
-          eq(enrollments.status, "paused"),
-          eq(enrollments.pauseReason, "sending_blocked"),
-        ),
-      ),
-  ]);
-}
-
-/** Counts a turned-back try of the current step (no event: nothing others react to). */
-export async function countAttempt(context: ChangeContext, row: EnrollmentRow): Promise<number> {
-  const attempts = row.sendAttempts + 1;
-  const { db } = context.runtime;
-  await db.batch([
-    db.forWorkspace(workspaceOf(row)).update(enrollments, { sendAttempts: attempts }, live(row)),
-  ]);
-  return attempts;
 }
 
 /**

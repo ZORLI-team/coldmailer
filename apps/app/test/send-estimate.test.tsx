@@ -33,7 +33,8 @@ function openGroup(extra: Routes) {
 describe("the estimate before approving (CR-203)", () => {
   it("CR-203 a group says how many sending days the rest takes and when the last should go", async () => {
     openGroup({
-      [estimatePath(19)]: () => json(200, { firstAt: LAST - 1, lastAt: LAST, sendingDays: 3 }),
+      [estimatePath(19)]: () =>
+        json(200, { firstAt: LAST - 1, lastAt: LAST, sendingDays: 3, paused: false }),
     });
     expect(
       await screen.findByText(
@@ -45,7 +46,8 @@ describe("the estimate before approving (CR-203)", () => {
 
   it("CR-203 says when no mailbox can send, and never stands in the way when it fails", async () => {
     openGroup({
-      [estimatePath(19)]: () => json(200, { firstAt: null, lastAt: null, sendingDays: 0 }),
+      [estimatePath(19)]: () =>
+        json(200, { firstAt: null, lastAt: null, sendingDays: 0, paused: false }),
     });
     expect(await screen.findByText(/No mailbox of this campaign can send/)).toBeTruthy();
   });

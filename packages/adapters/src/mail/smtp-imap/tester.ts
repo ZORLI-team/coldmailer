@@ -107,7 +107,11 @@ async function sendCheck(
   const smtp = await SmtpSession.open(connect, request.smtp, domainOf(request.address), options);
   try {
     await smtp.authenticate(request.username, request.password);
-    await smtp.submit(request.address, [request.address], checkMessage(request, new Date()));
+    await smtp.submit(
+      request.address,
+      { to: [request.address], cc: [] },
+      checkMessage(request, new Date()),
+    );
   } finally {
     await smtp.quit();
   }

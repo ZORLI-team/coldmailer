@@ -34,6 +34,15 @@ export function rampAfter(state: RampState, day: number): RampDays {
   return { used: rampDayOf(state, lastDay) + 1, lastDay };
 }
 
+/**
+ * The ramp's days with a slot at `at`, as they stand at `now`: a slot on a
+ * later day counts that day only once it comes due, or today would already
+ * send at tomorrow's cap (CR-220).
+ */
+export function rampAsOf(state: RampState, at: number, now: number): RampDays | null {
+  return dayOf(at) > dayOf(now) ? state.rampDays : rampAfter(state, dayOf(at));
+}
+
 /** The cap that applies to a slot at `time`. */
 export function capAt(state: RampState, time: number, policy: PacingPolicy): number {
   return dailyCapOn(rampDayOf(state, dayOf(time)), policy);

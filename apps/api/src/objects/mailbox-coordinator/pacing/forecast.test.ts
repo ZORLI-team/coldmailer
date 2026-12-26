@@ -57,6 +57,14 @@ describe("the forecast (CR-202)", () => {
     expect(forecast({ ...state, pausedAt: START }, [], WARMED, START).paused).toBe(true);
   });
 
+  it("CR-220 answers for an email due later only when it is wanted", () => {
+    const due = START + 2 * MS_PER_DAY;
+    const later = firsts(1).map((each) => ({ ...each, from: due }));
+    expect(forecast(null, later, WARMED, START).emails).toEqual([]);
+    const wanted = later.map((each) => ({ ...each, wanted: true }));
+    expect(forecast(null, wanted, WARMED, START).emails[0]?.at).toBeGreaterThanOrEqual(due);
+  });
+
   it("CR-202 is quick for the most emails it is asked about", () => {
     const zones = ["UTC", "America/New_York", "Asia/Kolkata"];
     const many = firsts(1000, [3 * MS_PER_DAY, 4 * MS_PER_DAY]).map((each, index) => ({

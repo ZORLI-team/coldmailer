@@ -27,18 +27,41 @@ describe("do-not-contact domains", () => {
     expect(domainOf("not a domain")).toBeNull();
   });
 
+  it("CR-220 prefers a domain column to a website or email one, and never reads a profile link", () => {
+    const row = "https://linkedin.com/in/ana,ana@gmail.com,https://acme.example,acme.example";
+    expect(domainValues(`LinkedIn URL,Email,Website,Company domain\n${row}`)).toEqual([
+      "acme.example",
+    ]);
+    expect(
+      domainValues("LinkedIn URL,Email\nhttps://linkedin.com/in/ana,ana@acme.example"),
+    ).toEqual(["ana@acme.example"]);
+  });
+
+  it("CR-220 leaves out addresses at personal mail providers, and counts them", async () => {
+    const setUp = await launchedCampaign();
+    const imported = await send("POST", "/v1/campaigns/do-not-contact/import", setUp.as, {
+      csv: "email\nana@gmail.com\nben@acme.example",
+    });
+    expect(await imported.json()).toEqual({
+      added: 1,
+      alreadyListed: 0,
+      invalid: 0,
+      personal: 1,
+    });
+  });
+
   it("AC-F042-3 imports from a CSV, lists, skips company imports and refuses enrolment there", async () => {
     const setUp = await launchedCampaign();
     const csv =
       "Name,Domain\nNorthwind,northwind.example\nAcme,https://www.acme.example\nBad,not a domain\nAgain,ACME.example\n";
     const imported = await send("POST", "/v1/campaigns/do-not-contact/import", setUp.as, { csv });
     expect(imported.status).toBe(200);
-    expect(await imported.json()).toEqual({ added: 2, alreadyListed: 0, invalid: 1 });
+    expect(await imported.json()).toEqual({ added: 2, alreadyListed: 0, invalid: 1, personal: 0 });
     const fromCrm = await send("POST", "/v1/campaigns/do-not-contact/import", setUp.as, {
       csv: "domain\nacme.example\nkiln.example",
       source: "crm",
     });
-    expect(await fromCrm.json()).toEqual({ added: 1, alreadyListed: 1, invalid: 0 });
+    expect(await fromCrm.json()).toEqual({ added: 1, alreadyListed: 1, invalid: 0, personal: 0 });
     const listed = await send("GET", "/v1/campaigns/do-not-contact", setUp.as);
     expect(await listed.json()).toMatchObject({
       items: [

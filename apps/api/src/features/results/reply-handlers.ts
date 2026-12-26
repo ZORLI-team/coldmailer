@@ -14,12 +14,14 @@ import { idSchema } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
 import {
   and,
+  asc,
   desc,
   eq,
   messages,
   resultEnrollments,
   type Row,
   type ScopedRepository,
+  triageResults,
 } from "@ce/db";
 import { z } from "zod";
 import type { EventHandler, HandlerContext } from "../../events/registry.ts";
@@ -58,18 +60,55 @@ interface Outcome {
   replied: boolean;
   positive: boolean;
   unsubscribed: boolean;
+  /** The label shown, and the reply it is of: automatic mail changes neither (CR-220). */
+  intent: string | null;
+  labelMessageId: string | null;
 }
 
+type Label = Pick<Row<typeof triageResults>, "messageId" | "intent">;
+
+const isAnswer = ({ intent }: Label) =>
+  intent !== null && !NOT_A_REPLY.includes(intent as TriageIntent);
+
 /** The enrolment's outcome once this triaged message is taken into account. */
-function outcomeAfter(facts: EnrollmentFacts, messageId: string, intent: TriageIntent): Outcome {
-  const isReply = !NOT_A_REPLY.includes(intent);
-  const positive = POSITIVE_INTENTS.includes(intent);
-  const unsubscribed = facts.unsubscribed || intent === "unsubscribe";
-  // A person relabelled the reply that was counted: its counts follow the new label.
-  if (facts.replied && facts.labelMessageId === messageId)
-    return { replied: isReply, positive: isReply && positive, unsubscribed };
-  if (!isReply) return { replied: facts.replied, positive: facts.positive, unsubscribed };
-  return { replied: true, positive: facts.positive || positive, unsubscribed };
+function outcomeAfter(facts: EnrollmentFacts, label: Label, unsubscribed: boolean): Outcome {
+  if (!isAnswer(label))
+    return {
+      replied: facts.replied,
+      positive: facts.positive,
+      unsubscribed,
+      intent: facts.intent,
+      labelMessageId: facts.labelMessageId,
+    };
+  const positive = facts.positive || POSITIVE_INTENTS.includes(label.intent as TriageIntent);
+  return { ...label, labelMessageId: label.messageId, replied: true, positive, unsubscribed };
+}
+
+/**
+ * The outcome told anew from every label of the thread, the newest last: what
+ * a person relabelling a reply leaves (CR-220).
+ */
+async function outcomeRelabelled(
+  workspace: ScopedRepository,
+  threadId: string,
+  label: Label,
+  unsubscribed: boolean,
+): Promise<Outcome> {
+  const stored = await workspace.select(triageResults, {
+    where: and(eq(triageResults.threadId, threadId), eq(triageResults.status, "completed")),
+    orderBy: [asc(triageResults.createdAt), asc(triageResults.messageId)],
+  });
+  const answers = [...stored.filter((each) => each.messageId !== label.messageId), label].filter(
+    isAnswer,
+  );
+  const shown = answers.at(-1);
+  return {
+    replied: shown !== undefined,
+    positive: answers.some((each) => POSITIVE_INTENTS.includes(each.intent as TriageIntent)),
+    unsubscribed,
+    intent: shown?.intent ?? null,
+    labelMessageId: shown?.messageId ?? null,
+  };
 }
 
 const delta = (after: boolean, before: boolean) => Number(after) - Number(before);
@@ -97,19 +136,23 @@ export function replyCounter(): EventHandler {
       for (const query of found.queries) context.add(query);
       const { facts } = found;
       const { intent } = payload;
-      const after = outcomeAfter(facts, payload.messageId, intent);
+      const label = { messageId: payload.messageId, intent };
+      const unsubscribed = facts.unsubscribed || intent === "unsubscribe";
+      // A person relabelled the reply that was counted: its counts follow the new label.
+      const { intent: shownIntent, ...after } =
+        facts.replied && facts.labelMessageId === payload.messageId
+          ? await outcomeRelabelled(workspace, payload.threadId, label, unsubscribed)
+          : outcomeAfter(facts, label, unsubscribed);
       const firstReply = after.replied && !facts.replied;
       const position = firstReply ? step.position : facts.replyPosition;
       const mailboxId = firstReply ? step.mailboxId : facts.replyMailboxId;
-      const counted = after.replied || facts.replied;
       context.add(
         workspace.update(
           resultEnrollments,
           {
             ...after,
             threadId: payload.threadId,
-            intent: counted ? intent : facts.intent,
-            labelMessageId: counted ? payload.messageId : facts.labelMessageId,
+            intent: shownIntent,
             replyPosition: after.replied ? position : null,
             replyMailboxId: after.replied ? mailboxId : null,
             repliedAt: after.replied ? (facts.repliedAt ?? event.occurredAt) : null,

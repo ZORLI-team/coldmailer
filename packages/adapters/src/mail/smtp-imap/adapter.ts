@@ -116,7 +116,10 @@ export function createSmtpImapAdapter(
       });
       const sentAt = context.now();
       const raw = renderMime(mail, { date: sentAt });
-      const recipients = [...mail.to, ...mail.cc].map((entry) => entry.address);
+      const recipients = {
+        to: mail.to.map((entry) => entry.address),
+        cc: mail.cc.map((entry) => entry.address),
+      };
       await withSmtp((session) => session.submit(mail.from.address, recipients, raw));
       return {
         messageId: mail.messageId,

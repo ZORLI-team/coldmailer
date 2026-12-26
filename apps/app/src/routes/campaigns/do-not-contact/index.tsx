@@ -54,7 +54,8 @@ function DoNotContactScreen() {
         onSuccess: (result) => {
           setCsv("");
           toast(
-            lw("campaigns.dnc.added", {
+            lw(result.personal > 0 ? "campaigns.dnc.addedPersonal" : "campaigns.dnc.added", {
+              personal: result.personal,
               added: result.added,
               listed: result.alreadyListed,
               invalid: result.invalid,

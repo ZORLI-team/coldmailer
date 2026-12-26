@@ -36,6 +36,8 @@ import {
   inJsonList,
 } from "@ce/db";
 import type { EventRuntime } from "../../events/runtime.ts";
+import { isSignedIn, usableOrNull } from "../mailboxes/guard.ts";
+import type { MailboxRow } from "../mailboxes/store.ts";
 import { personOnDoNotContact } from "./dnc-match.ts";
 import { SEQUENCE_ERRORS } from "./errors.ts";
 import { workspaceFooter } from "./settings.ts";
@@ -136,19 +138,17 @@ export async function campaignPool(
 
 /**
  * The pool mailbox a new or moved enrolment of the campaign sends from: of
- * the pool's mailboxes that can send (`usable`), leaving out `except`, the
- * one with the fewest running or waiting enrolments (counted by D1, one row
- * per mailbox, however many there are), the first added on a tie; null when
- * none can.
+ * the pool's mailboxes that can send, leaving out `except`, the one with
+ * the fewest running or waiting enrolments (counted by D1, one row per
+ * mailbox, however many there are), the first added on a tie; null when
+ * none can. One that must be reconnected first is chosen only when every
+ * one must (CR-220).
  */
 export async function poolMailbox(
   db: Database,
   workspaceId: Id<"ws">,
   campaignId: string,
-  options: {
-    readonly except?: string;
-    readonly usable: (mailboxId: Id<"mbx">) => Promise<boolean>;
-  },
+  options: { readonly except?: string } = {},
 ): Promise<Id<"mbx"> | null> {
   const workspace = db.forWorkspace(workspaceId);
   const pool = await workspace.select(campaignMailboxes, {
@@ -156,11 +156,14 @@ export async function poolMailbox(
     orderBy: [asc(campaignMailboxes.createdAt), asc(campaignMailboxes.mailboxId)],
     limit: CAMPAIGN_MAILBOXES_MAX,
   });
-  const candidates: Id<"mbx">[] = [];
-  for (const entry of pool) {
-    const id = entry.mailboxId as Id<"mbx">;
-    if (id !== options.except && (await options.usable(id))) candidates.push(id);
+  const usable: MailboxRow[] = [];
+  for (const { mailboxId } of pool) {
+    if (mailboxId === options.except) continue;
+    const mailbox = await usableOrNull(db, workspaceId, mailboxId as Id<"mbx">);
+    if (mailbox !== null) usable.push(mailbox);
   }
+  const signedIn = usable.filter(isSignedIn);
+  const candidates = (signedIn.length > 0 ? signedIn : usable).map((row) => row.id as Id<"mbx">);
   if (candidates.length === 0) return null;
   const counted = await workspace.aggregate(
     enrollments,

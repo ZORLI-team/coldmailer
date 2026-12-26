@@ -25,6 +25,7 @@
   "estimate.one": "Its first email should go about {time}.",
   "estimate.sameDay": "These {count} should all go on one day, the last about {time}.",
   "estimate.days": "At your mailboxes' daily limits, these {count} take about {days} sending days. The last should go about {time}.",
+  "estimate.paused": "All sending is paused in this workspace, so nothing goes until someone resumes it.",
   "estimate.none": "No mailbox of this campaign can send right now, so nothing goes until one can.",
   "waiting.schedule": "See every email on the schedule"
 }

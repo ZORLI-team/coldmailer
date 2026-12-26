@@ -135,7 +135,7 @@ describe("sending the steps", () => {
     expect(await enrollmentNow(last)).toMatchObject({ stepsSent: 0 });
   });
 
-  it("retries a step the provider turned back for now; stops as send_failed after the last retry", async () => {
+  it("retries a step the provider turned back for now; holds it after the last retry, and goes on later (CR-220)", async () => {
     const { mailbox, sequenceId } = await setup();
     moveToMonday(9);
     const row = await enrolled(mailbox, sequenceId);
@@ -153,10 +153,12 @@ describe("sending the steps", () => {
       clock.advance(SEND_SPACING_MAX_SECONDS * MS_PER_SECOND);
       await check(failing, attempt + 1);
     }
-    expect(await enrollmentNow(failing)).toMatchObject({
-      status: "stopped",
-      stopReason: "send_failed",
-    });
+    const held = await enrollmentNow(failing);
+    expect(held).toMatchObject({ status: "paused", pauseReason: "sending_blocked" });
+    clock.set(held.resumeAt ?? 0);
+    moveToMonday(9);
+    await check(failing, RETRY_DELAYS_SECONDS.length + 2);
+    expect(await enrollmentNow(failing)).toMatchObject({ status: "active", stepsSent: 1 });
   });
 
   it("stops as expired when its Workflow reaches SEQUENCE_CHECKS_MAX", async () => {

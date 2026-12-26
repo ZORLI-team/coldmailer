@@ -17,9 +17,11 @@ export async function assertSequenceFilled(
   sequenceId: string,
   mailboxIds: readonly string[],
   values: { data: Record<string, string | null>; ai: Record<string, string> },
+  /** The campaign's own subject lines for the first email, if it has any (CR-220). */
+  subjects: readonly string[] = [],
 ) {
   const { steps } = await sequenceDefinition(enrolling.runtime, workspaceId, sequenceId);
-  const emails = steps.flatMap((step) => [step.subject ?? "", step.body]);
+  const emails = [...subjects, ...steps.flatMap((step) => [step.subject ?? "", step.body])];
   const needed = slotsOf(...emails).filter(
     (slot) => slot.required && !(slot.kind === "data" && isSenderSlot(slot.name)),
   );

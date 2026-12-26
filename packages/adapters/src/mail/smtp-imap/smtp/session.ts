@@ -30,6 +30,12 @@ const MAILBOX_BUSY = 450;
 const FIRST_PERMANENT = 500;
 const FIRST_TRANSIENT = 400;
 
+/** Who a message goes to: the people written to, and those copied. */
+export interface Recipients {
+  readonly to: readonly string[];
+  readonly cc: readonly string[];
+}
+
 export interface SmtpReply {
   readonly code: number;
   /** The reply's lines without their codes. */
@@ -136,11 +142,24 @@ export class SmtpSession {
     await this.#expect([AUTH_OK], "auth", base64(password));
   }
 
-  /** Submits one message to its recipients. */
-  async submit(from: string, recipients: readonly string[], raw: string): Promise<void> {
+  async #recipient(address: string): Promise<void> {
+    await this.#expect([OK, FORWARDING], "rcpt_to", `RCPT TO:<${address}>`);
+  }
+
+  /**
+   * Submits one message to its recipients. A copied address the server
+   * refuses for good is left out, so a colleague who has gone does not stop
+   * the reply to the person it answers (CR-220).
+   */
+  async submit(from: string, recipients: Recipients, raw: string): Promise<void> {
     await this.#expect([OK], "mail_from", `MAIL FROM:<${from}>`);
-    for (const recipient of recipients)
-      await this.#expect([OK, FORWARDING], "rcpt_to", `RCPT TO:<${recipient}>`);
+    for (const address of recipients.to) await this.#recipient(address);
+    for (const address of recipients.cc)
+      try {
+        await this.#recipient(address);
+      } catch (error) {
+        if (!(error instanceof AppError) || error.code !== MAIL_ERRORS.rejected.code) throw error;
+      }
     await this.#expect([START_DATA], "data", "DATA");
     // From here the server may take the message even if its answer is lost.
     await handOver(async () => {

@@ -12,6 +12,11 @@ export const EVENT_BUS_ERRORS = Object.freeze({
     status: 500,
     description: "The message ran out of retries before every handler finished.",
   }),
+  notFinished: defineErrorCode("event.not_finished", {
+    kind: "permanent",
+    status: 500,
+    description: "A handler out of retries had nothing it could finish.",
+  }),
   notReplayable: defineErrorCode("dead_letter.not_replayable", {
     kind: "permanent",
     status: 409,

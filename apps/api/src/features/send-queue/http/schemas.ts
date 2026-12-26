@@ -98,5 +98,9 @@ export const estimateSchema = z
     sendingDays: z.number().int().nonnegative().openapi({
       description: "On how many days their first emails would go.",
     }),
+    paused: z.boolean().openapi({
+      description:
+        "Whether the workspace has paused all sending; there is no time to give until it resumes.",
+    }),
   })
   .openapi("SendEstimate");

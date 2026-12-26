@@ -58,20 +58,13 @@ export function createGmailAdapter(
       });
       const sentAt = context.now();
       const raw = toBase64Url(textBytes(renderMime(mail, { date: sentAt })));
-      const sent = mustHave(
-        await handOver(() =>
-          api(
-            {
-              method: "POST",
-              path: "/messages/send",
-              body:
-                mail.providerThreadId === null ? { raw } : { raw, threadId: mail.providerThreadId },
-            },
-            sentSchema,
-          ),
-        ),
-        "/messages/send",
-      );
+      const submit = (body: Readonly<Record<string, string>>) =>
+        handOver(() => api({ method: "POST", path: "/messages/send", body }, sentSchema));
+      const threadId = mail.providerThreadId;
+      const inThread = threadId === null ? null : await submit({ raw, threadId });
+      // The conversation was deleted in Gmail: it goes on its own, and the reply
+      // headers still thread it for whoever gets it (CR-220).
+      const sent = mustHave(inThread ?? (await submit({ raw })), "/messages/send");
       return {
         messageId: mail.messageId,
         providerMessageId: sent.id,

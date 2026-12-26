@@ -2,8 +2,8 @@
  * The one send function (F-024): everything that sends (sequences, inbox
  * replies, the API) calls `send` with an OutboundMessage. In order:
  *
- * 1. A message already sent under the idempotency key is answered again and
- *    not sent (AC-F024-1); one being sent answers `in_progress`.
+ * 1. A message already sent under the idempotency key is answered again, not
+ *    sent (AC-F024-1); one being sent, or marked not sent (CR-220), says so.
  * 2. The checks (`checks.ts`): mailbox usable, domain passing, no recipient
  *    suppressed; then the template rendered and, for a first email, linted.
  *    A refusal emits `send.blocked` and stores nothing.
@@ -60,6 +60,7 @@ import {
   type ClaimFields,
   type MessageRow,
 } from "./store.ts";
+import { isMarkedNotSent, markedNotSent, refusalOf } from "./refusals.ts";
 
 export interface SendContext {
   readonly runtime: EventRuntime;
@@ -125,6 +126,8 @@ export async function send(context: SendContext, input: OutboundMessage): Promis
   if (existing?.status === "sent") return sentOutcome("already_sent", existing);
   if (existing?.status === "sending")
     return { outcome: "in_progress", messageId: existing.id as Id<"msg"> };
+  if (existing !== null && isMarkedNotSent(existing, message.askedAt))
+    return markedNotSent(existing);
 
   const messageId = (existing?.id as Id<"msg"> | undefined) ?? runtime.newId("msg");
   let prepared;
@@ -254,8 +257,8 @@ export async function send(context: SendContext, input: OutboundMessage): Promis
     await coordinator.releaseSlot({ key });
     logger.warn("send failed", { messageId, code: failure.code, kind: failure.kind, attempt });
     const { code, details } = failure;
-    if (blockReasonOf(failure)?.reason === "suppressed")
-      return { outcome: "blocked", reason: "suppressed", code, details };
+    const reason = refusalOf(failure);
+    if (reason !== null) return { outcome: "blocked", reason, code, details };
     return { outcome: "failed", messageId, code, retryable };
   } finally {
     if (!("error" in opened)) await opened.adapter.close();

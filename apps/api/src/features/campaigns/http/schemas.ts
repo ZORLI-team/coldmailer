@@ -177,6 +177,10 @@ export const dncImportResultSchema = z
     added: z.number().int().nonnegative(),
     alreadyListed: z.number().int().nonnegative(),
     invalid: z.number().int().nonnegative(),
+    personal: z.number().int().nonnegative().openapi({
+      description:
+        "Email addresses at personal mail providers, such as gmail.com, left out: listing the domain would block everyone there. Add such a person by their address.",
+    }),
   })
   .openapi("DoNotContactImportResult");
 

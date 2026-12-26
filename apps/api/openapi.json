@@ -2475,9 +2475,13 @@
             "type": "integer",
             "minimum": 0,
             "description": "On how many days their first emails would go."
+          },
+          "paused": {
+            "type": "boolean",
+            "description": "Whether the workspace has paused all sending; there is no time to give until it resumes."
           }
         },
-        "required": ["firstAt", "lastAt", "sendingDays"]
+        "required": ["firstAt", "lastAt", "sendingDays", "paused"]
       },
       "SendSchedule": {
         "type": "object",
@@ -8811,9 +8815,14 @@
         "properties": {
           "added": { "type": "integer", "minimum": 0 },
           "alreadyListed": { "type": "integer", "minimum": 0 },
-          "invalid": { "type": "integer", "minimum": 0 }
+          "invalid": { "type": "integer", "minimum": 0 },
+          "personal": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Email addresses at personal mail providers, such as gmail.com, left out: listing the domain would block everyone there. Add such a person by their address."
+          }
         },
-        "required": ["added", "alreadyListed", "invalid"]
+        "required": ["added", "alreadyListed", "invalid", "personal"]
       },
       "DoNotContactImport": {
         "type": "object",

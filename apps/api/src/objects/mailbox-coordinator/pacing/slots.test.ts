@@ -107,6 +107,15 @@ describe("send slots", () => {
     expect(tomorrow.answers.at(-1)).toMatchObject({ ok: false, reason: "daily_cap" });
   });
 
+  it("CR-220 a slot tomorrow does not raise today's cap", () => {
+    const lastMinute = (dayOf(START) + 1) * MS_PER_DAY - 30 * MS_PER_SECOND;
+    const { state } = reserveMany(fresh(), 1, lastMinute);
+    const across = reserve(state, "tomorrow", DEFAULT_PACING_POLICY, lastMinute, highest);
+    expect(across.answer).toMatchObject({ ok: true });
+    expect(across.state.slots.at(-1)?.at).toBeGreaterThan(lastMinute + 30 * MS_PER_SECOND);
+    expect(capAt(across.state, lastMinute, DEFAULT_PACING_POLICY)).toBe(RAMP_START_PER_DAY);
+  });
+
   it("CR-139 the cap holds over any 24 hours, not the UTC day, so a working day across midnight UTC keeps it", () => {
     const policy = resolvePolicy({ dailyCap: 3, rampStartPerDay: 3, rampStepPerDay: 0 });
     const evening = (dayOf(START) + 1) * MS_PER_DAY - 3_600_000;

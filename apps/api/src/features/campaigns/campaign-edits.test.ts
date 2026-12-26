@@ -4,7 +4,9 @@
 import { eq, personas, sequences, settings } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import {
+  campaignOf,
   db,
+  domainIn,
   FOOTER,
   launchedCampaign,
   mailboxFor,
@@ -32,6 +34,51 @@ describe("campaign edits", () => {
       subjects: ["Hi {{first_name}}", "A note for {{company?}}"],
     });
     expect(fine.status).toBe(200);
+  });
+
+  it("CR-220 a draft keeps its sequence while people approved into it wait for the launch", async () => {
+    const setUp = await waitingAngle();
+    await domainIn(setUp.workspaceId);
+    const [first, second] = [await sequenceFor(setUp.as), await sequenceFor(setUp.as)];
+    const draft = await campaignOf(setUp.as, {
+      personaId: setUp.persona.id,
+      sequenceId: first,
+      mailboxIds: [await mailboxFor(setUp.as)],
+      footer: FOOTER,
+    });
+    const swap = (sequenceId: string) =>
+      send("PUT", `/v1/campaigns/${draft.id}`, setUp.as, { sequenceId });
+    expect((await swap(second)).status).toBe(200);
+    const approved = await send("POST", `/v1/review/${setUp.contactId}/approve`, setUp.as, {
+      runId: setUp.runId,
+      campaignId: draft.id,
+    });
+    expect(approved.status).toBe(200);
+    const refused = await swap(first);
+    expect(refused.status).toBe(409);
+    expect(await codeOf(refused)).toBe("campaign.sequence_has_people");
+    expect((await swap(second)).status).toBe(200);
+  });
+
+  it("CR-220 follow-ups and subject lines may use every slot written for a person, and no other", async () => {
+    const setUp = await waitingAngle();
+    await domainIn(setUp.workspaceId);
+    const campaign = await campaignOf(setUp.as, {
+      personaId: setUp.persona.id,
+      sequenceId: await sequenceFor(setUp.as, undefined, ["Hi,\n\n{{ai:follow_up_1}}"]),
+      mailboxIds: [await mailboxFor(setUp.as)],
+      footer: FOOTER,
+    });
+    expect(campaign).toMatchObject({ ready: true });
+    const changed = await send("PUT", `/v1/campaigns/${campaign.id}`, setUp.as, {
+      subjects: ["{{ai:shout}}"],
+    });
+    const { checks } = await changed.json<{
+      checks: { problem: string | null; slots: string[] }[];
+    }>();
+    expect(checks).toContainEqual(
+      expect.objectContaining({ problem: "sequence_slots", slots: ["shout"] }),
+    );
   });
 
   it("CR-139 a launched campaign cannot lose its pool or its footer", async () => {

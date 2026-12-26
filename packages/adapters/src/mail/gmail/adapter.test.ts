@@ -79,6 +79,15 @@ describe("the Gmail adapter", () => {
     expect(one.providerThreadId).not.toBe(two.providerThreadId);
   });
 
+  it("CR-220 a reply whose conversation was deleted in Gmail goes on its own", async () => {
+    const world = gmailWorld();
+    const sent = await world.adapter.send(
+      outgoingMail(SAM, { providerThreadId: "deadbeefdeadbeef" }),
+    );
+    expect(sent.providerThreadId).not.toBe("deadbeefdeadbeef");
+    expect(sent.providerThreadId).not.toBeNull();
+  });
+
   it("AC-F019-2 reads the history from the stored position, and only what came after it", async () => {
     const world = gmailWorld();
     const stored = await world.adapter.currentPosition();

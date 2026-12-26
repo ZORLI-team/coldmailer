@@ -126,6 +126,11 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Fixed
 
+- Safer sending, campaigns and sequences (CR-220).
+  - An email you marked as not sent is never sent again on its own. An approved reply no longer stays on "sending" when it fails: it comes back to you.
+  - A draft campaign keeps its sequence while people are enrolled in it, so nobody is emailed before launch.
+  - A mailbox that is signed out holds its emails until you reconnect it. When you remove a mailbox, its people move to another one in the campaign.
+  - Someone who answered the last email now counts as replied. API: `campaign.sequence_has_people`, `paused` in `GET /v1/send-queue/estimate` and `personal` when you import do-not-contact addresses. Self-hosters: nothing to do.
 - A finished research request keeps showing how each company went, also after the company is researched again (CR-179). Before, those turned into "Could not read".
   - Requests from before this update say "Researched again later" for such a company, as how it went was not saved.
   - API: `GET /v1/personas/{id}/research` can answer the outcome `replaced`, with its own count.

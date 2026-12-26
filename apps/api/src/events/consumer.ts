@@ -12,7 +12,7 @@ import { recordDeadLetter } from "./dead-letters.ts";
 import { EVENT_BUS_ERRORS } from "./errors.ts";
 import { correlationOf, recordPoison } from "./poison.ts";
 import { isDeadLetterQueue } from "./queues.ts";
-import { alreadyHandled, retryDelayAfter, runHandler } from "./run-handler.ts";
+import { alreadyHandled, finishExhausted, retryDelayAfter, runHandler } from "./run-handler.ts";
 import type { EventRuntime } from "./runtime.ts";
 import { loggerFor } from "./runtime.ts";
 
@@ -46,6 +46,7 @@ async function recordExhausted(
 ) {
   for (const handler of runtime.handlers.handlersFor(event.type)) {
     if (await alreadyHandled(runtime, event, handler.name)) continue;
+    if (await finishExhausted(runtime, event, handler, logger)) continue;
     await recordDeadLetter(
       runtime,
       {

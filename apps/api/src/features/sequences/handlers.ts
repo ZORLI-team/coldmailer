@@ -12,11 +12,7 @@
  *   date (OUT_OF_OFFICE_PAUSE_DAYS without one) once no earlier reply
  *   holding it waits for triage; held enrolments that nothing stopped or
  *   paused go on;
- * - `credential.connected`, `mailbox.resumed`, `mailbox.health_changed` to
- *   healthy and `domain.checked` passing: enrolments paused because their
- *   mailbox or domain could not send (`sending_blocked`) go on at once
- *   (CR-123); they pause again if it still cannot; so do they when the
- *   workspace turns "Pause all sending" off (`setting.changed`, FLOW-3);
+ * - in `unblock-handlers.ts`: what lets steps held for sending go on;
  * - in `bounce-stop.ts`: `bounce.detected`;
  * - and in `stop-handlers.ts`: `contact.suppressed`, `credential.removed`,
  *   `workspace.archived` and `meeting.booked`.
@@ -27,7 +23,7 @@
 import type { EventEnvelope } from "@ce/core/events";
 import { idSchema, type Id } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
-import { and, enrollments, eq, or, threads, type SelectOptions } from "@ce/db";
+import { enrollments, eq, inArray, or, threads, type SelectOptions } from "@ce/db";
 import { z } from "zod";
 import type { EventHandler, HandlerContext } from "../../events/registry.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
@@ -36,8 +32,9 @@ import { companyDomainOf, normalizedAddress } from "./company.ts";
 import { workerDeps, type SequenceDeps } from "./deps.ts";
 import type { StopReason } from "./events.ts";
 import { outOfOfficeResumeAt, settledThrough } from "./replies.ts";
-import { sendingPauseSection, sendingPaused } from "./settings.ts";
 import {
+  accountForReplies,
+  holdForReply,
   pauseEnrollment,
   resumeEnrollment,
   stopEnrollment,
@@ -56,6 +53,7 @@ export const SEQUENCE_HANDLERS = Object.freeze({
   workspaceArchived: "sequences.workspace_archived",
   meetingStopped: "sequences.meeting_stopped",
   sendingUnblocked: "sequences.sending_unblocked",
+  stepSettled: "sequences.step_settled",
 });
 
 export const workspaceOf = (event: EventEnvelope): Id<"ws"> =>
@@ -83,7 +81,11 @@ export async function wakeAll(
   for (const id of ids) await runs.wake(id);
 }
 
-/** The thread's enrolment, and the running ones of the sender and of their company. */
+/**
+ * The thread's enrolment, and the running ones of the sender and of their
+ * company. A reply from another address of theirs also speaks for the
+ * address and company that were written to (CR-220).
+ */
 async function partiesOf(
   runtime: EventRuntime,
   workspaceId: Id<"ws">,
@@ -92,20 +94,28 @@ async function partiesOf(
 ) {
   const message = await findMessage(runtime.db, workspaceId, messageId);
   if (message === null) return null;
-  const [thread] = await runtime.db.forWorkspace(workspaceId).select(threads, {
-    where: eq(threads.id, threadId),
-    limit: 1,
-  });
+  const workspace = runtime.db.forWorkspace(workspaceId);
+  const [thread] = await workspace.select(threads, { where: eq(threads.id, threadId), limit: 1 });
+  const [written] =
+    thread === undefined
+      ? []
+      : await workspace.select(enrollments, {
+          where: eq(enrollments.firstMessageId, thread.originMessageId),
+          limit: 1,
+        });
   const sender = normalizedAddress(message.fromAddress);
-  const company = companyDomainOf(sender);
-  const own =
-    thread === undefined ? undefined : eq(enrollments.firstMessageId, thread.originMessageId);
-  const contact: SQL | undefined = or(own, eq(enrollments.address, sender));
+  const addresses = new Set([sender, ...(written === undefined ? [] : [written.address])]);
+  const companies = new Set(
+    [companyDomainOf(sender), written?.companyDomain ?? null].filter((domain) => domain !== null),
+  );
+  const contact: SQL | undefined = inArray(enrollments.address, [...addresses]);
   return {
     storedAt: message.createdAt,
     contact,
-    company: company === null ? undefined : eq(enrollments.companyDomain, company),
-    any: or(contact, company === null ? undefined : eq(enrollments.companyDomain, company)),
+    any:
+      companies.size === 0
+        ? contact
+        : or(contact, inArray(enrollments.companyDomain, [...companies])),
   };
 }
 
@@ -129,7 +139,7 @@ export function replyHolder(deps: SequenceDeps = workerDeps): EventHandler {
       const held = await changeEach(runtime, workspaceId, parties.any, async (row) => {
         if (row.repliesSeenAt >= parties.storedAt) return null;
         if (row.status === "paused" && row.pauseReason === "mailbox_removed") return null;
-        return await pauseEnrollment(change, row, "reply");
+        return await holdForReply(change, row);
       });
       await wakeAll(deps, context, held);
     },
@@ -197,73 +207,25 @@ export function triageApplier(deps: SequenceDeps = workerDeps): EventHandler {
       const now = runtime.now();
       collect(
         await changeEach(runtime, workspaceId, parties.any, async (row) => {
-          if (row.status !== "paused" || row.pauseReason !== "reply") return null;
+          const held = row.status === "paused" && row.pauseReason === "reply";
+          if (!held && row.repliesSeenAt >= seen) return null;
           const settled = await settledThrough(runtime.db, row, messageId, seen);
           if (settled === null) return null;
-          if (settled.resumeAt !== null && settled.resumeAt > now)
+          if (!held) {
+            // Triaged before `message.received` was handled: that holds nobody now (CR-220).
+            await accountForReplies(change, row, settled.through);
+            return null;
+          }
+          const awayUntil = Math.max(settled.resumeAt ?? 0, row.resumeAt ?? 0);
+          if (awayUntil > now)
             return await pauseEnrollment(change, row, "out_of_office", {
-              resumeAt: settled.resumeAt,
+              resumeAt: awayUntil,
               repliesSeenAt: settled.through,
             });
           return await resumeEnrollment(change, row, settled.through);
         }),
       );
       await wakeAll(deps, context, [...changed]);
-    },
-  } satisfies EventHandler);
-}
-
-const mailboxPayload = z.object({ mailboxId: idSchema("mbx") });
-const healthPayload = mailboxPayload.extend({ health: z.string() });
-const domainPayload = z.object({ status: z.string() });
-const settingPayload = z.object({ section: z.string() });
-
-/**
- * Which enrolments an event frees, or null when it frees none: a mailbox's
- * when it reconnects, resumes or turns healthy; every blocked one in the
- * workspace when a domain passes (a domain's mailboxes are found by address,
- * and a step that still cannot go simply pauses again).
- */
-function unblockedBy(event: EventEnvelope): SQL | undefined | null {
-  const source = { source: `${event.type} payload` };
-  switch (event.type) {
-    case "credential.connected":
-    case "mailbox.resumed":
-      return eq(enrollments.mailboxId, parseWith(mailboxPayload, event.payload, source).mailboxId);
-    case "mailbox.health_changed": {
-      const payload = parseWith(healthPayload, event.payload, source);
-      return payload.health === "healthy" ? eq(enrollments.mailboxId, payload.mailboxId) : null;
-    }
-    case "domain.checked":
-      return parseWith(domainPayload, event.payload, source).status === "passing"
-        ? undefined
-        : null;
-    case "setting.changed":
-      return parseWith(settingPayload, event.payload, source).section === sendingPauseSection.key
-        ? undefined
-        : null;
-    default:
-      return null;
-  }
-}
-
-export function sendingUnblocker(deps: SequenceDeps = workerDeps): EventHandler {
-  return Object.freeze({
-    name: SEQUENCE_HANDLERS.sendingUnblocked,
-    async handle(event: EventEnvelope, context: HandlerContext) {
-      const where = unblockedBy(event);
-      if (where === null) return;
-      const runtime = await deps.runtime();
-      // Turned back on, the pause holds everyone it held (CR-123, FLOW-3).
-      if (await sendingPaused(runtime, context.logger, workspaceOf(event))) return;
-      const change = changeContext(runtime, event, context);
-      const resumed = await changeEach(
-        runtime,
-        workspaceOf(event),
-        and(where, eq(enrollments.pauseReason, "sending_blocked")),
-        (row) => resumeEnrollment(change, row),
-      );
-      await wakeAll(deps, context, resumed);
     },
   } satisfies EventHandler);
 }

@@ -130,6 +130,8 @@ function taskCommits() {
   const log = spawnSync("git", ["log", "--format=%x00%s", "--name-only"], {
     cwd: repoRoot,
     encoding: "utf8",
+    // The history only grows, and it passed the default limit of 1 MiB.
+    maxBuffer: Number.POSITIVE_INFINITY,
   });
   // A failed read must not pass as "no task commits" (CI checks out the whole history).
   if (log.status !== 0) throw new Error(`git log failed: ${log.stderr}`);

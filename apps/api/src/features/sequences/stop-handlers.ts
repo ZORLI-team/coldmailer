@@ -11,7 +11,6 @@
  * - `meeting.booked`: stops the enrolments of who booked and of everyone
  *   at their company (CR-158). A cancelled meeting starts nothing again.
  */
-import { isAppError } from "@ce/core/errors";
 import type { EventEnvelope } from "@ce/core/events";
 import { idSchema, type Id } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
@@ -22,16 +21,10 @@ import { workerDeps, type SequenceDeps } from "./deps.ts";
 import type { StopReason } from "./events.ts";
 import { enrollmentsOf, peopleOf } from "../bookings/party.ts";
 import { findMeeting } from "../bookings/read.ts";
-import { usableMailbox } from "../mailboxes/index.ts";
-import { campaignOfEnrollment, poolMailbox } from "./campaign.ts";
+import { moveToPool } from "./rehome.ts";
 import { changeContext, SEQUENCE_HANDLERS, wakeAll, workspaceOf } from "./handlers.ts";
 import { findEnrollment, type EnrollmentRow } from "./store.ts";
-import {
-  moveEnrollment,
-  pauseEnrollment,
-  stopEnrollment,
-  type ChangeContext,
-} from "./transitions.ts";
+import { pauseEnrollment, stopEnrollment, type ChangeContext } from "./transitions.ts";
 import { changeEach } from "./change-each.ts";
 
 const SUPPRESSION_STOPS: Readonly<Record<string, StopReason>> = Object.freeze({
@@ -74,36 +67,10 @@ export function suppressionStopper(deps: SequenceDeps = workerDeps): EventHandle
 
 const mailboxPayload = z.object({ mailboxId: idSchema("mbx") });
 
-/** Whether a mailbox can send now; a refusal of `usableMailbox` is a no. */
-async function canSend(change: ChangeContext, workspaceId: Id<"ws">, mailboxId: Id<"mbx">) {
-  try {
-    await usableMailbox(change.runtime.db, workspaceId, mailboxId);
-    return true;
-  } catch (error) {
-    if (isAppError(error)) return false;
-    throw error;
-  }
-}
-
 /** Moves the enrolment to its campaign's pool, or pauses it when nowhere is left. */
-async function rehome(
-  change: ChangeContext,
-  workspaceId: Id<"ws">,
-  row: EnrollmentRow,
-  removed: Id<"mbx">,
-) {
-  // Its own campaign's pool, never a newer campaign's of the same sequence (CR-139).
-  const own = await campaignOfEnrollment(change.runtime.db, workspaceId, row);
-  const campaign = own?.status === "archived" ? null : own;
-  const target =
-    campaign === null
-      ? null
-      : await poolMailbox(change.runtime.db, workspaceId, campaign.id, {
-          except: removed,
-          usable: (id) => canSend(change, workspaceId, id),
-        });
-  if (campaign !== null && target !== null)
-    return await moveEnrollment(change, row, { campaignId: campaign.id, mailboxId: target });
+async function rehome(change: ChangeContext, row: EnrollmentRow) {
+  const moved = await moveToPool(change, row);
+  if (moved !== null) return moved;
   // A reply or out-of-office pause is kept, not overwritten: when it ends, the step
   // finds the mailbox gone and waits for the pool then (CR-139).
   if (
@@ -128,7 +95,7 @@ export function mailboxRemover(deps: SequenceDeps = workerDeps): EventHandler {
         runtime,
         workspaceId,
         eq(enrollments.mailboxId, mailboxId),
-        (row: EnrollmentRow) => rehome(change, workspaceId, row, mailboxId),
+        (row: EnrollmentRow) => rehome(change, row),
       );
       await wakeAll(deps, context, paused);
     },
