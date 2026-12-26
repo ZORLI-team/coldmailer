@@ -11,9 +11,9 @@ import {
   TableRow,
   TableStack,
 } from "@ce/ui";
+import { useAges } from "../../../../lib/ages.ts";
 import { dvw } from "./messages.ts";
 import type { ApiKey } from "../queries.ts";
-import { when } from "./labels.ts";
 
 export interface KeysTableProps {
   keys: readonly ApiKey[];
@@ -22,6 +22,7 @@ export interface KeysTableProps {
 }
 
 export function KeysTable({ keys, busy, onRevoke }: KeysTableProps) {
+  const { moment } = useAges();
   return (
     <Table>
       <TableCaption>{dvw("developers.keys.caption")}</TableCaption>
@@ -42,7 +43,7 @@ export function KeysTable({ keys, busy, onRevoke }: KeysTableProps) {
                   role: key.role,
                   prefix: key.prefix,
                   used:
-                    key.lastUsedAt === null ? dvw("developers.keys.never") : when(key.lastUsedAt),
+                    key.lastUsedAt === null ? dvw("developers.keys.never") : moment(key.lastUsedAt),
                 })}
               />
             </TableCell>

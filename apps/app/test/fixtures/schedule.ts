@@ -14,6 +14,7 @@ export function scheduledPerson(
     sequenceId: "seq_1",
     name: "Tom Becker",
     email: "tom@copperleaf.example",
+    timeZone: "UTC",
     emails: [],
     ...change,
   };

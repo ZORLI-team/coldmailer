@@ -8,6 +8,7 @@
 import { Button, Loading, Sheet, SheetContent, StatusChip, toast } from "@ce/ui";
 import { useState } from "react";
 import { DRAFTS_APPROVE, OFFERS_UPDATE } from "@ce/core/permissions";
+import { useAges } from "../../../lib/ages.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { useHolds } from "../../../lib/access.ts";
 import {
@@ -37,12 +38,13 @@ const STAYS: readonly TaskAction[] = ["do_it_myself"];
 const TEACHES: readonly TaskStep[] = ["ask_changes", "reject"];
 
 function Body({ task, nameOf }: { task: TaskDetail; nameOf: PersonName }) {
+  const ages = useAges();
   const chip = chipOf(task);
   return (
     <>
       <div className="ce-task__state">
         <StatusChip tone={chip.tone}>{tkw(chip.label)}</StatusChip>
-        <p>{whyOf(task, nameOf)}</p>
+        <p>{whyOf(task, nameOf, ages)}</p>
       </div>
       <section aria-label={tkw("result")}>
         <h3 className="ui-label">{tkw("result")}</h3>

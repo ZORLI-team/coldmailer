@@ -4,9 +4,10 @@
  * the stage alone.
  */
 import type { Schemas } from "@ce/client";
-import { formatDate, formatMoment } from "../../lib/format.ts";
+import { formatDate } from "../../lib/format.ts";
 import { PAUSE_REASON, STOP_REASON } from "../../routes/sequences/components/labels.ts";
 import { sqw, type SequencesWord } from "../../routes/sequences/components/messages.ts";
+import { momentForBoth } from "../time-zone/their-time.ts";
 import { isPlacesWord, plw } from "./messages.ts";
 import type { CompanyStage } from "./stages.ts";
 
@@ -29,15 +30,22 @@ export interface NextEmail {
   /** Whether it is the first one. */
   readonly first: boolean;
   readonly nextAt: number | null;
+  /** Theirs: the email goes out in its working hours. */
+  readonly timeZone: string | null;
   /** What it waits for once it is due (CR-202), when that is known. */
   readonly waits: string | undefined;
 }
 
 /** When someone's next email goes; once it is due, what it waits for. */
-export function whenNext({ first, nextAt, waits }: NextEmail, now: number = Date.now()): string {
+export function whenNext(
+  { first, nextAt, timeZone, waits }: NextEmail,
+  now: number = Date.now(),
+): string {
   if (waits !== undefined) return waits;
   if (nextAt === null || nextAt <= now) return plw(first ? "why.sent_next" : "why.next");
-  return plw(first ? "why.first_from" : "why.next_from", { time: formatMoment(nextAt) });
+  return plw(first ? "why.first_from" : "why.next_from", {
+    time: momentForBoth(nextAt, timeZone),
+  });
 }
 
 function whyPaused({ reason, nextAt }: PersonPlace): string | null {
@@ -59,13 +67,13 @@ export function whyPerson(
   waitingLine: (enrollmentId: string) => string | undefined = () => undefined,
   now: number = Date.now(),
 ): string | null {
-  const { stage, reason, nextAt, enrollmentId } = person;
+  const { stage, reason, nextAt, timeZone, enrollmentId } = person;
   if (person.needsALook) return plw("why.stuck");
   const waits = enrollmentId === null ? undefined : waitingLine(enrollmentId);
   switch (stage) {
     case "queued":
     case "in_sequence":
-      return whenNext({ first: stage === "queued", nextAt, waits }, now);
+      return whenNext({ first: stage === "queued", nextAt, timeZone, waits }, now);
     case "paused":
       return whyPaused(person);
     case "replied":

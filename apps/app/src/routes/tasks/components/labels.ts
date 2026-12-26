@@ -1,6 +1,5 @@
 /** How a task reads (CR-185): its chip, and in one sentence why it stands where it does. */
-import { formatMoment } from "../../../lib/format.ts";
-
+import type { Ages } from "../../../lib/ages.ts";
 import type { Task, useTaskCounts } from "../queries.ts";
 import { tkw, type TasksWord } from "./messages.ts";
 import type { TaskGroup } from "./search-params.ts";
@@ -35,7 +34,7 @@ export type PersonName = (id: string | null) => string;
 
 export const agentOf = (task: Pick<Task, "agent">): string => task.agent?.name ?? tkw("anAgent");
 
-function whyBlocked(task: Task, nameOf: PersonName): string {
+function whyBlocked(task: Task, nameOf: PersonName, { moment }: Ages): string {
   const agent = agentOf(task);
   switch (task.blockedReason) {
     case "info_missing":
@@ -51,18 +50,18 @@ function whyBlocked(task: Task, nameOf: PersonName): string {
     case "not_yet":
       return task.retryAt === null
         ? tkw("why.not_yetSoon")
-        : tkw("why.not_yet", { time: formatMoment(task.retryAt) });
+        : tkw("why.not_yet", { time: moment(task.retryAt) });
     case "service_down":
       return task.retryAt === null
         ? tkw("why.service_downSoon")
-        : tkw("why.service_down", { time: formatMoment(task.retryAt) });
+        : tkw("why.service_down", { time: moment(task.retryAt) });
     case "waits_for_task": {
       const open = task.waitsFor.filter(({ status }) => !ENDED.includes(status));
       const tasks = open.map(({ title }) => title).join(", ");
       if (tasks === "") return tkw("why.waits_soon");
       return task.retryAt === null
         ? tkw("why.waits", { tasks })
-        : tkw("why.waitsUntil", { tasks, time: formatMoment(task.retryAt) });
+        : tkw("why.waitsUntil", { tasks, time: moment(task.retryAt) });
     }
     case "awaited_failed":
       return tkw("why.awaited_failed", {
@@ -78,7 +77,7 @@ function whyBlocked(task: Task, nameOf: PersonName): string {
 }
 
 /** Why the task stands in its group, in one sentence. */
-export function whyOf(task: Task, nameOf: PersonName): string {
+export function whyOf(task: Task, nameOf: PersonName, ages: Ages): string {
   const agent = agentOf(task);
   switch (task.status) {
     case "open":
@@ -88,7 +87,7 @@ export function whyOf(task: Task, nameOf: PersonName): string {
     case "taken":
       return tkw("why.taken", { agent });
     case "blocked":
-      return whyBlocked(task, nameOf);
+      return whyBlocked(task, nameOf, ages);
     case "review":
       return tkw(task.forProspect ? "why.reviewProspect" : "why.review", { agent });
     case "done":
@@ -102,12 +101,12 @@ export function whyOf(task: Task, nameOf: PersonName): string {
 }
 
 /** Its kind, then what matters where it stands: how pressing it is, or when it last changed. */
-export function metaOf(task: Task): string {
+export function metaOf(task: Task, { moment }: Ages): string {
   const parts = [task.type.name];
   if (task.group === "waiting" || task.group === "in_progress") {
     if (task.priority !== "normal") parts.push(tkw(`priority.${task.priority}`));
-    if (task.dueAt !== null) parts.push(tkw("due", { time: formatMoment(task.dueAt) }));
-  } else parts.push(formatMoment(task.finishedAt ?? task.updatedAt));
+    if (task.dueAt !== null) parts.push(tkw("due", { time: moment(task.dueAt) }));
+  } else parts.push(moment(task.finishedAt ?? task.updatedAt));
   return parts.join(", ");
 }
 

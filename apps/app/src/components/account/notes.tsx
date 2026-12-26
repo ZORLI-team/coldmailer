@@ -20,7 +20,7 @@ import {
   WhyDisclosure,
 } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
-import { formatDate } from "../../lib/format.ts";
+import { useAges } from "../../lib/ages.ts";
 import { t } from "../../messages/index.ts";
 import { ConfirmDialog } from "../confirm-dialog.tsx";
 import { ApiProblem } from "../problem/api-problem.tsx";
@@ -114,6 +114,7 @@ function NoteDialog({ account, changes, editing, onClose }: NoteDialogProps) {
 }
 
 export function Notes({ account, changes }: { account: Account; changes: AccountChanges }) {
+  const { age } = useAges();
   const [editing, setEditing] = useState<Note | null>(null);
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<Note | null>(null);
@@ -153,7 +154,7 @@ export function Notes({ account, changes }: { account: Account; changes: Account
               <p className="ui-small ce-account__meta">
                 {aw("account.notes.saved", {
                   version: note.version,
-                  when: formatDate(note.changedAt),
+                  when: age(note.changedAt),
                 })}
               </p>
               {note.versions.length === 0 ? null : (
@@ -165,7 +166,7 @@ export function Notes({ account, changes }: { account: Account; changes: Account
                       <li key={each.version} className="ui-small">
                         {aw("account.notes.saved", {
                           version: each.version,
-                          when: formatDate(each.changedAt),
+                          when: age(each.changedAt),
                         })}
                         <p className="ce-account__note">{each.text}</p>
                       </li>

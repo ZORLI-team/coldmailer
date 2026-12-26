@@ -18,9 +18,10 @@ import {
   TableRow,
   TableStack,
 } from "@ce/ui";
+import { useAges } from "../../../../lib/ages.ts";
 import { dvw } from "./messages.ts";
 import { useDeliveries, type DeveloperChanges, type WebhookEndpoint } from "../queries.ts";
-import { DELIVERY_STATUS, when } from "./labels.ts";
+import { DELIVERY_STATUS } from "./labels.ts";
 import { NextPageButton } from "../../../../components/next-page-button.tsx";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 
@@ -30,6 +31,7 @@ export interface DeliveriesProps {
 }
 
 export function Deliveries({ endpoint, replay }: DeliveriesProps) {
+  const { moment } = useAges();
   const deliveries = useDeliveries(endpoint.id);
   const heading = dvw("developers.deliveries.heading", { url: endpoint.url });
   let body;
@@ -73,7 +75,7 @@ export function Deliveries({ endpoint, replay }: DeliveriesProps) {
                   <TableStack
                     primary={delivery.eventType}
                     secondary={dvw("developers.deliveries.when", {
-                      at: when(delivery.createdAt),
+                      at: moment(delivery.createdAt),
                       id: delivery.eventId,
                     })}
                   />

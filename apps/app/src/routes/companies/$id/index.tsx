@@ -26,7 +26,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { APP_ROUTES } from "@ce/core/app-routes";
 import { CAMPAIGNS_LAUNCH } from "@ce/core/permissions";
-import { formatMoment } from "../../../lib/format.ts";
+import { useAges } from "../../../lib/ages.ts";
 import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
 import { ArchiveControl } from "../../../components/archive-control.tsx";
 import { t } from "../../../messages/index.ts";
@@ -200,12 +200,13 @@ function People({ company }: { company: Company }) {
 
 /** The latest meeting someone there booked (CR-158). */
 function MeetingChip({ meeting }: { meeting: Company["meeting"] }) {
+  const { moment } = useAges();
   if (meeting === null) return null;
   return (
     <StatusChip tone="positive">
       {meeting.startsAt === null
         ? cow("companies.meeting")
-        : cow("companies.meetingAt", { when: formatMoment(meeting.startsAt) })}
+        : cow("companies.meetingAt", { when: moment(meeting.startsAt) })}
     </StatusChip>
   );
 }

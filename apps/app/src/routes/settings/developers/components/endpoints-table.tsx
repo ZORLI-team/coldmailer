@@ -20,7 +20,7 @@ import {
   TableRow,
   TableStack,
 } from "@ce/ui";
-import { formatMoment } from "../../../../lib/format.ts";
+import { useAges } from "../../../../lib/ages.ts";
 import { dvw } from "./messages.ts";
 import type { WebhookEndpoint } from "../queries.ts";
 
@@ -102,7 +102,8 @@ export function EndpointsTable(props: EndpointsTableProps) {
 
 /** On, failing since when, off, or turned off for failing, with a note saying what happens. */
 function EndpointState({ endpoint }: { endpoint: WebhookEndpoint }) {
-  const since = endpoint.failingSince === null ? "" : formatMoment(endpoint.failingSince);
+  const { moment } = useAges();
+  const since = endpoint.failingSince === null ? "" : moment(endpoint.failingSince);
   if (!endpoint.enabled && endpoint.disabledReason === "failing")
     return (
       <TableStack

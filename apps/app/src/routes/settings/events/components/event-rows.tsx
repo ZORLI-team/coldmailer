@@ -11,7 +11,7 @@ import {
   TableStack,
 } from "@ce/ui";
 import type { ReactNode } from "react";
-import { formatMoment } from "../../../../lib/format.ts";
+import { useAges } from "../../../../lib/ages.ts";
 import type { EventRecord } from "../queries.ts";
 import eventNames from "./event-names.json";
 import { evw } from "./messages.ts";
@@ -32,6 +32,7 @@ export function EventRows({
   /** Shows the event's chain. */
   onChain: (event: EventRecord) => void;
 }) {
+  const { moment } = useAges();
   return (
     <Table end={end}>
       <TableCaption>{caption}</TableCaption>
@@ -50,7 +51,7 @@ export function EventRows({
                 primary={EVENT_NAMES[event.type] ?? event.type}
                 secondary={evw("events.list.recorded", {
                   type: event.type,
-                  at: formatMoment(event.recordedAt),
+                  at: moment(event.recordedAt),
                 })}
               />
             </TableCell>

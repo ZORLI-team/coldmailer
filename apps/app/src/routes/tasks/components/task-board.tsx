@@ -9,6 +9,7 @@ import { Loading, StatusChip } from "@ce/ui";
 import { Board, BoardCard, BoardColumn, type ChartTone } from "@ce/ui/views";
 import { Link } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
+import { useAges } from "../../../lib/ages.ts";
 import { NextPageButton } from "../../../components/next-page-button.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { formatCount } from "../../../lib/format.ts";
@@ -30,20 +31,21 @@ interface BoardProps {
 }
 
 function Card({ task, search, nameOf }: BoardProps & { task: Task }) {
+  const ages = useAges();
   const chip = chipOf(task);
   return (
     <li>
       <BoardCard
         asChild
         title={task.title}
-        sub={whyOf(task, nameOf)}
+        sub={whyOf(task, nameOf, ages)}
         chips={
           <>
             <StatusChip tone={chip.tone}>{tkw(chip.label)}</StatusChip>
             {isOverdue(task) ? <StatusChip tone="critical">{tkw("overdue")}</StatusChip> : null}
           </>
         }
-        meta={metaOf(task)}
+        meta={metaOf(task, ages)}
         current={task.id === search.task}
       >
         <Link to={APP_ROUTES.tasks} search={{ ...search, task: task.id }} resetScroll={false} />

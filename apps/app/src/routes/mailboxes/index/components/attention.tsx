@@ -10,9 +10,9 @@
 import { Banner, Button } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
+import { useAges } from "../../../../lib/ages.ts";
 import { mxw } from "../../components/messages.ts";
 import type { MailboxHealth } from "../queries.ts";
-import { formatMoment } from "../../../../lib/format.ts";
 import { needsAction, notRead, pausedWords } from "./labels.ts";
 
 export interface AttentionProps {
@@ -24,6 +24,7 @@ export interface AttentionProps {
 }
 
 export function Attention(props: AttentionProps) {
+  const { moment } = useAges();
   return (
     <>
       <Actions {...props} />
@@ -32,7 +33,7 @@ export function Attention(props: AttentionProps) {
         <Banner key={`read-${mailbox.id}`}>
           <strong>{mxw("mailboxes.notRead.title", { address: mailbox.address })}</strong>{" "}
           {mxw("mailboxes.notRead.text", {
-            since: formatMoment(mailbox.reading.failingSince ?? 0),
+            since: moment(mailbox.reading.failingSince ?? 0),
             code: mailbox.reading.errorCode ?? "",
           })}
         </Banner>
