@@ -33,7 +33,7 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `COMPLAINT_PAUSE_MIN`                 | `2`                                   | emails     | fixed     | Fewest spam reports in that window before the complaint rate may pause a mailbox (CR-169).                                                                                                                 |
 | `SOFT_BOUNCE_STOP_EMAILS`             | `2`                                   | emails     | fixed     | Emails to one person that must soft bounce before their sequence stops (CR-169).                                                                                                                           |
 | `DOMAIN_DELIVERY_WINDOW_DAYS`         | `30`                                  | days       | fixed     | How far back the Domains screen counts each domain's bounces, refusals and spam reports (CR-169).                                                                                                          |
-| `UNDO_WINDOW_SECONDS`                 | `30`                                  | seconds    | workspace | Delay after approval before a reply leaves.                                                                                                                                                                |
+| `UNDO_WINDOW_SECONDS`                 | `30`                                  | seconds    | fixed     | Delay after approval before a reply leaves.                                                                                                                                                                |
 | `FIRST_EMAIL_MAX_WORDS`               | `120`                                 | words      | workspace | Lint limit for a sequence's first email.                                                                                                                                                                   |
 | `FIRST_EMAIL_MAX_LINKS`               | `0`                                   | links      | workspace | Links allowed in a first email.                                                                                                                                                                            |
 | `FIRST_EMAIL_FACT_FRESH_DAYS`         | `180`                                 | days       | fixed     | Age after which a dated fact no longer counts as something that changed lately (CR-189).                                                                                                                   |
@@ -51,7 +51,7 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `MERGE_TAGS_MAX`                      | `20`                                  | tags       | fixed     | Most merge tags of its own one company, or one mailbox, may add to the built-in ones.                                                                                                                      |
 | `MERGE_TAG_NAME_MAX_CHARACTERS`       | `40`                                  | characters | fixed     | Longest name of such a tag.                                                                                                                                                                                |
 | `MERGE_TAG_VALUE_MAX_CHARACTERS`      | `500`                                 | characters | fixed     | Longest value of a merge tag.                                                                                                                                                                              |
-| `COOLDOWN_AFTER_SEQUENCE_DAYS`        | `90`                                  | days       | workspace | Wait before a finished contact can join a campaign, the same one included.                                                                                                                                 |
+| `COOLDOWN_AFTER_SEQUENCE_DAYS`        | `90`                                  | days       | fixed     | Wait before a finished contact can join a campaign, the same one included.                                                                                                                                 |
 | `SEQUENCE_STEPS_MAX`                  | `10`                                  | steps      | fixed     | Most steps one sequence version may have.                                                                                                                                                                  |
 | `SEQUENCE_STEP_DELAY_MAX_DAYS`        | `90`                                  | days       | fixed     | Longest wait a sequence step may set after the step before it.                                                                                                                                             |
 | `OUT_OF_OFFICE_PAUSE_DAYS`            | `7`                                   | days       | fixed     | How long an absence notice without a return date pauses the contact's enrolment.                                                                                                                           |
@@ -71,11 +71,11 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 
 | Name                                | Value      | Unit       | Scope     | Meaning                                                                                                                                                 |
 | ----------------------------------- | ---------- | ---------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `REVERIFY_EMAIL_AFTER_DAYS`         | `90`       | days       | workspace | Re-check an address older than this before sending.                                                                                                     |
-| `RESEARCH_MAX_PAGES`                | `8`        | pages      | workspace | Page budget per company.                                                                                                                                |
+| `REVERIFY_EMAIL_AFTER_DAYS`         | `90`       | days       | fixed     | Re-check an address older than this before sending.                                                                                                     |
+| `RESEARCH_MAX_PAGES`                | `8`        | pages      | fixed     | Page budget per company.                                                                                                                                |
 | `PAGE_CACHE_DAYS`                   | `30`       | days       | instance  | Fetched page cache lifetime in R2.                                                                                                                      |
 | `FIT_THRESHOLD_DEFAULT`             | `60`       | score      | workspace | Default fit threshold out of 100.                                                                                                                       |
-| `MAX_CONTACTS_PER_COMPANY`          | `3`        | contacts   | workspace | Most contacts enrolled per company.                                                                                                                     |
+| `MAX_CONTACTS_PER_COMPANY`          | `3`        | contacts   | fixed     | Most contacts enrolled per company.                                                                                                                     |
 | `CALIBRATION_SAMPLE_SIZE`           | `10`       | companies  | fixed     | Companies researched in a calibration run.                                                                                                              |
 | `RESEARCH_BATCH_MAX_COMPANIES`      | `100`      | companies  | fixed     | Most companies one "Research companies" request queues for a persona (CR-121); the rest wait for the next request.                                      |
 | `RESEARCH_BATCH_CONCURRENCY`        | `3`        | runs       | fixed     | Most research runs one "Research companies" request has going at once; the next company starts when one finishes (CR-121).                              |
@@ -250,54 +250,54 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 
 ## Inbox
 
-| Name                              | Value    | Unit          | Scope     | Meaning                                                                                                                          |
-| --------------------------------- | -------- | ------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `VISIBLE_MAILBOX_CACHE_SECONDS`   | `60`     | seconds       | fixed     | Cache lifetime of a member's visible mailbox list.                                                                               |
-| `INBOX_PAGE_SIZE`                 | `50`     | threads       | fixed     | Threads per inbox page.                                                                                                          |
-| `EVENT_PURGE_HOUR_UTC`            | `3`      | hour          | fixed     | The UTC hour the event retention job spreads its workspaces over (CR-123).                                                       |
-| `LIVE_REFRESH_COALESCE_MS`        | `1000`   | ms            | fixed     | Live inbox changes arriving within this time refresh the inbox once (CR-123).                                                    |
-| `LIVE_RENEW_CLOSE_CODE`           | `4001`   | close code    | fixed     | WebSocket close code that asks the inbox to open live updates again with a new ticket.                                           |
-| `THREAD_READ_CONCURRENCY`         | `6`      | messages      | fixed     | Raw copies an open thread reads and parses at once (CR-123).                                                                     |
-| `THREAD_RAW_READ_MAX_BYTES`       | `524288` | bytes         | fixed     | How much of each raw copy an open thread reads; the text comes before attachments, so large attachments are not parsed (CR-123). |
-| `APPROVAL_REMINDER_WORKING_HOURS` | `4`      | working hours | workspace | Remind the approver after this long.                                                                                             |
-| `APPROVAL_ESCALATE_HOURS`         | `24`     | hours         | workspace | Tell admins after this long.                                                                                                     |
-| `APPROVAL_REMINDERS_PER_SWEEP`    | `50`     | drafts        | fixed     | Most waiting drafts one run of the approval reminder job reminds or escalates; the rest wait for the next minute's run.          |
-| `DRAFT_REFRESH_SECONDS`           | `5`      | seconds       | fixed     | How often the inbox reads an open draft again while it is being written, waits out its undo window or is being sent.             |
+| Name                              | Value    | Unit          | Scope | Meaning                                                                                                                          |
+| --------------------------------- | -------- | ------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `VISIBLE_MAILBOX_CACHE_SECONDS`   | `60`     | seconds       | fixed | Cache lifetime of a member's visible mailbox list.                                                                               |
+| `INBOX_PAGE_SIZE`                 | `50`     | threads       | fixed | Threads per inbox page.                                                                                                          |
+| `EVENT_PURGE_HOUR_UTC`            | `3`      | hour          | fixed | The UTC hour the event retention job spreads its workspaces over (CR-123).                                                       |
+| `LIVE_REFRESH_COALESCE_MS`        | `1000`   | ms            | fixed | Live inbox changes arriving within this time refresh the inbox once (CR-123).                                                    |
+| `LIVE_RENEW_CLOSE_CODE`           | `4001`   | close code    | fixed | WebSocket close code that asks the inbox to open live updates again with a new ticket.                                           |
+| `THREAD_READ_CONCURRENCY`         | `6`      | messages      | fixed | Raw copies an open thread reads and parses at once (CR-123).                                                                     |
+| `THREAD_RAW_READ_MAX_BYTES`       | `524288` | bytes         | fixed | How much of each raw copy an open thread reads; the text comes before attachments, so large attachments are not parsed (CR-123). |
+| `APPROVAL_REMINDER_WORKING_HOURS` | `4`      | working hours | fixed | Remind the approver after this long.                                                                                             |
+| `APPROVAL_ESCALATE_HOURS`         | `24`     | hours         | fixed | Tell admins after this long.                                                                                                     |
+| `APPROVAL_REMINDERS_PER_SWEEP`    | `50`     | drafts        | fixed | Most waiting drafts one run of the approval reminder job reminds or escalates; the rest wait for the next minute's run.          |
+| `DRAFT_REFRESH_SECONDS`           | `5`      | seconds       | fixed | How often the inbox reads an open draft again while it is being written, waits out its undo window or is being sent.             |
 
 ## Ai
 
-| Name                               | Value   | Unit       | Scope     | Meaning                                                                                                            |
-| ---------------------------------- | ------- | ---------- | --------- | ------------------------------------------------------------------------------------------------------------------ |
-| `DRAFT_MAX_REGENERATIONS`          | `1`     | attempts   | fixed     | Regenerations after a failed draft check.                                                                          |
-| `THREAD_FULL_MESSAGES`             | `3`     | messages   | fixed     | Most recent messages always given in full to whoever answers.                                                      |
-| `EVIDENCE_TOP_K`                   | `5`     | snippets   | fixed     | Evidence snippets included in drafting context.                                                                    |
-| `MEMORY_TOP_K`                     | `5`     | items      | fixed     | Workspace memory items retrieved for drafting.                                                                     |
-| `TRIAGE_TEXT_MAX_CHARACTERS`       | `4000`  | characters | fixed     | Longest cleaned reply, and longest earlier email of ours, sent to the triage classifier; longer text is cut.       |
-| `DRAFT_CONTEXT_MAX_CHARACTERS`     | `24000` | characters | fixed     | Longest drafting context (the ten layers as an agent reads them); a longer one is trimmed in the documented order. |
-| `DRAFT_THREAD_MESSAGES_MAX`        | `20`    | messages   | fixed     | Most messages of a thread read into drafting context, newest first; older ones are left out.                       |
-| `DRAFT_COLLEAGUE_THREADS_MAX`      | `5`     | threads    | fixed     | Most threads with colleagues at the same company summarised in drafting context.                                   |
-| `DRAFT_LINE_MAX_CHARACTERS`        | `200`   | characters | fixed     | Longest one-line summary in drafting context, and longest claim or next step a draft may list.                     |
-| `DRAFT_BODY_MAX_CHARACTERS`        | `4000`  | characters | fixed     | Longest reply draft body an agent may return.                                                                      |
-| `DRAFT_REPLY_MAX_WORDS`            | `150`   | words      | workspace | Longest reply draft, for intents that get a full reply.                                                            |
-| `DRAFT_SHORT_REPLY_MAX_WORDS`      | `60`    | words      | workspace | Longest reply draft, for intents that get a short reply (not now, referral).                                       |
-| `DRAFT_INSTRUCTION_MAX_CHARACTERS` | `500`   | characters | fixed     | Longest rewrite instruction a person may give for a draft.                                                         |
-| `DRAFT_CHECK_EVAL_ACCURACY_MIN`    | `0.95`  | ratio      | fixed     | Share of the draft checker's evaluation set it must judge right for `pnpm verify` to pass (CL-AI-05).              |
-| `DRAFT_CHECK_EVAL_MIN_CASES`       | `50`    | cases      | fixed     | Fewest cases a draft checker evaluation set may have.                                                              |
-| `REPLY_TONE_MAX_CHARACTERS`        | `500`   | characters | fixed     | Longest tone guide a workspace may give its reply drafts (CR-139).                                                 |
-| `BANNED_PHRASES_MAX`               | `30`    | phrases    | fixed     | Most phrases a workspace may ban from its reply drafts (CR-139).                                                   |
-| `BANNED_PHRASE_MAX_CHARACTERS`     | `80`    | characters | fixed     | Longest phrase a workspace may ban from its reply drafts.                                                          |
-| `BOOKING_LINK_MAX_CHARACTERS`      | `500`   | characters | fixed     | Longest booking link a workspace may give its reply drafts (CR-139).                                               |
+| Name                               | Value   | Unit       | Scope | Meaning                                                                                                            |
+| ---------------------------------- | ------- | ---------- | ----- | ------------------------------------------------------------------------------------------------------------------ |
+| `DRAFT_MAX_REGENERATIONS`          | `1`     | attempts   | fixed | Regenerations after a failed draft check.                                                                          |
+| `THREAD_FULL_MESSAGES`             | `3`     | messages   | fixed | Most recent messages always given in full to whoever answers.                                                      |
+| `EVIDENCE_TOP_K`                   | `5`     | snippets   | fixed | Evidence snippets included in drafting context.                                                                    |
+| `MEMORY_TOP_K`                     | `5`     | items      | fixed | Workspace memory items retrieved for drafting.                                                                     |
+| `TRIAGE_TEXT_MAX_CHARACTERS`       | `4000`  | characters | fixed | Longest cleaned reply, and longest earlier email of ours, sent to the triage classifier; longer text is cut.       |
+| `DRAFT_CONTEXT_MAX_CHARACTERS`     | `24000` | characters | fixed | Longest drafting context (the ten layers as an agent reads them); a longer one is trimmed in the documented order. |
+| `DRAFT_THREAD_MESSAGES_MAX`        | `20`    | messages   | fixed | Most messages of a thread read into drafting context, newest first; older ones are left out.                       |
+| `DRAFT_COLLEAGUE_THREADS_MAX`      | `5`     | threads    | fixed | Most threads with colleagues at the same company summarised in drafting context.                                   |
+| `DRAFT_LINE_MAX_CHARACTERS`        | `200`   | characters | fixed | Longest one-line summary in drafting context, and longest claim or next step a draft may list.                     |
+| `DRAFT_BODY_MAX_CHARACTERS`        | `4000`  | characters | fixed | Longest reply draft body an agent may return.                                                                      |
+| `DRAFT_REPLY_MAX_WORDS`            | `150`   | words      | fixed | Longest reply draft, for intents that get a full reply.                                                            |
+| `DRAFT_SHORT_REPLY_MAX_WORDS`      | `60`    | words      | fixed | Longest reply draft, for intents that get a short reply (not now, referral).                                       |
+| `DRAFT_INSTRUCTION_MAX_CHARACTERS` | `500`   | characters | fixed | Longest rewrite instruction a person may give for a draft.                                                         |
+| `DRAFT_CHECK_EVAL_ACCURACY_MIN`    | `0.95`  | ratio      | fixed | Share of the draft checker's evaluation set it must judge right for `pnpm verify` to pass (CL-AI-05).              |
+| `DRAFT_CHECK_EVAL_MIN_CASES`       | `50`    | cases      | fixed | Fewest cases a draft checker evaluation set may have.                                                              |
+| `REPLY_TONE_MAX_CHARACTERS`        | `500`   | characters | fixed | Longest tone guide a workspace may give its reply drafts (CR-139).                                                 |
+| `BANNED_PHRASES_MAX`               | `30`    | phrases    | fixed | Most phrases a workspace may ban from its reply drafts (CR-139).                                                   |
+| `BANNED_PHRASE_MAX_CHARACTERS`     | `80`    | characters | fixed | Longest phrase a workspace may ban from its reply drafts.                                                          |
+| `BOOKING_LINK_MAX_CHARACTERS`      | `500`   | characters | fixed | Longest booking link a workspace may give its reply drafts (CR-139).                                               |
 
 ## Events
 
-| Name                      | Value                            | Unit    | Scope     | Meaning                                                                                                                                             |
-| ------------------------- | -------------------------------- | ------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name                      | Value                            | Unit    | Scope    | Meaning                                                                                                                                             |
+| ------------------------- | -------------------------------- | ------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `RETRY_DELAYS_SECONDS`    | `[10, 30, 120, 600, 1800, 7200]` | seconds | fixed     | Retry schedule for retryable failures.                                                                                                              |
 | `OUTBOX_SWEEP_SECONDS`    | `60`                             | seconds | fixed     | Re-send outbox rows unsent for this long.                                                                                                           |
 | `OUTBOX_SWEEP_PAGES_MAX`  | `20`                             | pages   | fixed     | Pages of QUEUE_SEND_BATCH_MESSAGES rows one sweep sends at most, so one run stays short; the rest go at the next (CR-139).                          |
 | `DLQ_ALERT_MINUTES`       | `15`                             | minutes | instance  | Alert when a dead letter is older than this.                                                                                                        |
 | `QUEUE_LAG_ALERT_MINUTES` | `10`                             | minutes | instance  | Alert when a queue is this far behind.                                                                                                              |
-| `EVENT_RETENTION_DAYS`    | `365`                            | days    | workspace | How long events are kept: dispatched events and processed marks older than this are deleted daily, except an event a dead letter waits on (CR-123). |
+| `EVENT_RETENTION_DAYS`    | `365`                            | days    | fixed    | How long events are kept: dispatched events and processed marks older than this are deleted daily, except an event a dead letter waits on (CR-123). |
 | `EVENTS_PAGE_SIZE`        | `50`                             | rows    | fixed     | Most events or dead letters per page of the event explorer API.                                                                                     |
 
 ## Integrations

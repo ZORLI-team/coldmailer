@@ -10,7 +10,7 @@ import type { SkillOffer, WorkspaceProfile } from "./profile.ts";
 import { field, oneLine, section } from "./text.ts";
 import type { WorkspaceSkill } from "./types.ts";
 
-const STEPS = [
+export const STEPS = [
   "1. Pick the persona: the one the user names, else the one whose offer matches what they ask for. With several that could match, ask which. Say which one you used.",
   "2. Read that persona's file before you look at any company. Its rules win over your own idea of a good customer.",
   "3. Asked about one company, judge that company. Asked to find companies, search the web by the persona's industries, places, size, words and buying signals, and `find_companies`, the app's own list, by kind of business and place. That list knows no signals, and a size only for some companies when it names `sizes`, so check those yourself. With no web search and no list, say so and ask for a CSV.",
@@ -20,7 +20,7 @@ const STEPS = [
   "7. Save nothing until the user agrees. Then `preview_import` and `import_companies` with the companies they chose, and `research_companies` with the persona's id if they want the app to research them too (it can cost credits). None of these sends email; approving a first email stays a person's click.",
 ] as const;
 
-const SETUP =
+export const SETUP =
   "No persona is saved yet, so nothing here says which companies fit. Do not guess: read the user's product page, write an offer from what it says and a persona of who buys it, show them both, save what they agree to (`create_offer`, then `create_persona`), and load this skill again.";
 
 function offerLines(offer: SkillOffer): string[] {

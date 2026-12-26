@@ -431,7 +431,7 @@ export interface Operations {
     output: Schemas.NewApiKeyAnswer;
     errorStatus: 400 | 401 | 403 | 422;
   };
-  /** Define an attribute: its key, title, what it means to the AI, target and type: `POST /v1/attributes`, needs `settings.update`. */
+  /** Define an attribute: its key, title, what it means, target and type: `POST /v1/attributes`, needs `settings.update`. */
   createAttribute: {
     input: {
       body: Schemas.AttributeInput;
@@ -1032,7 +1032,7 @@ export interface Operations {
     output: Schemas.ProspectDirectory;
     errorStatus: 401 | 403;
   };
-  /** Reply rates by persona, angle, step, mailbox and model, and drafts sent unedited: `GET /v1/results`, needs `resources.read`. */
+  /** Reply rates by persona, angle, step, mailbox and writer, and drafts sent unedited: `GET /v1/results`, needs `resources.read`. */
   getResults: {
     input: {
       query?: {
@@ -3553,7 +3553,7 @@ export interface Operations {
     output: Schemas.EmailGroup;
     errorStatus: 400 | 401 | 403 | 404 | 409;
   };
-  /** Undo your own rejection of a contact's angle, within REVIEW_UNDO_SECONDS: `POST /v1/review/{contactId}/reject/undo`, needs `drafts.approve`. */
+  /** Undo your own rejection of a contact's angle, within 30 seconds: `POST /v1/review/{contactId}/reject/undo`, needs `drafts.approve`. */
   undoRejection: {
     input: {
       path: {

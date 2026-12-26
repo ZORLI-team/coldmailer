@@ -30,6 +30,8 @@ const READS = {
   review: "/v1/review",
 } as const;
 type ListName = keyof typeof READS;
+/** How many tasks wait for a person, and how the others stand. */
+export const TASKS_SUMMARY = "/v1/tasks/summary";
 const LIST_NAMES = Object.keys(READS) as ListName[];
 
 /** Signed out, or refused for good: the whole call fails. A part the person may not read is null. */
@@ -153,13 +155,14 @@ export const getOutreachStatusTool = defineOutreachTool({
   name: "get_outreach_status",
   title: "Where the workspace stands and what is next",
   description:
-    "Start here. One read of the whole workspace: each setup step (mailbox, sending domain, offer, persona, sequence, companies, campaign) as done, started, todo or unknown, with the tools and the app screen for it; the next step; what waits for a person now (threads that need a reply, researched first emails to review, mailboxes signed out, sending domains failing their checks); and each campaign's state with what it sent and its replies over the last days. Changes nothing.",
+    "Start here. One read of the whole workspace: each setup step (mailbox, sending domain, offer, persona, sequence, companies, campaign) as done, started, todo or unknown, with the tools and the app screen for it; the next step; what waits for a person now (threads that need a reply, researched first emails to review, agents' tasks that need a decision or are stuck, mailboxes signed out, sending domains failing their checks); and each campaign's state with what it sent and its replies over the last days. Changes nothing.",
   access: "read",
   input: z.object({ workspaceId: workspaceField }),
   run: async (_input, api) => {
-    const [pages, inbox, results] = await Promise.all([
+    const [pages, inbox, tasks, results] = await Promise.all([
       Promise.all(LIST_NAMES.map((name) => part(pageOf(api, READS[name])))),
       part(api.get("/v1/threads/counts")),
+      part(api.get(TASKS_SUMMARY)),
       part(api.get("/v1/results")),
     ]);
     const lists = Object.fromEntries(
@@ -175,6 +178,7 @@ export const getOutreachStatusTool = defineOutreachTool({
         threadsNeedingReply: counts?.["needs_reply"] ?? null,
         firstEmailsToReview: review?.items.length ?? null,
         moreFirstEmails: review?.more ?? false,
+        tasksNeedingYou: tasks?.["needsYou"] ?? null,
         mailboxesSignedOut:
           mailboxes?.items
             .filter((row) => row["status"] === "reconnect_needed")
@@ -188,6 +192,7 @@ export const getOutreachStatusTool = defineOutreachTool({
       unavailable: [
         ...LIST_NAMES.filter((name) => lists[name] === null),
         ...(inbox === null ? ["inbox"] : []),
+        ...(tasks === null ? ["tasks"] : []),
         ...(results === null ? ["results"] : []),
       ],
       app_url: api.appUrl("/"),

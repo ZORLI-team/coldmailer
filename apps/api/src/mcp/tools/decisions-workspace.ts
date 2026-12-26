@@ -46,7 +46,11 @@ export const WORKSPACE_DECISIONS: Readonly<Record<string, AgentDecision>> = Obje
   countThreads: tool("read", "get_inbox_counts"),
   getThread: tool("read", "get_thread"),
   searchThreads: tool("read", "search_threads"),
-  pickThreadIntent: write(`${APP_ROUTES.inbox}?thread={id}`, { name: "set_thread_intent" }),
+  // An unsubscribe puts the person on do-not-contact, for good.
+  pickThreadIntent: write(`${APP_ROUTES.inbox}?thread={id}`, {
+    name: "set_thread_intent",
+    destructive: true,
+  }),
   // CR-139: the assignee may approve the thread's drafts.
   assignThread: never(WHY.approves),
   listSavedViews: read(),
@@ -98,7 +102,7 @@ export const WORKSPACE_DECISIONS: Readonly<Record<string, AgentDecision>> = Obje
   removeSendingDomain: write(DOMAINS, { name: "remove_domain", destructive: true }),
   writeSendingDomainRecords: write(DOMAINS, { name: "write_domain_records", openWorld: true }),
   saveCloudflareToken: link(DOMAINS, WHY.secret),
-  forgetCloudflareToken: link(DOMAINS, WHY.secret),
+  forgetCloudflareToken: link(DOMAINS, WHY.removesSecret),
   // Events and dead letters (T-007).
   listEvents: read(),
   getEvent: read(),

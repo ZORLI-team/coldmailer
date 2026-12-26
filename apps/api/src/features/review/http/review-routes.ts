@@ -7,6 +7,7 @@
  * reply draft does (Reviewers approve too; docs/REFERENCE.md).
  */
 import { createRoute } from "@hono/zod-openapi";
+import { REVIEW_UNDO_SECONDS } from "@ce/core/constants";
 import { DRAFTS_APPROVE, RESOURCES_READ } from "@ce/core/permissions";
 import {
   jsonResponse,
@@ -99,7 +100,7 @@ export const editEmailRoute = defineRoute({
     tags: TAGS,
     summary: "Improve a first email that waits for approval",
     description:
-      "Changes the text of its AI slots; it still waits for a person to approve it, who is told it was edited. " +
+      "Changes the text of its slots (the parts written for this person); it still waits for a person to approve it, who is told it was edited. " +
       "Refused when a slot is left empty, the email is over the first-email limits, or it states a figure that is in none of its saved sources.",
     request: { params: contactParamsSchema, body: jsonBody(editEmailSchema) },
     responses: {
@@ -197,7 +198,7 @@ export const undoRejectRoute = defineRoute({
     path: "/{contactId}/reject/undo",
     operationId: "undoRejection",
     tags: TAGS,
-    summary: "Undo your own rejection of a contact's angle, within REVIEW_UNDO_SECONDS",
+    summary: `Undo your own rejection of a contact's angle, within ${String(REVIEW_UNDO_SECONDS)} seconds`,
     request: { params: contactParamsSchema, body: jsonBody(undoSchema) },
     responses: {
       200: jsonResponse("Undone; the contact waits for review again.", undoneSchema),
@@ -207,7 +208,7 @@ export const undoRejectRoute = defineRoute({
         "This contact's angle from that run is not rejected (`review.not_found`).",
       ),
       409: errorResponse(
-        "Too late, or someone else rejected it: only the reviewer may undo, within REVIEW_UNDO_SECONDS (`review.undo_expired`).",
+        `Too late, or someone else rejected it: only the reviewer may undo, within ${String(REVIEW_UNDO_SECONDS)} seconds (\`review.undo_expired\`).`,
       ),
     },
   }),

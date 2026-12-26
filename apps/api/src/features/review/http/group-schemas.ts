@@ -7,12 +7,16 @@ import {
   TASK_NOTE_MAX_CHARACTERS,
 } from "@ce/core/constants";
 import { EMAIL_GROUP_STATUSES } from "@ce/core/events";
-import { idSchema } from "@ce/core/ids";
+import { idPattern, idSchema } from "@ce/core/ids";
 
 const id = (prefix: Parameters<typeof idSchema>[0]) => idSchema(prefix).openapi({ type: "string" });
 
 export const groupParamsSchema = z.object({
-  id: idSchema("egr").openapi({ type: "string", param: { name: "id", in: "path" } }),
+  // A pattern, not a custom check: agents read what the id looks like (CR-224).
+  id: z
+    .string()
+    .regex(idPattern("egr"))
+    .openapi({ param: { name: "id", in: "path" } }),
 });
 
 const writtenWith = z.string().openapi({

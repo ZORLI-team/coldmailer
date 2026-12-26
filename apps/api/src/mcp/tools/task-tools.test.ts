@@ -10,6 +10,7 @@ import { useWebhooksApi } from "../../http/routes/webhooks/buildbase/fixtures/we
 import { callTool } from "../fixtures/mcp.ts";
 import { answered, APP, outreachTeam, refusal } from "../fixtures/outreach.ts";
 import { listed, load } from "../fixtures/skills.ts";
+import { loosensApproval } from "./decisions-tasks.ts";
 import { agentToolsOf, AGENT_DECISIONS } from "./index.ts";
 
 const api = useWebhooksApi();
@@ -225,6 +226,9 @@ describe("manage_tasks", () => {
       body: { version: items[0]?.version, approval: "never" },
     });
     expect(change).toMatchObject({ changed: false });
+    // CR-224: a new type may not skip the person either.
+    expect(AGENT_DECISIONS["createTaskType"]).toMatchObject({ needsPerson: loosensApproval });
+    expect(loosensApproval({ body: { approval: "always" } })).toBeUndefined();
     for (const route of ["decideTask", "finishTask", "limitTaskAgent"])
       expect(AGENT_DECISIONS[route]?.access, route).toBe("link");
   });

@@ -3653,7 +3653,7 @@ export type ReviewItem = {
   doubt: string | null;
   /** When the email was written, or written again. Approving names it. */
   writtenAt: number;
-  /** The first email's AI slots, in order, then those of its follow-ups. */
+  /** The first email's slots (the parts written for this person), in order, then those of its follow-ups. */
   aiSlots: string[];
   slots: {
     [key: string]: string;
@@ -3734,7 +3734,7 @@ export type ApproveAngleInput = {
   mailboxId?: string;
   /** The contact's time zone, when it is not stored. */
   timeZone?: string;
-  /** Edited AI slot texts, by slot name; an edit is recorded. */
+  /** Edited slot texts, by slot name; an edit is recorded. */
   slots?: {
     [key: string]: string;
   };
@@ -4091,7 +4091,7 @@ export type CampaignLaunchCheck = {
     | "sequence_slots"
     | "tags_empty"
     | null;
-  /** `sequence_slots`: the AI slots no first email fills. `tags_empty`: the company tags without a value, or, with a `mailboxId`, that mailbox's. */
+  /** `sequence_slots`: the slots no first email fills. `tags_empty`: the company tags without a value, or, with a `mailboxId`, that mailbox's. */
   slots: string[];
 };
 

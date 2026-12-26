@@ -48,7 +48,7 @@ export const listAttributesRoute = defineRoute({
     tags: TAGS,
     summary: "List the attributes the workspace records about companies, contacts and members",
     description:
-      "Each has a key that says what it holds, a title, and what it means to the AI; reply drafts and first emails read the values set. Archived ones only with `?archived=true`.",
+      "Each has a key that says what it holds, a title, and what it means; reply drafts and first emails read the values set. Archived ones only with `?archived=true`.",
     request: { query: listQuerySchema },
     responses: {
       200: jsonResponse("The attributes, oldest first.", definitionPageSchema),
@@ -73,7 +73,7 @@ export const createAttributeRoute = defineRoute({
     path: "/",
     operationId: "createAttribute",
     tags: TAGS,
-    summary: "Define an attribute: its key, title, what it means to the AI, target and type",
+    summary: "Define an attribute: its key, title, what it means, target and type",
     request: { body: jsonBody(definitionInputSchema) },
     responses: {
       201: jsonResponse("The attribute.", definitionSchema),

@@ -15,7 +15,7 @@ import { NEEDS_YOU_URI, NEEDS_YOU_TOOL } from "../cards/index.ts";
 import type { WorkspaceApi } from "../workspace-api.ts";
 import { defineOutreachTool, workspaceField } from "./define.ts";
 import { APP_PATHS } from "./links.ts";
-import { pageOf, part, type Page, type Row } from "./status.ts";
+import { pageOf, part, TASKS_SUMMARY, type Page, type Row } from "./status.ts";
 
 interface Item {
   readonly kind: string;
@@ -136,6 +136,20 @@ function firstEmailsOf({ items, more }: Page): Waiting {
   };
 }
 
+/** Results to approve, and work that is blocked or failed (CR-224). */
+function tasksOf(summary: Row): Waiting {
+  const count = summary["needsYou"];
+  return {
+    kind: "tasks_needing_you",
+    count: typeof count === "number" ? count : 0,
+    one: "task needs you",
+    many: "tasks need you",
+    detail: "Results to approve, or work that is stuck",
+    action: "Open",
+    path: APP_PATHS.tasks,
+  };
+}
+
 function itemOf(waiting: Waiting, api: WorkspaceApi): Item {
   const { kind, count, more = false, one, many, detail, action, path } = waiting;
   return {
@@ -163,7 +177,7 @@ export const showNeedsYouTool = defineOutreachTool({
   name: NEEDS_YOU_TOOL,
   title: "Show what needs you",
   description:
-    "Shows the person what waits for them right now, as a card where the app you run in has cards: mailboxes signed out, sending domains failing their checks, shared reply drafts to approve, conversations that need a reply and researched first emails to review, each with how many, the first few by name and the app screen to act on it. Use it when they ask what needs them, what is waiting or what to do today. The card already lists it all, so do not repeat it; without a card, say the items with their app_url. For setup steps and campaign results use get_outreach_status. Changes nothing.",
+    "Shows the person what waits for them right now, as a card where the app you run in has cards: mailboxes signed out, sending domains failing their checks, shared reply drafts to approve, conversations that need a reply, researched first emails to review and agents' tasks that need a decision or are stuck, each with how many, the first few by name and the app screen to act on it. Use it when they ask what needs them, what is waiting or what to do today. The card already lists it all, so do not repeat it; without a card, say the items with their app_url. For setup steps and campaign results use get_outreach_status. Changes nothing.",
   access: "read",
   card: NEEDS_YOU_URI,
   input: z.object({ workspaceId: workspaceField }),
@@ -174,6 +188,7 @@ export const showNeedsYouTool = defineOutreachTool({
       drafts: part(draftsToApprove(api).then(draftsOf)),
       inbox: part(replies(api)),
       review: part(pageOf(api, "/v1/review").then(firstEmailsOf)),
+      tasks: part(api.get(TASKS_SUMMARY).then(tasksOf)),
     };
     const names = Object.keys(reads);
     const parts = await Promise.all(Object.values(reads));

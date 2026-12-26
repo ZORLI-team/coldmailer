@@ -1,18 +1,18 @@
 /**
  * Companies (T-089, CR-112): the workspace's companies and people, finding
  * more in the built-in list (CR-195), and importing them from CSV text, a
- * domain list or a search (previewed first, as in the app). Importing sends no email:
- * research and fit scoring may then read the companies (model credits in
- * hosted mode), and every first email waits in the review queue for a
- * person.
+ * domain list or a search (previewed first, as in the app). Importing sends
+ * no email; researching the companies later costs credits in hosted mode,
+ * and every first email waits in the review queue for a person.
  */
 import { COMPANY_SIZES } from "@ce/core/company-directory";
 import { DIRECTORY_KINDS_MAX, DIRECTORY_KINDS_SHOWN_MAX } from "@ce/core/constants";
 import { idPattern } from "@ce/core/ids";
+import { COMPANY_STAGES } from "@ce/core/places";
 import { z } from "zod";
 import { anySignalSchema } from "../../features/site-signals/index.ts";
 import { importInputSchema } from "../../features/import/http/schemas.ts";
-import { defineOutreachTool, workspaceField } from "./define.ts";
+import { archivedField, defineOutreachTool, workspaceField } from "./define.ts";
 import { APP_PATHS, linked } from "./links.ts";
 import { cursorField, pageFields, pageQuery } from "./page.ts";
 
@@ -22,7 +22,7 @@ export const listCompaniesTool = defineOutreachTool({
   name: "list_companies",
   title: "List companies",
   description:
-    "Lists the workspace's companies, newest first, with how many people are known at each and the site signals their latest research saw (CR-141: concrete facts on their own pages, such as `google_ads` or `online_booking`), a page at a time. Find one by part of its name or domain with `search`. Filter with `signal` (seen) and `withoutSignal` (pages read, not seen), for example dentists running Google Ads with no online booking. Both also take the id of a signal the workspace defined (manage_site_signals, CR-180); a company's are its `ownSignals`.",
+    "Lists the workspace's companies, newest first, with how many people are known at each and the site signals their latest research saw (concrete facts on their own pages, such as `google_ads` or `online_booking`), a page at a time. Find one by part of its name or domain with `search`. Filter with `signal` (seen) and `withoutSignal` (pages read, not seen), for example dentists running Google Ads with no online booking. Both also take the id of a signal the workspace defined (manage_site_signals); a company's are its `ownSignals`.",
   access: "read",
   input: z.object({
     workspaceId: workspaceField,
@@ -39,16 +39,28 @@ export const listCompaniesTool = defineOutreachTool({
       .describe(
         "Only companies whose latest research read their pages and did not see this signal.",
       ),
+    stage: z
+      .enum(COMPANY_STAGES)
+      .optional()
+      .describe("Only companies at this stage, such as `researching` or `not_a_fit`."),
+    archived: archivedField,
   }),
-  run: ({ search, signal, withoutSignal, ...page }, api) =>
-    api.get("/v1/companies", { q: search, signal, withoutSignal, ...pageQuery(page) }),
+  run: ({ search, signal, withoutSignal, stage, archived, ...page }, api) =>
+    api.get("/v1/companies", {
+      q: search,
+      signal,
+      withoutSignal,
+      stage,
+      archived,
+      ...pageQuery(page),
+    }),
 });
 
 export const getCompanyTool = defineOutreachTool({
   name: "get_company",
   title: "Read a company",
   description:
-    "Reads one company and the people known there, with its account (CR-124): what anyone in the workspace told it (prices, discounts, terms, promises, next steps, to whom and when), notes, who introduced or reports to whom (and colleagues someone named who are not contacts yet, CR-130), the conversations you may read, the attributes set on the company and its people (CR-127), each with what it means, and commitments suggested from sent mail that wait for a person (CR-131; keep or dismiss them with manage_account_memory). With `timeline`, also one page of who said what to whom there, newest first (CR-131): messages, commitments made, kept, dismissed or removed, notes with their versions and removal, introductions and relationships added or removed, and attributes set (with the value before, CR-133) or cleared, each with who and when; pass its `nextCursor` as `timelineCursor` for the page before. Stay consistent with it when you write to anyone there.",
+    "Reads one company and the people known there, with its account: what anyone in the workspace told it (prices, discounts, terms, promises, next steps, to whom and when), notes, who introduced or reports to whom (and colleagues someone named who are not contacts yet), the conversations you may read, the attributes set on the company and its people, each with what it means, and commitments suggested from sent mail that wait for a person (keep or dismiss them with manage_account_memory). With `timeline`, also one page of who said what to whom there, newest first: messages, commitments made, kept, dismissed or removed, notes with their versions and removal, introductions and relationships added or removed, and attributes set (with the value before) or cleared, each with who and when; pass its `nextCursor` as `timelineCursor` for the page before. Stay consistent with it when you write to anyone there.",
   access: "read",
   input: z.object({
     workspaceId: workspaceField,
@@ -150,7 +162,7 @@ export const importCompaniesTool = defineOutreachTool({
   name: "import_companies",
   title: "Import companies",
   description:
-    "Imports companies and people from CSV text, a domain list or companies you found (preview_import first). Sends no email: research and fit scoring may then read the companies (model credits in hosted mode), and every first email waits in the review queue for a person.",
+    "Imports companies and people from CSV text, a domain list or companies you found (preview_import first). Sends no email and costs no credits; researching the companies later does in hosted mode, and every first email waits in the review queue for a person.",
   access: "write",
   input: z.object({ workspaceId: workspaceField, import: importField }),
   run: async ({ import: rows }, api) =>

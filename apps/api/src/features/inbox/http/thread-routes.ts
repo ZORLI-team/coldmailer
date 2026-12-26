@@ -15,7 +15,7 @@ import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { AGENT_WRITER, WRITTEN_BY_HEADER } from "../../approval/written.ts";
 import { filterCounts } from "../filter-counts.ts";
-import { pickIntent } from "../intent.ts";
+import { pickIntent, RESUMING } from "../intent.ts";
 import { listThreads, THREADS } from "../list.ts";
 import { readThread } from "../thread.ts";
 import { readable } from "../visible.ts";
@@ -134,8 +134,7 @@ export const pickIntentRoute = defineRoute({
     operationId: "pickThreadIntent",
     tags: ["inbox"],
     summary: "Pick the intent of a thread's newest reply",
-    description:
-      "Labels the reply as a person (kept for evaluation) and runs the intent's actions, as triage does.",
+    description: `Labels the reply as a person (kept for evaluation) and runs the intent's actions, as triage does: \`unsubscribe\` puts them on do-not-contact. An agent may not pick ${[...RESUMING].map((intent) => `\`${intent}\``).join(", ")}, which let follow-ups go on: a person picks those in the app.`,
     request: {
       params: threadParamsSchema,
       body: jsonBody(intentBodySchema),

@@ -9,7 +9,7 @@ import { idPattern } from "@ce/core/ids";
 import { z } from "zod";
 import { sequenceInputSchema } from "../../features/sequences/http/schemas.ts";
 import { startSequenceSchema } from "../../features/templates-library/http/schemas.ts";
-import { defineOutreachTool, workspaceField } from "./define.ts";
+import { archivedField, defineOutreachTool, workspaceField } from "./define.ts";
 import { APP_PATHS, linked } from "./links.ts";
 import { idOf } from "./offers.ts";
 import { pageFields, pageQuery } from "./page.ts";
@@ -29,8 +29,9 @@ export const listSequencesTool = defineOutreachTool({
   input: z.object({
     workspaceId: workspaceField,
     ...pageFields,
+    archived: archivedField,
   }),
-  run: (input, api) => api.get("/v1/sequences", pageQuery(input)),
+  run: ({ archived, ...page }, api) => api.get("/v1/sequences", { archived, ...pageQuery(page) }),
 });
 
 export const getSequenceTool = defineOutreachTool({

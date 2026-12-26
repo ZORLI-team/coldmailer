@@ -142,6 +142,18 @@ async function shown(answers: Answers) {
 const refused = (status: number) => new AgentToolError("Refused.", { code: "forbidden", status });
 
 describe("what the card lists", () => {
+  it("CR-224 a task that waits for a person is never all clear, nor are tasks that cannot be read", async () => {
+    const waiting = await shown({ "/v1/tasks/summary": { needsYou: 1 } });
+    expect(waiting).toMatchObject({
+      allClear: false,
+      items: [{ kind: "tasks_needing_you", count: 1, title: "1 task needs you" }],
+    });
+    expect(await shown({ "/v1/tasks/summary": refused(403) })).toMatchObject({
+      allClear: false,
+      unavailable: ["tasks"],
+    });
+  });
+
   it("CR-159 what stops sending first, then approvals, replies and reviews, naming the first few", async () => {
     const answer = await shown({
       "/v1/mailboxes": {
@@ -167,6 +179,7 @@ describe("what the card lists", () => {
         next: 50,
         nextCursor: "c2",
       },
+      "/v1/tasks/summary": { needsYou: 2, inProgress: 1, waiting: 0, done: 5 },
     });
     expect(answer.items.map(({ title, detail, app_url }) => [title, detail, app_url])).toEqual([
       ["1 mailbox is signed out", "sam@tryacme.example", `${APP}/mailboxes`],
@@ -178,6 +191,7 @@ describe("what the card lists", () => {
       ["2 drafts to approve", "In shared mailboxes", `${APP}/inbox?view=team`],
       ["4 conversations need a reply", "Pricing and 3 more", `${APP}/inbox`],
       ["3+ first emails to review", "Copperleaf, Brightside and 1+ more", `${APP}/review`],
+      ["2 tasks need you", "Results to approve, or work that is stuck", `${APP}/tasks`],
     ]);
   });
 

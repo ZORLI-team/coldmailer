@@ -58,7 +58,10 @@ export const TASK_DECISIONS: Readonly<Record<string, AgentDecision>> = Object.fr
   decideTask: link(SCREEN, WHY.judges),
   finishTask: link(SCREEN, WHY.judges),
   listTaskTypes: reads("types"),
-  createTaskType: write(SCREEN, { group: action(TASKS, "add_type") }),
+  createTaskType: write(SCREEN, {
+    group: action(TASKS, "add_type"),
+    needsPerson: loosensApproval,
+  }),
   changeTaskType: write(SCREEN, {
     group: action(TASKS, "change_type"),
     needsPerson: loosensApproval,

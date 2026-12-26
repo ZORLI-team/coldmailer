@@ -2,8 +2,8 @@
  * People added to a company after its research (CR-175), beside the
  * persona's research under `/v1/personas`: reading them needs
  * `resources.read`; asking for their first emails `offers.update`, as
- * asking for research does. Each email is written on the research queue,
- * costs credits in hosted mode and waits in Review: nothing is sent.
+ * asking for research does. Each email is a task for the workspace's agents
+ * and waits in Review: nothing is sent.
  */
 import { createRoute } from "@hono/zod-openapi";
 import { OFFERS_UPDATE, RESOURCES_READ } from "@ce/core/permissions";
@@ -75,7 +75,7 @@ export const writeFirstEmailsRoute = defineRoute({
     tags: TAGS,
     summary: "Write first emails for people added after their company's research",
     description:
-      "Writes each person's first email from the research their company already has; the site is not read again and nobody else there is written to again. The emails wait in Review and nothing is sent. In hosted mode each costs credits.",
+      "Writes each person's first email from the research their company already has; the site is not read again and nobody else there is written to again. The emails wait in Review and nothing is sent.",
     request: {
       params: personaParamsSchema,
       body: {

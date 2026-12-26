@@ -117,7 +117,7 @@ export const getResultsTool = defineOutreachTool({
   name: "get_results",
   title: "Read results",
   description:
-    "Reads sent, replied, positive, unsubscribed, bounced and booked meeting counts, in all and by persona, angle, subject line (bySubject), step, mailbox and model, for one campaign or all, over the last days.",
+    "Reads sent, replied, positive, unsubscribed, bounced and booked meeting counts, in all and by persona, angle, subject line (bySubject), step, mailbox and who wrote them (byModel: an agent, or a person), for one campaign or all, over the last days.",
   access: "read",
   input: z.object({
     workspaceId: workspaceField,

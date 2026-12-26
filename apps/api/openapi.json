@@ -7808,7 +7808,7 @@
           "aiSlots": {
             "type": "array",
             "items": { "type": "string" },
-            "description": "The first email's AI slots, in order, then those of its follow-ups."
+            "description": "The first email's slots (the parts written for this person), in order, then those of its follow-ups."
           },
           "slots": { "type": "object", "additionalProperties": { "type": "string" } },
           "edit": {
@@ -7995,7 +7995,7 @@
           "slots": {
             "type": "object",
             "additionalProperties": { "type": "string", "maxLength": 600 },
-            "description": "Edited AI slot texts, by slot name; an edit is recorded."
+            "description": "Edited slot texts, by slot name; an edit is recorded."
           },
           "editedAt": {
             "type": ["integer", "null"],
@@ -8760,7 +8760,7 @@
           "slots": {
             "type": "array",
             "items": { "type": "string" },
-            "description": "`sequence_slots`: the AI slots no first email fills. `tags_empty`: the company tags without a value, or, with a `mailboxId`, that mailbox's."
+            "description": "`sequence_slots`: the slots no first email fills. `tags_empty`: the company tags without a value, or, with a `mailboxId`, that mailbox's."
           }
         },
         "required": ["key", "mailboxId", "ok", "problem", "slots"]
@@ -13264,7 +13264,7 @@
         "operationId": "pickThreadIntent",
         "tags": ["inbox"],
         "summary": "Pick the intent of a thread's newest reply",
-        "description": "Labels the reply as a person (kept for evaluation) and runs the intent's actions, as triage does.",
+        "description": "Labels the reply as a person (kept for evaluation) and runs the intent's actions, as triage does: `unsubscribe` puts them on do-not-contact. An agent may not pick `auto_reply`, `out_of_office`, `not_now`, which let follow-ups go on: a person picks those in the app.",
         "x-permission": "threads.label",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
@@ -15277,7 +15277,7 @@
         "operationId": "getSendSchedule",
         "tags": ["sequences"],
         "summary": "Everyone in a running sequence, with the emails that left and those to come",
-        "description": "One entry per person whose sequence still has emails to send. A time to come is a forecast: a due email's as in `listWaitingEmails`, a later one's the earliest it may leave. People of a campaign that is a draft or paused are left out.",
+        "description": "One entry per person whose sequence still has emails to send. A time to come is a forecast: a due email's as in the list of waiting emails, a later one's the earliest it may leave. People of a campaign that is a draft or paused are left out.",
         "x-permission": "resources.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "responses": {
@@ -18935,7 +18935,7 @@
         "operationId": "listAttributes",
         "tags": ["attributes"],
         "summary": "List the attributes the workspace records about companies, contacts and members",
-        "description": "Each has a key that says what it holds, a title, and what it means to the AI; reply drafts and first emails read the values set. Archived ones only with `?archived=true`.",
+        "description": "Each has a key that says what it holds, a title, and what it means; reply drafts and first emails read the values set. Archived ones only with `?archived=true`.",
         "x-permission": "resources.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
@@ -19014,7 +19014,7 @@
       "post": {
         "operationId": "createAttribute",
         "tags": ["attributes"],
-        "summary": "Define an attribute: its key, title, what it means to the AI, target and type",
+        "summary": "Define an attribute: its key, title, what it means, target and type",
         "x-permission": "settings.update",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "requestBody": {
@@ -21731,7 +21731,7 @@
         "operationId": "editFirstEmail",
         "tags": ["review"],
         "summary": "Improve a first email that waits for approval",
-        "description": "Changes the text of its AI slots; it still waits for a person to approve it, who is told it was edited. Refused when a slot is left empty, the email is over the first-email limits, or it states a figure that is in none of its saved sources.",
+        "description": "Changes the text of its slots (the parts written for this person); it still waits for a person to approve it, who is told it was edited. Refused when a slot is left empty, the email is over the first-email limits, or it states a figure that is in none of its saved sources.",
         "x-permission": "drafts.approve",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
@@ -21932,7 +21932,7 @@
       "post": {
         "operationId": "undoRejection",
         "tags": ["review"],
-        "summary": "Undo your own rejection of a contact's angle, within REVIEW_UNDO_SECONDS",
+        "summary": "Undo your own rejection of a contact's angle, within 30 seconds",
         "x-permission": "drafts.approve",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
@@ -21981,7 +21981,7 @@
             }
           },
           "409": {
-            "description": "Too late, or someone else rejected it: only the reviewer may undo, within REVIEW_UNDO_SECONDS (`review.undo_expired`).",
+            "description": "Too late, or someone else rejected it: only the reviewer may undo, within 30 seconds (`review.undo_expired`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -22092,7 +22092,12 @@
         "x-permission": "resources.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
-          { "schema": { "type": "string" }, "required": true, "name": "id", "in": "path" }
+          {
+            "schema": { "type": "string", "pattern": "^egr_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
         ],
         "responses": {
           "200": {
@@ -22137,7 +22142,12 @@
         "x-permission": "drafts.approve",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
-          { "schema": { "type": "string" }, "required": true, "name": "id", "in": "path" }
+          {
+            "schema": { "type": "string", "pattern": "^egr_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
         ],
         "requestBody": {
           "required": true,
@@ -22193,7 +22203,12 @@
         "x-permission": "drafts.approve",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
-          { "schema": { "type": "string" }, "required": true, "name": "id", "in": "path" }
+          {
+            "schema": { "type": "string", "pattern": "^egr_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
         ],
         "requestBody": {
           "required": true,
@@ -22249,7 +22264,12 @@
         "x-permission": "drafts.approve",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
-          { "schema": { "type": "string" }, "required": true, "name": "id", "in": "path" }
+          {
+            "schema": { "type": "string", "pattern": "^egr_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
         ],
         "requestBody": {
           "required": true,
@@ -22308,7 +22328,12 @@
         "x-permission": "drafts.approve",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
-          { "schema": { "type": "string" }, "required": true, "name": "id", "in": "path" }
+          {
+            "schema": { "type": "string", "pattern": "^egr_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
         ],
         "responses": {
           "202": {
@@ -22835,7 +22860,7 @@
         "operationId": "writeFirstEmails",
         "tags": ["review"],
         "summary": "Write first emails for people added after their company's research",
-        "description": "Writes each person's first email from the research their company already has; the site is not read again and nobody else there is written to again. The emails wait in Review and nothing is sent. In hosted mode each costs credits.",
+        "description": "Writes each person's first email from the research their company already has; the site is not read again and nobody else there is written to again. The emails wait in Review and nothing is sent.",
         "x-permission": "offers.update",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
@@ -24076,7 +24101,7 @@
       "get": {
         "operationId": "getResults",
         "tags": ["results"],
-        "summary": "Reply rates by persona, angle, step, mailbox and model, and drafts sent unedited",
+        "summary": "Reply rates by persona, angle, step, mailbox and writer, and drafts sent unedited",
         "description": "Counted from the send, reply and approval events; opens and clicks are never counted.",
         "x-permission": "resources.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
