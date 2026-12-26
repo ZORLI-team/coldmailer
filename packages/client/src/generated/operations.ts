@@ -884,6 +884,28 @@ export interface Operations {
     output: Schemas.EventDetail;
     errorStatus: 400 | 401 | 403 | 404;
   };
+  /** The events in one file of older events: `GET /v1/events/archives/{id}`, needs `events.read`. */
+  getEventArchive: {
+    input: {
+      path: {
+        id: string;
+      };
+      query?: {
+        /** The `nextCursor` of the previous page. Keep the other fields as they were. */
+        cursor?: string;
+        /** Rows on the page. */
+        limit?: number;
+        type?: string;
+        /** Only events about this id. */
+        subject?: string;
+        /** Only this chain of events. */
+        correlationId?: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.ArchivedEventPage;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
   /** Where an export stands: `GET /v1/exports/{id}`, needs `data.export`. */
   getExport: {
     input: {
@@ -1665,6 +1687,28 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.EnrolmentPage;
     errorStatus: 401 | 403 | 404;
+  };
+  /** Files of older events that left the live event log: `GET /v1/events/archives`, needs `events.read`. */
+  listEventArchives: {
+    input: {
+      query?: {
+        /** The `nextCursor` of the previous page. Keep the other fields as they were. */
+        cursor?: string;
+        /** Rows on the page. */
+        limit?: number;
+        /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
+        sort?: "until" | "-until";
+        /** With events recorded at or after. */
+        since?: string;
+        /** With events recorded before. */
+        until?: string;
+        /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
+        fields?: ("id" | "from" | "until" | "events" | "bytes")[];
+      };
+    };
+    inputRequired: false;
+    output: Schemas.EventArchiveList;
+    errorStatus: 400 | 401 | 403;
   };
   /** Search the workspace's events: `GET /v1/events`, needs `events.read`. */
   listEvents: {
@@ -4614,6 +4658,17 @@ export const operations = {
     permission: "events.read",
     recentSignIn: false,
   },
+  getEventArchive: {
+    method: "GET",
+    path: "/v1/events/archives/{id}",
+    pathParams: ["id"],
+    queryParams: ["cursor", "limit", "type", "subject", "correlationId"],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "events.read",
+    recentSignIn: false,
+  },
   getExport: {
     method: "GET",
     path: "/v1/exports/{id}",
@@ -5100,6 +5155,17 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "resources.read",
+    recentSignIn: false,
+  },
+  listEventArchives: {
+    method: "GET",
+    path: "/v1/events/archives",
+    pathParams: [],
+    queryParams: ["cursor", "limit", "sort", "since", "until", "fields"],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "events.read",
     recentSignIn: false,
   },
   listEvents: {

@@ -15,7 +15,7 @@ import { parseWith } from "@ce/core/validation";
 import { EXPORTS_LISTED } from "@ce/core/constants";
 import { auditLog, dataExports, desc, eq, type Database } from "@ce/db";
 import { z } from "zod";
-import { workerEnv } from "../../config/index.ts";
+import { workerBlobs, type BlobsSource } from "../../config/index.ts";
 import { commitAndDispatch } from "../../events/publish.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 import type { EventHandler, HandlerContext } from "../../events/registry.ts";
@@ -102,15 +102,10 @@ export async function latestExports(db: Database, workspaceId: Id<"ws">) {
 
 const requested = z.object({ exportId: idSchema("evt") });
 
-export interface ExportJobDeps {
-  readonly blobs: () => Promise<R2Bucket>;
+export interface ExportJobDeps extends BlobsSource {
   /** The part size and size limit; EXPORT_PART_BYTES and EXPORT_MAX_BYTES unless a test says. */
   readonly limits?: MultipartLimits;
 }
-
-const workerBlobs: ExportJobDeps = {
-  blobs: async () => (await workerEnv()).BLOBS,
-};
 
 function finish(
   context: HandlerContext,

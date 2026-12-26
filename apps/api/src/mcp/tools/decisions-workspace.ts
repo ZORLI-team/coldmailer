@@ -35,6 +35,11 @@ const SIGNATURE = {
   name: "manage_signature",
   title: "Read or save your email signatures, and what each mailbox's sender tags say",
 };
+// CR-231: events that left the database, by file, then the events of one.
+const OLDER_EVENTS = {
+  name: "get_older_events",
+  title: "List the files of older events, or read the events in one",
+};
 const TEST_NOTE =
   "Sends one email to you, at the address you sign in with; sends no email to anyone else.";
 
@@ -106,6 +111,8 @@ export const WORKSPACE_DECISIONS: Readonly<Record<string, AgentDecision>> = Obje
   // Events and dead letters (T-007).
   listEvents: read(),
   getEvent: read(),
+  listEventArchives: read({ group: action(OLDER_EVENTS, "files") }),
+  getEventArchive: read({ group: action(OLDER_EVENTS, "read") }),
   listDeadLetters: read(),
   dismissDeadLetter: never("what failed is a person's to judge; operations are a person's"),
   replayDeadLetter: never("replaying a handler may send email; operations are a person's"),

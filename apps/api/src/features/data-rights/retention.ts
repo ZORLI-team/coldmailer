@@ -14,19 +14,10 @@ import { isId, type Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
 import { MS_PER_DAY } from "@ce/core/time";
 import { and, dataExports, eq, isNotNull } from "@ce/db";
-import { workerEnv } from "../../config/index.ts";
+import { WORKSPACE_BLOBS, workerBlobs, type BlobsSource } from "../../config/index.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 
-const EXPORTS_PREFIX = "exports/";
 const EXPORT_KEY = /^exports\/([^/]+)\/([^/]+)\.zip$/;
-
-export interface ExportRetentionDeps {
-  readonly blobs: () => Promise<R2Bucket>;
-}
-
-const workerBlobs: ExportRetentionDeps = {
-  blobs: async () => (await workerEnv()).BLOBS,
-};
 
 export interface ExpiredExports {
   /** False when the run was not at the top of an hour, so nothing was looked at. */
@@ -40,7 +31,7 @@ async function expiredKeys(bucket: R2Bucket, cutoff: number): Promise<string[]> 
   let cursor: string | undefined;
   for (;;) {
     const page = await bucket.list({
-      prefix: EXPORTS_PREFIX,
+      prefix: WORKSPACE_BLOBS.exports,
       limit: R2_DELETE_KEYS_MAX,
       ...(cursor === undefined ? {} : { cursor }),
     });
@@ -81,7 +72,7 @@ export async function deleteExports(
 }
 
 /** The retention job; `deps` stands in for R2 in tests. */
-export function exportExpirer(deps: ExportRetentionDeps = workerBlobs) {
+export function exportExpirer(deps: BlobsSource = workerBlobs) {
   return async function expireExports(
     runtime: EventRuntime,
     logger: Logger,

@@ -94,6 +94,7 @@
   "mailboxes.problem.notOwner": "Only the person who connected this mailbox can change who sees it.",
   "events.problem.forbidden": "Only workspace admins can read the event log or send a failed event again.",
   "events.problem.alreadyReplayed": "That failed event was already sent again. Refresh to see its result.",
+  "events.problem.archiveGone": "This file of older events is no longer kept. Refresh to see the files that are.",
   "events.problem.notFound": "That failed event is no longer in this workspace.",
   "booking.problem.tokenRefused": "Calendly does not accept this token. Create a new one there and paste all of it.",
   "booking.problem.tokenScopes": "This token may not receive bookings. Create one with the scopes users:read, scheduled_events:read and webhooks:write.",

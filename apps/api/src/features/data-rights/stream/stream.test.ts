@@ -60,7 +60,8 @@ function manyRows(workspaceId: Id<"ws">, failOn?: string) {
       next = 0;
       return Promise.resolve(Array.from({ length: ROWS }, (_, index) => ({ row: index + 1 })));
     },
-    select() {
+    select(table: ScopedTable) {
+      if (table !== contacts) return Promise.resolve([]);
       reads.pages += 1;
       const start = next;
       next = Math.min(ROWS, start + EXPORT_READ_ROWS);

@@ -11,7 +11,7 @@
  * instance-wide index rows (address, recheck, reminder, app-link, webhook
  * retry and the tracking and webhook expiry rows naming it; its tracking
  * hostnames are let go by the tracking-domain recheck, which deletes them at
- * Cloudflare first) and a page of its R2 objects (`raw/<ws>/`, `exports/<ws>/`).
+ * Cloudflare first) and a page of its R2 objects (under each of WORKSPACE_BLOBS).
  * When nothing is left, the workspace record goes last, with an instance
  * audit entry `workspace.purged`; the directory entry stays, so the
  * BuildBase id is never provisioned again. The instance's suppression list
@@ -44,21 +44,10 @@ import {
   workspaceTables,
   type ScopedQuery,
 } from "@ce/db";
-import { workerEnv } from "../config/index.ts";
+import { WORKSPACE_BLOBS, workerBlobs, type BlobsSource } from "../config/index.ts";
 import type { EventRuntime } from "../events/runtime.ts";
 import { workspaceRecord, WORKSPACE_SECTION } from "../platform/provisioning/records.ts";
 import { workspaceIds } from "./event-retention.ts";
-
-/** The R2 prefixes that hold one workspace's objects. */
-const PREFIXES = ["raw/", "exports/"] as const;
-
-export interface BlobsSource {
-  readonly blobs: () => Promise<R2Bucket>;
-}
-
-const workerBlobs: BlobsSource = {
-  blobs: async () => (await workerEnv()).BLOBS,
-};
 
 export interface ArchivedPurge {
   readonly purged: number;
@@ -110,7 +99,7 @@ async function purgeRows(runtime: EventRuntime, workspaceId: Id<"ws">) {
 /** A page of the workspace's R2 objects under each prefix; answers whether some are left. */
 async function purgeBlobs(bucket: R2Bucket, workspaceId: Id<"ws">): Promise<boolean> {
   let left = false;
-  for (const prefix of PREFIXES) {
+  for (const prefix of Object.values(WORKSPACE_BLOBS)) {
     const page = await bucket.list({
       prefix: `${prefix}${workspaceId}/`,
       limit: R2_DELETE_KEYS_MAX,

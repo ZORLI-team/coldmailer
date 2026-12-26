@@ -21,6 +21,9 @@ const EVENTS = `GET ${API}/v1/events`;
 const DEAD = `GET ${API}/v1/dead-letters?status=unresolved`;
 const EVENT_ID = "evt_01JD0000000000000000000001";
 const LETTER_ID = `${EVENT_ID}:inbox.thread_updater`;
+const ARCHIVES = `GET ${API}/v1/events/archives`;
+const ARCHIVE_ID = "cor_01JD0000000000000000000009";
+const ARCHIVE = `GET ${API}/v1/events/archives/${ARCHIVE_ID}`;
 const REPLAY = `POST ${API}/v1/dead-letters/${encodeURIComponent(LETTER_ID)}/replay`;
 
 function event(overrides: Record<string, unknown> = {}) {
@@ -74,6 +77,7 @@ function routes(extra: Routes = {}): Routes {
     [`${EVENTS}?type=message.received`]: page,
     [`${EVENTS}?correlationId=cor_chain_one`]: page,
     [DEAD]: () => json(200, { items: [letter()], next: null, nextCursor: null }),
+    [ARCHIVES]: () => json(200, { items: [], nextCursor: null }),
     ...extra,
   };
 }
@@ -165,6 +169,44 @@ describe("Settings: event log", () => {
       expect(network.sent(`${EVENTS}?correlationId=cor_chain_one`)).toHaveLength(1);
     });
     expect(within(form).getByLabelText<HTMLInputElement>("Chain id").value).toBe("cor_chain_one");
+  });
+
+  it("CR-231 events that left the log are read from their files, and a chain within a file", async () => {
+    const old = () =>
+      json(200, { items: [event({ type: "campaign.launched" })], nextCursor: null });
+    const network = installNetwork(
+      routes({
+        [ARCHIVES]: () =>
+          json(200, {
+            items: [
+              {
+                id: ARCHIVE_ID,
+                from: "2026-10-01T10:00:00.000Z",
+                until: "2026-10-02T10:00:00.000Z",
+                events: 1000,
+                bytes: 90_000,
+              },
+            ],
+            nextCursor: null,
+          }),
+        [ARCHIVE]: old,
+        [`${ARCHIVE}?correlationId=cor_chain_one`]: old,
+      }),
+    );
+    renderAppAt("/settings/events");
+    const older = await screen.findByRole("region", { name: "Events from before" });
+    await userEvent.click(await within(older).findByRole("button", { name: /^Show events from/ }));
+    await userEvent.click(
+      await within(older).findByRole("button", {
+        name: "cor_chain_one: show the chain for campaign.launched",
+      }),
+    );
+    await waitFor(() => {
+      expect(network.sent(`${ARCHIVE}?correlationId=cor_chain_one`)).toHaveLength(1);
+    });
+    expect(await violations()).toEqual([]);
+    await userEvent.click(within(older).getByRole("button", { name: "Back to the files" }));
+    expect(await within(older).findByText("1000")).toBeTruthy();
   });
 
   it("CR-145 a member without events.read is told who can open the event log; no replay without dead_letters.replay", async () => {

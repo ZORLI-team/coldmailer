@@ -7,18 +7,19 @@ This guide is for the person who runs a Zorli instance: what is backed up, how t
 | What | Where | Backup | How it comes back |
 | --- | --- | --- | --- |
 | Everything the app knows: workspaces, mailboxes, contacts, threads and messages, drafts, sequences, settings, the suppression list, the audit and event logs, encrypted secrets | D1 database `<prefix>` | D1 **Time Travel**: always on, nothing to set up, any minute of the last 30 days (Workers Paid; 7 days on Free) | Restore the database to a minute (below) |
-| Raw email (`raw/<workspace>/<message>.eml`), data exports (`exports/…`), stored pages of company sites (`pages/…`) | R2 bucket `<prefix>` | None: Cloudflare R2 has no object versioning to turn on (the setup script says so) | Not needed in normal use: see "R2" below |
+| Raw email (`raw/<workspace>/<message>.eml`), data exports (`exports/…`), events older than 30 days (`events/…`), stored pages of company sites (`pages/…`) | R2 bucket `<prefix>` | None: Cloudflare R2 has no object versioning to turn on (the setup script says so) | Not needed in normal use: see "R2" below |
 | Each mailbox's sign-in tokens, sync position and send pacing; live inbox connections | Durable Objects of `<prefix>-api` | None | Not touched by a database restore |
 | Cache | KV namespace `<prefix>-cache` | None needed | Refills by itself |
 | `MASTER_KEY` | Secret on `<prefix>-api` | Your own copy (self-hosting step 5) | Only the same key reads the secrets in a restored database |
 
 ### R2
 
-Nothing in Zorli overwrites an object in R2: every raw message is written once under its own message id, and an export under its own export id. Objects leave R2 only when you mean them to: deleting a person removes their raw messages (and, when asked, their companies' stored pages), as data rights require. That is why the missing versioning matters less than it sounds, and why turning on an R2 bucket lock would be wrong here: a lock would stop those deletions.
+Nothing in Zorli overwrites an object in R2: every raw message is written once under its own message id, an export under its own export id, and a file of older events under its own id. Files of older events go once their events are past `EVENT_RETENTION_DAYS`, and exports after `EXPORT_RETENTION_DAYS`. Otherwise objects leave R2 only when you mean them to: deleting a person removes their raw messages (and, when asked, their companies' stored pages), as data rights require. That is why the missing versioning matters less than it sounds, and why turning on an R2 bucket lock would be wrong here: a lock would stop those deletions.
 
 What follows from it:
 
 - A database restored to an earlier minute finds every raw message it refers to, except those of people deleted since: their messages come back without a body until you delete those people again (below).
+- Events that moved from the database to R2 after the restore point (CR-231) are in the restored database again, and move again within a day; the files written the first time are no longer listed, and go once they are 365 days old. Files that expired after the restore point are listed and empty.
 - Mail synced after the restore point is still in R2, but the restored database no longer lists it, and the mailbox's sync position (kept in its Durable Object, not in D1) does not go back, so it is not fetched again. Those messages stay out of the inbox; the copies in your mail provider are untouched.
 - Data exports made after the restore point are no longer listed; ask for a new one.
 - Never empty or delete the bucket by hand: nothing can bring the objects back.

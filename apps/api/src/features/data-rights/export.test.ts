@@ -3,7 +3,9 @@
 // and the export job writes a zip to R2 with every table holding the
 // workspace's rows and a manifest; secrets are left out. Fake values only.
 import { AppError } from "@ce/core/errors";
-import { workspaceTables } from "@ce/db";
+import { EVENT_LIVE_DAYS } from "@ce/core/constants";
+import { MS_PER_DAY } from "@ce/core/time";
+import { outboxEvents, workspaceTables } from "@ce/db";
 import { DATA_RIGHTS_ERRORS } from "./errors.ts";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
@@ -19,7 +21,9 @@ import {
   useDataRights,
 } from "./fixtures/data-rights.ts";
 import { seededCompany, seededPerson } from "./fixtures/people.ts";
-import { clock } from "../mailboxes/fixtures/mailboxes-api.ts";
+import { archiveWorkspace } from "../../cron/event-archive.ts";
+import { createEventRuntime } from "../../events/runtime.ts";
+import { clock, db } from "../mailboxes/fixtures/mailboxes-api.ts";
 
 useDataRights();
 
@@ -122,6 +126,33 @@ describe("the workspace export", () => {
     ]);
     const [completed] = await eventsOf(workspaceId, "export.completed");
     expect(completed?.payload).toMatchObject({ exportId: pending.id, status: "ready" });
+  });
+
+  it("CR-231 events that left the database are in the export, before those still in it", async () => {
+    const { workspaceId, as } = await setUp();
+    await send("POST", "/v1/exports", as);
+    const [old] = await eventsOf(workspaceId, "export.requested");
+    if (old === undefined) throw new Error("no export.requested");
+    const workspace = db().forWorkspace(workspaceId);
+    await workspace.update(outboxEvents, { dispatchedAt: clock.now() }, undefined);
+    clock.advance((EVENT_LIVE_DAYS + 1) * MS_PER_DAY);
+    const runtime = createEventRuntime(env, { now: () => clock.now() });
+    const moved = await archiveWorkspace(runtime, env.BLOBS, workspaceId);
+    expect(moved).toBeGreaterThan(0);
+    const { id } = await (await send("POST", "/v1/exports", as)).json<ExportView>();
+    const [event] = await eventsOf(workspaceId, "export.requested");
+    expect(event?.id).toBe(id);
+    if (event === undefined) throw new Error("no second export.requested");
+    expect(await exported(event)).toMatchObject({ kind: "processed" });
+    const file = await send("GET", `/v1/exports/${id}/file`, as);
+    const files = await unzip(new Uint8Array(await file.arrayBuffer()));
+    const events = (files.get("tables/outbox_events.jsonl") ?? "")
+      .split("\n")
+      .filter((line) => line !== "")
+      .map((line) => (JSON.parse(line) as { id: string }).id);
+    expect(events).toHaveLength(moved + 1);
+    expect(events.indexOf(old.id)).toBeLessThan(moved);
+    expect(events.at(-1)).toBe(id);
   });
 
   it("AC-F052-1 a redelivered request writes nothing twice; a busy R2 retries and an export too large fails", async () => {

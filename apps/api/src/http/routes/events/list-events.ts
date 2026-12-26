@@ -4,6 +4,7 @@
  * `outbox_events_workspace_created` index (and `..._correlation` for a chain).
  */
 import { createRoute } from "@hono/zod-openapi";
+import { EVENT_LIVE_DAYS } from "@ce/core/constants";
 import { createDatabase, outboxEvents, type ScopedRepository } from "@ce/db";
 import { EVENTS_READ } from "@ce/core/permissions";
 import { jsonResponse, signInRefusals } from "../platform/responses.ts";
@@ -31,6 +32,7 @@ export const listEventsRoute = defineRoute({
     operationId: "listEvents",
     tags: ["events"],
     summary: "Search the workspace's events",
+    description: `The last ${String(EVENT_LIVE_DAYS)} days. Older events are in files: see \`listEventArchives\`.`,
     request: { query: eventQuerySchema },
     responses: {
       200: jsonResponse("A page of events, newest first.", eventPageSchema),

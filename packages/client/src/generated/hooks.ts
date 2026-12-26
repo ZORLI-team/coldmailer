@@ -230,6 +230,9 @@ export const useGetEmailGroup = createQueryHook("getEmailGroup");
 /** One event, its handlers and its follow-ups: `GET /v1/events/{id}`, needs `events.read`. */
 export const useGetEvent = createQueryHook("getEvent");
 
+/** The events in one file of older events: `GET /v1/events/archives/{id}`, needs `events.read`. */
+export const useGetEventArchive = createQueryHook("getEventArchive");
+
 /** Where an export stands: `GET /v1/exports/{id}`, needs `data.export`. */
 export const useGetExport = createQueryHook("getExport");
 
@@ -355,6 +358,9 @@ export const useListEmailGroups = createQueryHook("listEmailGroups");
 
 /** A sequence's enrolments, newest first: `GET /v1/sequences/{id}/enrollments`, needs `resources.read`. */
 export const useListEnrollments = createQueryHook("listEnrollments");
+
+/** Files of older events that left the live event log: `GET /v1/events/archives`, needs `events.read`. */
+export const useListEventArchives = createQueryHook("listEventArchives");
 
 /** Search the workspace's events: `GET /v1/events`, needs `events.read`. */
 export const useListEvents = createQueryHook("listEvents");

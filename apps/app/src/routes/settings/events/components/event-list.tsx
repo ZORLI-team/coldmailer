@@ -5,31 +5,14 @@
  * in the API (`GET /v1/events/{id}`); the list shows what happened, about
  * what, and when.
  */
-import {
-  Button,
-  EmptyState,
-  Field,
-  Input,
-  Loading,
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  TableStack,
-} from "@ce/ui";
+import { Button, EmptyState, Field, Input, Loading } from "@ce/ui";
 import { Combobox } from "@ce/ui/patterns";
 import { useState, type SyntheticEvent } from "react";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
-import { formatMoment } from "../../../../lib/format.ts";
-import { useEvents, type EventRecord, type EventSearch } from "../queries.ts";
-import eventNames from "./event-names.json";
+import { useEvents, type EventSearch } from "../queries.ts";
+import { EVENT_NAMES, EventRows } from "./event-rows.tsx";
 import { evw } from "./messages.ts";
 
-/** Every event the app records, in plain words; the test keeps it whole. */
-const EVENT_NAMES: Readonly<Record<string, string>> = eventNames;
 const EVENT_OPTIONS = Object.entries(EVENT_NAMES)
   .map(([value, label]) => ({ value, label, detail: value, keywords: value.split(/[._]/) }))
   .sort((one, other) => one.label.localeCompare(other.label));
@@ -39,58 +22,6 @@ function searchOf(type: string, correlationId: string): EventSearch {
   if (type.trim() !== "") search.type = type.trim();
   if (correlationId.trim() !== "") search.correlationId = correlationId.trim();
   return search;
-}
-
-function EventRows({
-  items,
-  onChain,
-}: {
-  items: readonly EventRecord[];
-  onChain: (event: EventRecord) => void;
-}) {
-  return (
-    <Table>
-      <TableCaption>{evw("events.list.caption")}</TableCaption>
-      <TableHeader>
-        <TableRow>
-          <TableHead>{evw("events.list.event")}</TableHead>
-          <TableHead>{evw("events.list.about")}</TableHead>
-          <TableHead>{evw("events.list.chain")}</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {items.map((event) => (
-          <TableRow key={event.id}>
-            <TableCell>
-              <TableStack
-                primary={EVENT_NAMES[event.type] ?? event.type}
-                secondary={evw("events.list.recorded", {
-                  type: event.type,
-                  at: formatMoment(event.recordedAt),
-                })}
-              />
-            </TableCell>
-            <TableCell>{event.subject ?? evw("events.list.none")}</TableCell>
-            <TableCell>
-              <Button
-                variant="quiet"
-                size="sm"
-                aria-label={evw("events.list.showChain", {
-                  chain: event.correlationId,
-                  event: event.type,
-                })}
-                onClick={() => {
-                  onChain(event);
-                }}
-              >
-                {event.correlationId}
-              </Button>
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
-  );
 }
 
 export function EventList() {
@@ -111,6 +42,7 @@ export function EventList() {
   else
     body = (
       <EventRows
+        caption={evw("events.list.caption")}
         items={events.data.items}
         onChain={(each) => {
           setType("");

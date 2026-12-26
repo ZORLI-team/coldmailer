@@ -18,6 +18,7 @@ export * from "./mailboxes.ts";
 export * from "./messages.ts";
 export * from "./offers.ts";
 export * from "./outbox-events.ts";
+export * from "./event-archives.ts";
 export * from "./personas.ts";
 export * from "./ownership.ts";
 export * from "./place-marks.ts";

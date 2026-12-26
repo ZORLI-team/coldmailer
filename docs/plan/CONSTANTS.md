@@ -300,6 +300,10 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `DLQ_ALERT_MINUTES`       | `15`                             | minutes | instance  | Alert when a dead letter is older than this.                                                                                                        |
 | `QUEUE_LAG_ALERT_MINUTES` | `10`                             | minutes | instance  | Alert when a queue is this far behind.                                                                                                              |
 | `EVENT_RETENTION_DAYS`    | `365`                            | days    | fixed    | How long events are kept: dispatched events and processed marks older than this are deleted daily, except an event a dead letter waits on (CR-123). |
+| `EVENT_LIVE_DAYS`         | `30`                             | days    | fixed    | How long a workspace's dispatched events stay in the database; older ones move to files in R2, where they can still be read until EVENT_RETENTION_DAYS (CR-231). |
+| `EVENT_ARCHIVE_ROWS`      | `1000`                           | rows    | fixed    | Most events one file of older events holds (CR-231). |
+| `EVENT_ARCHIVE_PARTS_MAX` | `50`                             | files   | fixed    | Most such files written for one workspace an hour; the rest go the next hour (CR-231). |
+| `EVENT_ARCHIVE_LOOKUPS_MAX` | `5`                              | files   | fixed    | Most files read to find one older event by its id (CR-231). |
 | `EVENT_MARK_RETENTION_DAYS` | `30`                             | days    | fixed    | How long a workspace's processed marks are kept (which handler took which event), except those a dead letter waits on; the events stay EVENT_RETENTION_DAYS (CR-230). |
 | `EVENTS_PAGE_SIZE`        | `50`                             | rows    | fixed     | Most events or dead letters per page of the event explorer API.                                                                                     |
 

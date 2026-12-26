@@ -131,6 +131,7 @@ export const PROBLEMS = {
     codes: {
       "auth.forbidden": "events.problem.forbidden",
       "dead_letter.already_replayed": "events.problem.alreadyReplayed",
+      "event_archive.not_found": "events.problem.archiveGone",
       "resource.not_found": "events.problem.notFound",
     },
   },

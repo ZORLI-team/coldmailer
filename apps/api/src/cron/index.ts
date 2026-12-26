@@ -25,6 +25,7 @@ import { purgeExpiredTracking } from "../features/tracking/index.ts";
 import { purgeExpiredDeliveries, retryWebhooksJob } from "../features/webhooks-out/index.ts";
 import { checkAlerts } from "../observability/alerts.ts";
 import { archivedWorkspacePurge } from "./archived-purge.ts";
+import { eventArchiver } from "./event-archive.ts";
 import { purgeOldEvents } from "./event-retention.ts";
 import { sweepOutbox } from "./outbox-sweep.ts";
 import { refreshStatistics } from "./table-statistics.ts";
@@ -66,6 +67,8 @@ const JOBS: readonly { name: string; everySeconds: number; job: CronJob }[] = [
   { name: "webhook_retention", everySeconds: SECONDS_PER_MINUTE, job: purgeExpiredDeliveries },
   // Workspace export zips past EXPORT_RETENTION_DAYS (T-069): deleted at the top of each hour.
   { name: "export_retention", everySeconds: SECONDS_PER_MINUTE, job: exportExpirer() },
+  // Events past EVENT_LIVE_DAYS (CR-231): moved to files in R2, each workspace once an hour.
+  { name: "event_archive", everySeconds: SECONDS_PER_MINUTE, job: eventArchiver() },
   // Events and processed marks past EVENT_RETENTION_DAYS (CR-123): spread over one hour a day.
   { name: "event_retention", everySeconds: SECONDS_PER_MINUTE, job: purgeOldEvents },
   // Archived workspaces past ARCHIVED_WORKSPACE_RETENTION_DAYS (CR-123): each visited once an hour.

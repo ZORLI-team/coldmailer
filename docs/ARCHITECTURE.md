@@ -100,7 +100,7 @@ Shared logic has one place too (CR-228). Look here before writing a helper:
 - **Scoped repository.** `db.forWorkspace(workspaceId)` returns query helpers that always filter by workspace. Raw `db` access is lint-blocked outside `packages/db`.
 - **Ids** are prefixed ULIDs from `@ce/core/ids`: `ws_`, `usr_`, `mbx_`, `dom_`, `thr_`, `msg_`, `drf_`, `cmp_`, `seq_`, `enr_`, `co_`, `ct_`, `prs_`, `ofr_`, `evt_`, `cor_`, `app_`, `key_`, `tpl_`, `sig_`, `whk_`, `dlv_`, `cmt_` (account commitments), `acn_` (account notes), `rel_` (account relationships), `atr_` (attributes), `cms_` (suggested commitments, CR-131), `bkc_` (booking connections, CR-158), `mtg_` (meetings, CR-158), `sgn_` (site signals a workspace defines, CR-180), `tsk_` (tasks), `tty_` (task types) `wrk_` (agents at work on tasks) and `egr_` (first emails approved in groups, CR-185) and `trl_` (rules that add tasks; all CR-185).
 - **Atomic writes** use `db.batch([...])`, which D1 runs as one transaction. A state change and its outbox event are always in the same batch.
-- **R2 keys:** `raw/<workspace>/<message>.eml`, `pages/<domain>/<hash>.html`, `exports/<workspace>/<id>.zip`.
+- **R2 keys:** `raw/<workspace>/<message>.eml`, `pages/<domain>/<hash>.html`, `exports/<workspace>/<id>.zip`, `events/<workspace>/<id>.jsonl.gz`. The prefixes that belong to a workspace are listed in `apps/api/src/config/blobs.ts`.
 - **KV:** short-lived caches only (settings, sessions, OAuth state). Never the source of truth.
 - **Migrations** are generated with `drizzle-kit`, committed, applied by `wrangler d1 migrations apply`, and never edited after merge.
 
@@ -112,6 +112,7 @@ Shared logic has one place too (CR-228). Look here before writing a helper:
 - **Dispatch:** after commit the dispatcher sends outbox rows to their topic queue; a cron sweeper re-sends anything left unsent after `OUTBOX_SWEEP_SECONDS`.
 - **Handle:** handlers are small, single-purpose and idempotent. They record `(event_id, handler)` in `processed_events` in the same batch as their own changes. A handler never calls another handler; it emits.
 - **Failures:** throw `AppError` with `kind`. `retryable` retries with `RETRY_DELAYS_SECONDS`; `permanent` acknowledges and emits a follow-up event; `poison` goes straight to dead letters.
+- **Older events** (CR-231): the cron job `event_archive` moves a workspace's dispatched events from `outbox_events` to gzipped JSON Lines files in R2 after `EVENT_LIVE_DAYS`, listed in `event_archives`; an event a dead letter waits on stays. Read them through `events/archive.ts`. Code that needs an event of any age must not read `outbox_events` alone.
 - **Payloads carry ids, not content.** Email bodies stay in R2.
 
 ## Long-running and ordered work

@@ -5,7 +5,9 @@
  */
 import {
   useDismissDeadLetter,
+  useGetEventArchive,
   useListDeadLetters,
+  useListEventArchives,
   useListEvents,
   useReplayDeadLetter,
   type Schemas,
@@ -14,6 +16,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useWorkspaceChosen } from "../../../lib/workspace-chosen.ts";
 
 export type EventRecord = Schemas.EventRecord;
+export type EventArchive = Schemas.EventArchive;
 export type DeadLetter = Schemas.DeadLetter;
 export type DeadLetterStatus = "unresolved" | "replayed" | "all";
 
@@ -25,6 +28,17 @@ export interface EventSearch {
 
 export function useEvents(search: EventSearch, enabled: boolean) {
   return useListEvents({ query: search }, { enabled: useWorkspaceChosen() && enabled });
+}
+
+export type ArchiveSearch = Pick<EventSearch, "correlationId" | "cursor">;
+
+/** The files of events that left the live log (CR-231). */
+export function useEventArchives(cursor: string | undefined) {
+  return useListEventArchives({ query: { cursor } }, { enabled: useWorkspaceChosen() });
+}
+
+export function useArchivedEvents(id: string, search: ArchiveSearch) {
+  return useGetEventArchive({ path: { id }, query: search }, { enabled: useWorkspaceChosen() });
 }
 
 export function useDeadLetters(status: DeadLetterStatus, enabled: boolean) {
