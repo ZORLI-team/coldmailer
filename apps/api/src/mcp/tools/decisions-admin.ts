@@ -62,9 +62,9 @@ export const ADMIN_DECISIONS: Readonly<Record<string, AgentDecision>> = Object.f
   agentProfile: never(WHY.mcp),
   revokeAgentGrant: never(WHY.mcp),
   getAgentConnection: never(WHY.mcp),
-  // Members' items (T-016): moving them needs a fresh sign-in, with no app screen yet.
+  // Members' items (T-016): moving them, in Settings, needs a fresh sign-in.
   listPendingTransfers: read(),
-  transferItems: never(WHY.fresh),
+  transferItems: link(APP_ROUTES.settings, WHY.fresh),
   // Data rights (T-065): an export needs a fresh sign-in; erasing a person is irreversible.
   requestExport: never(WHY.data),
   getExport: never(WHY.data),

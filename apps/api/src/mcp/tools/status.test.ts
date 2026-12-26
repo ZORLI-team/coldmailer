@@ -44,6 +44,7 @@ describe("get_outreach_status", () => {
       threadsNeedingReply: 0,
       firstEmailsToReview: 0,
       moreFirstEmails: false,
+      tasksNeedingYou: 0,
       mailboxesSignedOut: [],
       domainsFailing: [],
     });

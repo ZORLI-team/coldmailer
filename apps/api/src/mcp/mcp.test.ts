@@ -15,6 +15,8 @@ import {
   rpc,
   type RpcAnswer,
 } from "./fixtures/mcp.ts";
+import { INSTRUCTIONS, TASK_INSTRUCTIONS } from "./instructions.ts";
+import { SETUP, STEPS } from "./skills/research-companies.ts";
 import { agentToolsOf, TASK_WORK_TOOLS } from "./tools/index.ts";
 
 const api = useWebhooksApi();
@@ -107,6 +109,18 @@ describe("the tools an agent gets", () => {
     expect(names).toEqual([...TASK_WORK_TOOLS, "list_workspaces"].toSorted());
   });
 
+  it("CR-224 what the server and the research guide tell an agent names only tools in its list", () => {
+    // `app_url` is a field of every answer.
+    const all = new Set(["app_url", ...agentToolsOf(api.app).map((tool) => tool.name)]);
+    const namedIn = (text: string) =>
+      [...text.matchAll(/\b[a-z]+(?:_[a-z]+)+\b/g)].map(([name]) => name);
+    expect(namedIn(INSTRUCTIONS).filter((name) => !all.has(name))).toEqual([]);
+    expect(namedIn(TASK_INSTRUCTIONS).filter((name) => !TASK_WORK_TOOLS.has(name))).toEqual([]);
+    const guide = [...STEPS, SETUP].flatMap(namedIn);
+    expect(guide.length).toBeGreaterThan(0);
+    expect(guide.filter((name) => !TASK_WORK_TOOLS.has(name))).toEqual([]);
+  });
+
   it("AC-F049-2 CR-122 lists the API's tools (hand-written and route tools) and only BuildBase's read-only built-ins", async () => {
     const t = await mcpTeam(api);
     const body = await answer(await rpc(api, await agentToken(api, t.member), "tools/list"));
@@ -122,6 +136,10 @@ describe("the tools an agent gets", () => {
     // note or relationship (CR-124).
     const destructive = [
       "archive_campaign",
+      // CR-224: removing an answer, stopping a person's sequence, and an unsubscribe.
+      "manage_offer_answers",
+      "set_thread_intent",
+      "stop_sequence_contact",
       "manage_account_memory",
       "remove_domain",
       "manage_tracking_domain",

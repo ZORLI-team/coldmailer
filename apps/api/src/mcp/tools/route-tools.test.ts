@@ -4,7 +4,7 @@
 // secrets, a fresh sign-in, instance admin, outside callers, sign-in, MCP
 // itself) never becomes a tool. CR-125: every other update does, some as an
 // action of a grouped tool, and turning Pause all sending off stays a person's.
-import { MCP_TOOLS_MAX } from "@ce/core/constants";
+import { BOUNCE_PAUSE_MIN, BOUNCE_PAUSE_RATE, MCP_TOOLS_MAX } from "@ce/core/constants";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { createApp } from "../../http/app.ts";
@@ -199,6 +199,13 @@ describe("Pause all sending (CR-125)", () => {
     expect(settingNeedsPerson(reads(false))).toBeUndefined();
     expect(settingNeedsPerson(reads(true))).toMatch(/private mailboxes/);
     expect(settingNeedsPerson(set("send_window", {}))).toBeUndefined();
+    // CR-224: the bounce limits of every mailbox at once, as one mailbox's own.
+    const bounces = { bouncePauseRate: BOUNCE_PAUSE_RATE, bouncePauseMin: BOUNCE_PAUSE_MIN };
+    expect(settingNeedsPerson(set("sending", bounces))).toBeUndefined();
+    for (const field of ["bouncePauseRate", "bouncePauseMin"] as const)
+      expect(
+        settingNeedsPerson(set("sending", { ...bounces, [field]: bounces[field] * 2 })),
+      ).toMatch(/bounce/);
     expect(settingNeedsPerson(set("sending_pause", { paused: false }))).toMatch(/restarts email/);
     const scope = (type: string, value: string) => ({ type, id: "x", body: { scope: value } });
     expect(sharesItem(scope("mailbox", "shared"))).toMatch(/every member/);

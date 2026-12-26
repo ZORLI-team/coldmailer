@@ -39,6 +39,14 @@ export const workspaceField = z
     "The workspace's id from list_workspaces. Optional when you belong to one workspace or the connection is pinned to one.",
   );
 
+/** The lists of what can be archived: how an agent finds an item to bring back (CR-224). */
+export const archivedField = z
+  .boolean()
+  .optional()
+  .describe(
+    "true lists the archived ones instead, to bring one back with archive_or_restore_item.",
+  );
+
 export type ToolAccess = "read" | "write" | "link";
 
 const ANNOTATIONS: Record<ToolAccess, AgentToolAnnotations> = {

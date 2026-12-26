@@ -113,7 +113,7 @@ export const useCountThreads = createQueryHook("countThreads");
 /** Make an API key for one role of the workspace: `POST /v1/api-keys`, needs `settings.update`, and a recent sign-in. */
 export const useCreateApiKey = createMutationHook("createApiKey");
 
-/** Define an attribute: its key, title, what it means to the AI, target and type: `POST /v1/attributes`, needs `settings.update`. */
+/** Define an attribute: its key, title, what it means, target and type: `POST /v1/attributes`, needs `settings.update`. */
 export const useCreateAttribute = createMutationHook("createAttribute");
 
 /** Create a draft campaign: offer, persona version, sequence, mailbox pool: `POST /v1/campaigns`, needs `campaigns.launch`. */
@@ -266,7 +266,7 @@ export const useGetPersonaResearch = createQueryHook("getPersonaResearch");
 /** Names of contacts and companies by id, and the campaign holding each company: `GET /v1/campaigns/directory`, needs `resources.read`. */
 export const useGetProspectDirectory = createQueryHook("getProspectDirectory");
 
-/** Reply rates by persona, angle, step, mailbox and model, and drafts sent unedited: `GET /v1/results`, needs `resources.read`. */
+/** Reply rates by persona, angle, step, mailbox and writer, and drafts sent unedited: `GET /v1/results`, needs `resources.read`. */
 export const useGetResults = createQueryHook("getResults");
 
 /** A contact's angle: the first email, its numbered claims and their sources: `GET /v1/review/{contactId}`, needs `resources.read`. */
@@ -713,7 +713,7 @@ export const useUndoDraftApproval = createMutationHook("undoDraftApproval");
 /** Take back the approvals of a group whose emails are not sent yet: `POST /v1/email-groups/{id}/undo`, needs `drafts.approve`. */
 export const useUndoEmailGroup = createMutationHook("undoEmailGroup");
 
-/** Undo your own rejection of a contact's angle, within REVIEW_UNDO_SECONDS: `POST /v1/review/{contactId}/reject/undo`, needs `drafts.approve`. */
+/** Undo your own rejection of a contact's angle, within 30 seconds: `POST /v1/review/{contactId}/reject/undo`, needs `drafts.approve`. */
 export const useUndoRejection = createMutationHook("undoRejection");
 
 /** Correct a commitment: its kind, text, person or date: `PATCH /v1/companies/{id}/account/commitments/{commitmentId}`, needs `threads.label`. */

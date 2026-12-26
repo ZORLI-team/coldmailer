@@ -25,7 +25,7 @@ export const approveSchema = z
       .record(z.string(), z.string().max(ANGLE_SLOT_MAX_CHARACTERS))
       .refine((slots) => Object.keys(slots).length <= ANGLE_SLOTS_MAX, "too many slots")
       .optional()
-      .openapi({ description: "Edited AI slot texts, by slot name; an edit is recorded." }),
+      .openapi({ description: "Edited slot texts, by slot name; an edit is recorded." }),
     editedAt: z.number().int().nullable().optional().openapi({
       description:
         "The `edit.at` of the email as you read it; left out when it had no edit. An email edited since is refused (`review.email_changed`).",

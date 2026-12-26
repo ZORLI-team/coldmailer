@@ -12,6 +12,7 @@ import { AgentToolError } from "../../platform/buildbase/index.ts";
 import type { SearchParams, WorkspaceApi } from "../workspace-api.ts";
 import type { RouteToolDecision, ToolArgs } from "./decision-kinds.ts";
 import { workspaceField } from "./define.ts";
+import { describeFields, PUBLISHED_AS } from "./field-descriptions.ts";
 import { linked } from "./links.ts";
 
 function shapeOf(schema: unknown, where: string): Record<string, z.ZodType> {
@@ -39,11 +40,9 @@ export interface RouteInput {
 
 /** The input's JSON Schema, as tools publish it. */
 export function jsonSchemaOf(shape: Record<string, z.ZodType>): Record<string, unknown> {
-  return z.toJSONSchema(z.object(shape), {
-    io: "input",
-    target: "draft-2020-12",
-    unrepresentable: "any",
-  });
+  const input = z.object(shape);
+  describeFields(input);
+  return z.toJSONSchema(input, PUBLISHED_AS);
 }
 
 /** The route's request as one tool input, published as JSON Schema. */

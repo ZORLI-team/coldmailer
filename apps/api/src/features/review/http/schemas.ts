@@ -135,7 +135,8 @@ export const reviewItemSchema = z
       description: "When the email was written, or written again. Approving names it.",
     }),
     aiSlots: z.array(z.string()).openapi({
-      description: "The first email's AI slots, in order, then those of its follow-ups.",
+      description:
+        "The first email's slots (the parts written for this person), in order, then those of its follow-ups.",
     }),
     slots: z.record(z.string(), z.string()),
     edit: z

@@ -126,6 +126,12 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Fixed
 
+- Your agent gets the full picture (CR-224).
+  - When you ask what needs you, it also names tasks that wait for your decision or are stuck. Before, it could say that all was clear.
+  - Its tools now say what each field means, so it guesses less. It can find archived offers, personas, sequences and companies to bring them back.
+  - It can no longer add a type of task whose results skip you, or raise the workspace's bounce limits above the product's own. It gives you the link instead.
+  - AI apps that ask before a tool removes something now also ask before it removes an approved answer, stops someone's sequence or picks a reply's intent.
+  - An agent connected with `?tools=tasks` gets the tools its research guide names, about 20 in all. Self-hosters: nothing to do.
 - Privacy, accounts and the platform work as they should (CR-223).
   - An export can hold private mail of the person who asked for it, so only they can download it. Deleting a person also deletes notes, research and export files that name them, and later mail does not add them again.
   - One webhook endpoint that does not answer no longer delays the webhooks of other workspaces. A meeting cancelled before its booking arrives is not booked.

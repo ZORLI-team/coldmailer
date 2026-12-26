@@ -36,7 +36,7 @@ export interface OutreachContext {
 export type OutreachToolContext = AgentToolContext<OutreachContext>;
 
 type Json = Record<string, unknown>;
-type Query = Record<string, string | number | undefined>;
+type Query = Record<string, string | number | boolean | undefined>;
 /** A query whose values may repeat (`?tag=a&tag=b`). */
 export type SearchParams = Record<
   string,

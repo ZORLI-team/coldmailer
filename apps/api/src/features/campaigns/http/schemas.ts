@@ -144,7 +144,7 @@ const checkSchema = z
     problem: z.enum(LAUNCH_PROBLEMS).nullable(),
     slots: z.array(z.string()).openapi({
       description:
-        "`sequence_slots`: the AI slots no first email fills. `tags_empty`: the company tags without a value, or, with a `mailboxId`, that mailbox's.",
+        "`sequence_slots`: the slots no first email fills. `tags_empty`: the company tags without a value, or, with a `mailboxId`, that mailbox's.",
     }),
   })
   .openapi("CampaignLaunchCheck");

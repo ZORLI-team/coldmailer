@@ -55,7 +55,7 @@ export const sendScheduleRoute = defineRoute({
     summary: "Everyone in a running sequence, with the emails that left and those to come",
     description:
       "One entry per person whose sequence still has emails to send. A time to come is a forecast: a due email's as " +
-      "in `listWaitingEmails`, a later one's the earliest it may leave. People of a campaign that is a draft or paused are left out.",
+      "in the list of waiting emails, a later one's the earliest it may leave. People of a campaign that is a draft or paused are left out.",
     responses: {
       200: jsonResponse(
         "The schedule, those held first, then by when the next email goes.",

@@ -64,7 +64,7 @@ export const getResultsRoute = defineRoute({
     path: "/",
     operationId: "getResults",
     tags: TAGS,
-    summary: "Reply rates by persona, angle, step, mailbox and model, and drafts sent unedited",
+    summary: "Reply rates by persona, angle, step, mailbox and writer, and drafts sent unedited",
     description:
       "Counted from the send, reply and approval events; opens and clicks are never counted.",
     request: { query: resultsQuerySchema },

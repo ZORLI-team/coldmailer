@@ -24,6 +24,21 @@ function eitherOf(fields: readonly z.ZodType[]): z.ZodType {
   return second === undefined ? first : z.union([first, second, ...rest]);
 }
 
+interface Needing {
+  readonly properties?: Readonly<Record<string, Needing>>;
+  readonly required?: readonly string[];
+}
+
+/** " (needs taskId and body with version)": the fields an action cannot go without. */
+function needsOf({ input }: RouteCall): string {
+  const { properties = {}, required = [] } = input.schema as Needing;
+  const inBody = properties["body"]?.required ?? [];
+  const named = required.map((name) =>
+    name === "body" && inBody.length > 0 ? `body with ${inBody.join(", ")}` : name,
+  );
+  return named.length === 0 ? "" : ` (needs ${named.join(" and ")})`;
+}
+
 /** The routes' fields as one input: by name, and the bodies as one of them. */
 function groupShape(calls: readonly RouteCall[]): Record<string, z.ZodType> {
   const actions = calls.map(actionOf) as [string, ...string[]];
@@ -57,7 +72,7 @@ export function groupedToolOf(calls: readonly RouteCall[]): AgentTool {
   const writes = decisions.some((decision) => decision.access === "write");
   const notes = [
     `${group.title}.`,
-    ...calls.map((call) => `${actionOf(call)}: ${call.summary}.`),
+    ...calls.map((call) => `${actionOf(call)}: ${call.summary}${needsOf(call)}.`),
     writes ? WRITE_NOTE : "",
     decisions.some((decision) => decision.credits === true) ? CREDITS_NOTE : "",
   ];

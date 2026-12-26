@@ -60,6 +60,21 @@ describe("route tools over MCP", () => {
     expect((await answered(api, t.memberToken, "list_saved_views", {}))["items"]).toEqual([]);
   });
 
+  it("CR-224 an archived item is found again and brought back", async () => {
+    const t = await outreachTeam(api);
+    const tool = (name: string, args: Record<string, unknown>) =>
+      answered(api, t.memberToken, name, args);
+    const { id } = await tool("create_offer", { offer: OFFER });
+    await tool("archive_or_restore_item", { action: "archive_offer", id });
+    expect((await tool("list_offers", {}))["items"]).toEqual([]);
+    expect((await tool("list_offers", { archived: true }))["items"]).toMatchObject([{ id }]);
+    await tool("archive_or_restore_item", { action: "restore_offer", id });
+    expect((await tool("list_offers", {}))["items"]).toMatchObject([{ id }]);
+    for (const list of ["list_personas", "list_sequences", "list_companies"])
+      expect((await tool(list, { archived: true }))["items"], list).toEqual([]);
+    expect((await tool("list_companies", { stage: "researching" }))["items"]).toEqual([]);
+  });
+
   it("CR-122 the route's permission decides, as in the app", async () => {
     const t = await outreachTeam(api);
     const refused = await callTool(api, t.memberToken, "list_events", { limit: 5 });

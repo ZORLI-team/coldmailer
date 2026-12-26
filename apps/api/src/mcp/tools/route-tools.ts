@@ -70,7 +70,7 @@ function appLinkTool(actions: readonly LinkAction[]): AgentTool {
   return defineOutreachTool({
     name: "get_app_link",
     title: "Link to an app screen for what stays a person's",
-    description: `Answers the app screen where a person does what an agent may not: it takes a password, secret or key, starts or restarts email, or needs a fresh sign-in. Actions: ${names.join(", ")}. Link only; changes nothing.`,
+    description: `Answers the app screen where a person does what an agent may not: it takes a password, secret or key, starts or restarts email, changes what a person approved, needs a fresh sign-in, or judges agents' work or what stops a mailbox. Actions: ${names.join(", ")}. Link only; changes nothing.`,
     access: "link",
     input: z.object({
       workspaceId: workspaceField,

@@ -4,6 +4,7 @@
  * `body` for a setting, `type` and `body.scope` for sharing) would lift a
  * safeguard.
  */
+import { BOUNCE_PAUSE_MIN, BOUNCE_PAUSE_RATE } from "@ce/core/constants";
 import type { ToolArgs } from "./decision-kinds.ts";
 
 /** The workspace's safety stop (`features/sequences/settings.ts`). */
@@ -33,6 +34,11 @@ function blank(value: unknown): boolean {
   return typeof value !== "string" || value.trim() === "";
 }
 
+/** A bounce limit above the product's own; the value now is not known here, so a person saves any such value. */
+function above(value: unknown, most: number): boolean {
+  return typeof value === "number" && value > most;
+}
+
 /** Why each guarded section's change is a person's, given its new value. */
 const GUARDED: Readonly<Record<string, (value: unknown) => string | undefined>> = {
   // The main domain keeps everyday email out of cold campaigns.
@@ -40,6 +46,12 @@ const GUARDED: Readonly<Record<string, (value: unknown) => string | undefined>> 
   compliance_footer: (value) =>
     blank(field(value, "postalAddress")) || blank(field(value, "optOutLine"))
       ? "Cold email must end with a postal address and an opt-out line"
+      : undefined,
+  // As one mailbox's own limits (`saveBounceLimits`, CR-183).
+  sending: (value) =>
+    above(field(value, "bouncePauseRate"), BOUNCE_PAUSE_RATE) ||
+    above(field(value, "bouncePauseMin"), BOUNCE_PAUSE_MIN)
+      ? "Looser bounce limits let a mailbox that bounces go on sending"
       : undefined,
   private_mailboxes: (value) =>
     field(value, "adminsCanReadContent") === false

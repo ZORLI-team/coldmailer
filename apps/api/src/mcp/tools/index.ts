@@ -9,6 +9,7 @@
  * schemas (`route-tools.ts`, CR-122), by the decision `decisions.ts` gives
  * it; a route a tool here covers names that tool instead.
  */
+import { z } from "zod";
 import type { Api } from "../../http/types.ts";
 import type { AgentTool } from "../../platform/buildbase/index.ts";
 import {
@@ -36,6 +37,7 @@ import {
   previewImportTool,
 } from "./companies.ts";
 import { addSendingDomainTool, checkSendingDomainTool, listSendingDomainsTool } from "./domains.ts";
+import { describeFields } from "./field-descriptions.ts";
 import { getHandoffLinkTool } from "./handoff.ts";
 import {
   getMailboxConnectOptionsTool,
@@ -147,10 +149,24 @@ export const TASK_WORK_TOOLS: ReadonlySet<string> = new Set([
   "research_companies",
   "get_company",
   "get_handoff_link",
+  // What the research guide tells an agent to use, step by step (CR-224).
+  "show_needs_you",
+  "list_offers",
+  "get_offer",
+  "create_offer",
+  "list_personas",
+  "get_persona",
+  "create_persona",
+  "list_companies",
+  "get_company_fit",
+  "list_do_not_contact",
+  "preview_import",
 ]);
 
 /** Every tool an agent gets: the hand-written ones, then the route tools of `api` (CR-122). */
 export function agentToolsOf(api: Api): AgentTool[] {
+  for (const { inputSchema } of OUTREACH_TOOLS)
+    if (inputSchema instanceof z.ZodType) describeFields(inputSchema);
   return [...OUTREACH_TOOLS, ...routeTools(api)];
 }
 

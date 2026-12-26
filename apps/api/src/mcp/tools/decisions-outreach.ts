@@ -54,7 +54,10 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   getOffer: tool("read", "get_offer"),
   saveOfferVersion: tool("write", "update_offer"),
   addApprovedAnswer: write(screenOf(APP_ROUTES.offer), { group: action(ANSWERS, "add") }),
-  removeApprovedAnswer: write(screenOf(APP_ROUTES.offer), { group: action(ANSWERS, "remove") }),
+  removeApprovedAnswer: write(screenOf(APP_ROUTES.offer), {
+    group: action(ANSWERS, "remove"),
+    destructive: true,
+  }),
   // Archiving (CR-123, FLOW-9): hidden from lists, kept whole, refused while in use.
   archiveOffer: archiving(screenOf(APP_ROUTES.offer), "archive_offer"),
   restoreOffer: archiving(screenOf(APP_ROUTES.offer), "restore_offer"),
@@ -81,7 +84,7 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   saveSequenceVersion: tool("write", "update_sequence"),
   enrolContact: link(APP_ROUTES.sequences, WHY.sends),
   listEnrollments: read({ name: "list_sequence_contacts" }),
-  stopEnrollment: write(APP_ROUTES.sequences, { name: "stop_sequence_contact" }),
+  stopEnrollment: write(APP_ROUTES.sequences, { name: "stop_sequence_contact", destructive: true }),
   // Companies and imports (T-047).
   listCompanies: tool("read", "list_companies"),
   getCompany: tool("read", "get_company"),
@@ -113,9 +116,9 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   getEmailGroup: read({ group: action(TASKS, "email_group") }),
   startEmailGroup: link(REVIEW, WHY.sends),
   approveEmailGroup: link(REVIEW, WHY.sends),
-  stopEmailGroup: link(REVIEW, WHY.sends),
-  sendBackEmailGroup: link(REVIEW, WHY.sends),
-  undoEmailGroup: link(REVIEW, WHY.sends),
+  stopEmailGroup: link(REVIEW, WHY.group),
+  sendBackEmailGroup: link(REVIEW, WHY.group),
+  undoEmailGroup: link(REVIEW, WHY.group),
   // Calibration and research (T-052, CR-121).
   getCalibration: read(),
   startCalibration: write(PERSONA, { group: action(CALIBRATION, "start"), credits: true }),
@@ -127,7 +130,7 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   stopPersonaResearch: write(PERSONA),
   // People added after their company's research (CR-175); each email still waits for Review.
   listNewPeople: read({ name: "list_new_people" }),
-  writeFirstEmails: write(PERSONA, { credits: true }),
+  writeFirstEmails: write(PERSONA),
   // Campaigns (T-053): launching and resuming start email.
   listCampaigns: tool("read", "list_campaigns"),
   createCampaign: tool("write", "create_campaign"),
