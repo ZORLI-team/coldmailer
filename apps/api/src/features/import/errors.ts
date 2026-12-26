@@ -36,6 +36,12 @@ export const IMPORT_ERRORS = Object.freeze({
     status: 404,
     description: "There is no such company in this workspace.",
   }),
+  partMissing: defineErrorCode("import.part_missing", {
+    kind: "permanent",
+    status: 500,
+    description:
+      "The rest of this import's file is gone. Import the file again: what is in already is skipped.",
+  }),
   importNotFound: defineErrorCode("import.not_found", {
     kind: "permanent",
     status: 404,

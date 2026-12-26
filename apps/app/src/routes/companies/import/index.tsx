@@ -19,6 +19,7 @@ import { gt } from "../../../components/guide/messages.ts";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { cow } from "../components/messages.ts";
 import { useCompaniesStyles } from "../../../styles/screens/companies.ts";
+import { ImportResultScreen } from "../components/import-result.tsx";
 import { ImportSummary } from "../components/import-summary.tsx";
 import { MappingFields } from "../components/mapping-fields.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
@@ -60,32 +61,7 @@ function ImportScreen() {
   const back = <Link to={APP_ROUTES.companies}>{cow("companies.back")}</Link>;
 
   if (result !== undefined)
-    return (
-      <div className="ce-app-page">
-        <PageHeader back={back} title={cow("companies.import.title")} />
-        <Notice title={cow("companies.done.title")} role="status">
-          {cow("companies.done.text", {
-            companies: result.companiesAdded,
-            contacts: result.contactsAdded,
-          })}
-        </Notice>
-        <ImportSummary
-          done
-          counts={{
-            rows: result.rows,
-            companies: result.companiesAdded,
-            contacts: result.contactsAdded,
-            skipped: result.skipped,
-          }}
-        />
-        <div className="ce-app-form__actions">
-          <Button onClick={restart}>{cow("companies.done.again")}</Button>
-          <Button asChild variant="primary">
-            <Link to={APP_ROUTES.companies}>{cow("companies.done.view")}</Link>
-          </Button>
-        </div>
-      </div>
-    );
+    return <ImportResultScreen started={result} back={back} onAgain={restart} />;
 
   if (!mayImport)
     return (

@@ -1,10 +1,36 @@
 /**
- * The policy numbers of docs/plan/CONSTANTS.md from its Tracking section on,
+ * The policy numbers of docs/plan/CONSTANTS.md from its Integrations section on,
  * in the same order; `table.ts` spreads them after the earlier sections.
  */
 import { policy } from "./define.ts";
 
 export const LATER_POLICY_CONSTANTS = Object.freeze({
+  // Integrations
+  WEBHOOK_REPLAY_WINDOW_SECONDS: policy(300, "seconds", "fixed"),
+  WEBHOOK_OUT_MAX_HOURS: policy(24, "hours", "fixed"),
+  WEBHOOK_OUT_TIMEOUT_SECONDS: policy(10, "seconds", "fixed"),
+  WEBHOOK_ENDPOINTS_MAX: policy(10, "endpoints", "fixed"),
+  BOOKING_CONNECTIONS_MAX: policy(20, "connections", "fixed"),
+  BOOKING_ATTENDEES_MAX: policy(50, "people", "fixed"),
+  BOOKING_LABEL_MAX_CHARACTERS: policy(80, "characters", "fixed"),
+  WEBHOOK_DELIVERIES_PAGE_SIZE: policy(50, "deliveries", "fixed"),
+  WEBHOOK_RETRIES_PER_SWEEP: policy(25, "deliveries", "fixed"),
+  WEBHOOK_RETRIES_READ_MAX: policy(250, "deliveries", "fixed"),
+  WEBHOOK_RETRY_LANES: policy(5, "workspaces", "fixed"),
+  WEBHOOK_DELIVERY_RETENTION_DAYS: policy(30, "days", "fixed"),
+  WEBHOOK_PURGE_WORKSPACES_PER_SWEEP: policy(10, "workspaces", "fixed"),
+  API_KEYS_MAX: policy(20, "keys", "fixed"),
+  MCP_RATE_LIMIT_REQUESTS: policy(600, "requests", "fixed"),
+  MCP_RATE_LIMIT_PERIOD_SECONDS: policy(60, "seconds", "fixed"),
+  API_RATE_LIMIT_REQUESTS: policy(600, "requests", "fixed"),
+  API_RATE_LIMIT_PERIOD_SECONDS: policy(60, "seconds", "fixed"),
+  PUBLIC_RATE_LIMIT_REQUESTS: policy(60, "requests", "fixed"),
+  PUBLIC_RATE_LIMIT_PERIOD_SECONDS: policy(60, "seconds", "fixed"),
+  MCP_TOOLS_MAX: policy(120, "tools", "fixed"),
+  MCP_CARD_NAMES_MAX: policy(2, "names", "fixed"),
+  MCP_SKILL_ITEMS_MAX: policy(10, "items", "fixed"),
+  MCP_SKILL_WORKSPACES_MAX: policy(5, "workspaces", "fixed"),
+  SKILL_DESCRIPTION_MAX_CHARACTERS: policy(1024, "characters", "fixed"),
   // Tracking
   TRACKING_BLOCKED_COUNTRIES: policy(["FR"], "ISO country codes", "instance"),
   TRACKING_SUGGESTED_OFF_REGIONS: policy(["EU", "UK"], "regions", "instance"),

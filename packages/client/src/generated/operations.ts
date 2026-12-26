@@ -1773,6 +1773,10 @@ export interface Operations {
           | "companiesAdded"
           | "contactsAdded"
           | "skipped"
+          | "skippedCount"
+          | "status"
+          | "rowsDone"
+          | "failureCode"
           | "importedBy"
           | "importedAt"
         )[];

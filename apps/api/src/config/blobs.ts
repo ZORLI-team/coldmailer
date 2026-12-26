@@ -8,6 +8,8 @@ import { workerEnv } from "./worker-env.ts";
 export const WORKSPACE_BLOBS = Object.freeze({
   /** Raw mail (`raw/<workspace>/<message>.eml`). */
   raw: "raw/",
+  /** The parts of a large import that are still to come (CR-232). */
+  imports: "imports/",
   /** Workspace exports (F-052). */
   exports: "exports/",
   /** Events that left the database (CR-231). */

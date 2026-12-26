@@ -28,4 +28,5 @@ export { companyRoutes, importRoutes } from "./http/index.ts";
 export { previewImport, runImport, type ImportInput, type ImportPreview } from "./importing.ts";
 export { contactDirectory, contactSource, contactTimeZone } from "./lookups.ts";
 export { planImport } from "./plan.ts";
-export { SKIP_REASONS, type SkipReason } from "./rows.ts";
+export { SKIP_REASONS, type SkipReason } from "./skip-reasons.ts";
+export { importFinisher, importPartSaver } from "./background.ts";

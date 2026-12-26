@@ -8,7 +8,7 @@
  * with the reason; a row whose company is fine but whose person is not
  * keeps the company and reports the person.
  */
-import { IMPORT_FIELD_MAX_CHARACTERS, IMPORT_ROWS_MAX } from "@ce/core/constants";
+import { IMPORT_FIELD_MAX_CHARACTERS, IMPORT_FILE_ROWS_MAX } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import { normalizeDomain } from "@ce/adapters/addresses";
 import type { ImportSkip } from "@ce/db";
@@ -17,21 +17,7 @@ import { isTimeZone } from "../sequences/window.ts";
 import type { CsvTable } from "./csv.ts";
 import { IMPORT_ERRORS } from "./errors.ts";
 import type { ColumnMapping, ImportField } from "./fields.ts";
-
-export const SKIP_REASONS = [
-  "missing_domain",
-  "invalid_domain",
-  "personal_email_domain",
-  "value_too_long",
-  "invalid_email",
-  "invalid_time_zone",
-  "duplicate_in_file",
-  "already_in_workspace",
-  "suppressed",
-  "do_not_contact",
-  "company_archived",
-] as const;
-export type SkipReason = (typeof SKIP_REASONS)[number];
+import type { SkipReason } from "./skip-reasons.ts";
 
 export interface CompanyCandidate {
   readonly row: number;
@@ -86,9 +72,9 @@ export function employeesOf(value: string): number | null {
 }
 
 function refuseLong(count: number): void {
-  if (count > IMPORT_ROWS_MAX)
+  if (count > IMPORT_FILE_ROWS_MAX)
     throw new AppError(IMPORT_ERRORS.tooManyRows, {
-      details: { rows: count, max: IMPORT_ROWS_MAX },
+      details: { rows: count, max: IMPORT_FILE_ROWS_MAX },
     });
 }
 

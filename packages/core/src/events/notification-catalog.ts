@@ -9,6 +9,7 @@
 import { z } from "zod";
 import { defineEvent } from "./define.ts";
 import { DATA_RIGHTS_EVENTS } from "./data-rights-catalog.ts";
+import { IMPORT_EVENTS } from "./import-catalog.ts";
 import { MEETING_EVENTS } from "./meeting-catalog.ts";
 import { WEBHOOK_EVENTS } from "./webhook-catalog.ts";
 import { TASK_EVENTS } from "../tasks/events.ts";
@@ -62,6 +63,7 @@ export const NOTIFICATION_EVENTS = Object.freeze({
   ...MEETING_EVENTS,
   // F-052 (T-065): workspace exports and deleted people.
   ...DATA_RIGHTS_EVENTS,
+  ...IMPORT_EVENTS,
   // Tasks the workspace's agents do (CR-185).
   ...TASK_EVENTS,
 });

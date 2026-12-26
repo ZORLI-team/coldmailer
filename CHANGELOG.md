@@ -6,6 +6,9 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- Import up to 50,000 rows in one file or list, 50 times as many as before (CR-232). Above 1,000 rows the import goes on in the background; its screen shows how far it is, and you can leave the page. If it stops part way, what it added stays, and importing the file again adds the rest.
+  - API: `POST /v1/imports` answers `status: "running"` for such a file; read `GET /v1/imports/{id}` until it is `done` or `failed`. Imports and previews also answer `skippedCount`, and list the first 2,000 skipped rows.
+  - Self-hosters: migration `0084_import_parts` adds five columns to `imports`. While an import runs, its rows are in your bucket under `imports/`, and go when it ends. No new resource, permission or console step.
 - Older events live in file storage (CR-231). An event stays in the database for 30 days, then moves to a file in R2, where it is kept until it is 365 days old, as before. Read them under **Events from before** in **Settings → Event log**, with `GET /v1/events/archives` and `GET /v1/events/archives/{id}`, or one at a time by id with `GET /v1/events/{id}`. A workspace export holds them too. Agents have `get_older_events`.
   - **Changed for API callers:** `GET /v1/events` answers the last 30 days only.
   - Self-hosters: migration `0083_event_archives` adds one empty table. The files go to the bucket you already have, under `events/`. Each workspace's older events move at up to 50,000 an hour, starting in the first hour after the upgrade; nothing is deleted that was not deleted before. If you restore the database from a backup file, keep the bucket: events older than 30 days are only there. No new resource, permission or console step.

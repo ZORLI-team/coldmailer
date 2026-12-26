@@ -140,7 +140,9 @@ Severity: **Blocker** stops the product before 100M. **High** badly hurts users 
 - **Who feels it:** team inbox users. Search slows, then times out at D1's 30-second query cap.
 - **Fix:** index only inbound mail and the last 12 months, or move search to a per-workspace index. A per-workspace D1 (SCALE-1) keeps each index small.
 
-### SCALE-5 · High · Importing 1,000 rows at a time
+### SCALE-5 · Mostly fixed in CR-232 · High · Importing 1,000 rows at a time
+
+**Since CR-232** one file or list holds up to `IMPORT_FILE_ROWS_MAX` = 50,000 rows. It is read once and imported in the background, 1,000 rows at a time, with progress and a report; the same endpoint serves agents and CRM sync. 100M contacts are then about 2,000 files. A larger file needs an upload straight to R2, past the 10 MB a request may hold.
 
 - **What breaks:** 100M contacts means about 100,000 uploads (`IMPORT_ROWS_MAX` = 1,000, `IMPORT_CSV_MAX_CHARACTERS` = 2M), with dedupe and do-not-contact checks repeated in each.
 - **Who feels it:** founders and agencies with big lists. They spend hours uploading and end up with duplicates across files.
@@ -237,7 +239,7 @@ Changed on 26 December 2026.
 2. Done in CR-231: events stay in D1 for 30 days, with the older ones in R2 (SCALE-2). One database then holds about three times as many worked contacts.
 3. Give each workspace its own database (SCALE-1), and split a workspace that outgrows one. This lifts the 10 GB wall and keeps one customer from slowing the others.
 4. Stop-on-reply already holds follow-ups while a mailbox's sync is stale (CR-191, SCALE-7).
-5. Add bulk import through R2 and a queue, batches that continue on their own, and exports in parts (SCALE-5, 8, 10, 14).
+5. Bulk import through R2 and a queue is done in CR-232 (SCALE-5). Add batches that continue on their own, and exports in parts (SCALE-5, 8, 10, 14).
 6. Move search to an index per workspace (SCALE-4, 13), replace small per-minute sweeps with queued due items, and add the campaign forecast (SCALE-9, 11).
 
 Each step becomes a change request in `CHANGE-REQUESTS.md` and then tasks in `TASKS.md` when it is picked up. Step 1 also needs a decision in `DECISIONS.md` (database per workspace, and how migrations run across many databases).

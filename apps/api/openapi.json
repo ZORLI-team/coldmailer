@@ -5241,9 +5241,22 @@
           "rows": { "type": "integer" },
           "companies": { "type": "integer", "description": "New companies the import would add." },
           "contacts": { "type": "integer", "description": "New people the import would add." },
-          "skipped": { "type": "array", "items": { "$ref": "#/components/schemas/ImportSkip" } }
+          "skipped": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ImportSkip" },
+            "description": "The first 2000 rows left out, each with its reason."
+          },
+          "skippedCount": { "type": "integer", "description": "How many rows were left out." }
         },
-        "required": ["columns", "mapping", "rows", "companies", "contacts", "skipped"]
+        "required": [
+          "columns",
+          "mapping",
+          "rows",
+          "companies",
+          "contacts",
+          "skipped",
+          "skippedCount"
+        ]
       },
       "ImportMapping": {
         "type": "object",
@@ -5303,7 +5316,7 @@
               "csv": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 2000000,
+                "maxLength": 8000000,
                 "description": "The file's text: a header row, then one company (and at most one person) per row."
               },
               "fileName": { "type": ["string", "null"], "maxLength": 200, "default": null },
@@ -5319,7 +5332,7 @@
               "domains": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 2000000,
+                "maxLength": 8000000,
                 "description": "Domains or website addresses, one per line (or separated by commas or spaces)."
               }
             },
@@ -5366,7 +5379,22 @@
           "rows": { "type": "integer" },
           "companiesAdded": { "type": "integer" },
           "contactsAdded": { "type": "integer" },
-          "skipped": { "type": "array", "items": { "$ref": "#/components/schemas/ImportSkip" } },
+          "skipped": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ImportSkip" },
+            "description": "The first 2000 rows left out, each with its reason."
+          },
+          "skippedCount": { "type": "integer", "description": "How many rows were left out." },
+          "status": {
+            "type": "string",
+            "enum": ["running", "done", "failed"],
+            "description": "A file of many rows is imported in the background: `running` until its last part is in. What a `failed` one added stays; import the file again for the rest."
+          },
+          "rowsDone": {
+            "type": "integer",
+            "description": "How many of `rows` it has been through."
+          },
+          "failureCode": { "type": ["string", "null"] },
           "importedBy": { "type": "string" },
           "importedAt": { "type": "integer" }
         },
@@ -5379,6 +5407,10 @@
           "companiesAdded",
           "contactsAdded",
           "skipped",
+          "skippedCount",
+          "status",
+          "rowsDone",
+          "failureCode",
           "importedBy",
           "importedAt"
         ]
@@ -8910,7 +8942,7 @@
           "csv": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 2000000,
+            "maxLength": 8000000,
             "description": "CSV text with a domain, website or email column, or one domain a line. Web and email addresses are read as their domain."
           },
           "source": {
@@ -18813,6 +18845,7 @@
         "operationId": "runImport",
         "tags": ["imports"],
         "summary": "Import companies and people from a CSV or a domain list",
+        "description": "Up to 1000 rows are in when this answers. A longer file is imported in the background: the answer's `status` is `running`; read `getImport` until it is `done` or `failed`.",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -18890,12 +18923,16 @@
                   "companiesAdded",
                   "contactsAdded",
                   "skipped",
+                  "skippedCount",
+                  "status",
+                  "rowsDone",
+                  "failureCode",
                   "importedBy",
                   "importedAt"
                 ]
               },
               "minItems": 1,
-              "maxItems": 10,
+              "maxItems": 14,
               "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
             },
             "required": false,

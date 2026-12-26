@@ -19,6 +19,7 @@ import { stageColumn, scopeColumns } from "./columns.ts";
 const IMPORT_SOURCES = ["csv", "domains", "discovery"] as const;
 // `mail`: made from an address's domain when the first thread with it opened (CR-124).
 const COMPANY_SOURCES = [...IMPORT_SOURCES, "mail"] as const;
+const IMPORT_STATUSES = ["running", "done", "failed"] as const;
 export type ImportSource = (typeof IMPORT_SOURCES)[number];
 export type CompanySource = (typeof COMPANY_SOURCES)[number];
 
@@ -123,6 +124,15 @@ export const imports = sqliteTable(
     contactsAdded: integer("contacts_added").notNull(),
     skipped: text("skipped", { mode: "json" }).$type<ImportSkip[]>().notNull(),
     importedBy: text("imported_by").notNull(),
+    /** Every skipped row; `skipped` lists the first IMPORT_SKIPS_KEPT. Null before CR-232: all are listed. */
+    skippedCount: integer("skipped_count"),
+    /** A large file is imported in parts by the queue (CR-232): `running` until the last is done. */
+    status: text("status", { enum: IMPORT_STATUSES }).notNull().default("done"),
+    /** Its rows, IMPORT_ROWS_MAX at a time, and how many of those parts are in. */
+    parts: integer("parts").notNull().default(1),
+    partsDone: integer("parts_done").notNull().default(1),
+    /** The error code when it stopped part way; what was added stays. */
+    failureCode: text("failure_code"),
   },
   (table) => [index("imports_workspace_created").on(table.workspaceId, table.createdAt)],
 );

@@ -1,11 +1,12 @@
 /**
  * Saves an import (AC-F036-1): its record, the new companies and the new
- * people, in one D1 batch, so an import lands whole or not at all. Inserts
+ * people, in one D1 batch, so an import lands whole or not at all; a large
+ * one does so part by part (`background.ts`, CR-232). Inserts
  * are split so no statement binds more values than D1 allows. Two imports
  * adding the same domain at the same moment cannot both win: the unique
  * index refuses the second batch as a conflict, and nothing of it is kept.
  */
-import { COMPANIES_PAGE_SIZE } from "@ce/core/constants";
+import { COMPANIES_PAGE_SIZE, IMPORT_SKIPS_KEPT } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import type { Id, IdFactory } from "@ce/core/ids";
 import {
@@ -15,8 +16,10 @@ import {
   eq,
   imports,
   type Database,
+  type ImportSkip,
   type ImportSource,
   type Row,
+  type ScopedRepository,
 } from "@ce/db";
 import { linkPendingIntroductions } from "../accounts/introductions.ts";
 import { IMPORT_ERRORS } from "./errors.ts";
@@ -58,7 +61,11 @@ export async function findImport(
   return row ?? null;
 }
 
-async function importOf(db: Database, workspaceId: Id<"ws">, importId: string): Promise<ImportRow> {
+export async function importOf(
+  db: Database,
+  workspaceId: Id<"ws">,
+  importId: string,
+): Promise<ImportRow> {
   const row = await findImport(db, workspaceId, importId);
   if (row === null) throw new AppError(IMPORT_ERRORS.importNotFound);
   return row;
@@ -72,14 +79,13 @@ export async function recentImports(db: Database, workspaceId: Id<"ws">): Promis
   });
 }
 
-export async function saveImport(
-  context: SaveContext,
+/** What a plan adds, as the queries of one batch, with how many rows of each. */
+export async function additionsOf(
+  context: Omit<SaveContext, "db"> & { readonly workspace: ScopedRepository },
   plan: ImportPlan,
-  record: ImportRecord,
-): Promise<ImportRow> {
-  const { db, newId, workspaceId, userId } = context;
-  const workspace = db.forWorkspace(workspaceId);
-  const importId = newId("cor");
+  { importId, source }: { readonly importId: Id<"cor">; readonly source: ImportSource },
+) {
+  const { workspace, newId, userId } = context;
   const companyIds = new Map<string, Id<"co">>();
   const companyRows = plan.companies.map((company) => {
     const id = newId("co");
@@ -92,7 +98,7 @@ export async function saveImport(
       industry: company.industry,
       location: company.location,
       status: NEW_STATUS,
-      source: record.source,
+      source,
       importId,
       addedBy: userId,
     };
@@ -115,17 +121,6 @@ export async function saveImport(
       },
     ];
   });
-  const insertImport = workspace.insert(imports, {
-    id: importId,
-    source: record.source,
-    fileName: record.fileName,
-    mapping: record.mapping,
-    rows: record.rows,
-    companiesAdded: companyRows.length,
-    contactsAdded: contactRows.length,
-    skipped: [...plan.skipped],
-    importedBy: userId,
-  });
   // People someone at a company named without an address may be among them (CR-128).
   const introductions = await linkPendingIntroductions(
     workspace,
@@ -134,15 +129,52 @@ export async function saveImport(
     ),
     contactRows,
   );
+  return {
+    companies: companyRows.length,
+    contacts: contactRows.length,
+    queries: [
+      ...slices(companyRows, valuesEach(companyRows)).map((slice) =>
+        workspace.insert(companies, slice),
+      ),
+      ...slices(contactRows, valuesEach(contactRows)).map((slice) =>
+        workspace.insert(contacts, slice),
+      ),
+      ...introductions,
+    ],
+  };
+}
+
+/** The first of the skipped rows, and how many there are. */
+export const skipsOf = (skipped: readonly ImportSkip[]) => ({
+  skipped: skipped.slice(0, IMPORT_SKIPS_KEPT),
+  skippedCount: skipped.length,
+});
+
+export async function saveImport(
+  context: SaveContext,
+  plan: ImportPlan,
+  record: ImportRecord,
+): Promise<ImportRow> {
+  const { db, newId, workspaceId, userId } = context;
+  const workspace = db.forWorkspace(workspaceId);
+  const importId = newId("cor");
+  const added = await additionsOf({ ...context, workspace }, plan, {
+    importId,
+    source: record.source,
+  });
   const results = await db.batch([
-    insertImport,
-    ...slices(companyRows, valuesEach(companyRows)).map((slice) =>
-      workspace.insert(companies, slice),
-    ),
-    ...slices(contactRows, valuesEach(contactRows)).map((slice) =>
-      workspace.insert(contacts, slice),
-    ),
-    ...introductions,
+    workspace.insert(imports, {
+      id: importId,
+      source: record.source,
+      fileName: record.fileName,
+      mapping: record.mapping,
+      rows: record.rows,
+      companiesAdded: added.companies,
+      contactsAdded: added.contacts,
+      ...skipsOf(plan.skipped),
+      importedBy: userId,
+    }),
+    ...added.queries,
   ]);
   const [saved] = results[0] as ImportRow[];
   return saved ?? (await importOf(db, workspaceId, importId));
