@@ -16,6 +16,7 @@ import {
   domainFailed,
   mailboxDisconnected,
   mailboxPaused,
+  mailboxSignedOut,
   providerAppBroken,
   systemAlert,
 } from "./mailbox-notices.ts";
@@ -40,6 +41,7 @@ export const NOTIFICATION_HANDLERS = Object.freeze({
   reminded: "notifications.approval_reminded",
   escalated: "notifications.approval_escalated",
   disconnected: "notifications.mailbox_disconnected",
+  signedOut: "notifications.mailbox_signed_out",
   paused: "notifications.mailbox_paused",
   domain: "notifications.domain_failed",
   providerApp: "notifications.provider_app_broken",
@@ -78,6 +80,8 @@ export const escalationNotifier = (source?: NotifyDepsSource) =>
   notificationHandler(H.escalated, approvalEscalated, source);
 export const disconnectNotifier = (source?: NotifyDepsSource) =>
   notificationHandler(H.disconnected, mailboxDisconnected, source);
+export const signedOutNotifier = (source?: NotifyDepsSource) =>
+  notificationHandler(H.signedOut, mailboxSignedOut, source);
 export const pauseNotifier = (source?: NotifyDepsSource) =>
   notificationHandler(H.paused, mailboxPaused, source);
 export const domainNotifier = (source?: NotifyDepsSource) =>

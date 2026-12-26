@@ -136,7 +136,11 @@ function refresh(repository: ScopedRepository, target: IndexTarget): ScopedQuery
   );
 }
 
-/** Waiting for a reply: they wrote last, and their intent asks for one (or is not known yet). */
+/**
+ * Waiting for a reply: they wrote last, and their intent asks for one or is
+ * not settled yet. An intent that waits for a person's look ("may ask to
+ * stop") hides nothing (CR-221).
+ */
 function deriveNeedsReply(repository: ScopedRepository, target: IndexTarget) {
   const thread = eq(inboxThreads.threadId, target.threadId);
   const noReply = [...NO_REPLY_INTENTS];
@@ -147,7 +151,11 @@ function deriveNeedsReply(repository: ScopedRepository, target: IndexTarget) {
       and(
         thread,
         eq(inboxThreads.lastDirection, "inbound"),
-        or(isNull(inboxThreads.intent), notInArray(inboxThreads.intent, noReply)),
+        or(
+          isNull(inboxThreads.intent),
+          notInArray(inboxThreads.intent, noReply),
+          ne(inboxThreads.triageStatus, "completed"),
+        ),
       ),
     ),
     repository.update(
@@ -158,7 +166,7 @@ function deriveNeedsReply(repository: ScopedRepository, target: IndexTarget) {
         or(
           isNull(inboxThreads.lastDirection),
           ne(inboxThreads.lastDirection, "inbound"),
-          inArray(inboxThreads.intent, noReply),
+          and(inArray(inboxThreads.intent, noReply), eq(inboxThreads.triageStatus, "completed")),
         ),
       ),
     ),

@@ -48,14 +48,19 @@ export class WorkspaceLive extends DurableObject {
     let told = 0;
     for (const socket of this.ctx.getWebSockets()) {
       const viewer = socket.deserializeAttachment() as LiveViewer | null;
-      if (viewer === null) continue;
-      if (viewer.mailboxIds.includes(change.mailboxId)) {
-        socket.send(JSON.stringify({ type: "thread.changed", ...change }));
-        told += 1;
+      // A socket told to renew is listed until its close completes, and refuses a send (CR-221).
+      if (viewer === null || socket.readyState !== WebSocket.OPEN) continue;
+      try {
+        if (viewer.mailboxIds.includes(change.mailboxId)) {
+          socket.send(JSON.stringify({ type: "thread.changed", ...change }));
+          told += 1;
+        }
+        // A socket due to renew still gets this change first, so the renewal loses nothing
+        // (CR-123, PERF-14); the app then opens a new one with a fresh ticket.
+        if (viewer.until <= now) socket.close(LIVE_RENEW_CLOSE_CODE, "renew");
+      } catch {
+        // It closed in between: the app connects again and reads what it missed; the rest are told.
       }
-      // A socket due to renew still gets this change first, so the renewal loses nothing
-      // (CR-123, PERF-14); the app then opens a new one with a fresh ticket.
-      if (viewer.until <= now) socket.close(LIVE_RENEW_CLOSE_CODE, "renew");
     }
     return told;
   }

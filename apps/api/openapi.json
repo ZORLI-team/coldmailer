@@ -12464,7 +12464,7 @@
         "operationId": "removeSendingDomain",
         "tags": ["domains"],
         "summary": "Remove a sending domain",
-        "description": "Its mailboxes stop sending cold email until the domain is added again.",
+        "description": "Its mailboxes stop sending, replies included, until the domain is added again.",
         "x-permission": "settings.update",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [

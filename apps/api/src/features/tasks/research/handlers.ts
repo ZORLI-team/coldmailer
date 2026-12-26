@@ -3,13 +3,15 @@
  * `src/events/handlers/index.ts`.
  *
  * - `research.handed_over`: a run saved a company's pages: the task to
- *   research it;
+ *   research it; when none can be added, the run ends, so the company can be
+ *   researched again (CR-221);
  * - `task.finished`, `task.failed` and `task.cancelled`: the run goes on
  *   from the answers, or ends.
  *
  * Idempotent: a run has one task, and each end of it starts one instance.
  */
 import type { EventEnvelope } from "@ce/core/events";
+import { toAppError } from "@ce/core/errors";
 import { idSchema } from "@ce/core/ids";
 import { RESEARCH_COMPANY } from "@ce/core/tasks";
 import { parseWith } from "@ce/core/validation";
@@ -30,8 +32,19 @@ export const companyToResearch = (): EventHandler =>
     name: RESEARCH_TASK_HANDLERS.asked,
     async handle(event: EventEnvelope, context: HandlerContext) {
       const run = parseWith(handedOver, event.payload, { source: "research.handed_over payload" });
-      const { askForResearch } = await import("./add.ts");
-      await askForResearch(await taskContextOf(event, context), run);
+      const [{ askForResearch }, { endUnasked }] = await Promise.all([
+        import("./add.ts"),
+        import("./finish.ts"),
+      ]);
+      const work = await taskContextOf(event, context);
+      try {
+        if ((await askForResearch(work, run)) !== null) return;
+      } catch (error) {
+        const { code, kind } = toAppError(error);
+        if (kind === "retryable") throw error;
+        context.logger.warn("research not asked of an agent", { code });
+      }
+      await endUnasked(work, run);
     },
   });
 

@@ -24,6 +24,7 @@ export const DRAFT_CHECK_VALUES = Object.freeze([
   "wrong_language",
   "signature_in_body",
   "no_next_step",
+  "banned_phrase",
 ] as const);
 
 /** Why a draft needs a person's input: its checks failed. */

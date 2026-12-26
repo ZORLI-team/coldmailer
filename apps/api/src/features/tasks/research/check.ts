@@ -1,9 +1,10 @@
 /**
  * What the product itself asks of a research result (CR-185), beside the
  * form: every rule of the persona is answered, a quote is short enough to
- * use, and each person is named on the page given for them.
+ * use, and each person is named on the page given for them. Everyone who is
+ * wrong is named at once, and the last try keeps the others (CR-221).
  */
-import { RESEARCH_SNIPPET_MAX_CHARACTERS } from "@ce/core/constants";
+import { RESEARCH_SNIPPET_MAX_CHARACTERS, TASK_RESULT_TRIES_MAX } from "@ce/core/constants";
 import { normalizeAddress } from "@ce/adapters/addresses";
 import { unknownMustHaves } from "@ce/core/fit";
 import {
@@ -12,10 +13,12 @@ import {
   unanswered,
   verdictsOf,
   type TaskAnswers,
+  type TaskCell,
   type TaskFieldProblem,
 } from "@ce/core/tasks";
 import type { TaskContext, TaskRow } from "../context.ts";
 import { personaRank, type PersonaTargets } from "../../contacts/find/titles.ts";
+import { NOT_FOUND, type Checked } from "../work/check.ts";
 import type { PageLooker } from "../work/pages.ts";
 import { asksOf, briefOfTask, personaOf, type Persona } from "./asks.ts";
 import { givenTimeZone, peopleIn, timeZoneIn, type NamedPerson } from "./people.ts";
@@ -83,24 +86,59 @@ async function personProblem(
   return null;
 }
 
+const peopleRows = (rows: readonly (string | Record<string, TaskCell>)[]) =>
+  rows.filter((row) => typeof row !== "string");
+
+/** `checked` with its people looked up; the same when the task is no research, or names nobody. */
+export async function withPeopleRead(
+  context: TaskContext,
+  task: TaskRow,
+  checked: Checked,
+  pages: PageLooker,
+): Promise<Checked> {
+  const { people: answer, ...others } = checked.accepted;
+  if (answer === undefined || !Array.isArray(answer.value)) return checked;
+  const brief = await briefOfTask(context, task);
+  const persona = brief === null ? null : await personaOf(context.repository, brief);
+  if (persona === null) return checked;
+  const read = await Promise.all(
+    peopleRows(answer.value).map(async (row) => {
+      const [person] = peopleIn({ people: { ...answer, value: [row] } });
+      return {
+        row,
+        wrong: person === undefined ? null : await personProblem(pages, person, persona),
+      };
+    }),
+  );
+  const wrong = read.flatMap((each) => each.wrong ?? []);
+  const [first] = wrong;
+  if (first === undefined) return checked;
+  if (task.tries + 1 >= TASK_RESULT_TRIES_MAX) {
+    const good = read.filter((each) => each.wrong === null).map(({ row }) => row);
+    const people = good.length > 0 ? { ...answer, value: good } : NOT_FOUND;
+    return { ...checked, accepted: { ...others, people } };
+  }
+  const expected = wrong.map((each) => `${String(each.sent)}: ${each.expected}`);
+  const all = {
+    ...first,
+    expected: `Correct or leave out these people, then send everyone again. ${expected.join(". ")}`,
+  };
+  return { accepted: others, problems: [...checked.problems, wrong.length === 1 ? first : all] };
+}
+
 export async function researchProblems(
   context: TaskContext,
   task: TaskRow,
   answers: TaskAnswers,
-  { finish, pages }: { finish: boolean; pages: PageLooker },
+  { finish }: { finish: boolean },
 ): Promise<TaskFieldProblem[]> {
   const brief = await briefOfTask(context, task);
   const persona = brief === null ? null : await personaOf(context.repository, brief);
   if (persona === null) return [];
-  const people = await Promise.all(
-    peopleIn(answers).map((each) => personProblem(pages, each, persona)),
-  );
-  const first = people.find((problem) => problem !== null);
   const open = finish ? unanswered(asksOf(persona), answers) : [];
   return [
     ...longQuotes(answers),
     ...timeZoneProblem(answers),
-    ...(first === undefined ? [] : [first]),
     ...open.map((name) => ({
       name,
       code: "missing" as const,

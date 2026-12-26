@@ -110,6 +110,7 @@ export function OAuthStep({
     >
       <Choice
         label={mt("mailboxConnect.visibility")}
+        hint={mt("mailboxConnect.visibility.reconnect")}
         value={visibility}
         options={[
           { value: "personal", label: mt("mailboxConnect.visibility.personal") },

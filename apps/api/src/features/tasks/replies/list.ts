@@ -24,9 +24,10 @@ import { MS_PER_MINUTE } from "@ce/core/time";
 import {
   and,
   contacts,
+  drafts,
   eq,
   inArray,
-  isNotNull,
+  inJsonList,
   isNull,
   messages,
   ne,
@@ -84,27 +85,27 @@ export async function ofKind(context: TaskContext, key: string): Promise<Conditi
   return eq(tasks.typeId, type?.id ?? "");
 }
 
-/** The tasks about other messages of the conversation. */
-const earlier = ({ threadId, messageId }: ReplyAt) =>
-  and(
+/** The tasks about their earlier messages; events can arrive in another order (CR-221). */
+async function earlier(context: TaskContext, { threadId, messageId }: ReplyAt) {
+  return and(
     eq(tasks.threadId, threadId),
-    isNotNull(tasks.messageId),
-    ne(tasks.messageId, messageId),
+    inJsonList(tasks.messageId, await answeredBy(context, threadId, messageId)),
     // What a rule asked for, such as a demo, is still wanted.
     isNull(tasks.ruleId),
   );
+}
 
-/** The prospect's messages of the conversation that our message came after. */
+/** The prospect's messages of the conversation that this message came after. */
 export async function answeredBy(
   { repository }: Pick<TaskContext, "repository">,
   threadId: string,
   messageId: string,
 ): Promise<string[]> {
   const rows = await repository.select(messages, { where: eq(messages.threadId, threadId) });
-  const ours = rows.find(({ id }) => id === messageId);
-  if (ours === undefined) return [];
+  const after = rows.find(({ id }) => id === messageId);
+  if (after === undefined) return [];
   return rows
-    .filter((row) => row.direction === "inbound" && arrivedAt(row) < arrivedAt(ours))
+    .filter((row) => row.direction === "inbound" && arrivedAt(row) < arrivedAt(after))
     .map(({ id }) => id);
 }
 
@@ -127,10 +128,10 @@ async function answeredAlready(
 async function add(
   context: TaskContext,
   reply: ReplyAt,
-  task: Pick<NewTask, "type" | "title" | "details" | "fields" | "dueAt" | "waitsFor">,
+  task: Pick<NewTask, "type" | "title" | "details" | "fields" | "dueAt" | "waitsFor" | "again">,
 ): Promise<CreatedTask> {
   const { messageId, threadId, mailboxId } = reply;
-  await cancelTasks(context, earlier(reply), "wrote_again");
+  await cancelTasks(context, await earlier(context, reply), "wrote_again");
   return await createTask(
     context,
     { userId: PRODUCT, mailboxIds: [mailboxId] },
@@ -197,7 +198,19 @@ function readingOf({ summary, details, intent }: Row<typeof triageResults>): str
   ];
 }
 
-/** Asks an agent to answer the reply; null when we already did. */
+/** Whether the reply has an answer waiting, approved or on its way. */
+async function hasAnswer({ repository }: TaskContext, { messageId }: ReplyAt): Promise<boolean> {
+  const rows = await repository.select(drafts, {
+    where: and(eq(drafts.messageId, messageId), ne(drafts.status, "discarded")),
+    limit: 1,
+  });
+  return rows.length > 0;
+}
+
+/**
+ * Asks an agent to answer the reply; null when we already did. One whose
+ * answer was discarded, by a label since corrected, gets a new one (CR-221).
+ */
 export async function askToAnswer(
   context: TaskContext,
   reply: ReplyAt,
@@ -220,6 +233,7 @@ export async function askToAnswer(
     ].join("\n"),
     dueAt: addWorkingHours(context.runtime.now(), TASK_ANSWER_REPLY_HOURS),
     waitsFor,
+    again: !(await hasAnswer(context, reply)),
   });
 }
 

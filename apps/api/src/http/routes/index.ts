@@ -114,6 +114,7 @@ import {
   unsubscribeHostHandler,
 } from "../../features/suppression/hosts/index.ts";
 import { workspaceMailboxes } from "../../objects/mailbox-coordinator/archive.ts";
+import { timedFetch } from "../../observability/outgoing.ts";
 import { tokenRefreshers } from "../../objects/mailbox-coordinator/refresher.ts";
 import { setWorkspaceDirectory } from "../../platform/buildbase/index.ts";
 import { ownershipRoutes, resourceRoutes } from "../../platform/ownership/http/index.ts";
@@ -154,7 +155,7 @@ settingsSections.define(privateMailboxesSection);
 workspaceMailboxes.define(mailboxLister);
 providerAppMailboxes.define(mailboxCounter);
 // Gmail (T-025): Google's OAuth connects Gmail mailboxes, and the coordinators refresh their tokens.
-const google = googleOAuth((input, init) => fetch(input, init));
+const google = googleOAuth(timedFetch((input, init) => fetch(input, init)));
 oauthConnectors.define("google", google.connector);
 tokenRefreshers.define("google", google.refresher);
 // SMTP and IMAP (T-026): both servers are signed in to over Workers' TCP sockets before a mailbox is saved.

@@ -228,6 +228,7 @@ export async function agentsAtWork(
       groupBy: [taskHistory.agentId, taskHistory.kind],
     },
   );
+  const refused = await refusedToday(repository, now);
   const today = (agentId: string, kinds: readonly string[]) =>
     lines
       .filter((line) => line.agentId === agentId && kinds.includes(line.kind))
@@ -236,8 +237,32 @@ export async function agentsAtWork(
     agent,
     tasks: held.filter(({ agentId }) => agentId === agent.id),
     doneToday: today(agent.id, ["submitted", "finished"]),
-    sentBackToday: today(agent.id, ["needs_fixing"]),
+    sentBackToday:
+      today(agent.id, ["needs_fixing"]) + refused.filter((id) => id === agent.id).length,
   }));
+}
+
+/** The agent of each result a person sent back or refused in the last day (CR-221). */
+async function refusedToday(
+  repository: TaskContext["repository"],
+  now: number,
+): Promise<(string | null)[]> {
+  const refusals = and(
+    gt(taskHistory.createdAt, now - MS_PER_DAY),
+    inArray(taskHistory.kind, ["changes_asked", "rejected"]),
+  );
+  const decided = await repository.select(taskHistory, { where: refusals });
+  const sent = await repository.select(taskHistory, {
+    where: and(
+      eq(taskHistory.kind, "submitted"),
+      inArray(taskHistory.taskId, repository.values(taskHistory, taskHistory.taskId, refusals)),
+    ),
+    orderBy: [desc(taskHistory.version)],
+  });
+  return decided.map(
+    ({ taskId, version }) =>
+      sent.find((line) => line.taskId === taskId && line.version < version)?.agentId ?? null,
+  );
 }
 
 /** What is paused as a whole: the workspace, people by user id, and types by id. */

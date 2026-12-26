@@ -31,6 +31,8 @@ export interface FolderState {
 export interface FetchedRecord {
   readonly uid: number;
   readonly internalDate: number;
+  /** The message's bytes as the server counts them; 0 when it did not say. */
+  readonly size: number;
   readonly raw: Uint8Array | null;
 }
 
@@ -149,26 +151,28 @@ function fetchRecord(tokens: ImapToken[], withBody: boolean): FetchedRecord {
   const items = tokens[2]?.t === "list" ? tokens[2].v : [];
   let uid: number | null = null;
   let internalDate: number | null = null;
+  let size = 0;
   let raw: Uint8Array | null = null;
   for (let i = 0; i + 1 < items.length; i += 2) {
     const name = word(items[i]);
     const value = items[i + 1];
     if (name === "UID") uid = numberOf(value);
     else if (name === "INTERNALDATE") internalDate = parseInternalDate(textOf(value) ?? "");
+    else if (name === "RFC822.SIZE") size = numberOf(value) ?? 0;
     else if (name === "BODY[]" || name === "RFC822") raw = bytesOf(value);
   }
   if (uid === null || internalDate === null || (withBody && raw === null))
     throw badResponse("fetch_result");
-  return { uid, internalDate, raw };
+  return { uid, internalDate, size, raw };
 }
 
-/** UID FETCH of the given UIDs: their dates, and their raw bytes when `withBody`. */
+/** UID FETCH of the given UIDs: their dates, and their raw bytes when `withBody`, else their sizes. */
 export async function uidFetch(
   session: ImapSession,
   set: string,
   withBody: boolean,
 ): Promise<FetchedRecord[]> {
-  const items = withBody ? "(UID INTERNALDATE BODY.PEEK[])" : "(UID INTERNALDATE)";
+  const items = withBody ? "(UID INTERNALDATE BODY.PEEK[])" : "(UID INTERNALDATE RFC822.SIZE)";
   const answer = await session.expectOk([`UID FETCH ${set} ${items}`], "fetch");
   const records = new Map<number, FetchedRecord>();
   for (const tokens of answer.untagged) {

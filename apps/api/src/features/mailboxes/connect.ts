@@ -130,7 +130,6 @@ async function addNew(context: MailboxesContext, connection: Connection): Promis
   const billing = workerBilling();
   await billing.claim(workspaceId, PLAN_LIMITS.mailboxes, id);
   const vault = context.vault.forWorkspace(workspaceId);
-  await saveSecrets(vault, id, connection.secrets, { actor: userId, correlationId });
   const repository = db.forWorkspace(workspaceId);
   const uow = repository.unitOfWork();
   uow.add(
@@ -165,6 +164,7 @@ async function addNew(context: MailboxesContext, connection: Connection): Promis
     credentialConnected(context, connection, id, false),
   ];
   try {
+    await saveSecrets(vault, id, connection.secrets, { actor: userId, correlationId });
     await commitAndDispatch(runtime, uow, events, logger);
   } catch (error) {
     await wipeAfterFailure(context, connection, id);
@@ -203,6 +203,8 @@ async function reconnect(
         // A reconnect keeps its place among the domain's mailboxes (CR-139): the
         // first MAX_MAILBOXES_PER_DOMAIN connected are the ones that send cold.
         connectedAt: existing.connectedAt,
+        // No coordinator watches a password's health: the reading does, and it signs in again now.
+        ...(connection.credential.kind === "password" ? { health: null } : {}),
         displayName: connection.displayName ?? existing.displayName,
       },
       eq(mailboxes.id, id),

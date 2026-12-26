@@ -90,10 +90,12 @@ export function pageLooker(fetcher: PageFetch, cache: PageCache): PageLooker {
       return quoteIsOn(words, quote) ? "yes" : "no";
     },
     async linkOpens(address: string): Promise<Looked> {
+      if (!URL.canParse(address)) return "no";
       try {
         return await opens(fetcher, new URL(address));
       } catch {
-        return "no";
+        // No answer, such as a time-out, is no fault of whoever gave the link (CR-221).
+        return "unknown";
       }
     },
   });

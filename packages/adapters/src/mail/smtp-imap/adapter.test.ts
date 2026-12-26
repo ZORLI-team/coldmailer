@@ -1,7 +1,7 @@
 // T-026: what the SMTP and IMAP adapter does beyond the shared contract:
 // reading above the last UID in the inbox and Sent, the UIDVALIDITY resync
 // (AC-F020-2), the copy in Sent (AC-F020-3) and its installation.
-import { IMAP_POLL_SECONDS } from "@ce/core/constants";
+import { IMAP_LITERAL_MAX_BYTES, IMAP_POLL_SECONDS } from "@ce/core/constants";
 import { MS_PER_MINUTE } from "@ce/core/time";
 import { describe, expect, it } from "vitest";
 import { inboundMessage, messageIdsOf, outgoingMail } from "../contract/test/messages.ts";
@@ -96,6 +96,25 @@ describe("the SMTP and IMAP adapter", () => {
     expect(fresh?.inbox.uidValidity).toBe(world.servers.folder(SAM, "INBOX").uidValidity);
     expect((await changes(world, result.cursor)).messages).toEqual([]);
   });
+
+  it("CR-221 a message too large to read is passed over, and what came with it is read", async () => {
+    const world = smtpImapWorld();
+    const cursor = await world.adapter.currentPosition();
+    const huge = inboundMessage({ to: SAM, subject: "Huge" });
+    await world.deliver(`${huge.raw}${"x".repeat(IMAP_LITERAL_MAX_BYTES)}`);
+    world.clock.advance(MS_PER_MINUTE);
+    const reply = inboundMessage({ to: SAM, subject: "Re: Hello" });
+    await world.deliver(reply.raw);
+    const batch = await changes(world, cursor);
+    expect(await messageIdsOf(batch.messages)).toEqual([reply.messageId]);
+    expect(decodeCursor(batch.cursor)?.inbox.lastUid).toBe(2);
+    world.servers.changeUidValidity(SAM, "INBOX");
+    const again = await world.adapter.resync([
+      { providerThreadId: null, messageIds: [huge.messageId, reply.messageId] },
+    ]);
+    expect(await messageIdsOf(again.messages)).toEqual([reply.messageId]);
+    // 50 MiB pass through the fake server, which takes seconds on a busy machine.
+  }, 30_000);
 
   it("AC-F020-2 a Sent folder renumbered alone also expires the cursor; a foreign cursor is expired", async () => {
     const world = smtpImapWorld();

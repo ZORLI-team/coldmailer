@@ -14,6 +14,7 @@ import {
 } from "@ce/core/constants";
 import { MS_PER_SECOND } from "@ce/core/time";
 import type { PageFetch } from "../../../features/offers/index.ts";
+import { isReadableAddress } from "../../../features/offers/page/address.ts";
 import { RESEARCH_USER_AGENT, type Robots } from "./robots.ts";
 import { onSite, pageAddress, robotsPath } from "./site.ts";
 
@@ -67,7 +68,8 @@ export async function getOnce(fetchPage: PageFetch, url: URL, accept: string): P
  * GETs a site's robots.txt, following up to RESEARCH_PAGE_REDIRECTS_MAX
  * redirects (RFC 9309, section 2.3.1.2: an apex that sends robots.txt to
  * `www` is common). Answers the last response; past the limit, a 404, which
- * RFC 9309 lets a crawler read as "unavailable" (everything allowed).
+ * RFC 9309 lets a crawler read as "unavailable" (everything allowed), and so
+ * does a redirect to an address research may not open (CR-221).
  */
 export async function getRobotsTxt(fetchPage: PageFetch, start: URL): Promise<Response> {
   let url = start;
@@ -76,9 +78,10 @@ export async function getRobotsTxt(fetchPage: PageFetch, start: URL): Promise<Re
     if (!REDIRECTS.has(response.status)) return response;
     await response.body?.cancel();
     const location = response.headers.get("Location");
-    if (location === null || hops >= RESEARCH_PAGE_REDIRECTS_MAX)
+    const next = location === null ? null : new URL(location, url);
+    if (next === null || !isReadableAddress(next) || hops >= RESEARCH_PAGE_REDIRECTS_MAX)
       return new Response(null, { status: NOT_FOUND });
-    url = new URL(location, url);
+    url = next;
   }
 }
 

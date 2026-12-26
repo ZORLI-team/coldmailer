@@ -17,6 +17,7 @@ import {
 
 export interface MailboxFacts {
   readonly address: string | null;
+  readonly provider: string | null;
   /**
    * The owner's BuildBase user id, or null when nobody owns it or its owner
    * left the workspace and it waits for a new one (CR-139): its notices then
@@ -50,6 +51,7 @@ export async function mailboxFacts(
   ]);
   return {
     address: mailbox?.address ?? null,
+    provider: mailbox?.provider ?? null,
     ownerId: scope?.state === "awaiting_transfer" ? null : (scope?.ownerId ?? null),
     scope: scope?.scope ?? null,
   };

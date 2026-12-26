@@ -8,18 +8,20 @@ import { MS_PER_SECOND } from "@ce/core/time";
 import {
   and,
   asc,
-  countAll,
   eq,
   gte,
+  inArray,
   inJsonList,
   isNotNull,
   isNull,
+  notInArray,
   researchBatches,
   researchBriefs,
   taskPauses,
+  taskSkips,
   tasks,
 } from "@ce/db";
-import { visibleTo } from "../change.ts";
+import { anyTask, visibleTo } from "../change.ts";
 import type { AgentRow, Condition, TaskContext, TaskViewer } from "../context.ts";
 import { suitable } from "./suitable.ts";
 
@@ -86,47 +88,57 @@ export async function whyNone(
       readyAt: null,
     };
   const mine = typeIds === undefined ? undefined : inJsonList(tasks.typeId, typeIds);
-  const count = async (where: Condition | undefined) => {
-    const [row] = await repository.aggregate(
-      tasks,
-      { count: countAll },
-      { where: and(where, visibleTo(viewer), mine), groupBy: [tasks.workspaceId] },
-    );
-    return row?.count ?? 0;
-  };
+  const visible = async (where: Condition | undefined) =>
+    await anyTask(context, and(where, visibleTo(viewer)));
+  const some = async (where: Condition | undefined) => await visible(and(where, mine));
   if (await onTheirWay(context))
     return {
       why: "The next tasks are being prepared. Ask again in a moment.",
       readyAt: context.runtime.now() + TASK_NEXT_WAIT_SECONDS * MS_PER_SECOND,
       soon: true,
     };
-  const paused = await count(and(eq(tasks.status, "open"), inPaused(context)));
-  if (paused > 0)
+  if (await some(and(eq(tasks.status, "open"), inPaused(context))))
     return {
       why: "The tasks left are of a type that is paused. A person can resume it.",
       readyAt: null,
     };
-  const [soonest] = await repository.select(tasks, {
-    where: and(
-      eq(tasks.blockedReason, "service_down"),
-      isNotNull(tasks.wakeAt),
-      visibleTo(viewer),
-      mine,
-    ),
-    orderBy: [asc(tasks.wakeAt)],
-    limit: 1,
-  });
+  const firstToWake = async (where: Condition) => {
+    const [first] = await repository.select(tasks, {
+      where: and(where, isNotNull(tasks.wakeAt), visibleTo(viewer), mine),
+      orderBy: [asc(tasks.wakeAt)],
+      limit: 1,
+    });
+    return first;
+  };
+  const soonest = await firstToWake(eq(tasks.blockedReason, "service_down"));
   if (soonest !== undefined)
     return {
       why: "The tasks left wait for a website or service that did not answer; they are tried again later.",
       readyAt: soonest.wakeAt,
     };
-  if ((await count(eq(tasks.needsPerson, true))) > 0)
+  if (await some(eq(tasks.needsPerson, true)))
     return { why: "The tasks left wait for a person, on the Tasks screen.", readyAt: null };
-  if ((await count(eq(tasks.blockedReason, "waits_for_task"))) > 0)
+  if (await some(eq(tasks.blockedReason, "waits_for_task")))
     return { why: "The tasks left wait for other tasks to be done first.", readyAt: null };
-  if ((await count(eq(tasks.status, "taken"))) > 0)
+  const later = await firstToWake(eq(tasks.blockedReason, "not_yet"));
+  if (later !== undefined)
+    return { why: "The tasks left start on a later day.", readyAt: later.wakeAt };
+  if (await some(and(eq(tasks.status, "taken"), eq(tasks.agentId, agent.id))))
+    return { why: "Only the tasks you hold are left. Send their results.", readyAt: null };
+  if (await some(eq(tasks.status, "taken")))
     return { why: "Other agents are doing the tasks that are left.", readyAt: null };
+  // Open, and yet not to be given to this agent.
+  const givenBack = repository.values(taskSkips, taskSkips.taskId, eq(taskSkips.agentId, agent.id));
+  if (await some(and(eq(tasks.status, "open"), inArray(tasks.id, givenBack))))
+    return {
+      why: "You gave the tasks that are left back. Another agent or a person can do them.",
+      readyAt: null,
+    };
+  if (await visible(notInArray(tasks.status, ["done", "failed", "cancelled"])))
+    return {
+      why: "No task is left of the types you take. There are tasks of other types.",
+      readyAt: null,
+    };
   return { why: "The list is empty. All tasks are done.", readyAt: null };
 }
 

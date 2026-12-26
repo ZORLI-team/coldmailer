@@ -6,23 +6,18 @@
  * required is recorded as not found, and a required one goes to a person.
  */
 import { TASK_RESULT_TRIES_MAX } from "@ce/core/constants";
-import type {
-  TaskAnswer,
-  TaskAnswerInput,
-  TaskAnswers,
-  TaskField,
-  TaskFieldProblem,
-} from "@ce/core/tasks";
+import type { TaskAnswerInput, TaskAnswers, TaskField, TaskFieldProblem } from "@ce/core/tasks";
 import { commitChange, findTask, retrying, type TaskChanges } from "../change.ts";
 import type { AgentRow, TaskRow, TaskViewer } from "../context.ts";
 import type { WorkContext } from "../replies/material.ts";
 import { handedIn, held, waitsForPerson } from "../states.ts";
 import { typeVersion } from "../types/store.ts";
 import { clearFailures, countFailure, pauseIfFailing } from "./agents.ts";
+import { withPeopleRead } from "../research/check.ts";
 import { withFindingsRead } from "../research/findings.ts";
 import { answer, type TaskOutcome } from "./answer.ts";
 import { answersWith, formOf, neededIn } from "./brief.ts";
-import { checkAnswers, missingFields, type Checked } from "./check.ts";
+import { checkAnswers, missingFields, NOT_FOUND, type Checked } from "./check.ts";
 import type { PageLooker } from "./pages.ts";
 import { personDecides, productProblems } from "./product.ts";
 import { notYours, standingOf } from "./standing.ts";
@@ -41,8 +36,6 @@ interface Submission extends Omit<ResultInput, "fields"> {
   readonly form: readonly TaskField[];
   readonly checked: Checked;
 }
-
-const NOT_FOUND: TaskAnswer = { value: null, sourceUrl: null, quote: null, checked: null };
 
 const PLAIN: Readonly<Record<TaskFieldProblem["code"], string>> = {
   missing: "is missing",
@@ -195,14 +188,13 @@ async function checkedByProduct(
     // One problem for each field is enough to put it right.
     ({ name }) => !refused.has(name),
   );
-  if (problems.length === 0) return checked;
   const wrong = new Set(problems.map(({ name }) => name));
-  return {
-    accepted: Object.fromEntries(
-      Object.entries(checked.accepted).filter(([name]) => !wrong.has(name)),
-    ),
+  const accepted = Object.entries(checked.accepted).filter(([name]) => !wrong.has(name));
+  const passed = {
+    accepted: Object.fromEntries(accepted),
     problems: [...checked.problems, ...problems],
   };
+  return await withPeopleRead(context, task, passed, sent.pages);
 }
 
 /** What came of the result `input`: accepted, saved in part, or what to fix. */

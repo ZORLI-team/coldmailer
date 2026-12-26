@@ -76,7 +76,11 @@ export async function runCheck(
   for (const query of scheduleRecheck(
     db,
     { id: row.id, workspaceId },
-    nextCheckAt(now, outcome === "inconclusive"),
+    // Records just written may be missing from the resolver's memory for a while (CR-221).
+    nextCheckAt(
+      now,
+      outcome === "inconclusive" || (trigger === "records_written" && outcome !== "passing"),
+    ),
   ))
     uow.add(query);
   const failed = failedRecords(checks);

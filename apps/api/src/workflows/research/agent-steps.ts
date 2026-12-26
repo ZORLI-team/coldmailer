@@ -12,7 +12,7 @@ import { companyNameIn, peopleIn, timeZoneIn } from "../../features/tasks/resear
 import { isWorkspaceActive } from "../../platform/provisioning/index.ts";
 import { researchEvent } from "./events.ts";
 import { sourcePages } from "./extract/pages.ts";
-import { extractionFrom } from "./handover.ts";
+import { BY_PERSON, extractionFrom } from "./handover.ts";
 import type { ResearchStep } from "./run.ts";
 import { end, endRun, guarded, type StepContext } from "./step.ts";
 import { briefOf, handOverQuery, resumeQuery } from "./store.ts";
@@ -42,7 +42,11 @@ export const handOverStep = guarded("hand over", async (context, state) => {
 
 /** The task of the run, as it ended. */
 async function taskOf(workspace: ScopedRepository, runId: string) {
-  const [task] = await workspace.select(tasks, { where: eq(tasks.runId, runId), limit: 1 });
+  // The run's first emails are tasks of the same run, each about a person.
+  const [task] = await workspace.select(tasks, {
+    where: and(eq(tasks.runId, runId), isNull(tasks.contactId)),
+    limit: 1,
+  });
   if (task === undefined) return null;
   const [agent] =
     task.lastAgentId === null
@@ -51,7 +55,7 @@ async function taskOf(workspace: ScopedRepository, runId: string) {
           where: eq(taskAgents.id, task.lastAgentId),
           limit: 1,
         });
-  return { task, agent: agent?.name ?? "person" };
+  return { task, agent: agent?.name ?? BY_PERSON };
 }
 
 /** Names a company known only by its domain; never over a name a person or an import gave. */

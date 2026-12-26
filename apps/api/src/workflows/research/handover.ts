@@ -31,6 +31,8 @@ import { sha256Hex } from "./fetch/cache.ts";
 
 /** Who wrote the brief, as its row keeps it: an agent, and the version of the task type it followed. */
 export const AGENT_PROVIDER = "agent";
+/** Instead of an agent's name, when a person filled the answers in. */
+export const BY_PERSON = "person";
 export const agentVersion = (typeVersion: number) => `${RESEARCH_COMPANY}.v${String(typeVersion)}`;
 
 const text = (answers: TaskAnswers, name: string): string | null => {
@@ -95,11 +97,14 @@ interface Quoted {
   readonly happenedOn?: string | null;
 }
 
-/** Every answer whose words were found on their page. */
-const quotedAnswers = (answers: TaskAnswers): Quoted[] =>
+/** Every answer whose words were found on their page, or that a person copied from it (CR-221). */
+const quotedAnswers = (answers: TaskAnswers, byPerson: boolean): Quoted[] =>
   Object.entries(answers).flatMap(([name, { quote, sourceUrl, checked, value }]) =>
     // What is not so, or was not found on a page, backs nothing.
-    checked !== true || quote === null || sourceUrl === null || value === false
+    !(checked === true || (byPerson && checked === null)) ||
+    quote === null ||
+    sourceUrl === null ||
+    value === false
       ? []
       : [{ supports: supportsOf(name), quote, sourceUrl }],
   );
@@ -122,12 +127,13 @@ function placeOf({ supports, fact }: Quoted): number {
 function evidenceIn(
   answers: TaskAnswers,
   findings: readonly Finding[],
+  byPerson: boolean,
   sources: readonly SourcePage[],
   now: number,
 ): KeptEvidence[] {
   const byUrl = new Map(sources.map((source) => [source.url, source]));
   const seen = new Set<string>();
-  return [...quotedAnswers(answers), ...quotedFindings(findings)]
+  return [...quotedAnswers(answers, byPerson), ...quotedFindings(findings)]
     .toSorted((one, other) => placeOf(one) - placeOf(other))
     .flatMap(({ supports, quote, sourceUrl, fact = null, happenedOn = null }) => {
       const snippet = snippetOf(quote);
@@ -177,7 +183,7 @@ export async function extractionFrom(
 ): Promise<Extraction> {
   const verdicts = verdictsOf(asks, answers);
   const findings = findingsIn(answers);
-  const evidence = evidenceIn(answers, findings, sources, now);
+  const evidence = evidenceIn(answers, findings, agent === BY_PERSON, sources, now);
   const words = sources.reduce((total, source) => total + source.text.length, 0);
   const own = ownAnswers(answers);
   return {

@@ -32,6 +32,7 @@ import { MAILBOX_ERRORS, usableMailbox } from "../mailboxes/index.ts";
 import type { OutreachDirectory } from "./directory.ts";
 import { messageSkipped } from "./events.ts";
 import { ingest, type IngestContext, type IngestOutcome } from "./ingest.ts";
+import { passwordHealth } from "./password-health.ts";
 import { openReader, type OpenedReader, type ReadMailbox, type ReadNetwork } from "./reader.ts";
 import { readBatch } from "./read-batch.ts";
 import { stuckCopies } from "./reconcile.ts";
@@ -208,6 +209,7 @@ export async function syncMailbox(
       opened.tokenRefused();
       more = await read(request, opened, context, counts);
     }
+    await passwordHealth(request, row, "healthy");
     for (const fetched of await stuckCopies(runtime.db, opened.adapter, request, runtime.now()))
       counts[await ingest(context, fetched)] += 1;
     await keepWatch(request, opened);
@@ -216,7 +218,9 @@ export async function syncMailbox(
       more ? now : now + readEverySeconds(opened, mailbox.provider) * MS_PER_SECOND,
     );
   } catch (error) {
-    await syncFailed(runtime.db, workspaceId, mailboxId, toAppError(error).code, runtime.now());
+    const { code } = toAppError(error);
+    const again = await syncFailed(runtime.db, workspaceId, mailboxId, code, runtime.now());
+    if (again && isUnauthorized(error)) await passwordHealth(request, row, "reconnect_needed");
     throw error;
   } finally {
     await opened.adapter.close();

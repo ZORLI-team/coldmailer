@@ -145,6 +145,7 @@
   "inbox.check.question_unanswered": "It leaves one of their questions unanswered.",
   "inbox.check.too_long": "It is longer than a reply may be.",
   "inbox.check.wrong_language": "It is not in the prospect's language.",
+  "inbox.check.banned_phrase": "It uses a phrase your workspace does not want in emails.",
   "inbox.check.signature_in_body": "It signs off in the text; your signature is added when it sends.",
   "inbox.check.no_next_step": "It does not offer one next step.",
   "inbox.check.other": "It failed one of the draft checks.",

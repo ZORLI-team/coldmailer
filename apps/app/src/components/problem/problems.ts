@@ -129,6 +129,7 @@ export const PROBLEMS = {
       "approval.undo_closed": "inbox.problem.undoClosed",
       "approval.body_invalid": "inbox.problem.bodyInvalid",
       "inbox.nothing_to_label": "inbox.problem.nothingToLabel",
+      "inbox.assign_changed": "inbox.problem.assignChanged",
       "inbox.assign_not_allowed": "inbox.problem.assignNotAllowed",
       "inbox.not_shared": "inbox.problem.notShared",
     },

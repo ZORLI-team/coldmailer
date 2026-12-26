@@ -19,7 +19,10 @@ export interface StepContext {
   readonly params: ResearchRunParams;
 }
 
-/** Ends the run without a brief, recording why, if the brief still names it. */
+/**
+ * Ends the run without a brief, recording why, if the brief still names it.
+ * One that went on from an agent's answers may still wait for them (CR-221).
+ */
 export async function endRun(
   { research, params }: StepContext,
   reason: FailureReason,
@@ -27,7 +30,10 @@ export async function endRun(
 ): Promise<RunOutcome> {
   const { runtime, logger } = research;
   const workspace = runtime.db.forWorkspace(params.workspaceId);
-  if (isRunning(await briefOf(workspace, params.companyId, params.personaId), params.runId)) {
+  const brief = await briefOf(workspace, params.companyId, params.personaId);
+  const waits =
+    params.finish !== undefined && brief?.runId === params.runId && brief.status === "waiting";
+  if (waits || isRunning(brief, params.runId)) {
     await commitAndDispatch(
       runtime,
       workspace.unitOfWork().add(endQuery(workspace, params, status, reason, runtime.now())),

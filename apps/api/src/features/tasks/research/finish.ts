@@ -34,13 +34,27 @@ export async function researchEnded(
   const brief = await briefOfTask(context, task);
   if (brief === null || brief.handedOver === null) return;
   const params = paramsOf(context, brief);
-  const { repository, runtime, logger } = context;
   if (task.status === "done" || task.status === "failed") {
     // One that cannot start is an error the queue tries again.
     await runs.start({ ...params, finish: task.version });
     return;
   }
-  if (task.status !== "cancelled" || brief.status !== "waiting") return;
+  if (task.status === "cancelled") await endWaiting(context, brief);
+}
+
+/** Ends a run that no task was added for: the type was switched off, say, before it was asked. */
+export async function endUnasked(
+  context: TaskContext,
+  run: { readonly companyId: string; readonly runId: string },
+): Promise<void> {
+  const brief = await briefOfTask(context, run);
+  if (brief !== null) await endWaiting(context, brief);
+}
+
+async function endWaiting(context: TaskContext, brief: Brief): Promise<void> {
+  if (brief.status !== "waiting") return;
+  const { repository, runtime, logger } = context;
+  const params = paramsOf(context, brief);
   await commitAndDispatch(
     runtime,
     repository.unitOfWork().add(endWaitingQuery(repository, params, runtime.now())),

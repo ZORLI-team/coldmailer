@@ -58,20 +58,24 @@ export async function updateSyncState(
 /** A run read the mailbox: it is no longer failing. */
 export const READ_OK = Object.freeze({ failingSince: null, lastErrorCode: null });
 
-/** A run failed with `code` at `now`; the failing time stays the first failure's. */
+/**
+ * A run failed with `code` at `now`; the failing time stays the first
+ * failure's. Answers whether the run before failed with the same code.
+ */
 export async function syncFailed(
   db: Database,
   workspaceId: Id<"ws">,
   mailboxId: Id<"mbx">,
   code: string,
   now: number,
-): Promise<void> {
+): Promise<boolean> {
   const state = await syncStateOf(db, workspaceId, mailboxId);
-  if (state === null) return;
+  if (state === null) return false;
   await updateSyncState(db, workspaceId, mailboxId, {
     failingSince: state.failingSince ?? now,
     lastErrorCode: code,
   });
+  return state.lastErrorCode === code;
 }
 
 /**

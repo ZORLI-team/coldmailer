@@ -10,6 +10,7 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { pageKey, r2PageCache } from "./cache.ts";
 import { readSite, type SiteReader } from "./fetcher.ts";
+import { getRobotsTxt } from "./read.ts";
 import { RESEARCH_AGENT_TOKEN } from "./robots.ts";
 
 const TEXT =
@@ -119,6 +120,16 @@ describe("reading a company's site", () => {
       ["/careers", "disallowed"],
     ]);
     expect(web.pathsAsked(domain).slice(0, 2)).toEqual(["/robots.txt", "/robots.txt"]);
+  });
+
+  it("CR-221 a robots.txt that points inside a private network is not followed", async () => {
+    const robots = new URL("https://northwind.example/robots.txt");
+    let asked = 0;
+    const response = await getRobotsTxt(() => {
+      asked += 1;
+      return Promise.resolve(Response.redirect("https://127.0.0.1/robots.txt"));
+    }, robots);
+    expect([response.status, asked]).toEqual([404, 1]);
   });
 
   it("AC-F037-1 stores each page in R2 under pages/<domain>/<hash>.html and reads it from there for PAGE_CACHE_DAYS", async () => {

@@ -8,14 +8,14 @@
 import { z } from "zod";
 import type { AdapterManifest } from "../../registry.ts";
 
-/** Read (history, threads, messages, watch) and send; the account's address and name. */
-export const GMAIL_SCOPES = Object.freeze([
+/** Read (history, threads, messages, watch) and send: a mailbox needs both. */
+export const GMAIL_MAIL_SCOPES = Object.freeze([
   "https://www.googleapis.com/auth/gmail.readonly",
   "https://www.googleapis.com/auth/gmail.send",
-  "openid",
-  "email",
-  "profile",
 ]);
+
+/** All that is asked for: the mail, and the account's address and name. */
+export const GMAIL_SCOPES = Object.freeze([...GMAIL_MAIL_SCOPES, "openid", "email", "profile"]);
 
 export const PUBSUB_TOPIC = /^projects\/[^/]+\/topics\/[^/]+$/;
 

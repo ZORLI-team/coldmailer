@@ -140,6 +140,11 @@ describe("the draft checker", () => {
     ]);
   });
 
+  it("CR-221 a phrase the workspace does not want fails, with the phrase named", () => {
+    const worn = cleanAnswer({ body: `${cleanAnswer().body}\n\nCan we Circle  back on Friday?` });
+    expect(checkDraft(worn, context)).toEqual([{ check: "banned_phrase", detail: "circle back" }]);
+  });
+
   it("reads figures, prices and links the way the checks need", () => {
     expect(figuresOf("40 clients, 1,200 invoices, 3.50, 25%, 09:05 and 2026-11-05")).toEqual([
       "40",

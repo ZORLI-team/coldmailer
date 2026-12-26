@@ -4,6 +4,7 @@ import { useId } from "react";
 
 export interface ChoiceProps<Value extends string> {
   label: string;
+  hint?: string;
   value: Value;
   options: readonly { value: Value; label: string }[];
   onChange: (value: Value) => void;
@@ -11,6 +12,7 @@ export interface ChoiceProps<Value extends string> {
 
 export function Choice<Value extends string>({
   label,
+  hint,
   value,
   options,
   onChange,
@@ -19,6 +21,7 @@ export function Choice<Value extends string>({
   return (
     <div className="ce-field">
       <span id={id}>{label}</span>
+      {hint === undefined ? null : <span className="ui-small">{hint}</span>}
       <RadioGroup
         aria-labelledby={id}
         value={value}

@@ -77,6 +77,7 @@
   "contacts.problem.beingEmailed": "A sequence is emailing this person, so their address cannot change until it ends or is stopped.",
   "contacts.problem.closed": "This person said they are not interested, so their address cannot change.",
   "contacts.problem.suppressed": "That address, or their old one, opted out or bounced, so it cannot be used.",
+  "inbox.problem.assignChanged": "Someone else took or gave this conversation a moment ago. Check who has it now.",
   "inbox.problem.assignNotAllowed": "Someone else is working on this conversation. An Owner or Admin can give it to you.",
   "inbox.problem.notShared": "Only conversations in shared mailboxes are assigned. This mailbox is private.",
   "mailboxes.problem.inUse": "A campaign sends from this mailbox, so it stays shared. Take it out of the campaign's settings, or archive the campaign, then make it private.",

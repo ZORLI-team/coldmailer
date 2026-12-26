@@ -6,7 +6,8 @@
  * giving one to someone else, or taking it from them, needs
  * `ownership.manage`. A private mailbox's threads are its owner's and have
  * none. The truth is `threads.assigned_to`; the inbox's row copies it, in the
- * same batch. Audited.
+ * same batch. Of two people who take a free thread at once, one gets it
+ * (`inbox.assign_changed`, CR-221). Audited.
  */
 import { AppError } from "@ce/core/errors";
 import {
@@ -14,10 +15,12 @@ import {
   auditLog,
   eq,
   inboxThreads,
+  isNull,
   resourceScopes,
   threads,
   type ScopedRepository,
 } from "@ce/db";
+import { changed } from "../approval/approve.ts";
 import { INBOX_ERRORS } from "./errors.ts";
 import type { ReadContext } from "./list.ts";
 import { readableThread } from "./thread.ts";
@@ -73,9 +76,29 @@ export async function assignThread(
     throw new AppError(INBOX_ERRORS.assignNotAllowed, { details: { threadId: thread.threadId } });
   const assignedAt = assignment.assignee === null ? null : (context.now?.() ?? Date.now());
   const change = { assignedTo: assignment.assignee };
+  // Only while nobody else changed it since it was read; the inbox's row copies whatever stands.
+  const claimed = await db.batch([
+    repository.update(
+      threads,
+      { ...change, assignedAt },
+      and(
+        eq(threads.id, thread.threadId),
+        current === null ? isNull(threads.assignedTo) : eq(threads.assignedTo, current),
+      ),
+    ),
+    repository.update(
+      inboxThreads,
+      {
+        assignedTo: repository.first(threads, threads.assignedTo, {
+          where: eq(threads.id, thread.threadId),
+        }),
+      },
+      eq(inboxThreads.threadId, thread.threadId),
+    ),
+  ]);
+  if (changed(claimed, 0) === 0)
+    throw new AppError(INBOX_ERRORS.assignChanged, { details: { threadId: thread.threadId } });
   await db.batch([
-    repository.update(threads, { ...change, assignedAt }, eq(threads.id, thread.threadId)),
-    repository.update(inboxThreads, change, eq(inboxThreads.threadId, thread.threadId)),
     repository.insert(auditLog, {
       actor: viewer.userId,
       action: "thread.assigned",

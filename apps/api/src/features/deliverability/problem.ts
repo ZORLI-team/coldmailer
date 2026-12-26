@@ -13,9 +13,15 @@ const POLICY = /^[45]\.7\.\d{1,3}$/u;
 const RECIPIENT_RULE = /^5\.7\.(?:12|124|129|13[0-6])$/u;
 /** Gmail: the sending account reached its own daily limit. */
 export const SENDER_LIMIT_STATUS = "5.4.5";
+/** Our own address is refused; Exchange answers 5.1.8 for a sender it blocked (CR-221). */
+export const SENDER_REFUSED_STATUSES: readonly string[] = Object.freeze(["5.1.7", "5.1.8"]);
 
 export function isRefusal(status: string | null): boolean {
-  return status !== null && POLICY.test(status) && !RECIPIENT_RULE.test(status);
+  if (status === null) return false;
+  return (
+    SENDER_REFUSED_STATUSES.includes(status) ||
+    (POLICY.test(status) && !RECIPIENT_RULE.test(status))
+  );
 }
 
 /** The problem a `bounce.detected` event reports. */

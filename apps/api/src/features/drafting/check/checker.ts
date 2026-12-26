@@ -5,10 +5,12 @@
  * fact or approved answer, and no cited label is unknown; no figure the
  * context does not give; no price unless the offer's pricing is published;
  * only the booking link and the product site as links; the length of the
- * intent's reply; no signature in the body (`send` adds it); and no price, discount or term that contradicts what was already said to
+ * intent's reply; no signature in the body (`send` adds it); none of the workspace's banned
+ * phrases (CR-221); and no price, discount or term that contradicts what was already said to
  * someone at the company (CR-124, `commitments.ts`), nor a price in a
  * currency to be checked (CR-128).
  */
+import { saysPhrase } from "@ce/core/tasks";
 import type { DraftAnswer } from "../answer.ts";
 import { inCheckOrder, type DraftCheck } from "../events.ts";
 import type { DraftingContext } from "../context/layers.ts";
@@ -144,7 +146,9 @@ function textFailures(answer: DraftAnswer, context: DraftingContext): CheckFailu
 
 function formFailures(answer: DraftAnswer, context: DraftingContext): CheckFailure[] {
   const { rules, voice } = context;
-  const failures: CheckFailure[] = [];
+  const failures: CheckFailure[] = voice.bannedPhrases
+    .filter((phrase) => saysPhrase(answer.body, phrase))
+    .map((phrase) => ({ check: "banned_phrase", detail: phrase }));
   const words = wordCount(answer.body);
   if (words > rules.maxWords)
     failures.push({

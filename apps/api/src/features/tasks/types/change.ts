@@ -11,6 +11,7 @@ import { MS_PER_DAY, MS_PER_MINUTE } from "@ce/core/time";
 import {
   and,
   eq,
+  gte,
   increment,
   taskTypes,
   taskTypeVersions,
@@ -43,7 +44,12 @@ function followers(
     eq(tasks.typeVersion, before.version),
     eq(tasks.answers, {}),
   );
-  const priority = priorityRank(after.priority);
+  // One that moved up, such as for an answer that waits for it, keeps its place.
+  const following = and(
+    untouched,
+    eq(tasks.priorityChosen, false),
+    gte(tasks.priority, priorityRank(before.content.priority)),
+  );
   return [
     // A task that names tools of its own beside its type's keeps its list.
     repository.update(
@@ -51,17 +57,18 @@ function followers(
       { tools: after.tools },
       and(untouched, eq(tasks.tools, before.content.tools)),
     ),
+    // One told of when late still is (CR-221).
     repository.update(
       tasks,
       {
-        priority,
         wakeAt:
           after.priority === "low"
             ? increment(tasks.createdAt, TASK_LOW_RAISE_DAYS * MS_PER_DAY)
             : null,
       },
-      and(untouched, eq(tasks.priorityChosen, false)),
+      and(following, eq(tasks.tellLate, false)),
     ),
+    repository.update(tasks, { priority: priorityRank(after.priority) }, following),
     repository.update(
       tasks,
       {

@@ -21,7 +21,10 @@ import {
   contacts,
   eq,
   inArray,
+  inJsonList,
+  isNull,
   lessThan,
+  or,
   taskRuleRuns,
   taskRules,
   tasks,
@@ -248,10 +251,28 @@ export async function runRules(context: TaskContext, trigger: Trigger): Promise<
   return ran;
 }
 
-/** What the answer to the reply waits for, by the rules that say it does; undefined for nothing. */
-export function answerWaitsFor(ran: readonly Ran[]): WaitsFor | undefined {
+/**
+ * What the answer to a reply in `mailboxId` waits for, by the rules that say
+ * it does; undefined for nothing. A rule may have its task open for the same
+ * company from another mailbox: the answer may not use that one's mail, so it
+ * does not wait for it (CR-221).
+ */
+export async function answerWaitsFor(
+  { repository }: Pick<TaskContext, "repository">,
+  ran: readonly Ran[],
+  mailboxId: string,
+): Promise<WaitsFor | undefined> {
   const holding = ran.filter(({ rule }) => rule.content.answerWaitsHours !== null);
-  const taskIds = holding.flatMap((each) => each.taskIds).slice(0, TASK_WAITS_FOR_MAX);
+  const wanted = holding.flatMap((each) => each.taskIds);
+  if (wanted.length === 0) return undefined;
+  const usable = await repository.select(tasks, {
+    where: and(
+      inJsonList(tasks.id, wanted),
+      or(isNull(tasks.mailboxId), eq(tasks.mailboxId, mailboxId)),
+    ),
+  });
+  const ids = new Set(usable.map(({ id }) => id));
+  const taskIds = wanted.filter((id) => ids.has(id)).slice(0, TASK_WAITS_FOR_MAX);
   if (taskIds.length === 0) return undefined;
   const hours = Math.max(...holding.map(({ rule }) => rule.content.answerWaitsHours ?? 0));
   return {

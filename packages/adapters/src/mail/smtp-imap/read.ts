@@ -5,8 +5,10 @@
  * anything read), and, after a UIDVALIDITY change, a re-read of the given
  * outreach threads by their Message-IDs with a fresh position. Junk counts
  * as received mail (CR-139): a reply filed as spam before the sync read it
- * is still a reply.
+ * is still a reply. A message larger than IMAP_LITERAL_MAX_BYTES is passed
+ * over, never asked for, so it cannot stop the reading for good (CR-221).
  */
+import { IMAP_ANSWER_MAX_BYTES, IMAP_LITERAL_MAX_BYTES } from "@ce/core/constants";
 import type {
   ChangeBatch,
   FetchedMail,
@@ -46,6 +48,8 @@ interface Candidate {
   readonly internalDate: number;
 }
 
+const isReadable = ({ size }: FetchedRecord): boolean => size <= IMAP_LITERAL_MAX_BYTES;
+
 /** Tracks the selected folder so each is EXAMINEd once per pass. */
 function folderReader(session: ImapSession, folders: ImapFolders) {
   let selected: string | null = null;
@@ -66,10 +70,17 @@ function folderReader(session: ImapSession, folders: ImapFolders) {
     async inbox(): Promise<FolderState> {
       return (await this.select("inbox")) ?? examine(session, INBOX);
     },
-    async fetch(lane: Lane, uids: readonly number[], withBody: boolean) {
+    /** The dates and sizes of the messages. */
+    async dated(lane: Lane, uids: readonly number[]) {
       if (uids.length === 0) return [];
       await this.select(lane);
-      return uidFetch(session, uidSet(uids), withBody);
+      return uidFetch(session, uidSet(uids), false);
+    },
+    /** The messages themselves, without those too large to read. */
+    async fetch(lane: Lane, uids: readonly number[]) {
+      const readable = (await this.dated(lane, uids)).filter(isReadable);
+      if (readable.length === 0) return [];
+      return uidFetch(session, uidSet(readable.map(({ uid }) => uid)), true);
     },
   };
 }
@@ -162,7 +173,7 @@ export async function readChangesFrom(
   const pick = async (lane: Lane): Promise<Candidate[]> => {
     const wanted = uidsOf(lane).slice(0, limit);
     if (busy < 2) return wanted.map((uid) => ({ lane, uid, internalDate: 0 }));
-    const dated = await reader.fetch(lane, wanted, false);
+    const dated = await reader.dated(lane, wanted);
     return dated.map((record) => ({ lane, uid: record.uid, internalDate: record.internalDate }));
   };
   const lists: Candidate[][] = [];
@@ -174,7 +185,7 @@ export async function readChangesFrom(
   for (const lane of LANES) {
     const uids = chosen.filter((entry) => entry.lane === lane).map((entry) => entry.uid);
     const validity = reads[lane]?.position?.uidValidity ?? 0;
-    for (const record of await reader.fetch(lane, uids, true))
+    for (const record of await reader.fetch(lane, uids))
       for (const mail of toMail(lane, validity, record))
         fetched.set(`${lane}:${String(record.uid)}`, mail);
   }
@@ -212,7 +223,29 @@ function threadSearch(messageId: string) {
   ];
 }
 
-/** Re-reads the given threads in the inbox, Sent and Junk, up to the fresh position it answers. */
+/** `records` in groups that each stay within one answer. */
+function answersOf(records: readonly FetchedRecord[]): FetchedRecord[][] {
+  const groups: FetchedRecord[][] = [];
+  let bytes = 0;
+  for (const record of records) {
+    const group = groups.at(-1);
+    if (group === undefined || bytes + record.size > IMAP_LITERAL_MAX_BYTES) {
+      groups.push([record]);
+      bytes = record.size;
+    } else {
+      group.push(record);
+      bytes += record.size;
+    }
+  }
+  return groups;
+}
+
+/**
+ * Re-reads the given threads in the inbox, Sent and Junk, up to the fresh
+ * position it answers. The newest messages are read first, a part at a time,
+ * and at most IMAP_ANSWER_MAX_BYTES together, so threads full of attachments
+ * cannot fail the re-read every time (CR-221).
+ */
 export async function resyncThreads(
   session: ImapSession,
   folders: ImapFolders,
@@ -222,6 +255,7 @@ export async function resyncThreads(
   const ids = [...new Set(threads.flatMap((thread) => thread.messageIds))];
   const positions: Partial<Record<Lane, FolderPosition>> = {};
   const found: { mail: FetchedMail; date: number }[] = [];
+  const wanted: { lane: Lane; uidValidity: number; record: FetchedRecord }[] = [];
   for (const lane of LANES) {
     const state = lane === "inbox" ? await reader.inbox() : await reader.select(lane);
     if (state === null) continue;
@@ -231,9 +265,21 @@ export async function resyncThreads(
     for (const id of ids)
       for (const uid of await uidSearch(session, threadSearch(id)))
         if (uid <= position.lastUid) uids.add(uid);
-    for (const record of await reader.fetch(lane, [...uids], true))
-      for (const mail of toMail(lane, state.uidValidity, record))
-        found.push({ mail, date: record.internalDate });
+    for (const record of await reader.dated(lane, [...uids]))
+      if (isReadable(record)) wanted.push({ lane, uidValidity: state.uidValidity, record });
+  }
+  wanted.sort((a, b) => b.record.internalDate - a.record.internalDate);
+  let bytes = 0;
+  const fitting = wanted.filter(({ record }) => (bytes += record.size) <= IMAP_ANSWER_MAX_BYTES);
+  for (const lane of LANES) {
+    const mine = fitting.filter((entry) => entry.lane === lane);
+    for (const group of answersOf(mine.map(({ record }) => record)))
+      for (const record of await reader.fetch(
+        lane,
+        group.map(({ uid }) => uid),
+      ))
+        for (const mail of toMail(lane, mine[0]?.uidValidity ?? 0, record))
+          found.push({ mail, date: record.internalDate });
   }
   found.sort((a, b) => a.date - b.date);
   const inbox = positions.inbox ?? { uidValidity: (await reader.inbox()).uidValidity, lastUid: 0 };

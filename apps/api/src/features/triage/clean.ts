@@ -3,18 +3,23 @@
  * the newest text only. Quoted history is cut at the first quote header
  * (Gmail's "On ... wrote:", Outlook's "From: ... Sent:" block or "Original
  * Message" line, and their common translations) and every `>` line is
- * dropped; the signature is cut at its `-- ` line or a "Sent from my ..."
+ * dropped. An "On ... wrote:" line with `>` lines under it is dropped with
+ * them only, so an answer written below the quote is read too (CR-221). The signature is cut at its `-- ` line or a "Sent from my ..."
  * footer. Attachments are named, never read. Text longer than
  * TRIAGE_TEXT_MAX_CHARACTERS is cut.
  */
 import { TRIAGE_TEXT_MAX_CHARACTERS } from "@ce/core/constants";
 
-/** A line that starts the quoted history, on its own. */
-const QUOTE_HEADERS: readonly RegExp[] = [
-  /^on\s.+\bwrote:\s*$/i,
+/** A line after which everything is quoted history. */
+const HISTORY_HEADERS: readonly RegExp[] = [
   /^-{2,}\s*original message\s*-{2,}\s*$/i,
   /^-{2,}\s*forwarded message\s*-{2,}\s*$/i,
   /^_{10,}\s*$/,
+];
+
+/** A line that says who wrote the text quoted under it. */
+const ATTRIBUTIONS: readonly RegExp[] = [
+  /^on\s.+\bwrote:\s*$/i,
   /^le\s.+\ba écrit\s?:\s*$/i,
   /^am\s.+\bschrieb\s.*:\s*$/i,
   /^el\s.+\bescribió:\s*$/i,
@@ -27,9 +32,13 @@ const QUOTE_HEADERS: readonly RegExp[] = [
 const WRAPPED_QUOTE_START = /^on\s.+\d.*$/i;
 const WRAPPED_QUOTE_END = /^.*\bwrote:\s*$/i;
 
-/** Outlook's header block: "From:", then "Sent:", "Date:", "To:" or "Subject:" within a few lines. */
-const OUTLOOK_FROM = /^\*?from:\*?\s/i;
-const OUTLOOK_SENT = /^\*?(sent|date|to|cc|subject):\*?\s/i;
+/**
+ * Outlook's header block: "From:", then "Sent:", "Date:", "To:" or "Subject:"
+ * within a few lines, in the languages of ATTRIBUTIONS.
+ */
+const OUTLOOK_FROM = /^\*?(from|von|de|van|da)\s?:\*?\s/i;
+const OUTLOOK_SENT =
+  /^\*?(sent|date|to|cc|subject|gesendet|datum|an|betreff|envoyé|à|objet|enviado|fecha|para|asunto|assunto|verzonden|aan|onderwerp|inviato|data|oggetto)\s?:\*?\s/i;
 const OUTLOOK_BLOCK_LINES = 4;
 
 const SIGNATURE_START: readonly RegExp[] = [
@@ -39,12 +48,28 @@ const SIGNATURE_START: readonly RegExp[] = [
   /^sent from (outlook|mail|yahoo mail)\b/i,
 ];
 
-function startsQuote(lines: readonly string[], at: number): boolean {
+/** How many lines the "On ... wrote:" line at `at` takes; 0 when there is none. */
+function attributionLines(lines: readonly string[], at: number): number {
   const line = (lines[at] ?? "").trim();
-  if (QUOTE_HEADERS.some((pattern) => pattern.test(line))) return true;
+  if (ATTRIBUTIONS.some((pattern) => pattern.test(line))) return 1;
   const next = (lines[at + 1] ?? "").trim();
-  if (WRAPPED_QUOTE_START.test(line) && !line.endsWith(".") && WRAPPED_QUOTE_END.test(next))
-    return true;
+  return WRAPPED_QUOTE_START.test(line) && !line.endsWith(".") && WRAPPED_QUOTE_END.test(next)
+    ? 2
+    : 0;
+}
+
+const isQuoted = (line: string): boolean => line.trimStart().startsWith(">");
+
+/** Whether the first written line from `at` on is a `>` line. */
+function quoteFollows(lines: readonly string[], at: number): boolean {
+  const first = lines.slice(at).find((line) => line.trim() !== "");
+  return first !== undefined && isQuoted(first);
+}
+
+/** Whether everything from `at` on is quoted history. */
+function startsHistory(lines: readonly string[], at: number): boolean {
+  const line = (lines[at] ?? "").trim();
+  if (HISTORY_HEADERS.some((pattern) => pattern.test(line))) return true;
   if (OUTLOOK_FROM.test(line))
     return lines
       .slice(at + 1, at + 1 + OUTLOOK_BLOCK_LINES)
@@ -52,15 +77,21 @@ function startsQuote(lines: readonly string[], at: number): boolean {
   return false;
 }
 
-/** The lines before the quoted history, without `>` lines; with the signature unless `cutSignature`. */
+/** The lines outside the quoted history, without `>` lines; with the signature unless `cutSignature`. */
 function ownLines(text: string, cutSignature: boolean): string {
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
   const kept: string[] = [];
   for (let at = 0; at < lines.length; at += 1) {
     const line = lines[at] ?? "";
-    if (startsQuote(lines, at)) break;
+    const attribution = attributionLines(lines, at);
+    if (attribution > 0) {
+      if (!quoteFollows(lines, at + attribution)) break;
+      at += attribution - 1;
+      continue;
+    }
+    if (startsHistory(lines, at)) break;
     if (cutSignature && SIGNATURE_START.some((pattern) => pattern.test(line.trim()))) break;
-    if (line.trimStart().startsWith(">")) continue;
+    if (isQuoted(line)) continue;
     kept.push(line.trimEnd());
   }
   return kept

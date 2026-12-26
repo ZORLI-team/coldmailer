@@ -12,7 +12,7 @@
  * bounced Message-ID its text quotes (CR-166).
  */
 import type { Attachment, Email } from "postal-mime";
-import { SENDER_LIMIT_STATUS } from "../deliverability/problem.ts";
+import { SENDER_LIMIT_STATUS, SENDER_REFUSED_STATUSES } from "../deliverability/problem.ts";
 import {
   ADDRESS,
   addressOfField,
@@ -53,18 +53,29 @@ export function isDeliveryReport(email: Email): boolean {
   return type.startsWith("multipart/report") && type.includes("delivery-status");
 }
 
-/** Permanent codes that still say nothing about the address: a full mailbox, our own daily limit. */
-const SOFT_STATUSES = new Set(["5.2.2", SENDER_LIMIT_STATUS]);
+/**
+ * Permanent codes that still say nothing about the address: a full mailbox,
+ * our own daily limit, our address refused, and a message too large (CR-221).
+ */
+const SOFT_STATUSES = new Set([
+  "5.2.2",
+  SENDER_LIMIT_STATUS,
+  ...SENDER_REFUSED_STATUSES,
+  "5.2.3",
+  "5.3.4",
+]);
+/** 5.7.x refuses by policy, 5.6.x refuses the message's content. */
+const SOFT_CLASSES = /^(?:4\.|5\.[67]\.)/u;
 
 /**
  * A failure is hard (the address is gone, so it is suppressed everywhere)
  * unless it is temporary (4.x.x), a policy refusal (5.7.x: spam filtering,
- * DMARC, a block on the sender; CR-139), a full mailbox or the sender's own
- * limit (CR-169), which say nothing about the address and count as soft.
+ * DMARC, a block on the sender; CR-139), about the message itself (5.6.x), a
+ * full mailbox or the sender's own limit (CR-169), which say nothing about the address and count as soft.
  */
 function kindOf(action: string, status: string | null): BounceKind | null {
   if (action === "failed")
-    return status !== null && (/^(?:4\.|5\.7\.)/u.test(status) || SOFT_STATUSES.has(status))
+    return status !== null && (SOFT_CLASSES.test(status) || SOFT_STATUSES.has(status))
       ? "soft"
       : "hard";
   if (action === "delayed") return "soft";
