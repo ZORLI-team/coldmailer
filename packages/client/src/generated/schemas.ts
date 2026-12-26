@@ -4662,10 +4662,12 @@ export type DataExport = {
   completedAt: number | null;
   tables: number | null;
   rows: number | null;
-  /** The zip's size, once ready. */
+  /** The size of its zips together, so far. */
   bytes: number | null;
+  /** How many zips it is, or has so far: a large workspace's export is several, each with EXPORT_FILE_ROWS rows or EXPORT_FILE_BYTES of text at most. */
+  files: number;
   failureCode: string | null;
-  /** Whether you can download the zip: `ready`; `not_yours`, since only who asked for it may, as it holds their own private mailboxes; or `gone`, deleted after EXPORT_RETENTION_DAYS or because a person was deleted. Null while it is not written, or when it failed. */
+  /** Whether you can download the zips: `ready`; `not_yours`, since only who asked for it may, as it holds their own private mailboxes; or `gone`, deleted after EXPORT_RETENTION_DAYS or because a person was deleted. Null while it is not written, or when it failed. */
   file: "ready" | "not_yours" | "gone" | null;
 };
 

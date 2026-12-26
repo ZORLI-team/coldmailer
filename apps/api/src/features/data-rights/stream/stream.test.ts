@@ -1,7 +1,7 @@
 // T-083: the streamed workspace export (AC-F052-1) on Miniflare's R2: the
 // zip goes up as a multipart upload one part at a time, a multi-part export
-// is the same zip as a one-part one, an export past its size limit fails
-// with nothing left behind, and an upload cut short is aborted and retried.
+// is the same zip as a one-part one, an export larger than one zip goes on
+// in the next (CR-234), and an upload cut short is aborted and retried.
 // Fake rows only.
 import { EXPORT_READ_ROWS } from "@ce/core/constants";
 import { toAppError } from "@ce/core/errors";
@@ -9,25 +9,16 @@ import type { Id } from "@ce/core/ids";
 import { workspaceTables, type ScopedRepository, type ScopedTable } from "@ce/db";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { exportKey, writeExport } from "../export.ts";
-import {
-  eventsOf,
-  exported,
-  member,
-  provisionedWorkspace,
-  send,
-  unzip,
-  useDataRights,
-} from "../fixtures/data-rights.ts";
-import { seededCompany, seededPerson } from "../fixtures/people.ts";
-import type { MultipartLimits } from "./multipart.ts";
+import { EXPORT_LIMITS, type ExportLimits } from "../export-rows.ts";
+import { exportKey, writeExportZip } from "../export.ts";
+import { unzip, useDataRights } from "../fixtures/data-rights.ts";
 
 useDataRights();
 
 // R2's smallest part outside the last; Miniflare checks it as R2 does.
 const MIB = 1024 * 1024;
-const SMALL_PARTS: MultipartLimits = { partBytes: 5 * MIB, maxBytes: 64 * MIB };
-const ONE_PART: MultipartLimits = { partBytes: 64 * MIB, maxBytes: 64 * MIB };
+const SMALL_PARTS: ExportLimits = { ...EXPORT_LIMITS, partBytes: 5 * MIB };
+const ONE_PART: ExportLimits = { ...EXPORT_LIMITS, partBytes: 64 * MIB };
 const ROWS = 16_000;
 const NOTE_BYTES = 640;
 const RANDOM_CHUNK = 49_152;
@@ -129,6 +120,8 @@ const ids = (n: number) => ({
   exportId: `evt_streamed${n}` as Id<"evt">,
   now: 1_700_000_000_000,
   redact: (_table: string, row: Record<string, unknown>) => row,
+  zip: 1,
+  progress: null,
 });
 
 describe("the streamed workspace export", () => {
@@ -138,14 +131,14 @@ describe("the streamed workspace export", () => {
       const request = ids(1);
       const { repository } = manyRows(request.workspaceId);
       const { bucket, recorded } = recordingBucket();
-      const written = await writeExport(repository, bucket, request, SMALL_PARTS);
+      const written = await writeExportZip(repository, bucket, request, SMALL_PARTS);
       expect(recorded.puts).toBe(0);
       expect(recorded.parts.length).toBeGreaterThan(1);
       // Every part but the last is exactly one part long; none is bigger.
       for (const size of recorded.parts.slice(0, -1)) expect(size).toBe(SMALL_PARTS.partBytes);
       expect(recorded.parts.at(-1)).toBeLessThanOrEqual(SMALL_PARTS.partBytes);
       expect(written.bytes).toBe(recorded.parts.reduce((total, size) => total + size, 0));
-      expect(written.rows).toBe(ROWS);
+      expect(written.progress.tables.find(({ name }) => name === "contacts")?.rows).toBe(ROWS);
       const archive = await stored(exportKey(request.workspaceId, request.exportId));
       expect(archive?.length).toBe(written.bytes);
       const files = await unzip(archive ?? new Uint8Array());
@@ -168,10 +161,10 @@ describe("the streamed workspace export", () => {
       const { repository } = manyRows(request.workspaceId);
       const key = exportKey(request.workspaceId, request.exportId);
       const many = recordingBucket();
-      await writeExport(repository, many.bucket, request, SMALL_PARTS);
+      await writeExportZip(repository, many.bucket, request, SMALL_PARTS);
       const inParts = await stored(key);
       const one = recordingBucket();
-      await writeExport(repository, one.bucket, request, ONE_PART);
+      await writeExportZip(repository, one.bucket, request, ONE_PART);
       const whole = await stored(key);
       expect(many.recorded.parts.length).toBeGreaterThan(1);
       expect(one.recorded.parts).toHaveLength(1);
@@ -183,30 +176,12 @@ describe("the streamed workspace export", () => {
   );
 
   it(
-    "AC-F052-1 an export past its size limit stops, aborts its upload and leaves no object",
-    async () => {
-      const request = ids(3);
-      const { repository, reads } = manyRows(request.workspaceId);
-      const { bucket, recorded } = recordingBucket();
-      const limits = { partBytes: 5 * MIB, maxBytes: 6 * MIB };
-      const failure = await writeExport(repository, bucket, request, limits).catch(toAppError);
-      expect(failure).toMatchObject({ code: "data_rights.export_over_limit", kind: "permanent" });
-      expect(recorded.aborted).toBe(1);
-      expect(recorded.parts).toHaveLength(1);
-      // It stopped at the limit rather than reading every table first.
-      expect(reads.pages).toBeLessThan(workspaceTables().length + ROWS / EXPORT_READ_ROWS);
-      expect(await stored(exportKey(request.workspaceId, request.exportId))).toBeNull();
-    },
-    HEAVY_TIMEOUT_MS,
-  );
-
-  it(
     "AC-F052-1 an upload or a table read cut short is aborted and the export can be tried again",
     async () => {
       const request = ids(4);
       const key = exportKey(request.workspaceId, request.exportId);
       const cut = recordingBucket(2);
-      const failure = await writeExport(
+      const failure = await writeExportZip(
         manyRows(request.workspaceId).repository,
         cut.bucket,
         request,
@@ -216,7 +191,7 @@ describe("the streamed workspace export", () => {
       expect(cut.recorded.aborted).toBe(1);
       expect(await stored(key)).toBeNull();
       const unread = recordingBucket();
-      const readFailure = await writeExport(
+      const readFailure = await writeExportZip(
         manyRows(request.workspaceId, "messages").repository,
         unread.bucket,
         request,
@@ -226,31 +201,14 @@ describe("the streamed workspace export", () => {
       expect(unread.recorded.aborted).toBe(1);
       expect(await stored(key)).toBeNull();
       // Tried again, it is written whole.
-      await writeExport(manyRows(request.workspaceId).repository, env.BLOBS, request, SMALL_PARTS);
+      await writeExportZip(
+        manyRows(request.workspaceId).repository,
+        env.BLOBS,
+        request,
+        SMALL_PARTS,
+      );
       expect(await stored(key)).not.toBeNull();
     },
     HEAVY_TIMEOUT_MS,
   );
-
-  it("AC-F052-1 the export job records an export past its limit as failed, with its reason, and keeps nothing", async () => {
-    const { workspaceId } = await provisionedWorkspace();
-    await seededPerson(workspaceId, await seededCompany(workspaceId), "Dana Okafor");
-    const as = member(workspaceId);
-    const { id } = await (await send("POST", "/v1/exports", as)).json<{ id: string }>();
-    const [event] = await eventsOf(workspaceId, "export.requested");
-    if (event === undefined) throw new Error("no export.requested");
-    const tiny = { partBytes: 5 * MIB, maxBytes: 64 };
-    expect(await exported(event, env.BLOBS, 1, tiny)).toMatchObject({ kind: "processed" });
-    expect(await (await send("GET", `/v1/exports/${id}`, as)).json()).toMatchObject({
-      status: "failed",
-      failureCode: "data_rights.export_over_limit",
-    });
-    const [completed] = await eventsOf(workspaceId, "export.completed");
-    expect(completed?.payload).toMatchObject({
-      status: "failed",
-      failureCode: "data_rights.export_over_limit",
-      bytes: 0,
-    });
-    expect(await stored(`exports/${workspaceId}/${id}.zip`)).toBeNull();
-  });
 });

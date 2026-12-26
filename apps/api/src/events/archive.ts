@@ -17,6 +17,7 @@ import {
   and,
   asc,
   eventArchives,
+  gt,
   gte,
   inJsonList,
   isNotNull,
@@ -138,15 +139,18 @@ export async function findArchived(
   return null;
 }
 
-/** Every older event of the workspace, a file at a time, oldest file first. */
-export async function* allArchived(
-  bucket: R2Bucket,
+/**
+ * The workspace's files of older events written after the file `after` (all
+ * without it), oldest first: their ids start with when they were written.
+ */
+export async function archivesAfter(
   workspace: ScopedRepository,
-): AsyncGenerator<OutboxRow[]> {
-  const files = await workspace.select(eventArchives, {
-    orderBy: [asc(eventArchives.lastAt), asc(eventArchives.id)],
+  after: string | null,
+): Promise<ArchiveRow[]> {
+  return await workspace.select(eventArchives, {
+    where: after === null ? undefined : gt(eventArchives.id, after),
+    orderBy: [asc(eventArchives.id)],
   });
-  for (const file of files) yield await archivedEvents(bucket, file);
 }
 
 /**

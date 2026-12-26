@@ -2,39 +2,24 @@
  * An R2 multipart upload as a byte sink (T-083): bytes are gathered into one
  * part of EXPORT_PART_BYTES and uploaded when it is full, so the Worker holds
  * at most one part, never the whole object. R2 wants every part but the last
- * the same size, so parts are cut at exactly that size. Past EXPORT_MAX_BYTES
- * the write is refused with `data_rights.export_over_limit`; the caller then
- * aborts the upload, so no partial object is left.
+ * the same size, so parts are cut at exactly that size. When a write fails
+ * the caller aborts the upload, so no partial object is left.
  */
-import { EXPORT_MAX_BYTES, EXPORT_PART_BYTES } from "@ce/core/constants";
-import { AppError } from "@ce/core/errors";
-import { DATA_RIGHTS_ERRORS } from "../errors.ts";
 import type { ByteSink } from "./zip-stream.ts";
-
-export interface MultipartLimits {
-  /** The size of every part but the last (R2 asks at least 5 MiB). */
-  readonly partBytes: number;
-  /** The largest object written; one byte more is refused. */
-  readonly maxBytes: number;
-}
-
-export const EXPORT_LIMITS: MultipartLimits = Object.freeze({
-  partBytes: EXPORT_PART_BYTES,
-  maxBytes: EXPORT_MAX_BYTES,
-});
 
 export class MultipartSink implements ByteSink {
   readonly #upload: R2MultipartUpload;
-  readonly #limits: MultipartLimits;
+  /** The size of every part but the last (R2 asks at least 5 MiB). */
+  readonly #partBytes: number;
   readonly #parts: R2UploadedPart[] = [];
   #buffer: Uint8Array;
   #filled = 0;
   #total = 0;
 
-  private constructor(upload: R2MultipartUpload, limits: MultipartLimits) {
+  private constructor(upload: R2MultipartUpload, partBytes: number) {
     this.#upload = upload;
-    this.#limits = limits;
-    this.#buffer = new Uint8Array(limits.partBytes);
+    this.#partBytes = partBytes;
+    this.#buffer = new Uint8Array(partBytes);
   }
 
   /** Starts a multipart upload of `key`. */
@@ -42,9 +27,9 @@ export class MultipartSink implements ByteSink {
     bucket: R2Bucket,
     key: string,
     options: R2MultipartOptions,
-    limits: MultipartLimits = EXPORT_LIMITS,
+    partBytes: number,
   ): Promise<MultipartSink> {
-    return new MultipartSink(await bucket.createMultipartUpload(key, options), limits);
+    return new MultipartSink(await bucket.createMultipartUpload(key, options), partBytes);
   }
 
   /** Bytes written so far. */
@@ -60,13 +45,11 @@ export class MultipartSink implements ByteSink {
   async #uploadPart(): Promise<void> {
     const part = this.#buffer.subarray(0, this.#filled);
     this.#parts.push(await this.#upload.uploadPart(this.#parts.length + 1, part));
-    this.#buffer = new Uint8Array(this.#limits.partBytes);
+    this.#buffer = new Uint8Array(this.#partBytes);
     this.#filled = 0;
   }
 
   async write(bytes: Uint8Array): Promise<void> {
-    if (this.#total + bytes.length > this.#limits.maxBytes)
-      throw new AppError(DATA_RIGHTS_ERRORS.exportOverLimit);
     this.#total += bytes.length;
     let at = 0;
     while (at < bytes.length) {

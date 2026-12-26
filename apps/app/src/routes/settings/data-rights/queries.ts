@@ -35,12 +35,15 @@ export function useAskForExport() {
   });
 }
 
-/** Downloads a ready export's zip and hands it to the browser to save. */
+/** Downloads one zip of a ready export, by its number, and hands it to the browser to save. */
 export function useSaveExport() {
   const client = useApiClient();
-  return async (item: DataExport, fileName: string) => {
-    const file = await client.download("downloadExport", { path: { id: item.id } });
-    const url = URL.createObjectURL(file);
+  return async (item: DataExport, file: number, fileName: string) => {
+    const zip = await client.download("downloadExport", {
+      path: { id: item.id },
+      query: { file },
+    });
+    const url = URL.createObjectURL(zip);
     const link = document.createElement("a");
     link.href = url;
     link.download = fileName;

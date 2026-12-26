@@ -20,7 +20,7 @@
   "company_directory.not_loaded": "This instance has no company list yet. Ask the person who runs it to load one.",
   "company_directory.unknown_country": "The company list has nothing for this country.",
   "company_directory.unknown_kind": "The company list has no such kind of business in this country. Pick another.",
-  "data_rights.export_over_limit": "The workspace is too large to export this way, so nothing was kept. Ask the person who runs this instance.",
+  "data_rights.export_person_deleted": "A person was deleted while the export was being written, so nothing of it was kept. Export again.",
   "data_rights.export_too_large": "The workspace is too large for one zip. Ask the person who runs this instance.",
   "domain.already_added": "This domain is on the list already.",
   "domain.cloudflare_not_connected": "Save a Cloudflare API token that may edit DNS first.",

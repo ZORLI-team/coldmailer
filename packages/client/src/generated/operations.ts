@@ -613,11 +613,15 @@ export interface Operations {
     output: Schemas.Calibration;
     errorStatus: 400 | 401 | 403 | 404;
   };
-  /** Download a ready export's zip (manifest.json and one JSON Lines file per table): `GET /v1/exports/{id}/file`, needs `data.export`, and a recent sign-in. */
+  /** Download a zip of a ready export (JSON Lines files per table; manifest.json in the last one): `GET /v1/exports/{id}/file`, needs `data.export`, and a recent sign-in. */
   downloadExport: {
     input: {
       path: {
         id: string;
+      };
+      query?: {
+        /** Which zip, from 1 to the export's `files`. */
+        file?: number;
       };
     };
     inputRequired: true;
@@ -2907,7 +2911,7 @@ export interface Operations {
     output: Schemas.WebhookDeliveryAnswer;
     errorStatus: 401 | 403 | 404 | 409;
   };
-  /** Export every table of the workspace to a zip in R2: `POST /v1/exports`, needs `data.export`, and a recent sign-in. */
+  /** Export every table of the workspace to zips in R2: `POST /v1/exports`, needs `data.export`, and a recent sign-in. */
   requestExport: {
     input: Record<string, never>;
     inputRequired: false;
@@ -4402,7 +4406,7 @@ export const operations = {
     method: "GET",
     path: "/v1/exports/{id}/file",
     pathParams: ["id"],
-    queryParams: [],
+    queryParams: ["file"],
     headerParams: [],
     body: false,
     successStatus: 200,

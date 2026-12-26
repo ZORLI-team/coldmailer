@@ -102,9 +102,11 @@ export async function privateContentFilter(
 ): Promise<Redact> {
   const mailboxes = new Set(await othersPrivateMailboxes(repository, requestedBy));
   if (mailboxes.size === 0) return (_table, row) => row;
-  const draftRows = await repository.select(drafts, {
-    where: inJsonList(drafts.mailboxId, [...mailboxes]),
-  });
+  const draftRows = await repository.aggregate(
+    drafts,
+    { id: drafts.id },
+    { where: inJsonList(drafts.mailboxId, [...mailboxes]), groupBy: [] },
+  );
   const draftIds = new Set(draftRows.map((row) => row.id));
   return (table, row) => {
     const content = PRIVATE_CONTENT_COLUMNS[table];

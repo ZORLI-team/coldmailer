@@ -219,7 +219,8 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `BILLING_BROWSER_SECONDS_PER_CREDIT`  | `10`         | seconds    | fixed | Hosted mode: Browser Run seconds one credit pays for, rounded up per unit of work.                                                                                          |
 | `EXPORT_READ_ROWS`                    | `500`        | rows       | fixed | Most rows a workspace export reads from one table per query (F-052).                                                                                                        |
 | `EXPORT_RETENTION_DAYS`               | `7`          | days       | fixed | How long a workspace export's zip stays in R2 before the hourly cleanup deletes it (F-052, T-069).                                                                          |
-| `EXPORT_MAX_BYTES`                    | `1073741824` | bytes      | fixed | Largest workspace export zip (1 GiB); a bigger one stops, aborts its upload and fails as `data_rights.export_over_limit` (F-052, T-083).                                    |
+| `EXPORT_FILE_ROWS`                    | `250000`     | rows       | fixed | Most rows one zip of a workspace export holds, so writing it stays well under D1's 1,000 queries a Worker run; the rest go into the next zip (F-052, CR-234).               |
+| `EXPORT_FILE_BYTES`                   | `268435456`  | bytes      | fixed | Most text one zip of a workspace export holds before it is compressed (256 MiB); the rest goes into the next zip, so an export has no total limit (F-052, CR-234).          |
 | `EXPORT_PART_BYTES`                   | `8388608`    | bytes      | fixed | Size of each R2 multipart part a workspace export is uploaded in (8 MiB; R2 asks at least 5 MiB), and so about the most of the zip the Worker holds at once (F-052, T-083). |
 | `EXPORTS_LISTED`                      | `10`         | exports    | fixed | The workspace's latest exports the data rights screen lists, newest first (CR-139).                                                                                         |
 | `EXPORT_PROGRESS_REFRESH_SECONDS`     | `5`          | seconds    | fixed | How often the data rights screen reads the exports again while one is being written (CR-139).                                                                               |
@@ -491,6 +492,7 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | ------------------------------ | ------ | ---------- | ----- | ---------------------------------------------------------- |
 | `SEARCH_INDEX_MATCHES_MAX` | `20000` | rows | fixed | Most rows the search index may find for a text before the list compares its rows in order instead (CR-230). |
 | `EXPORT_ROW_IDS` | `50000` | rows | fixed | Most row numbers a workspace export looks up at a time, to read its pages by (CR-230). |
+| `EXPORT_HOLDS_EVENTS_HOURS` | `24` | hours | fixed | How long an unfinished workspace export keeps that workspace's events from moving to file storage, so none is missed between two of its zips (CR-234). |
 | `PLACE_REFRESH_MARKS`          | `500`  | marks      | fixed | Most changes one part of working out stored stages again takes (CR-230). |
 | `PLACE_REFRESH_PARTS_PER_READ` | `4`    | parts      | fixed | Most parts a count or a filter by stage works out before it answers (CR-230). |
 | `PLACE_REFRESH_PARTS_PER_RUN`  | `20`   | parts      | fixed | Most parts the every-minute job works out for one workspace (CR-230). |

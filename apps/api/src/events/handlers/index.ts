@@ -268,7 +268,8 @@ export const handlers = createHandlerRegistry()
   .on("import.continued", importPartSaver())
   .on("import.completed", importFinisher())
   // Data rights (T-065): the export job.
-  .on("export.requested", exportWriter());
+  .on("export.requested", exportWriter())
+  .on("export.continued", exportWriter());
 
 // Rules that add tasks (CR-185): each event that can start one.
 for (const type of RULE_EVENTS) handlers.on(type, ruleRunner());

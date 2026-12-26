@@ -6,6 +6,11 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- A workspace export has no size limit any more (CR-234). A large workspace is exported as several zips, up to 250,000 rows each, and **Download** saves them one after another; unpack them into one folder. Before, an export above 1 GB failed.
+  - **Changed for people who read the files with a script:** the manifest's `format` is 2, and a table names its `files` (each with its `zip` number) instead of one `file`. The manifest is in the last zip.
+  - API: an export answers `files`, how many zips it has, and `GET /v1/exports/{id}/file?file=2` downloads the second. Without `file` it is the first, as before.
+  - Deleting a person while an export is being written ends that export, so ask for a new one.
+  - Self-hosters: migration `0086_export_files` adds two columns to `data_exports`. Nothing else to do.
 - Research all of a persona's companies in one go (CR-233). When more than 100 wait, **Research all, one after another** goes on with the next ones until none waits, three at a time as before; **Stop research** ends it. In hosted mode each company still uses one research run, and it stops when they run out.
   - API and agents: `untilDone` on `POST /v1/personas/{id}/research` and `research_companies`.
   - Self-hosters: migration `0085_research_until_done` adds three columns. Nothing else to do.

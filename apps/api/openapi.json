@@ -9940,13 +9940,18 @@
           "bytes": {
             "type": ["integer", "null"],
             "minimum": 0,
-            "description": "The zip's size, once ready."
+            "description": "The size of its zips together, so far."
+          },
+          "files": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many zips it is, or has so far: a large workspace's export is several, each with EXPORT_FILE_ROWS rows or EXPORT_FILE_BYTES of text at most."
           },
           "failureCode": { "type": ["string", "null"] },
           "file": {
             "type": ["string", "null"],
             "enum": ["ready", "not_yours", "gone", null],
-            "description": "Whether you can download the zip: `ready`; `not_yours`, since only who asked for it may, as it holds their own private mailboxes; or `gone`, deleted after EXPORT_RETENTION_DAYS or because a person was deleted. Null while it is not written, or when it failed."
+            "description": "Whether you can download the zips: `ready`; `not_yours`, since only who asked for it may, as it holds their own private mailboxes; or `gone`, deleted after EXPORT_RETENTION_DAYS or because a person was deleted. Null while it is not written, or when it failed."
           }
         },
         "required": [
@@ -9958,6 +9963,7 @@
           "tables",
           "rows",
           "bytes",
+          "files",
           "failureCode",
           "file"
         ]
@@ -26043,8 +26049,8 @@
       "post": {
         "operationId": "requestExport",
         "tags": ["data-rights"],
-        "summary": "Export every table of the workspace to a zip in R2",
-        "description": "The export job writes the zip; read the export until its status is `ready`.",
+        "summary": "Export every table of the workspace to zips in R2",
+        "description": "The export job writes them one after another, more than one when the workspace is large; read the export until its status is `ready`.",
         "x-permission": "data.export",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "x-recent-sign-in": true,
@@ -26144,7 +26150,7 @@
       "get": {
         "operationId": "downloadExport",
         "tags": ["data-rights"],
-        "summary": "Download a ready export's zip (manifest.json and one JSON Lines file per table)",
+        "summary": "Download a zip of a ready export (JSON Lines files per table; manifest.json in the last one)",
         "description": "Only who asked for the export may download it: it holds what is in their own private mailboxes. Anyone else is refused (`data_rights.export_not_yours`) and can ask for an export of their own.",
         "x-permission": "data.export",
         "security": [{ "session": [] }, { "apiKey": [] }],
@@ -26155,6 +26161,18 @@
             "required": true,
             "name": "id",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "description": "Which zip, from 1 to the export's `files`."
+            },
+            "required": false,
+            "description": "Which zip, from 1 to the export's `files`.",
+            "name": "file",
+            "in": "query"
           }
         ],
         "responses": {
@@ -26181,7 +26199,7 @@
             }
           },
           "409": {
-            "description": "The export is not ready (`data_rights.export_not_ready`).",
+            "description": "The export is not ready (`data_rights.export_not_ready`), or has no such file.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

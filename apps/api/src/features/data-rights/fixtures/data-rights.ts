@@ -14,7 +14,7 @@ import { runHandler } from "../../../events/run-handler.ts";
 import { createEventRuntime } from "../../../events/runtime.ts";
 import { clock, db } from "../../mailboxes/fixtures/mailboxes-api.ts";
 import { exportWriter } from "../export-job.ts";
-import type { MultipartLimits } from "../stream/multipart.ts";
+import type { ExportLimits } from "../export-rows.ts";
 
 export {
   checked,
@@ -97,7 +97,7 @@ export async function exported(
   event: EventEnvelope,
   blobs: R2Bucket = env.BLOBS,
   attempts = 1,
-  limits?: MultipartLimits,
+  limits?: ExportLimits,
 ) {
   return await runHandler(
     runtime(),

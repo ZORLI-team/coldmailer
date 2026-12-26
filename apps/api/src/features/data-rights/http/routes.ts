@@ -1,7 +1,7 @@
 /**
  * Data rights (F-052), registered at `/v1/exports` and `/v1/people`: ask
  * for an export of the workspace's tables (written by the export job), read
- * where it stands, download its zip, and delete a person everywhere. Every
+ * where it stands, download its zips, and delete a person everywhere. Every
  * route needs `data.export`; asking, downloading and deleting also need a
  * recent sign-in, and each is audited (AC-F052-3).
  */
@@ -21,6 +21,7 @@ import type { ApiRoute } from "../../../http/registry.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { DATA_RIGHTS_ERRORS } from "../errors.ts";
+import { exportKey, numbered } from "../export.ts";
 import { exportOf, latestExports, requestExport } from "../export-job.ts";
 import { workerBilling } from "../../../platform/billing/index.ts";
 import { deletePerson } from "../people.ts";
@@ -28,6 +29,7 @@ import { dataRightsOf } from "./context.ts";
 import {
   deletedPersonSchema,
   deletePersonSchema,
+  exportFileSchema,
   exportListSchema,
   exportParamsSchema,
   exportSchema,
@@ -48,6 +50,9 @@ function fileOf(row: ExportRow, userId: string) {
   return row.requestedBy === userId ? ("ready" as const) : ("not_yours" as const);
 }
 
+/** How many zips it has; one from before CR-234 has one and does not say so. */
+const filesOf = (row: ExportRow) => (row.status === "ready" ? Math.max(row.files, 1) : row.files);
+
 function exportView(row: ExportRow, userId: string) {
   return {
     id: row.id,
@@ -58,6 +63,7 @@ function exportView(row: ExportRow, userId: string) {
     tables: row.tables,
     rows: row.rows,
     bytes: row.bytes,
+    files: filesOf(row),
     failureCode: row.failureCode,
     file: fileOf(row, userId),
   };
@@ -80,8 +86,9 @@ export const requestExportRoute = defineRoute({
     path: "/",
     operationId: "requestExport",
     tags: ["data-rights"],
-    summary: "Export every table of the workspace to a zip in R2",
-    description: "The export job writes the zip; read the export until its status is `ready`.",
+    summary: "Export every table of the workspace to zips in R2",
+    description:
+      "The export job writes them one after another, more than one when the workspace is large; read the export until its status is `ready`.",
     responses: {
       202: jsonResponse("The export, pending.", exportSchema),
       401: NOT_SIGNED_IN,
@@ -153,10 +160,11 @@ export const downloadExportRoute = defineRoute({
     path: "/{id}/file",
     operationId: "downloadExport",
     tags: ["data-rights"],
-    summary: "Download a ready export's zip (manifest.json and one JSON Lines file per table)",
+    summary:
+      "Download a zip of a ready export (JSON Lines files per table; manifest.json in the last one)",
     description:
       "Only who asked for the export may download it: it holds what is in their own private mailboxes. Anyone else is refused (`data_rights.export_not_yours`) and can ask for an export of their own.",
-    request: { params: exportParamsSchema },
+    request: { params: exportParamsSchema, query: exportFileSchema },
     responses: {
       200: {
         description: "The zip.",
@@ -165,7 +173,9 @@ export const downloadExportRoute = defineRoute({
       401: NOT_SIGNED_IN,
       403: refusedRecent,
       404: notFound,
-      409: errorResponse("The export is not ready (`data_rights.export_not_ready`)."),
+      409: errorResponse(
+        "The export is not ready (`data_rights.export_not_ready`), or has no such file.",
+      ),
     },
   }),
   handler: async (c) => {
@@ -173,7 +183,9 @@ export const downloadExportRoute = defineRoute({
     const row = await foundExport(context, c.req.valid("param").id);
     if (row.requestedBy !== context.member.userId)
       throw new AppError(DATA_RIGHTS_ERRORS.exportNotYours);
-    const object = row.objectKey === null ? null : await context.blobs.get(row.objectKey);
+    const { file } = c.req.valid("query");
+    const key = exportKey(context.member.workspaceId, row.id, file);
+    const object = row.objectKey === null ? null : await context.blobs.get(key);
     if (row.status !== "ready" || object === null)
       throw new AppError(DATA_RIGHTS_ERRORS.exportNotReady, { details: { status: row.status } });
     const repository = context.runtime.db.forWorkspace(context.member.workspaceId);
@@ -189,7 +201,7 @@ export const downloadExportRoute = defineRoute({
     ]);
     return c.body(object.body, 200, {
       "Content-Type": "application/zip",
-      "Content-Disposition": `attachment; filename="${BRAND.slug}-export-${row.id}.zip"`,
+      "Content-Disposition": `attachment; filename="${BRAND.slug}-export-${row.id}${numbered(file)}.zip"`,
       "Cache-Control": "no-store",
     });
   },
