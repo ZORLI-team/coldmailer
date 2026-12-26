@@ -575,6 +575,13 @@
       "when": 1798281836471,
       "tag": "0082_stored_stages",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "6",
+      "when": 1798288938809,
+      "tag": "0083_event_archives",
+      "breakpoints": true
     }
   ]
 }

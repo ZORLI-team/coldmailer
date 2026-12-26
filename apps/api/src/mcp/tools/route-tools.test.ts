@@ -127,21 +127,25 @@ describe("the route tools", () => {
 
   it("CR-125 a grouped tool takes each of its routes as an action, with the union of their fields", () => {
     const groups = new Map<string, string[]>();
+    const writes = new Set<string>();
     for (const decision of Object.values(AGENT_DECISIONS))
       // A group may hold reads beside its writes (CR-127's list and get_values).
       if (
         decision.tool === undefined &&
         (decision.access === "read" || decision.access === "write") &&
         decision.group
-      )
+      ) {
         groups.set(decision.group.name, [
           ...(groups.get(decision.group.name) ?? []),
           decision.group.action,
         ]);
+        if (decision.access === "write") writes.add(decision.group.name);
+      }
     expect([...groups.keys()].sort()).toEqual([
       "answer_persona_proposal",
       "archive_or_restore_item",
       "calibrate_persona",
+      "get_older_events",
       "manage_account_memory",
       "manage_attributes",
       "manage_offer_answers",
@@ -159,7 +163,7 @@ describe("the route tools", () => {
       const schema = tool?.inputSchema as { properties?: Record<string, { enum?: string[] }> };
       expect(schema.properties?.["action"]?.enum?.toSorted(), name).toEqual(actions.toSorted());
       expect(new Set(actions).size, name).toBe(actions.length);
-      expect(tool?.annotations?.readOnlyHint, name).toBe(false);
+      expect(tool?.annotations?.readOnlyHint, name).toBe(!writes.has(name));
     }
   });
 

@@ -1,7 +1,7 @@
 /** What the event explorer's two lists offer (F-006): their orders, filters and older `before`. */
 import { EVENTS_PAGE_SIZE } from "@ce/core/constants";
 import { EVENT_TYPE_PATTERN } from "@ce/core/events";
-import { deadLetters, gte, isNotNull, isNull, lt, outboxEvents } from "@ce/db";
+import { deadLetters, eventArchives, gte, isNotNull, isNull, lt, outboxEvents } from "@ce/db";
 import { z } from "@hono/zod-openapi";
 import { afterText, defineList, equals, type ListFilter } from "../../lists/index.ts";
 import { decodeCursor, encodeCursor } from "./cursor.ts";
@@ -51,6 +51,29 @@ export const EVENTS = defineList({
     },
     ([createdAt, id]) => encodeCursor({ createdAt: Number(createdAt), key: String(id) }),
   ),
+});
+
+/** Files of older events (CR-231): those that hold any event of the time asked for. */
+export const EVENT_ARCHIVES = defineList({
+  sorts: {
+    until: [
+      { field: "lastAt", column: eventArchives.lastAt },
+      { field: "id", column: eventArchives.id },
+    ],
+  },
+  defaultSort: "-until",
+  filters: {
+    since: {
+      schema: isoTime("With events recorded at or after."),
+      where: (value: string) => gte(eventArchives.lastAt, Date.parse(value)),
+    },
+    until: {
+      schema: isoTime("With events recorded before."),
+      where: (value: string) => lt(eventArchives.firstAt, Date.parse(value)),
+    },
+  },
+  pageSize: EVENTS_PAGE_SIZE,
+  pageSizeMax: EVENTS_PAGE_SIZE,
 });
 
 const STATUSES = ["unresolved", "replayed", "all"] as const;

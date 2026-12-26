@@ -16,6 +16,7 @@
 import { EXPORT_READ_ROWS, EXPORT_ROW_IDS } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
 import {
+  outboxEvents,
   rowOrder,
   writtenAfter,
   writtenAt,
@@ -23,6 +24,8 @@ import {
   type ScopedRepository,
   type ScopedTable,
 } from "@ce/db";
+import { WORKSPACE_BLOBS } from "../../config/index.ts";
+import { allArchived } from "../../events/archive.ts";
 import { PRIVATE_CONTENT_COLUMNS, type Redact } from "./export-private.ts";
 import { EXPORT_LIMITS, MultipartSink, type MultipartLimits } from "./stream/multipart.ts";
 import { StreamingZip } from "./stream/zip-stream.ts";
@@ -73,7 +76,7 @@ export interface WrittenExport {
 
 /** The R2 key of an export: `exports/<workspace>/<id>.zip`. */
 export function exportKey(workspaceId: Id<"ws">, exportId: string): string {
-  return `exports/${workspaceId}/${exportId}.zip`;
+  return `${WORKSPACE_BLOBS.exports}${workspaceId}/${exportId}.zip`;
 }
 
 function withoutColumns(row: object, omitted: readonly string[]): Record<string, unknown> {
@@ -99,19 +102,28 @@ async function* rowPages(repository: ScopedRepository, table: ScopedTable) {
   }
 }
 
-/** The table's rows as JSON Lines, one page of EXPORT_READ_ROWS per chunk; counts each row. */
+/** The table's rows: older events from their files first (CR-231), then a page at a time. */
+async function* tableRows(repository: ScopedRepository, bucket: R2Bucket, table: ScopedTable) {
+  if (table === outboxEvents) yield* allArchived(bucket, repository);
+  for await (const rows of rowPages(repository, table))
+    yield await repository.select(table, { where: writtenAt(rows), orderBy: [rowOrder] });
+}
+
+/** The table's rows as JSON Lines, a page per chunk; counts each row. */
 async function* tableLines(
   repository: ScopedRepository,
-  source: { name: string; table: ScopedTable; omitted: readonly string[]; redact: Redact },
+  source: {
+    bucket: R2Bucket;
+    name: string;
+    table: ScopedTable;
+    omitted: readonly string[];
+    redact: Redact;
+  },
   counted: (rows: number) => void,
 ): AsyncGenerator<Uint8Array> {
-  const { name, table, omitted, redact } = source;
+  const { bucket, name, table, omitted, redact } = source;
   const encoder = new TextEncoder();
-  for await (const rows of rowPages(repository, table)) {
-    const page = await repository.select(table, {
-      where: writtenAt(rows),
-      orderBy: [rowOrder],
-    });
+  for await (const page of tableRows(repository, bucket, table)) {
     counted(page.length);
     yield encoder.encode(
       page.map((row) => `${JSON.stringify(redact(name, withoutColumns(row, omitted)))}\n`).join(""),
@@ -151,7 +163,7 @@ export async function writeExport(
         file,
         tableLines(
           repository,
-          { name, table, omitted: omittedColumns, redact: request.redact },
+          { bucket, name, table, omitted: omittedColumns, redact: request.redact },
           (count) => {
             rows += count;
           },

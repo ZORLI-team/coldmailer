@@ -1,7 +1,8 @@
 /**
  * `GET /v1/events/{id}`: one event of the caller's workspace, what each
  * handler did with it (processed, dead-lettered, replayed), and the events it
- * caused directly, so a chain reads as a timeline.
+ * caused directly, so a chain reads as a timeline. An event that left the
+ * database (CR-231) is read from its file, with what it caused beside it there.
  */
 import { createRoute, z } from "@hono/zod-openapi";
 import { EVENTS_PAGE_SIZE } from "@ce/core/constants";
@@ -19,16 +20,19 @@ import {
   processedEvents,
   type ScopedRepository,
 } from "@ce/db";
+import { findArchived } from "../../../events/archive.ts";
 import { defineRoute } from "../../registry.ts";
 import { errorResponse } from "../platform/error-schema.ts";
 import { callerOf } from "./caller.ts";
 import { eventDetailSchema, eventRecord, handlerRuns } from "./schemas.ts";
 
-export async function getEvent(repository: ScopedRepository, id: string) {
-  const [event] = await repository.select(outboxEvents, {
+export async function getEvent(repository: ScopedRepository, blobs: R2Bucket, id: string) {
+  const [live] = await repository.select(outboxEvents, {
     where: eq(outboxEvents.id, id),
     limit: 1,
   });
+  const archived = live === undefined ? await findArchived(blobs, repository, id) : null;
+  const event = live ?? archived?.event;
   if (event === undefined)
     throw new AppError(CORE_ERRORS.notFound, { details: { resource: "event" } });
   const [processed, letters, followUps] = await Promise.all([
@@ -43,10 +47,11 @@ export async function getEvent(repository: ScopedRepository, id: string) {
       limit: EVENTS_PAGE_SIZE,
     }),
   ]);
+  const caused = (archived?.beside ?? []).filter((row) => row.causationId === id);
   return {
     event: eventRecord(event),
     handlers: handlerRuns(processed, letters),
-    followUps: followUps.map(eventRecord),
+    followUps: [...caused, ...followUps].slice(0, EVENTS_PAGE_SIZE).map(eventRecord),
   };
 }
 
@@ -79,6 +84,6 @@ export const getEventRoute = defineRoute({
   handler: async (c) => {
     const caller = await callerOf(c);
     const repository = createDatabase(c.env.DB).forWorkspace(caller.workspaceId);
-    return c.json(await getEvent(repository, c.req.valid("param").id), 200);
+    return c.json(await getEvent(repository, c.env.BLOBS, c.req.valid("param").id), 200);
   },
 });

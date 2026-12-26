@@ -41,6 +41,7 @@ const TABLES = [
   "email_group_items",
   "email_groups",
   "enrollments",
+  "event_archives",
   "evidence",
   "fit_scores",
   "follow_ups",
@@ -226,6 +227,7 @@ describe("migrations on local D1", () => {
       "0080_list_indexes.sql",
       "0081_scale_indexes.sql",
       "0082_stored_stages.sql",
+      "0083_event_archives.sql",
     ]);
   });
 

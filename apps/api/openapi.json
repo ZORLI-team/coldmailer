@@ -192,6 +192,49 @@
           "payload"
         ]
       },
+      "EventArchiveList": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/EventArchive" } },
+          "nextCursor": {
+            "type": ["string", "null"],
+            "description": "Send as `cursor` for the next page; null on the last page."
+          }
+        },
+        "required": ["items", "nextCursor"]
+      },
+      "EventArchive": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "example": "cor_01JC7Z8V5Q3W2E1R0T9Y8U7I6O" },
+          "from": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-11-15T09:30:00.000Z",
+            "description": "When its oldest event was recorded."
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-11-15T09:30:00.000Z",
+            "description": "When its newest event was recorded."
+          },
+          "events": { "type": "integer" },
+          "bytes": { "type": "integer", "description": "The size of its file." }
+        },
+        "required": ["id", "from", "until", "events", "bytes"]
+      },
+      "ArchivedEventPage": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/EventRecord" } },
+          "nextCursor": {
+            "type": ["string", "null"],
+            "description": "Send as `cursor` for the next page; null on the last page."
+          }
+        },
+        "required": ["items", "nextCursor"]
+      },
       "EventDetail": {
         "type": "object",
         "properties": {
@@ -9981,6 +10024,7 @@
         "operationId": "listEvents",
         "tags": ["events"],
         "summary": "Search the workspace's events",
+        "description": "The last 30 days. Older events are in files: see `listEventArchives`.",
         "x-permission": "events.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
@@ -10138,6 +10182,221 @@
           },
           "403": {
             "description": "Missing the `events.read` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/events/archives": {
+      "get": {
+        "operationId": "listEventArchives",
+        "tags": ["events"],
+        "summary": "Files of older events that left the live event log",
+        "x-permission": "events.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "description": "The `nextCursor` of the previous page. Keep the other fields as they were."
+            },
+            "required": false,
+            "description": "The `nextCursor` of the previous page. Keep the other fields as they were.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 50,
+              "description": "Rows on the page."
+            },
+            "required": false,
+            "description": "Rows on the page.",
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["until", "-until"],
+              "default": "-until",
+              "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first."
+            },
+            "required": false,
+            "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first.",
+            "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "With events recorded at or after."
+            },
+            "required": false,
+            "description": "With events recorded at or after.",
+            "name": "since",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "With events recorded before."
+            },
+            "required": false,
+            "description": "With events recorded before.",
+            "name": "until",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": { "type": "string", "enum": ["id", "from", "until", "events", "bytes"] },
+              "minItems": 1,
+              "maxItems": 5,
+              "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out.",
+            "name": "fields",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of files, newest first.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/EventArchiveList" } }
+            }
+          },
+          "400": {
+            "description": "A filter or the cursor is invalid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `events.read` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/events/archives/{id}": {
+      "get": {
+        "operationId": "getEventArchive",
+        "tags": ["events"],
+        "summary": "The events in one file of older events",
+        "x-permission": "events.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "example": "cor_01JC7Z8V5Q3W2E1R0T9Y8U7I6O" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "description": "The `nextCursor` of the previous page. Keep the other fields as they were."
+            },
+            "required": false,
+            "description": "The `nextCursor` of the previous page. Keep the other fields as they were.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 50,
+              "description": "Rows on the page."
+            },
+            "required": false,
+            "description": "Rows on the page.",
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$",
+              "example": "message.received"
+            },
+            "required": false,
+            "name": "type",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "description": "Only events about this id."
+            },
+            "required": false,
+            "description": "Only events about this id.",
+            "name": "subject",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "description": "Only this chain of events."
+            },
+            "required": false,
+            "description": "Only this chain of events.",
+            "name": "correlationId",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of its events, newest first.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ArchivedEventPage" } }
+            }
+          },
+          "400": {
+            "description": "The id, a filter or the cursor is invalid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `events.read` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such file in this workspace (`event_archive.not_found`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

@@ -14,6 +14,7 @@ import { useHolds } from "../../../lib/access.ts";
 import { SettingsHeader } from "../components/settings-header.tsx";
 import { DeadLetters } from "./components/dead-letters.tsx";
 import { EventList } from "./components/event-list.tsx";
+import { OlderEvents } from "./components/older-events.tsx";
 import { evw } from "./components/messages.ts";
 
 export const Route = createFileRoute("/settings/events/")({
@@ -34,6 +35,7 @@ function EventsScreen() {
         <>
           <DeadLetters canReplay={replays !== false} />
           <EventList />
+          <OlderEvents />
         </>
       )}
     </div>

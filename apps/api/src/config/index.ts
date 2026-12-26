@@ -6,6 +6,7 @@ export type {
   WorkerSecrets,
   WorkerVariables,
 } from "./env.ts";
+export { WORKSPACE_BLOBS, workerBlobs, type BlobsSource } from "./blobs.ts";
 export { RATE_LIMITERS, rateLimiterOf, type RateLimiterName } from "./rate-limiters.ts";
 export { registrableDomain, sameSite } from "./registrable-domain.ts";
 export { workerEnv, workerSecretsOf } from "./worker-env.ts";

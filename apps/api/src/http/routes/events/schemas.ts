@@ -4,9 +4,15 @@
  * and small facts only (CL-EVENT-02), so they are returned as stored.
  */
 import { z } from "@hono/zod-openapi";
-import { deadLetters, outboxEvents, type processedEvents, type Row } from "@ce/db";
-import { itemFields, listAnswer, listQuery } from "../../lists/index.ts";
-import { DEAD_LETTER_ID_SEPARATOR, DEAD_LETTERS, EVENTS } from "./lists.ts";
+import { deadLetters, eventArchives, outboxEvents, type processedEvents, type Row } from "@ce/db";
+import {
+  itemFields,
+  listAnswer,
+  listQuery,
+  nextCursorSchema,
+  pagingQuery,
+} from "../../lists/index.ts";
+import { DEAD_LETTER_ID_SEPARATOR, DEAD_LETTERS, EVENT_ARCHIVES, EVENTS } from "./lists.ts";
 
 const time = z.iso.datetime().openapi({ example: "2026-11-15T09:30:00.000Z" });
 
@@ -66,6 +72,38 @@ export const EVENT_FIELDS = itemFields(eventRecordSchema, {
 });
 export const eventQuerySchema = z.object(listQuery(EVENTS, EVENT_FIELDS));
 
+export const eventArchiveSchema = z
+  .object({
+    id: z.string().openapi({ example: "cor_01JC7Z8V5Q3W2E1R0T9Y8U7I6O" }),
+    from: time.openapi({ description: "When its oldest event was recorded." }),
+    until: time.openapi({ description: "When its newest event was recorded." }),
+    events: z.number().int(),
+    bytes: z.number().int().openapi({ description: "The size of its file." }),
+  })
+  .openapi("EventArchive");
+
+export const eventArchiveListSchema = z
+  .object({ items: z.array(eventArchiveSchema), nextCursor: nextCursorSchema })
+  .openapi("EventArchiveList");
+
+export const EVENT_ARCHIVE_FIELDS = itemFields(eventArchiveSchema, {
+  table: eventArchives,
+  needs: ["firstAt", "lastAt"],
+  columns: { from: ["firstAt"], until: ["lastAt"] },
+});
+export const eventArchiveQuerySchema = z.object(listQuery(EVENT_ARCHIVES, EVENT_ARCHIVE_FIELDS));
+
+const { type, subject, correlationId } = EVENTS.filters;
+export const archivedEventQuerySchema = z.object({
+  ...pagingQuery(EVENT_ARCHIVES),
+  type: type.schema,
+  subject: subject.schema,
+  correlationId: correlationId.schema,
+});
+export const archivedEventPageSchema = z
+  .object({ items: z.array(eventRecordSchema), nextCursor: nextCursorSchema })
+  .openapi("ArchivedEventPage");
+
 export const eventDetailSchema = z
   .object({
     event: eventRecordSchema,
@@ -108,6 +146,16 @@ export function eventRecord(row: Row<typeof outboxEvents>): EventRecord {
     correlationId: row.correlationId,
     causationId: row.causationId,
     payload: row.payload as Record<string, unknown>,
+  };
+}
+
+export function eventArchiveRecord(row: Row<typeof eventArchives>) {
+  return {
+    id: row.id,
+    from: iso(row.firstAt),
+    until: iso(row.lastAt),
+    events: row.events,
+    bytes: row.bytes,
   };
 }
 

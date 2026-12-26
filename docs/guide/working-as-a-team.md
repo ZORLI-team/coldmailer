@@ -45,4 +45,4 @@ When a member leaves the workspace, their mailboxes, personas, offers and provid
 
 ## Keep an eye on things
 
-Owners and Admins can open **Settings → Event log** to see what happened in the workspace, search it by event type, and send again an event that a part of the app failed to handle.
+Owners and Admins can open **Settings → Event log** to see what happened in the workspace, search it by event type, and send again an event that a part of the app failed to handle. The list shows the last 30 days; older events, up to a year, are under **Events from before**.

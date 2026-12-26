@@ -182,6 +182,7 @@ describe("the alert check", () => {
       "webhook_retries",
       "webhook_retention",
       "export_retention",
+      "event_archive",
       "event_retention",
       "archived_workspace_purge",
     ]);

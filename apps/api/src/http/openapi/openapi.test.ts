@@ -98,6 +98,8 @@ describe("the OpenAPI document", () => {
       "/v1/email-groups/{id}/undo",
       "/v1/enrollments/{id}/stop",
       "/v1/events",
+      "/v1/events/archives",
+      "/v1/events/archives/{id}",
       "/v1/events/{id}",
       "/v1/exports",
       "/v1/exports/{id}",

@@ -112,9 +112,9 @@ Severity: **Blocker** stops the product before 100M. **High** badly hurts users 
 - **Which kind of database (26 December):** a Worker can hold about 5,000 D1 bindings, and each new one needs a deploy. A SQLite Durable Object per workspace has the same 10 GB, no limit on their number and no binding or deploy for each. It needs a D1-shaped layer under `ScopedRepository`, migrations that run when an object wakes, and its own backups and exports. One workspace past 10 GB needs parts of its own, split by company so a company's people, research and enrolments stay together.
 - **Touches:** `packages/db` repository and migrations runner, `wrangler.jsonc` (bindings or the D1 HTTP API for dynamic databases), provisioning (create a database on `workspace.created`), cross-workspace sweeps in `src/cron/`.
 
-### SCALE-2 · Blocker · The event log is kept 365 days in D1
+### SCALE-2 · Fixed in CR-231 · Blocker · The event log is kept 365 days in D1
 
-**Partly done in CR-230:** processed marks are kept `EVENT_MARK_RETENTION_DAYS` = 30 days. The events themselves still stay 365 days in D1.
+**Done in CR-230 and CR-231.** Processed marks are kept `EVENT_MARK_RETENTION_DAYS` = 30 days. Events stay in D1 for `EVENT_LIVE_DAYS` = 30 days and then move to files in R2 until they are 365 days old, readable in the event log, over the API and in exports. A worked contact keeps about 7 KB in D1 once its events have moved, instead of 28 KB. For each workspace up to 1.2 million events move a day.
 
 - **What breaks:** outbox events, plus one processed mark per handler, are the largest data in the system: about 1.2 TB at this scale.
 - **Who feels it:** admins and the instance operator. The database fills even when nobody sends more.
@@ -153,11 +153,12 @@ Severity: **Blocker** stops the product before 100M. **High** badly hurts users 
 - **Since then:** groups of similar first emails can be approved together (CR-185).
 - **Fix:** bulk approve by campaign with a random sample to read. Once a persona is calibrated, auto-approve angles that pass every check. Make review keyboard-first. Reply approval stays human by default.
 
-### SCALE-7 · High · Stop-on-reply depends on a healthy D1
+### SCALE-7 · Held since CR-191 · High · Stop-on-reply depends on a healthy D1
 
 - **What breaks:** before each step, the reply check (`features/sequences/replies.ts`) reads stored messages. If sync or ingest is slowed by an overloaded database, a step can send before the reply is stored.
 - **Who feels it:** prospects who already replied get another email. That breaks the product's core promise.
-- **Fix:** give sync and ingest priority over bulk work, and alert on sync lag per mailbox. Hold a mailbox's cold sends while its last good sync is older than a few minutes (`mailbox_syncs.last_read_at`).
+- **Already held (CR-191):** a follow-up waits while its mailbox was last read more than `INBOX_UNREAD_HOLD_MINUTES` = 45 minutes ago, which is three missed catch-up syncs (`features/sequences/inbox-gate.ts`). This review first missed it. A first email has no reply to miss, so it is not held.
+- **Left:** give sync and ingest priority over bulk work, and alert on sync lag per mailbox. Both follow from a database per workspace (SCALE-1).
 
 ### SCALE-8 · Medium · Research runs 3 at a time per persona
 
@@ -233,9 +234,9 @@ Severity: **Blocker** stops the product before 100M. **High** badly hurts users 
 Changed on 26 December 2026.
 
 1. Done in CR-230: stored stages (SCALE-12), search indexes (SCALE-13) and exports (SCALE-14).
-2. Keep events in D1 for weeks rather than a year, with the older ones in R2 (SCALE-2). One database then holds about three times as many worked contacts.
+2. Done in CR-231: events stay in D1 for 30 days, with the older ones in R2 (SCALE-2). One database then holds about three times as many worked contacts.
 3. Give each workspace its own database (SCALE-1), and split a workspace that outgrows one. This lifts the 10 GB wall and keeps one customer from slowing the others.
-4. Guard stop-on-reply: sync gets priority, and sends hold while a mailbox's sync is stale (SCALE-7).
+4. Stop-on-reply already holds follow-ups while a mailbox's sync is stale (CR-191, SCALE-7).
 5. Add bulk import through R2 and a queue, batches that continue on their own, and exports in parts (SCALE-5, 8, 10, 14).
 6. Move search to an index per workspace (SCALE-4, 13), replace small per-minute sweeps with queued due items, and add the campaign forecast (SCALE-9, 11).
 

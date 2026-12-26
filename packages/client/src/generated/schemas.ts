@@ -75,6 +75,29 @@ export type EventRecord = {
   };
 };
 
+export type EventArchiveList = {
+  items: EventArchive[];
+  /** Send as `cursor` for the next page; null on the last page. */
+  nextCursor: string | null;
+};
+
+export type EventArchive = {
+  id: string;
+  /** When its oldest event was recorded. */
+  from: string;
+  /** When its newest event was recorded. */
+  until: string;
+  events: number;
+  /** The size of its file. */
+  bytes: number;
+};
+
+export type ArchivedEventPage = {
+  items: EventRecord[];
+  /** Send as `cursor` for the next page; null on the last page. */
+  nextCursor: string | null;
+};
+
 export type EventDetail = {
   event: EventRecord;
   handlers: HandlerRun[];
