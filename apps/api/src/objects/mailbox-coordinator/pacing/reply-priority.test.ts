@@ -14,6 +14,7 @@ const START = Date.UTC(2100, 0, 4, 9);
 const GAP = SEND_SPACING_MIN_SECONDS * MS_PER_SECOND;
 const fresh = () => newPacingState({ mailboxId: newId("mbx"), workspaceId: newId("ws") });
 const lowest = () => 0;
+const highest = () => 0.999_999;
 
 function cold(state: PacingState, key: string, now = START) {
   return reserve(state, key, DEFAULT_PACING_POLICY, now, lowest);
@@ -76,6 +77,24 @@ describe("reply priority (CR-049)", () => {
     const { state, answer } = reply(pushedOut, "r");
     expect(answer).toMatchObject({ ok: true, at: START + GAP });
     expect(slotAt(state, "b")).toBe(later);
+  });
+
+  it("AC-F021-2 CR-236 a reply that draws a long gap still leaves before a cold send that drew a short one", () => {
+    const queued = withQueue(["b", "c"]);
+    const { state, answer } = reserve(queued, "r", DEFAULT_PACING_POLICY, START, highest, {
+      priority: "reply",
+      turn: null,
+    });
+    // The reply takes the first queued slot, and both cold sends wait behind it.
+    expect(answer).toMatchObject({ ok: true, at: START + GAP });
+    expect(slotAt(state, "b")).toBeGreaterThanOrEqual(START + 2 * GAP);
+    const times = state.slots.map((slot) => slot.at).sort((left, right) => left - right);
+    times.slice(1).forEach((at, index) => {
+      expect(at - (times[index] ?? 0)).toBeGreaterThanOrEqual(GAP);
+    });
+    // A second reply keeps its place behind the first.
+    const second = reply(state, "r2");
+    expect(second.answer).toMatchObject({ ok: true, at: START + 2 * GAP });
   });
 
   it("AC-F021-2 CR-200 a reply counts toward the daily cap but never waits for it: only cold sends make room", () => {
