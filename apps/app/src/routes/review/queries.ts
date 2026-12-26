@@ -51,12 +51,19 @@ export function useQueuePage(cursor: string | null, enabled = true) {
 }
 
 /** One contact's first email, worded by `campaignId`, or by the campaign an approval would use. */
-export function useReviewItem(contactId: string | undefined, campaignId?: string) {
+export function useReviewItem(
+  contactId: string | undefined,
+  /** `runId` says which of a person's emails, when two personas have one for them (CR-222). */
+  query: { runId?: string | undefined; campaignId?: string | undefined } = {},
+) {
   const chosen = useWorkspaceChosen();
   return useGetReviewItem(
     {
       path: { contactId: contactId ?? "" },
-      ...(campaignId === undefined ? {} : { query: { campaignId } }),
+      query: {
+        ...(query.runId === undefined ? {} : { runId: query.runId }),
+        ...(query.campaignId === undefined ? {} : { campaignId: query.campaignId }),
+      },
     },
     { enabled: chosen && contactId !== undefined },
   );

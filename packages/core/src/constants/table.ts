@@ -79,6 +79,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   RESEARCH_BATCH_MAX_COMPANIES: policy(100, "companies", "fixed"),
   RESEARCH_BATCH_CONCURRENCY: policy(3, "runs", "fixed"),
   NEW_PEOPLE_MAX: policy(50, "contacts", "fixed"),
+  NEW_PEOPLE_READS_MAX: policy(10, "reads", "fixed"),
   NEW_PEOPLE_WAIT_MINUTES: policy(3, "minutes", "fixed"),
   RESEARCH_PROGRESS_REFRESH_SECONDS: policy(10, "seconds", "fixed"),
   OFFERS_PAGE_SIZE: policy(50, "rows", "fixed"),

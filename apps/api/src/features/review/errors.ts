@@ -81,6 +81,12 @@ export const REVIEW_ERRORS = Object.freeze({
     description:
       "This contact is being emailed already, from an earlier first email, so this one was not approved and will not be sent. Stop their sequence first to send it.",
   }),
+  alreadySent: defineErrorCode("review.already_sent", {
+    kind: "permanent",
+    status: 409,
+    description:
+      "This very email went out before its approval was taken back, so it is not sent again. Reject it, or send it back to have another one written.",
+  }),
   noCompanies: defineErrorCode("calibration.no_companies", {
     kind: "permanent",
     status: 422,

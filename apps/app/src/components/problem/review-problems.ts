@@ -23,6 +23,8 @@ export const REVIEW_PROBLEMS = {
       "email_group.too_few": "review.problem.groupChanged",
       "email_group.no_agents": "review.problem.noAgents",
       "review.already_emailing": "review.problem.alreadyEmailing",
+      "review.already_sent": "review.problem.alreadySent",
+      "template.lint_failed": "review.problem.lint",
       "sequence.already_enrolled": "review.problem.enrolled",
       "calibration.no_companies": "review.problem.noCompanies",
       "proposal.no_longer_applies": "review.problem.stale",

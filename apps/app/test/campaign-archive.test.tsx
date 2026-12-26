@@ -19,7 +19,7 @@ import {
 } from "./fixtures/campaigns.ts";
 import { apiError, installNetwork, json } from "./fixtures/fake-api.ts";
 import { renderAppAt } from "./fixtures/render-app.tsx";
-import { APPROVE, DANIEL, reviewRoutes } from "./fixtures/review.ts";
+import { APPROVE, DANIEL, reviewRoutes, RUN } from "./fixtures/review.ts";
 import { resetSdk } from "./fixtures/sdk.ts";
 import { openTab } from "./fixtures/tabs.ts";
 
@@ -132,7 +132,7 @@ describe("enrolling after archive and cooldown", () => {
           }),
       }),
     );
-    renderAppAt(`/review?contact=${DANIEL}`);
+    renderAppAt(`/review?contact=${DANIEL}&run=${RUN}`);
     const pane = within(await screen.findByRole("region", { name: "Prospect" }));
     await userEvent.click(await pane.findByRole("button", { name: "Approve and enrol" }));
     const dialog = within(await screen.findByRole("dialog"));
@@ -154,7 +154,7 @@ describe("enrolling after archive and cooldown", () => {
           ),
       }),
     );
-    renderAppAt(`/review?contact=${DANIEL}`);
+    renderAppAt(`/review?contact=${DANIEL}&run=${RUN}`);
     const pane = within(await screen.findByRole("region", { name: "Prospect" }));
     await userEvent.click(await pane.findByRole("button", { name: "Approve and enrol" }));
     const dialog = within(await screen.findByRole("dialog"));

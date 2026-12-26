@@ -72,6 +72,7 @@ export const BOUNCE_PAUSE_MIN_HIGHEST = POLICY_CONSTANTS.BOUNCE_PAUSE_MIN_HIGHES
 
 // People added after their company's research (CR-175)
 export const NEW_PEOPLE_MAX = POLICY_CONSTANTS.NEW_PEOPLE_MAX.value;
+export const NEW_PEOPLE_READS_MAX = POLICY_CONSTANTS.NEW_PEOPLE_READS_MAX.value;
 export const NEW_PEOPLE_WAIT_MINUTES = POLICY_CONSTANTS.NEW_PEOPLE_WAIT_MINUTES.value;
 
 // Skills made from a workspace's settings (CR-181)

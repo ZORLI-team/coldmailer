@@ -9,6 +9,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { APP_ROUTES } from "@ce/core/app-routes";
 import { rw } from "./messages.ts";
+import { emailSearch, isOpen, type OpenEmail } from "./open-email.ts";
 import { useQueuePage, type QueueItem } from "../queries.ts";
 
 function who(item: QueueItem): string {
@@ -21,26 +22,26 @@ function who(item: QueueItem): string {
   return item.title === null ? name : rw("review.list.who", { name, title: item.title });
 }
 
-function Rows({ items, current }: { items: readonly QueueItem[]; current: string | undefined }) {
+function Rows({ items, current }: { items: readonly QueueItem[]; current: OpenEmail | undefined }) {
   return (
     <>
       {items.map((item) => (
         <ListRow
-          key={item.contactId}
+          key={`${item.contactId}:${item.runId}`}
           asChild
-          current={item.contactId === current}
+          current={isOpen(item, current)}
           title={item.companyName}
           sub={who(item)}
           score={item.score === null ? undefined : String(item.score)}
         >
-          <Link to={APP_ROUTES.review} search={{ contact: item.contactId }} />
+          <Link to={APP_ROUTES.review} search={emailSearch(item)} />
         </ListRow>
       ))}
     </>
   );
 }
 
-function NextPage({ cursor, current }: { cursor: string; current: string | undefined }) {
+function NextPage({ cursor, current }: { cursor: string; current: OpenEmail | undefined }) {
   const [shown, setShown] = useState(false);
   const page = useQueuePage(cursor, shown);
   // The button stays while the next page loads, busy, and comes back if it failed (CR-138).
@@ -74,7 +75,7 @@ export function QueueList({
 }: {
   items: readonly QueueItem[];
   nextCursor: string | null;
-  current: string | undefined;
+  current: OpenEmail | undefined;
 }) {
   return (
     <List aria-label={rw("review.list.label")}>

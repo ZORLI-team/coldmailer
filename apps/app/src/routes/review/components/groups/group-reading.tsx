@@ -9,6 +9,7 @@ import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { useEmailGroup, type EmailGroup } from "../../queries.ts";
 import { AnglePane } from "../angle-pane.tsx";
 import { rw, type ReviewWord } from "../messages.ts";
+import { emailSearch, isOpen, type OpenEmail } from "../open-email.ts";
 import { nextToRead } from "./approve-in-group.ts";
 import { GroupNext } from "./group-next.tsx";
 
@@ -31,16 +32,16 @@ const whyOf = (why: string | null): string => {
   );
 };
 
-function Sample({ group, current }: { group: EmailGroup; current: string | undefined }) {
+function Sample({ group, current }: { group: EmailGroup; current: OpenEmail | undefined }) {
   return (
     <List aria-label={rw("group.label")}>
       {group.sample.map((email) => {
         const state = STATES[email.state];
         return (
           <ListRow
-            key={email.contactId}
+            key={`${email.contactId}:${email.runId}`}
             asChild
-            current={email.contactId === current}
+            current={isOpen(email, current)}
             title={email.companyName}
             sub={email.contactName ?? ""}
             score={
@@ -49,7 +50,7 @@ function Sample({ group, current }: { group: EmailGroup; current: string | undef
               )
             }
           >
-            <Link to={APP_ROUTES.review} search={{ group: group.id, contact: email.contactId }} />
+            <Link to={APP_ROUTES.review} search={{ group: group.id, ...emailSearch(email) }} />
           </ListRow>
         );
       })}
@@ -63,9 +64,9 @@ function Left({ group }: { group: EmailGroup }) {
     <details className="ce-review__note ui-small">
       <summary>{rw("group.left", { count: group.left.length })}</summary>
       <ul>
-        {group.left.map(({ contactId, companyName, why }) => (
-          <li key={contactId}>
-            <Link to={APP_ROUTES.review} search={{ contact: contactId }}>
+        {group.left.map(({ contactId, runId, companyName, why }) => (
+          <li key={`${contactId}:${runId}`}>
+            <Link to={APP_ROUTES.review} search={emailSearch({ contactId, runId })}>
               {companyName}
             </Link>
             {`: ${whyOf(why)}`}
@@ -76,15 +77,13 @@ function Left({ group }: { group: EmailGroup }) {
   );
 }
 
-export function GroupReading({ id, contact }: { id: string; contact: string | undefined }) {
+export function GroupReading({ id, open }: { id: string; open: OpenEmail | undefined }) {
   const group = useEmailGroup(id);
   const shown =
-    contact ??
-    (group.data === undefined
-      ? undefined
-      : (nextToRead(group.data) ?? group.data.sample[0]?.contactId));
+    open ??
+    (group.data === undefined ? undefined : (nextToRead(group.data) ?? group.data.sample[0]));
   return (
-    <div className="ce-review" data-open={contact === undefined ? "false" : "true"}>
+    <div className="ce-review" data-open={open === undefined ? "false" : "true"}>
       <section className="ce-review__list" aria-label={rw("group.label")}>
         <div className="ce-review__list-head">
           <TextLink asChild standalone size="small">
@@ -108,7 +107,14 @@ export function GroupReading({ id, contact }: { id: string; contact: string | un
           </>
         )}
       </section>
-      {shown === undefined ? null : <AnglePane key={shown} contactId={shown} group={group.data} />}
+      {shown === undefined ? null : (
+        <AnglePane
+          key={`${shown.contactId}:${shown.runId ?? ""}`}
+          contactId={shown.contactId}
+          runId={shown.runId}
+          group={group.data}
+        />
+      )}
     </div>
   );
 }

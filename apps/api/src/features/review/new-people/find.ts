@@ -5,10 +5,13 @@
  * sequence is emailing, contacts a reply closed, archived companies and
  * companies on the do-not-contact list. A company takes
  * MAX_CONTACTS_PER_COMPANY people; the ones over that are listed with the
- * reason `company_full`, oldest first in line. Someone rejected in Review
- * gives up their place.
+ * reason `company_full`, oldest first in line, and one an agent chose not
+ * to write to as `skipped`, and one whose email is being written as
+ * `writing` (CR-222), who holds a place too. Someone rejected in Review
+ * gives up theirs.
  */
-import { MAX_CONTACTS_PER_COMPANY, NEW_PEOPLE_MAX } from "@ce/core/constants";
+import { MAX_CONTACTS_PER_COMPANY, NEW_PEOPLE_MAX, NEW_PEOPLE_READS_MAX } from "@ce/core/constants";
+import { skipIn, UNFINISHED_TASK_STATUSES } from "@ce/core/tasks";
 import {
   and,
   angleReviews,
@@ -19,12 +22,15 @@ import {
   enrollments,
   eq,
   fitScores,
+  gt,
   inArray,
   inJsonList,
+  isNotNull,
   isNull,
   ne,
   not,
   researchBriefs,
+  tasks,
   type Row,
   type ScopedRepository,
 } from "@ce/db";
@@ -32,7 +38,7 @@ import { doNotContactLists } from "../../import/dnc.ts";
 import { contactBeingEmailed } from "../live.ts";
 import { companiesById, fitsOf } from "../store.ts";
 
-export const NEW_PERSON_BLOCKS = Object.freeze(["company_full"] as const);
+export const NEW_PERSON_BLOCKS = Object.freeze(["company_full", "skipped", "writing"] as const);
 export type NewPersonBlock = (typeof NEW_PERSON_BLOCKS)[number];
 
 export interface NewPerson {
@@ -42,6 +48,8 @@ export interface NewPerson {
   readonly runId: string;
   /** Why no first email can be written, or null. */
   readonly blocked: NewPersonBlock | null;
+  /** Why an agent would not write to them, in its words, when `skipped`. */
+  readonly why: string | null;
 }
 
 export interface NewPeople {
@@ -90,7 +98,7 @@ async function placesTaken(workspace: ScopedRepository, runs: ReadonlyMap<string
   const ids = [...runs.keys()];
   const taken = new Map<string, Set<string>>(ids.map((id) => [id, new Set<string>()]));
   if (ids.length === 0) return taken;
-  const [written, live] = await Promise.all([
+  const [written, live, asked] = await Promise.all([
     workspace.select(angles, {
       where: and(
         inJsonList(angles.companyId, ids),
@@ -113,47 +121,134 @@ async function placesTaken(workspace: ScopedRepository, runs: ReadonlyMap<string
         inArray(enrollments.status, ["active", "paused"]),
       ),
     }),
+    workspace.select(tasks, {
+      where: and(
+        inJsonList(tasks.runId, [...runs.values()]),
+        isNotNull(tasks.contactId),
+        inArray(tasks.status, [...UNFINISHED_TASK_STATUSES]),
+      ),
+    }),
   ]);
+  for (const { companyId, contactId } of asked)
+    if (companyId !== null && contactId !== null) taken.get(companyId)?.add(contactId);
   for (const angle of written) taken.get(angle.companyId)?.add(angle.contactId);
   for (const row of live)
     if (row.companyId !== null) taken.get(row.companyId)?.add(row.contactId ?? row.address);
   return taken;
 }
 
-/** The persona's new people, oldest first, at most NEW_PEOPLE_MAX. */
-export async function newPeopleOf(
+type Asked = Pick<NewPerson, "blocked" | "why">;
+
+/** Whose first email an agent has to write, or chose not to and why, by `<contact>:<run>`. */
+async function askedAmong(workspace: ScopedRepository, contactIds: readonly string[]) {
+  if (contactIds.length === 0) return new Map<string, Asked>();
+  const rows = await workspace.select(tasks, {
+    where: and(
+      inJsonList(tasks.contactId, contactIds),
+      isNotNull(tasks.runId),
+      inArray(tasks.status, ["done", ...UNFINISHED_TASK_STATUSES]),
+    ),
+    orderBy: [asc(tasks.finishedAt)],
+  });
+  return new Map(
+    rows.flatMap(({ contactId, runId, status, answers }): [string, Asked][] => {
+      const key = `${contactId ?? ""}:${runId ?? ""}`;
+      if (status !== "done") return [[key, { blocked: "writing", why: null }]];
+      const why = skipIn(answers);
+      return why === null ? [] : [[key, { blocked: "skipped", why }]];
+    }),
+  );
+}
+
+type Taken = Map<string, Set<string>>;
+
+/** These contacts with why each may get no first email; each who may takes a place in `taken`. */
+async function judged(
   workspace: ScopedRepository,
   personaId: string,
-): Promise<NewPeople> {
-  const rows = await workspace.select(contacts, {
-    where: newPeopleFilter(workspace, personaId),
-    orderBy: [asc(contacts.id)],
-    limit: NEW_PEOPLE_MAX + 1,
-  });
-  const listed = rows.slice(0, NEW_PEOPLE_MAX);
+  listed: readonly Row<typeof contacts>[],
+  taken: Taken,
+): Promise<NewPerson[]> {
   const companyIds = [...new Set(listed.map((row) => row.companyId))];
-  const [found, fits] = await Promise.all([
+  const [found, fits, asked] = await Promise.all([
     companiesById(workspace, companyIds),
     fitsOf(workspace, companyIds, personaId),
+    askedAmong(
+      workspace,
+      listed.map(({ id }) => id),
+    ),
   ]);
   const company = new Map(found.map((row) => [row.id, row]));
   const runs = new Map(fits.map((fit) => [fit.companyId, fit.runId]));
-  const [blocked, taken] = await Promise.all([
+  const fresh = new Map([...runs].filter(([id]) => !taken.has(id)));
+  const [blocked, places] = await Promise.all([
     doNotContactLists.blocked(
       workspace,
       found.map((row) => row.domain),
     ),
-    placesTaken(workspace, runs),
+    placesTaken(workspace, fresh),
   ]);
-  const people = listed.flatMap((contact): NewPerson[] => {
+  for (const [id, held] of places) taken.set(id, held);
+  return listed.flatMap((contact): NewPerson[] => {
     const at = company.get(contact.companyId);
     const runId = runs.get(contact.companyId);
     if (at === undefined || runId === undefined || blocked.has(at.domain)) return [];
-    const places = taken.get(contact.companyId) ?? new Set<string>();
-    if (places.size >= MAX_CONTACTS_PER_COMPANY)
-      return [{ contact, company: at, runId, blocked: "company_full" }];
-    places.add(contact.id);
-    return [{ contact, company: at, runId, blocked: null }];
+    const person = { contact, company: at, runId, why: null };
+    const already = asked.get(`${contact.id}:${runId}`);
+    if (already !== undefined) return [{ ...person, ...already }];
+    const held = taken.get(contact.companyId) ?? new Set<string>();
+    if (held.size >= MAX_CONTACTS_PER_COMPANY) return [{ ...person, blocked: "company_full" }];
+    held.add(contact.id);
+    return [{ ...person, blocked: null }];
   });
-  return { people, more: rows.length > NEW_PEOPLE_MAX };
+}
+
+/**
+ * The persona's new people, oldest first: at most NEW_PEOPLE_MAX who may be
+ * written to, and as many who may not. It reads on past those who may not,
+ * NEW_PEOPLE_READS_MAX times, so they hide nobody (CR-222). `only` names the
+ * people to look at.
+ */
+export async function newPeopleOf(
+  workspace: ScopedRepository,
+  personaId: string,
+  only?: readonly string[],
+): Promise<NewPeople> {
+  const free: NewPerson[] = [];
+  const blocked: NewPerson[] = [];
+  const taken: Taken = new Map();
+  let after: string | null = null;
+  let more = true;
+  for (
+    let read = 0;
+    more && free.length < NEW_PEOPLE_MAX && read < NEW_PEOPLE_READS_MAX;
+    read += 1
+  ) {
+    const rows: Row<typeof contacts>[] = await workspace.select(contacts, {
+      where: and(
+        newPeopleFilter(workspace, personaId),
+        after === null ? undefined : gt(contacts.id, after),
+        only === undefined
+          ? undefined
+          : inArray(
+              contacts.companyId,
+              workspace.values(contacts, contacts.companyId, inJsonList(contacts.id, only)),
+            ),
+      ),
+      orderBy: [asc(contacts.id)],
+      limit: NEW_PEOPLE_MAX + 1,
+    });
+    more = rows.length > NEW_PEOPLE_MAX;
+    const listed = rows.slice(0, NEW_PEOPLE_MAX);
+    after = listed.at(-1)?.id ?? null;
+    // Colleagues of the people named are looked at too: they may be before them in line.
+    const people = await judged(workspace, personaId, listed, taken);
+    for (const person of people.filter(({ contact }) => only?.includes(contact.id) ?? true))
+      (person.blocked === null ? free : blocked).push(person);
+  }
+  const people = [...free.slice(0, NEW_PEOPLE_MAX), ...blocked.slice(0, NEW_PEOPLE_MAX)];
+  return {
+    people: people.sort((one, other) => (one.contact.id < other.contact.id ? -1 : 1)),
+    more: more || free.length > NEW_PEOPLE_MAX,
+  };
 }

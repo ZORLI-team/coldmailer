@@ -21,6 +21,13 @@ import { AddPersonDialog } from "./add-person.tsx";
 import { lw } from "./messages.ts";
 import "../../../styles/screens/campaigns.css";
 
+/** Why nobody can ask for this person's first email now. */
+function blockedText({ blocked, why, companyName }: NewPerson): string {
+  if (blocked === "writing") return lw("campaigns.add.beingWritten");
+  if (blocked === "skipped") return lw("campaigns.add.skipped", { why: why ?? "" });
+  return lw("campaigns.add.full", { company: companyName, count: MAX_CONTACTS_PER_COMPANY });
+}
+
 function PersonRow({ person }: { person: NewPerson }) {
   return (
     <li>
@@ -31,12 +38,7 @@ function PersonRow({ person }: { person: NewPerson }) {
           : lw("campaigns.add.at", { title: person.title, company: person.companyName })}
       </span>
       {person.blocked === null ? null : (
-        <p className="ui-small ce-campaign-add__muted">
-          {lw("campaigns.add.full", {
-            company: person.companyName,
-            count: MAX_CONTACTS_PER_COMPANY,
-          })}
-        </p>
+        <p className="ui-small ce-campaign-add__muted">{blockedText(person)}</p>
       )}
     </li>
   );
@@ -66,7 +68,13 @@ function NewPeople({ campaign }: { campaign: Campaign }) {
     );
   const { items, more } = people.data;
   if (items.length === 0) return null;
-  const waiting = items.filter((person) => asked.includes(person.contactId)).length;
+  const isWriting = ({ blocked, contactId }: NewPerson) =>
+    blocked === "writing" || (blocked === null && !slow && asked.includes(contactId));
+  const writing = items.filter(isWriting).length;
+  // Asked for a while ago, and nothing took it up.
+  const waiting = slow
+    ? items.filter(({ blocked, contactId }) => blocked === null && asked.includes(contactId)).length
+    : 0;
   const ready = items.filter(
     (person) => person.blocked === null && (slow || !asked.includes(person.contactId)),
   );
@@ -98,11 +106,12 @@ function NewPeople({ campaign }: { campaign: Campaign }) {
         ))}
       </ul>
       {more ? <p className="ui-small">{lw("campaigns.add.more")}</p> : null}
-      {waiting === 0 ? null : slow ? (
+      {waiting === 0 ? null : (
         <Notice tone="caution" role="status" title={lw("campaigns.add.slow", { count: waiting })} />
-      ) : (
+      )}
+      {writing === 0 ? null : (
         <p className="ui-body" role="status">
-          {lw("campaigns.add.writing", { count: waiting })}
+          {lw("campaigns.add.writing", { count: writing })}
         </p>
       )}
       {ready.length === 0 || !mayWrite ? null : (

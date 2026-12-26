@@ -69,6 +69,11 @@ function FoundRow(props: { found: Found; picked: boolean; onPick: (picked: boole
   );
 }
 
+/** One row a company: one of two kinds can come again on a later page (CR-222). */
+const once = (items: readonly Found[]): Found[] => [
+  ...new Map(items.map((each) => [each.domain, each])).values(),
+];
+
 /** The pages read so far, in order, and the way to the next one. */
 function useFound(search: Search) {
   const [cursor, setCursor] = useState<string | null>(null);
@@ -76,7 +81,7 @@ function useFound(search: Search) {
   const page = useFoundPage(search, cursor);
   const next = page.data?.nextCursor ?? null;
   return {
-    items: [...before, ...(page.data?.items ?? [])],
+    items: once([...before, ...(page.data?.items ?? [])]),
     next,
     loading: page.isFetching,
     pending: page.isPending,

@@ -85,8 +85,8 @@ export function groupRoutes(group: () => unknown, extra: Routes = {}): Routes {
         groups: [],
       }),
     [GROUP]: () => json(200, group()),
-    [`${ITEM}?campaignId=${CAMPAIGN_ID}`]: () => json(200, reviewItem()),
-    [`GET ${API}/v1/review/${RHEA}?campaignId=${CAMPAIGN_ID}`]: () =>
+    [`${ITEM}&campaignId=${CAMPAIGN_ID}`]: () => json(200, reviewItem()),
+    [`GET ${API}/v1/review/${RHEA}?runId=${RUN}&campaignId=${CAMPAIGN_ID}`]: () =>
       json(
         200,
         reviewItem({

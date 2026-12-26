@@ -7,7 +7,7 @@
  *    as a job title, or both on one line ("Priya Shah, Head of Finance");
  * 3. the addresses at the company's domain the page shows (mailto links and
  *    plain text); one whose part before the `@` a pattern makes of a
- *    person's name becomes that person's address. A shared inbox (`info@`)
+ *    person's name, and of nobody else's there, becomes that person's address. A shared inbox (`info@`)
  *    is never made anyone's: it is only offered (CR-172).
  *
  * At most CONTACT_PAGE_PEOPLE_MAX people per page, in page order; names and
@@ -139,13 +139,29 @@ export function cardPeople(html: string): PagePerson[] {
   return people;
 }
 
-/** The address among `addresses` a pattern makes of the person's name, or null. */
-function addressOf(name: string, addresses: readonly string[]): string | null {
+/** Whether a pattern makes the address of the person's name. */
+function fitsName(name: string, address: string): boolean {
   const parts = nameParts(name);
-  if (parts === null) return null;
+  return parts !== null && patternsOf(parts, address.slice(0, address.indexOf("@"))).length > 0;
+}
+
+/**
+ * The address among `addresses` a pattern makes of the person's name, or
+ * null. One that would fit someone else on the page too is nobody's: whose
+ * `jsmith@` is, the page does not say (CR-222).
+ */
+function addressOf(
+  name: string,
+  addresses: readonly string[],
+  names: readonly string[],
+): string | null {
   return (
     addresses.find(
-      (address) => patternsOf(parts, address.slice(0, address.indexOf("@"))).length > 0,
+      (address) =>
+        fitsName(name, address) &&
+        !names.some(
+          (other) => other.toLowerCase() !== name.toLowerCase() && fitsName(other, address),
+        ),
     ) ?? null
   );
 }
@@ -154,7 +170,9 @@ function addressOf(name: string, addresses: readonly string[]): string | null {
 export function readPage(html: string, domain: string): PageReading {
   const addresses = addressesIn(html, domain);
   const people = new Map<string, PagePerson>();
-  for (const person of [...jsonLdPeople(html), ...cardPeople(html)]) {
+  const found = [...jsonLdPeople(html), ...cardPeople(html)];
+  const names = found.map(({ name }) => name);
+  for (const person of found) {
     const key = person.name.toLowerCase();
     const known = people.get(key);
     const address =
@@ -162,7 +180,7 @@ export function readPage(html: string, domain: string): PageReading {
       person.address.endsWith(`@${domain}`) &&
       !isSharedAddress(person.address)
         ? person.address
-        : addressOf(person.name, addresses);
+        : addressOf(person.name, addresses, names);
     people.set(key, {
       name: known?.name ?? person.name,
       title: known?.title ?? person.title,

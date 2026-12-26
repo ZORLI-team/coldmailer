@@ -5,7 +5,6 @@
  * left out when saving.
  */
 import {
-  FIT_SCORE_MAX,
   FIT_THRESHOLD_DEFAULT,
   PERSONA_LIST_ITEMS_MAX,
   RESEARCH_MAX_PAGES,
@@ -59,7 +58,8 @@ export interface PersonaDraft extends Readonly<Record<Exclude<LinePart, "mustHav
   readonly research: {
     readonly pages: readonly string[];
     readonly maxPages: string;
-    readonly fitThreshold: string;
+    /** Kept as it was saved: the rules decide the fit, so it has no field (CR-222). */
+    readonly fitThreshold: number;
     readonly why: string;
   };
   /**
@@ -125,7 +125,7 @@ export const EMPTY_DRAFT: PersonaDraft = {
   research: {
     pages: [""],
     maxPages: String(RESEARCH_MAX_PAGES),
-    fitThreshold: String(FIT_THRESHOLD_DEFAULT),
+    fitThreshold: FIT_THRESHOLD_DEFAULT,
     why: "",
   },
   siteSignals: NO_SITE_SIGNALS,
@@ -163,7 +163,7 @@ export function draftOf(persona: Persona): PersonaDraft {
     research: {
       pages: lines(research.pages),
       maxPages: String(research.maxPages),
-      fitThreshold: String(research.fitThreshold),
+      fitThreshold: research.fitThreshold,
       why: research.why ?? "",
     },
     siteSignals: {
@@ -213,7 +213,7 @@ export function bodyOf(draft: PersonaDraft): PersonaInput {
     research: {
       pages: kept(research.pages),
       maxPages: wholeNumber(research.maxPages) ?? RESEARCH_MAX_PAGES,
-      fitThreshold: wholeNumber(research.fitThreshold) ?? FIT_THRESHOLD_DEFAULT,
+      fitThreshold: research.fitThreshold,
       why: note(research.why),
     },
     ...(draft.siteSignals === undefined
@@ -247,8 +247,6 @@ export function problemsOf(draft: PersonaDraft): Record<string, PersonasWord> {
     problems["employees"] = "personas.check.employees";
   if (!inRange(draft.research.maxPages, 1, RESEARCH_MAX_PAGES, false))
     problems["maxPages"] = "personas.check.maxPages";
-  if (!inRange(draft.research.fitThreshold, 0, FIT_SCORE_MAX, false))
-    problems["fitThreshold"] = "personas.check.fitThreshold";
   return problems;
 }
 

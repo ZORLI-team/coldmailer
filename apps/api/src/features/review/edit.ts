@@ -16,7 +16,7 @@ import { AppError } from "@ce/core/errors";
 import { FOLLOW_UP_MAX_WORDS } from "@ce/core/constants";
 import { isFollowUpSlot } from "@ce/core/tasks";
 import { assertFirstEmailLint, renderTemplate, type RenderedText } from "@ce/core/templates";
-import { and, angles, eq, type ScopedRepository } from "@ce/db";
+import { and, angles, eq, isNull, type ScopedRepository } from "@ce/db";
 import { briefsOf, evidenceOf } from "../../workflows/research/store.ts";
 import {
   dataValuesOf,
@@ -40,6 +40,9 @@ export interface EmailEdit {
   /** New texts by slot name; a slot left out keeps its text. */
   readonly slots: Readonly<Record<string, string>>;
   readonly byAgent: boolean;
+  /** The `edit.at` and `writtenAt` of the email that was read; left out, not looked at (CR-222). */
+  readonly editedAt?: number | null | undefined;
+  readonly writtenAt?: number | undefined;
 }
 
 /** What a figure in the email may come from: the run's evidence, the offer, the account's values. */
@@ -102,6 +105,11 @@ export async function editFirstEmail(
 ) {
   const { runtime, logger } = context;
   const angle = await decidableAngle(context, member, input.contactId, input.runId);
+  if (
+    angle.editedAt !== (input.editedAt === undefined ? angle.editedAt : input.editedAt) ||
+    angle.writtenAt !== (input.writtenAt ?? angle.writtenAt)
+  )
+    throw new AppError(REVIEW_ERRORS.emailChanged);
   const workspace = runtime.db.forWorkspace(member.workspaceId);
   const slots = editedTexts(angle, input.slots);
   const [[contact], [company]] = await Promise.all([
@@ -133,23 +141,25 @@ export async function editFirstEmail(
   const changed = Object.entries(slots).some(
     ([name, text]) => text !== (angle.slots[name] ?? "").trim(),
   );
-  await workspace
-    .unitOfWork()
-    .add(
-      workspace.update(
-        angles,
-        changed
-          ? {
-              editedSlots: slots,
-              editedBy: member.userId,
-              editedByAgent: input.byAgent,
-              editedAt: Math.max(runtime.now(), (angle.editedAt ?? 0) + 1),
-            }
-          : { editedSlots: null, editedBy: null, editedByAgent: null, editedAt: null },
-        and(eq(angles.contactId, angle.contactId), eq(angles.runId, angle.runId)),
-      ),
-    )
-    .commit();
+  const saved = await workspace.update(
+    angles,
+    changed
+      ? {
+          editedSlots: slots,
+          editedBy: member.userId,
+          editedByAgent: input.byAgent,
+          editedAt: Math.max(runtime.now(), (angle.editedAt ?? 0) + 1),
+        }
+      : { editedSlots: null, editedBy: null, editedByAgent: null, editedAt: null },
+    and(
+      eq(angles.contactId, angle.contactId),
+      eq(angles.runId, angle.runId),
+      // Another edit, or a new text, since this one was read is not written over.
+      eq(angles.writtenAt, angle.writtenAt),
+      angle.editedAt === null ? isNull(angles.editedAt) : eq(angles.editedAt, angle.editedAt),
+    ),
+  );
+  if (saved.length === 0) throw new AppError(REVIEW_ERRORS.emailChanged);
   logger.info("first email edited", { contactId: angle.contactId, byAgent: input.byAgent });
-  return await reviewDetail(runtime.db, member, angle.contactId);
+  return await reviewDetail(runtime.db, member, angle.contactId, { runId: angle.runId });
 }

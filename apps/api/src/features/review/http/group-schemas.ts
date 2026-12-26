@@ -64,7 +64,7 @@ const line = z.object({
 export const groupSchema = z
   .object({
     ...summary,
-    stopReason: z.enum(["rejected", "by_person"]).nullable(),
+    stopReason: z.enum(["rejected", "by_person", "campaign"]).nullable(),
     note: z.string().nullable(),
     startedBy: z.string(),
     decidedBy: z.string().nullable(),

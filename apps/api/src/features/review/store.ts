@@ -80,22 +80,6 @@ export function unreviewed(workspace: ScopedRepository) {
   );
 }
 
-/** Whether an agent is writing this email again: a person sent it back (CR-185). */
-export async function beingRewritten(
-  workspace: ScopedRepository,
-  { contactId, runId }: Pick<AngleRow, "contactId" | "runId">,
-): Promise<boolean> {
-  const [task] = await workspace.select(tasks, {
-    where: and(
-      eq(tasks.contactId, contactId),
-      eq(tasks.runId, runId),
-      inArray(tasks.status, [...UNFINISHED_TASK_STATUSES]),
-    ),
-    limit: 1,
-  });
-  return task !== undefined;
-}
-
 /** The review queue, best fit first; a company a rule decided on has no score and stands last. */
 export const REVIEW = defineList({
   sorts: {
@@ -164,17 +148,29 @@ export async function waitingAngles(
   return rows.filter((row) => runOf.get(row.companyId) === row.runId);
 }
 
-/** The contact's newest angle, or null. */
-export async function newestAngle(
+/**
+ * The contact's angle of `runId`; without one, their newest that waits for a
+ * decision while its company fits, else their newest (CR-222).
+ */
+export async function angleToShow(
   workspace: ScopedRepository,
   contactId: string,
+  runId?: string,
 ): Promise<AngleRow | null> {
-  const [row] = await workspace.select(angles, {
-    where: eq(angles.contactId, contactId),
-    orderBy: [desc(angles.writtenAt)],
-    limit: 1,
-  });
-  return row ?? null;
+  const own = eq(angles.contactId, contactId);
+  const newest = async (where: ReturnType<typeof and>) =>
+    (await workspace.select(angles, { where, orderBy: [desc(angles.writtenAt)], limit: 1 }))[0] ??
+    null;
+  if (runId !== undefined) return await newest(and(own, eq(angles.runId, runId)));
+  const fits = workspace.exists(
+    fitScores,
+    and(
+      eq(fitScores.companyId, angles.companyId),
+      eq(fitScores.runId, angles.runId),
+      eq(fitScores.status, "accepted"),
+    ),
+  );
+  return (await newest(and(own, fits, unreviewed(workspace)))) ?? (await newest(own));
 }
 
 export async function reviewOf(

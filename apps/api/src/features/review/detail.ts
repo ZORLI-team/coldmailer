@@ -3,8 +3,8 @@
  * email with its numbered claims, each claim's stored snippets and the page
  * (or offer) they come from, the use case and pain, the checks a flagged
  * angle failed, the company's fit and brief, the contact's checked address,
- * and the decision once one is made. The newest angle of the contact is the
- * one reviewed; a person who may not see its persona is told it does not
+ * and the decision once one is made. Someone with emails for two personas has
+ * one for each run (CR-222); a person who may not see its persona is told it does not
  * exist.
  */
 import { AppError } from "@ce/core/errors";
@@ -33,12 +33,13 @@ import {
   contactsById,
   emailsOfContacts,
   fitsOf,
-  newestAngle,
+  angleToShow,
   reviewOf,
   type CompanyRow,
   type ContactRow,
   type ReviewRow,
 } from "./store.ts";
+import { skippedSince } from "./written-again.ts";
 
 /** `<company>/research/<run>/evidence/<rank>`, as research stores evidence ids. */
 const EVIDENCE_ID = /^(co_[0-9A-Z]+)\/research\/(\d+)\/evidence\/(\d+)$/;
@@ -192,13 +193,14 @@ export function decisionOf(review: ReviewRow) {
   };
 }
 
-/** The contact's newest angle, if the member may see its persona; else 404 `review.not_found`. */
+/** The contact's angle to show, if the member may see its persona; else 404 `review.not_found`. */
 export async function reviewableAngle(
   db: Database,
   member: PersonaViewer,
   contactId: string,
+  runId?: string,
 ): Promise<AngleRow> {
-  const angle = await newestAngle(db.forWorkspace(member.workspaceId), contactId);
+  const angle = await angleToShow(db.forWorkspace(member.workspaceId), contactId, runId);
   if (
     angle === null ||
     !(await visiblePersonaIds(db, member, [angle.personaId])).has(angle.personaId)
@@ -207,25 +209,30 @@ export async function reviewableAngle(
   return angle;
 }
 
-/** `campaignId` names the campaign to word the email for; left out, the one an approval would use. */
+/**
+ * `runId` names the email of someone who has one for each of two personas;
+ * `campaignId` the campaign to word it for, else the one an approval would use.
+ */
 export async function reviewDetail(
   db: Database,
   member: PersonaViewer,
   contactId: string,
-  campaignId?: string,
+  { campaignId, runId }: { campaignId?: string | undefined; runId?: string | undefined } = {},
 ) {
-  const angle = await reviewableAngle(db, member, contactId);
+  const angle = await reviewableAngle(db, member, contactId, runId);
   const workspace = db.forWorkspace(member.workspaceId);
-  const [[company], [contact], emails, [fit], [brief], persona, review, pages] = await Promise.all([
-    companiesById(workspace, [angle.companyId]),
-    contactsById(workspace, [angle.contactId]),
-    emailsOfContacts(workspace, [angle.contactId]),
-    fitsOf(workspace, [angle.companyId], angle.personaId),
-    briefsOf(workspace, [angle.companyId], angle.personaId),
-    findPersona(workspace, angle.personaId),
-    reviewOf(workspace, angle.contactId, angle.runId),
-    pagesOf(db, member.workspaceId, angle.claims),
-  ]);
+  const [[company], [contact], emails, [fit], [brief], persona, review, pages, skipped] =
+    await Promise.all([
+      companiesById(workspace, [angle.companyId]),
+      contactsById(workspace, [angle.contactId]),
+      emailsOfContacts(workspace, [angle.contactId]),
+      fitsOf(workspace, [angle.companyId], angle.personaId),
+      briefsOf(workspace, [angle.companyId], angle.personaId),
+      findPersona(workspace, angle.personaId),
+      reviewOf(workspace, angle.contactId, angle.runId),
+      pagesOf(db, member.workspaceId, angle.claims),
+      skippedSince(workspace, angle),
+    ]);
   const wording = await wordingFor(db, member.workspaceId, angle, {
     campaignId,
     sequenceId: review?.sequenceId ?? null,
@@ -279,6 +286,7 @@ export async function reviewDetail(
             otherSubjects: written.otherSubjects,
           },
     claims: claimsView(claimsIn(angle, written, wording !== null), pages),
+    skipped,
     review: review === null ? null : decisionOf(review),
   };
 }

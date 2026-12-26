@@ -126,6 +126,14 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Fixed
 
+- Review, research and contacts work as they should (CR-222).
+  - Someone who has a first email for two personas shows each one. Before, Review could open and approve the wrong one.
+  - An email that is too long, has too many links or was sent already is refused when you approve it, with the reason. Before, its sequence stopped later.
+  - You can stop a group of emails while the rest is being approved. It stops by itself when its campaign is archived.
+  - A campaign's new people say whose email is being written, and why your agents left someone out.
+  - An address on a website that could belong to two people is no longer given to one of them.
+  - Archived companies are no longer researched, and archived offers are no longer used in replies.
+  - The persona field "How well a company must match" is gone, since it changed nothing: a persona's rules decide. Self-hosters: nothing to do.
 - Incoming mail, mailboxes and agents' tasks work as they should (CR-221).
   - More bounces are recognised, and a colleague's own mail no longer lands in the inbox because they were copied into one conversation.
   - A mailbox whose password stopped working says so and its owner is told. Before, it went quiet.

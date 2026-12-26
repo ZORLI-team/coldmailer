@@ -55,7 +55,7 @@ describe("the rejected companies screen", () => {
     renderAppAt("/companies/rejected");
     const table = within(
       await screen.findByRole("table", {
-        name: "Companies rejected by fit scoring, newest first, with the persona, the score and the reason",
+        name: "Companies rejected by fit scoring, newest first, with the persona, the rule or score, and the reason",
       }),
     );
     const row = within(table.getByRole("row", { name: /Kiln and Co/ }));

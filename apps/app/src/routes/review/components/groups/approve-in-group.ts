@@ -4,14 +4,15 @@ import { toast } from "@ce/ui";
 import { APP_ROUTES } from "@ce/core/app-routes";
 import type { Decisions, EmailGroup, ReviewItem } from "../../queries.ts";
 import { rw } from "../messages.ts";
+import { emailSearch, isOpen, type OpenEmail } from "../open-email.ts";
 
 type Approve = (item: ReviewItem, slots: Record<string, string> | null) => void;
 
 /** The email to read after this one, or none. */
-export const nextToRead = ({ sample }: EmailGroup, after?: string): string | undefined => {
-  const at = sample.findIndex(({ contactId }) => contactId === after);
+export const nextToRead = ({ sample }: EmailGroup, after?: OpenEmail): OpenEmail | undefined => {
+  const at = sample.findIndex((email) => isOpen(email, after));
   const turned = [...sample.slice(at + 1), ...sample.slice(0, Math.max(at, 0))];
-  return turned.find(({ state }) => state === "waiting")?.contactId;
+  return turned.find(({ state }) => state === "waiting");
 };
 
 /** Null outside a group that is being read. */
@@ -36,10 +37,10 @@ export function useApproveInGroup(
       {
         onSuccess: () => {
           toast(rw("group.done", { name: item.contact.name ?? item.company.name }));
-          const contact = nextToRead(group, item.contactId);
+          const next = nextToRead(group, item);
           void navigate({
             to: APP_ROUTES.review,
-            search: { group: group.id, ...(contact === undefined ? {} : { contact }) },
+            search: { group: group.id, ...(next === undefined ? {} : emailSearch(next)) },
           });
         },
       },

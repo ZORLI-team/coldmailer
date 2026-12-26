@@ -25,6 +25,7 @@ const SKIP_REASONS = [
   "do_not_contact",
   "running",
   "researched",
+  "archived",
   "not_found",
   "no_credits",
   "stopped_by_person",

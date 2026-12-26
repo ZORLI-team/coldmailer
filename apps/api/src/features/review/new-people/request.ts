@@ -9,13 +9,16 @@
 import { AppError } from "@ce/core/errors";
 import { createEvent, getEvent } from "@ce/core/events";
 import type { Logger } from "@ce/core/logger";
+import { WRITE_FIRST_EMAIL } from "@ce/core/tasks";
 import { commitAndDispatch } from "../../../events/publish.ts";
 import type { EventRuntime } from "../../../events/runtime.ts";
 import { isWorkspaceActive } from "../../../platform/provisioning/index.ts";
 import { RESEARCH_ERRORS } from "../../../workflows/research/index.ts";
 import { personaDefinition } from "../../personas/index.ts";
 import type { PersonaViewer } from "../../personas/visible.ts";
+import { agentsDo } from "../../tasks/replies/setting.ts";
 import { REVIEW_ERRORS } from "../errors.ts";
+import { EMAIL_GROUP_ERRORS } from "../groups/errors.ts";
 import { newPeopleOf, type NewPeople } from "./find.ts";
 
 export interface FirstEmailsRequest {
@@ -29,9 +32,10 @@ export async function newPeopleView(
   runtime: EventRuntime,
   member: PersonaViewer,
   personaId: string,
+  only?: readonly string[],
 ): Promise<NewPeople> {
   const { persona } = await personaDefinition(runtime.db, member, personaId);
-  return await newPeopleOf(runtime.db.forWorkspace(member.workspaceId), persona.id);
+  return await newPeopleOf(runtime.db.forWorkspace(member.workspaceId), persona.id, only);
 }
 
 /** Queues the first emails; answers the new people and the contact ids queued. */
@@ -41,13 +45,13 @@ export async function requestFirstEmails(
   request: FirstEmailsRequest,
 ): Promise<NewPeople & { readonly requested: readonly string[] }> {
   const { runtime, logger } = context;
-  const found = await newPeopleView(runtime, member, request.personaId);
+  const found = await newPeopleView(runtime, member, request.personaId, request.contactIds);
   if (!(await isWorkspaceActive(runtime.db, member.workspaceId)))
     throw new AppError(RESEARCH_ERRORS.workspaceInactive);
-  const named = request.contactIds === undefined ? null : new Set(request.contactIds);
-  const chosen = found.people.filter(
-    (person) => person.blocked === null && (named === null || named.has(person.contact.id)),
-  );
+  // Nobody would write them (CR-222).
+  if (!(await agentsDo(runtime.db.forWorkspace(member.workspaceId), WRITE_FIRST_EMAIL)))
+    throw new AppError(EMAIL_GROUP_ERRORS.noAgents);
+  const chosen = found.people.filter((person) => person.blocked === null);
   if (chosen.length === 0) throw new AppError(REVIEW_ERRORS.noNewPeople);
   const events = chosen.map((person) =>
     createEvent(

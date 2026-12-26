@@ -8,7 +8,16 @@ import { ownTimeZone, timeZoneName } from "../src/lib/time-zones.ts";
 import { installNetwork, json } from "./fixtures/fake-api.ts";
 import { violations } from "./fixtures/home-page.ts";
 import { renderAppAt } from "./fixtures/render-app.tsx";
-import { DANIEL, ITEM, reviewItem, reviewRoutes, SLOTS } from "./fixtures/review.ts";
+import {
+  DANIEL,
+  ITEM,
+  QUEUE,
+  queueItem,
+  reviewItem,
+  reviewRoutes,
+  RUN,
+  SLOTS,
+} from "./fixtures/review.ts";
 import { resetSdk } from "./fixtures/sdk.ts";
 import { CAMPAIGNS, campaignSummary } from "./fixtures/campaigns.ts";
 
@@ -112,7 +121,7 @@ describe("the email in Review", () => {
         [ITEM]: () => json(200, { ...item, contact: { ...item.contact, timeZone: null } }),
       }),
     );
-    renderAppAt(`/review?contact=${DANIEL}`);
+    renderAppAt(`/review?contact=${DANIEL}&run=${RUN}`);
     const pane = await prospect();
     await userEvent.click(await pane.findByRole("button", { name: "Approve and enrol" }));
     const dialog = within(await screen.findByRole("dialog"));
@@ -134,7 +143,7 @@ describe("the email in Review", () => {
           }),
         [CAMPAIGNS]: () =>
           json(200, { items: [campaignSummary(), other], next: null, nextCursor: null }),
-        [`${ITEM}?campaignId=${OTHER_CAMPAIGN}`]: () =>
+        [`${ITEM}&campaignId=${OTHER_CAMPAIGN}`]: () =>
           json(200, {
             ...item,
             email: { subject: "Late invoices", body: `Hi Daniel,\n\n${SLOTS.ask}` },
@@ -142,7 +151,7 @@ describe("the email in Review", () => {
           }),
       }),
     );
-    renderAppAt(`/review?contact=${DANIEL}`);
+    renderAppAt(`/review?contact=${DANIEL}&run=${RUN}`);
     const pane = await prospect();
     await pane.findByText(/^As the campaign “Agency finance leads” sends it\./);
     pane.getByText(/“Payment reminders at Northwind”/);
@@ -159,7 +168,7 @@ describe("the email in Review", () => {
     const item = reviewItem();
     const email = { ...item.email, body: item.email.body.replace(`\n\n${SLOTS.bridge}`, "") };
     installNetwork(reviewRoutes({ [ITEM]: () => json(200, { ...item, email }) }));
-    renderAppAt(`/review?contact=${DANIEL}`);
+    renderAppAt(`/review?contact=${DANIEL}&run=${RUN}`);
     const pane = await prospect();
     await userEvent.click(await pane.findByRole("button", { name: "Edit draft" }));
     expect(pane.getAllByText("This campaign's emails leave this part out.")).toHaveLength(1);
@@ -169,5 +178,35 @@ describe("the email in Review", () => {
     await userEvent.click(pane.getByRole("button", { name: "Done editing" }));
     pane.getByText("Is $5 off worth a look?");
     expect(pane.queryByText(SLOTS.ask)).toBeNull();
+  });
+
+  it("CR-222 each of the two emails one person has opens on its own row, and says why agents left it", async () => {
+    const other = "cor_01JD0000000000000000000002";
+    const second = {
+      ...{ runId: other, company: { ...reviewItem().company, name: "Northwind for owners" } },
+      skipped: "Daniel has left.",
+    };
+    installNetwork(
+      reviewRoutes({
+        [QUEUE]: () =>
+          json(200, {
+            items: [queueItem(), queueItem({ runId: other, score: 70 })],
+            next: null,
+            nextCursor: null,
+          }),
+        [ITEM.replace(RUN, other)]: () => json(200, reviewItem(second)),
+      }),
+    );
+    renderAppAt("/review");
+    const pane = await prospect();
+    await pane.findByRole("heading", { level: 2, name: "Northwind Studio" });
+    const rows = within(screen.getByRole("region", { name: "Waiting for review" }));
+    await userEvent.click(rows.getAllByRole("link")[1] ?? document.body);
+    await screen.findByRole("heading", { level: 2, name: "Northwind for owners" });
+    (await prospect()).getByText(/^They said: Daniel has left\./);
+    expect(rows.getAllByRole("link").map((row) => row.getAttribute("aria-current"))).toEqual([
+      null,
+      "page",
+    ]);
   });
 });

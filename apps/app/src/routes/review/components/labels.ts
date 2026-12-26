@@ -41,6 +41,7 @@ const STATUS_KEYS: Readonly<Record<string, ReviewWord>> = {
 const MAILBOX_UNCHECKED_KEYS: Readonly<Record<string, ReviewWord>> = {
   imported: "review.address.imported",
   pattern_match: "review.address.patternMatch",
+  given_in_reply: "review.address.givenInReply",
 };
 
 /** The words for a valid address whose mailbox was not checked, or null for any other. */

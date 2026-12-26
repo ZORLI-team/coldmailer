@@ -1034,13 +1034,15 @@ export interface Operations {
     output: Schemas.Results;
     errorStatus: 400 | 401 | 403;
   };
-  /** A contact's newest angle: the first email, its numbered claims and their sources: `GET /v1/review/{contactId}`, needs `resources.read`. */
+  /** A contact's angle: the first email, its numbered claims and their sources: `GET /v1/review/{contactId}`, needs `resources.read`. */
   getReviewItem: {
     input: {
       path: {
         contactId: string;
       };
       query?: {
+        /** The `runId` of the queue's row, for someone who has an email for each of two personas; left out, the newest that waits for a decision. */
+        runId?: string;
         /** Shows the email as this campaign words it; left out, the campaign an approval would use. */
         campaignId?: string;
       };
@@ -4733,7 +4735,7 @@ export const operations = {
     method: "GET",
     path: "/v1/review/{contactId}",
     pathParams: ["contactId"],
-    queryParams: ["campaignId"],
+    queryParams: ["runId", "campaignId"],
     headerParams: [],
     body: false,
     successStatus: 200,

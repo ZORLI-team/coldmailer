@@ -43,24 +43,37 @@ function ApproveRest({ group, changes: { approve } }: PartProps) {
   );
 }
 
-function Reading({ group, changes }: PartProps) {
+/** Stopping what is left of a group, with why (CR-222: also while the rest is being approved). */
+function Stop({ group, changes }: PartProps) {
   const [stopping, setStopping] = useState(false);
-  const { read, toRead, rest } = group.counts;
-  if (stopping)
+  if (!stopping)
     return (
-      <ReasonForm
-        label={rw("group.stopLabel")}
-        hint={rw("group.stopHint")}
-        action={rw("group.stopAction")}
-        busy={changes.stop.isPending}
-        onSend={(note) => {
-          changes.stop.mutate({ path: { id: group.id }, body: { note } });
+      <Button
+        onClick={() => {
+          setStopping(true);
         }}
-        onBack={() => {
-          setStopping(false);
-        }}
-      />
+      >
+        {rw("group.stop")}
+      </Button>
     );
+  return (
+    <ReasonForm
+      label={rw("group.stopLabel")}
+      hint={rw("group.stopHint")}
+      action={rw("group.stopAction")}
+      busy={changes.stop.isPending}
+      onSend={(note) => {
+        changes.stop.mutate({ path: { id: group.id }, body: { note } });
+      }}
+      onBack={() => {
+        setStopping(false);
+      }}
+    />
+  );
+}
+
+function Reading({ group, changes }: PartProps) {
+  const { read, toRead, rest } = group.counts;
   return (
     <>
       {group.mayApproveRest ? (
@@ -73,15 +86,7 @@ function Reading({ group, changes }: PartProps) {
           {rest === 0 ? null : rw("group.restText", { count: rest })}
         </p>
       )}
-      {toRead + rest === 0 ? null : (
-        <Button
-          onClick={() => {
-            setStopping(true);
-          }}
-        >
-          {rw("group.stop")}
-        </Button>
-      )}
+      {toRead + rest === 0 ? null : <Stop group={group} changes={changes} />}
     </>
   );
 }
@@ -137,6 +142,7 @@ function Working({ group, changes }: PartProps) {
       >
         {rw("group.tryAgain")}
       </Button>
+      {undoing ? null : <Stop group={group} changes={changes} />}
     </>
   );
 }

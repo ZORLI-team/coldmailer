@@ -12,6 +12,7 @@ import {
   dncDomains,
   eq,
   inArray,
+  isNull,
   not,
   notInArray,
   or,
@@ -134,8 +135,8 @@ const RESEARCHED = ["completed", "thin"] as const;
 
 /**
  * Companies that still wait for research for this persona version: never
- * researched for it (or only failed), no run going, and not on the
- * do-not-contact list. A filter for `companies`.
+ * researched for it (or only failed), no run going, not archived, and not on
+ * the do-not-contact list. A filter for `companies`.
  */
 export function waitingFilter(
   workspace: ScopedRepository,
@@ -152,6 +153,7 @@ export function waitingFilter(
     ),
   );
   return and(
+    isNull(companies.archivedAt),
     not(inArray(companies.id, workspace.values(researchBriefs, researchBriefs.companyId, done))),
     notInArray(companies.domain, workspace.values(dncDomains, dncDomains.domain)),
   );

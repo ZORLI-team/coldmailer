@@ -266,7 +266,7 @@ export const useGetProspectDirectory = createQueryHook("getProspectDirectory");
 /** Reply rates by persona, angle, step, mailbox and model, and drafts sent unedited: `GET /v1/results`, needs `resources.read`. */
 export const useGetResults = createQueryHook("getResults");
 
-/** A contact's newest angle: the first email, its numbered claims and their sources: `GET /v1/review/{contactId}`, needs `resources.read`. */
+/** A contact's angle: the first email, its numbered claims and their sources: `GET /v1/review/{contactId}`, needs `resources.read`. */
 export const useGetReviewItem = createQueryHook("getReviewItem");
 
 /** Everyone in a running sequence, with the emails that left and those to come: `GET /v1/send-queue/schedule`, needs `resources.read`. */

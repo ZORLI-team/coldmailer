@@ -36,8 +36,8 @@ describe("the demo review queue", () => {
     expect(marks.find((row) => row.companyId === lumen?.id)?.mark).toBe("not_fit");
     expect(await workspace.select(personaProposals)).toEqual([
       expect.objectContaining({
-        key: "raise_threshold:67",
-        change: { kind: "raise_threshold", value: 67 },
+        key: "add_negative:web design",
+        change: { kind: "add_negative", value: "Web design" },
         status: "open",
       }),
     ]);

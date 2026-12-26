@@ -3,7 +3,7 @@
 // person is listed, their first email is written from the evidence the run
 // saved (no site read, no new score, nobody else written to again) and
 // waits in Review. The fake web; no real host.
-import { MAX_CONTACTS_PER_COMPANY } from "@ce/core/constants";
+import { MAX_CONTACTS_PER_COMPANY, NEW_PEOPLE_MAX } from "@ce/core/constants";
 import type { EventEnvelope } from "@ce/core/events";
 import { newId, type Id } from "@ce/core/ids";
 import { createLogger } from "@ce/core/logger";
@@ -33,6 +33,8 @@ import {
 } from "../angles/fixtures/angles.ts";
 import { dns, knownPerson } from "../contacts/fixtures/contacts.ts";
 import { emailTasks, writeEmail } from "../tasks/fixtures/first-emails.ts";
+import { takeWork } from "../tasks/fixtures/replies.ts";
+import { switchOff } from "../tasks/fixtures/tasks-api.ts";
 import { newPersonWriter } from "./new-people/handler.ts";
 
 useResearch();
@@ -89,6 +91,44 @@ async function deliver(workspaceId: Id<"ws">) {
 const anglesIn = (workspaceId: Id<"ws">) => db().forWorkspace(workspaceId).select(angles);
 
 describe("people added after their company's research", () => {
+  it("CR-222 says whose email is being written and why an agent skipped one, and refuses when no agent writes", async () => {
+    const s = await withNewPerson();
+    await ask(s);
+    await deliver(s.workspaceId);
+    expect((await listed(s)).items).toMatchObject([{ contactId: s.added, blocked: "writing" }]);
+    const why = "They left the company.";
+    const { worker, task } = await takeWork(s.as);
+    await worker.result(task, [{ name: "skip", value: why }]);
+    expect((await listed(s)).items).toMatchObject([
+      { contactId: s.added, blocked: "skipped", why },
+    ]);
+    await personAt(s, "Ana Lima");
+    await switchOff(s.as, "write_first_email");
+    const refused = await ask(s);
+    expect([refused.status, await refused.json()]).toMatchObject([
+      409,
+      { error: { code: "email_group.no_agents" } },
+    ]);
+  });
+
+  it("CR-222 people at a full company hide nobody", async () => {
+    const s = await withNewPerson();
+    const data = db();
+    const workspace = data.forWorkspace(s.workspaceId);
+    const [known] = await workspace.select(contacts, { where: eq(contacts.id, s.added) });
+    if (known === undefined) throw new Error("no contact");
+    const crowd = Array.from({ length: NEW_PEOPLE_MAX + 5 }, () => {
+      const id = newId("ct");
+      return { ...known, id, email: `${id.toLowerCase()}@${s.domain}` };
+    });
+    await data.batch(crowd.map((row) => workspace.insert(contacts, row)));
+    const { items, more } = await listed(s);
+    expect(items.filter(({ blocked }) => blocked === null)).toHaveLength(
+      MAX_CONTACTS_PER_COMPANY - 1,
+    );
+    expect(more).toBe(false);
+  });
+
   it("CR-175 lists them, writes their first email from the saved research and puts them in Review", async () => {
     const s = await withNewPerson();
     // Research itself never offers the company again: this was the dead end.

@@ -110,7 +110,7 @@ export async function stopGroup(
   note: string | null,
 ): Promise<void> {
   const group = await visibleGroup(context, member, id);
-  assertIn(group, ["reading"]);
+  assertIn(group, ["reading", "approving"]);
   await move(context, member, group, { status: "stopped", stopReason: "by_person", note });
 }
 

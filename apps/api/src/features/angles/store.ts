@@ -37,11 +37,21 @@ export async function angleFor(
   return row ?? null;
 }
 
-/** The contact's newest angle that passed every check, or null. */
+/**
+ * The angle of the email they were approved for last, which is the one they
+ * answer (CR-222); without one, their newest that passed every check, or null.
+ */
 export async function latestReadyAngle(
   workspace: ScopedRepository,
   contactId: string,
 ): Promise<AngleRow | null> {
+  const [approved] = await workspace.select(angleReviews, {
+    where: and(eq(angleReviews.contactId, contactId), eq(angleReviews.decision, "approved")),
+    orderBy: [desc(angleReviews.reviewedAt)],
+    limit: 1,
+  });
+  const sent = approved === undefined ? null : await angleFor(workspace, contactId, approved.runId);
+  if (sent !== null) return sent;
   const [row] = await workspace.select(angles, {
     where: and(eq(angles.contactId, contactId), eq(angles.status, "ready")),
     orderBy: [desc(angles.writtenAt)],

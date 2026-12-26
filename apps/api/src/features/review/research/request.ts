@@ -4,7 +4,7 @@
  * persona's current version (newest first), at most
  * RESEARCH_BATCH_MAX_COMPANIES a request. Only in an active workspace, one
  * running batch per persona. A named company is skipped when it is not in
- * the workspace, its domain is on the do-not-contact list, a run is going
+ * the workspace, is archived, its domain is on the do-not-contact list, a run is going
  * for it, or it was researched for this version already. The batch row
  * (every company `queued` or `skipped`) and `research.batch_requested`
  * commit together; the batch handler (`advance.ts`) starts the runs a few
@@ -64,16 +64,20 @@ async function namedItems(
   personaVersion: number,
 ): Promise<BatchItem[]> {
   const unique = [...new Set(ids)];
-  const found = new Map((await companiesOf(workspace, unique)).map((row) => [row.id, row.domain]));
-  const blocked = await doNotContactLists.blocked(workspace, [...found.values()]);
+  const found = new Map((await companiesOf(workspace, unique)).map((row) => [row.id, row]));
+  const blocked = await doNotContactLists.blocked(
+    workspace,
+    [...found.values()].map(({ domain }) => domain),
+  );
   // Every persona's brief of each company: a run for any of them keeps the company busy.
   const briefs = await briefsFor(workspace, [...found.keys()]);
   return unique.map((companyId) => {
-    const domain = found.get(companyId);
+    const company = found.get(companyId);
     const own = briefs.filter((brief) => brief.companyId === companyId);
     let reason: string | null = null;
-    if (domain === undefined) reason = "not_found";
-    else if (blocked.has(domain)) reason = "do_not_contact";
+    if (company === undefined) reason = "not_found";
+    else if (company.archivedAt !== null) reason = "archived";
+    else if (blocked.has(company.domain)) reason = "do_not_contact";
     else if (own.some(({ status }) => status === "running" || status === "waiting"))
       reason = "running";
     else if (own.some((brief) => isResearchedFor(brief, personaId, personaVersion)))

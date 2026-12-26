@@ -74,7 +74,7 @@ function Choice({
 
 /** The first email in the words of a campaign other than the one it was read for (CR-186). */
 function OtherWording({ item, campaignId }: { item: ReviewItem; campaignId: string }) {
-  const other = useReviewItem(item.contactId, campaignId);
+  const other = useReviewItem(item.contactId, { runId: item.runId, campaignId });
   if (other.isPending) return <Loading label={rw("review.loadingOne")} />;
   if (other.isError) return <ApiProblem area="review" error={other.error} />;
   const { email, followUps, sentBy } = withChanges(other.data, item.slots);
