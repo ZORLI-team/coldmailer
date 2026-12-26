@@ -4,6 +4,7 @@
   "settings.attributes.text": "Facts you keep about companies, contacts and your team, each with what it means to your agent. Reply drafts read them.",
   "settings.attributes.action": "Open attributes",
   "attributes.title": "Attributes",
+  "attributes.notChanged": "The attribute did not change.",
   "attributes.text": "Facts you keep about companies, contacts and your team. Each says what it means to your agent, and reply drafts read the values you set.",
   "attributes.loading": "Loading attributes",
   "attributes.add": "Add an attribute",

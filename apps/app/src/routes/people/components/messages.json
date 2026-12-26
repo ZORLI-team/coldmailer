@@ -23,6 +23,7 @@
   "people.open.task": "Open the task",
   "people.open.inbox": "Open the inbox",
   "people.open.campaign": "Open the campaign",
+  "people.open.sequence": "Open the sequence",
   "people.openFor": "{action}: {who}",
   "people.emptyTitle": "No people yet",
   "people.emptyText": "Import companies with their people, or let research find them. Everyone shows here from the first moment.",

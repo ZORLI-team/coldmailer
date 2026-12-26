@@ -24,6 +24,7 @@ import {
 import { Button, Loading, Notice } from "@ce/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import type { Deployment } from "../../../../lib/deployment.ts";
 import type { SetupAccess, SetupStatus } from "../../components/access.ts";
 import { DonePage } from "./done-page.tsx";
@@ -163,6 +164,19 @@ export function SetupWizard({ deployment }: { deployment: Deployment }) {
     return (
       <Plain>
         <Loading shape="row" label={wt("loading")} />
+      </Plain>
+    );
+  // Without the server's answer there is no telling where setup stands, so it never guesses (CR-226).
+  const unread = [publicStatus, ...(admin ? [overview] : [])].find((read) => read.isLoadingError);
+  if (unread !== undefined)
+    return (
+      <Plain>
+        <ApiProblem area="setup" error={unread.error} />
+        <span>
+          <Button busy={unread.isFetching} onClick={() => void unread.refetch()}>
+            {wt("tryAgain")}
+          </Button>
+        </span>
       </Plain>
     );
   if (someoneElse)

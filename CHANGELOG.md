@@ -126,6 +126,14 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Fixed
 
+- Campaigns, mailboxes and settings say what is going on, and ask before what cannot be undone (CR-226).
+  - A campaign's people now show who replied or booked a meeting. Someone who waits says why: the campaign is a draft, or it is paused.
+  - An email that may not have gone names who it was for and which mailbox sent it.
+  - A mailbox that has trouble signing in, or waits for a new owner, says so and who can fix it. You can remove a mailbox from its menu.
+  - A campaign keeps a row for a mailbox that is gone, so you can take it out.
+  - Disabling a provider app, disconnecting Cloudflare, removing an approved answer and removing the agent client ask first and say what stops.
+  - Roles that cannot change a campaign, sequence, footer or send window can read them and see who can.
+  - Setup says when its page could not be read or a check failed, instead of guessing. Self-hosters: nothing to do.
 - The daily screens keep your work and say what is going on (CR-225).
   - What you typed stays when a teammate or an agent changes the same reply, note or persona. You choose which text to go on with.
   - If a screen cannot refresh, it keeps what it shows and says it may be out of date. If it cannot start, it says so and offers to try again.

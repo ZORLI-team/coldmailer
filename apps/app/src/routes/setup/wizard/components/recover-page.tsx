@@ -9,14 +9,14 @@
 import { Field, Input, TextLink } from "@ce/ui";
 import { useState } from "react";
 import { SIGN_IN_PATH } from "../../../../config/public-paths.ts";
-import { BuildBaseForm, redirectUrl } from "./buildbase-step.tsx";
-import { CopyValue } from "./copy-value.tsx";
+import { BuildBaseForm, RedirectUrl } from "./buildbase-step.tsx";
 import { Check, StepBody, WizardHeader } from "./frame.tsx";
 import { wt } from "./messages.ts";
 
 export function RecoverPage() {
   const [token, setToken] = useState("");
   const [saved, setSaved] = useState(false);
+  const [redirectRefused, setRedirectRefused] = useState(false);
   return (
     <div className="ce-wizard">
       <WizardHeader where={wt("header.label")} />
@@ -45,7 +45,7 @@ export function RecoverPage() {
                   />
                 </Field>
                 <span className="ui-body">{wt("buildbase.two")}</span>
-                <CopyValue value={redirectUrl()} name={wt("buildbase.redirect")} />
+                <RedirectUrl refused={redirectRefused} />
               </div>
               {token.trim() === "" ? null : (
                 <BuildBaseForm
@@ -55,7 +55,7 @@ export function RecoverPage() {
                   onSaved={() => {
                     setSaved(true);
                   }}
-                  onRedirectRefused={() => undefined}
+                  onRedirectRefused={setRedirectRefused}
                 />
               )}
             </>

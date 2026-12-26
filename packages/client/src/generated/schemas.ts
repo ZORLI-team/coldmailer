@@ -485,7 +485,7 @@ export type ProviderAppChanges = {
   publishingStatus?: "testing" | "production" | null;
   /** Google apps only, optional: `projects/<project>/topics/<topic>` for Gmail push. */
   pubsubTopic?: string | null;
-  /** True disables the app: no new mailbox connects through it. */
+  /** True disables the app: no new mailbox connects through it; those connected through it stop reading and sending, within about an hour, until it is enabled again. */
   disabled?: boolean;
 };
 
@@ -1112,6 +1112,8 @@ export type Enrolment = {
   endedAt: number | null;
   /** Its next step's message has been sending longer than SEND_STUCK_MINUTES: check the mailbox's Sent folder, then mark it sent or failed. */
   needsALook: boolean;
+  /** In a list: its campaign is a draft or paused, so nothing goes to a running contact until it is launched or resumed; null otherwise. */
+  heldBy: "draft" | "paused" | null;
   /** In a list: when its next email is due, or its out-of-office pause ends (CR-204); null when nothing is due. */
   nextAt: number | null;
 };
@@ -1244,6 +1246,8 @@ export type PersonPlace = {
   /** When their next email is due, or when an out-of-office pause ends (ms since the epoch). */
   nextAt: number | null;
   enrollmentId: string | null;
+  /** The sequence that emails them. */
+  sequenceId: string | null;
   campaignId: string | null;
   campaignName: string | null;
   /** The task that writes their email. */
@@ -1495,7 +1499,7 @@ export type Offer = {
   savedAt: number;
   /** Approved answers, oldest first. */
   answers: ApprovedAnswer[];
-  /** Whether reply drafts use this offer (the workspace's first, until campaigns choose). */
+  /** Whether reply drafts use this offer: a running or paused campaign sells it, or it is the workspace's oldest, used for replies outside campaigns. */
   usedForDrafts: boolean;
   createdAt: number;
   /** When it was archived; absent while it is not. */
@@ -4188,6 +4192,8 @@ export type CampaignContactCounts = {
     stepsSent: number;
     count: number;
   }[];
+  /** How many of the stopped ones answered or booked a meeting. */
+  replied: number;
   /** The keys of its emails stuck while they were sent, for `/v1/sends/stuck`. */
   stuck: string[];
 };
@@ -4199,6 +4205,10 @@ export type StuckSends = {
 export type StuckSend = {
   id: string;
   mailboxId: string;
+  /** The mailbox it was sent from; null once the mailbox is gone. */
+  mailboxAddress: string | null;
+  /** Who it is written to. */
+  to: string[];
   threadId: string | null;
   purpose: "cold" | "reply" | null;
   idempotencyKey: string | null;

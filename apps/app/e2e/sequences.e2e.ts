@@ -72,7 +72,8 @@ describe("the Mailboxes screen", () => {
       .getByText("Missing")
       .waitFor();
     await page.getByRole("link", { name: "Reconnect" }).click();
-    await page.waitForURL(`${stack.appOrigin}/mailboxes/connect`);
+    // CR-226: straight to its own provider's steps.
+    await page.waitForURL((url) => url.pathname === "/mailboxes/connect");
     await page.close();
   });
 });

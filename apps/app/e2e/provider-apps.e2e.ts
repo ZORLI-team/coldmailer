@@ -93,6 +93,8 @@ describe("provider apps in the browser", () => {
 
     await page.getByRole("button", { name: "Actions for Brightside Google" }).click();
     await page.getByRole("menuitem", { name: "Disable" }).click();
+    // CR-226: it asks first.
+    await page.getByRole("dialog").getByRole("button", { name: "Disable" }).click();
     await brightside.getByText("Disabled").waitFor();
     await page.close();
   });

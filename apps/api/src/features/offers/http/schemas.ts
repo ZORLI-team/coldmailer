@@ -114,7 +114,7 @@ export const offerSchema = z
     answers: z.array(answerSchema).openapi({ description: "Approved answers, oldest first." }),
     usedForDrafts: z.boolean().openapi({
       description:
-        "Whether reply drafts use this offer (the workspace's first, until campaigns choose).",
+        "Whether reply drafts use this offer: a running or paused campaign sells it, or it is the workspace's oldest, used for replies outside campaigns.",
     }),
     createdAt: z.number().int(),
     archivedAt: z

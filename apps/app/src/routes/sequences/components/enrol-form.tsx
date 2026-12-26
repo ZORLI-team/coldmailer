@@ -109,7 +109,7 @@ export function EnrolForm({ sequence, mailboxes, enrol }: EnrolFormProps) {
             }}
           />
         </Field>
-        <Field label={sqw("sequences.enrol.mailbox")}>
+        <Field label={sqw("sequences.enrol.mailbox")} hint={sqw("sequences.enrol.mailboxHint")}>
           {(control) => (
             <Select value={mailboxId} onValueChange={setMailboxId}>
               <SelectTrigger {...control}>

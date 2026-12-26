@@ -178,6 +178,8 @@ describe("Settings: deployment in the browser", () => {
     expect((await page.textContent("body")) ?? "").not.toContain(AGENT_CLIENT_SECRET);
 
     await section.getByRole("button", { name: "Remove agent client" }).click();
+    // CR-226: it asks first.
+    await page.getByRole("dialog").getByRole("button", { name: "Remove agent client" }).click();
     await page.getByText("Agent client removed.").waitFor();
     await section.getByText("No agent client is saved.", { exact: false }).waitFor();
     expect(await testSection(page, "mcp")).toContain("Not set up");

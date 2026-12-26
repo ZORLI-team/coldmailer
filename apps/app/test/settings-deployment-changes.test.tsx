@@ -140,6 +140,9 @@ describe("Settings: deployment changes", () => {
     });
     network.routes[DEPLOYMENT] = () => json(200, overview());
     await userEvent.click(saved.getByRole("button", { name: "Remove agent client" }));
+    // CR-226: AI agents stop signing in, so it asks first.
+    const asked = await screen.findByRole("dialog", { name: "Remove the agent client?" });
+    await userEvent.click(within(asked).getByRole("button", { name: "Remove agent client" }));
     await screen.findByText("Agent client removed.");
     expect(network.sent(REMOVE_AGENT_CLIENT)).toHaveLength(1);
   });

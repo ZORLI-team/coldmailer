@@ -5,6 +5,9 @@
  */
 import { EmptyState, Loading, toast } from "@ce/ui";
 import { useState } from "react";
+import { CAMPAIGNS_LAUNCH } from "@ce/core/permissions";
+import { useHolds } from "../../../lib/access.ts";
+import { StuckSends } from "../../campaigns/components/stuck-send.tsx";
 import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
 import { sqw } from "./messages.ts";
 import {
@@ -29,6 +32,11 @@ export function Enrolments({ sequence, changes }: EnrolmentsProps) {
   const mailboxes = useSendingMailboxes();
   const [stopping, setStopping] = useState<Enrolment | null>(null);
   const known = mailboxes.data?.items ?? [];
+  const may = useHolds(CAMPAIGNS_LAUNCH) !== false;
+  // The key of the step being sent, as its campaign's counts name it (CR-226).
+  const stuck = enrolments.items
+    .filter((each) => each.needsALook)
+    .map((each) => `${each.id}:${String(each.stepsSent + 1)}`);
 
   let body;
   if (enrolments.isPending)
@@ -49,19 +57,22 @@ export function Enrolments({ sequence, changes }: EnrolmentsProps) {
         mailboxes={known}
         stepsOf={(version) => (version === sequence.version ? sequence.steps.length : null)}
         busy={changes.stop.isPending}
-        onStop={setStopping}
+        onStop={(enrolment) => {
+          changes.stop.reset();
+          setStopping(enrolment);
+        }}
       />
     );
 
   return (
     <section className="ce-app-settings" aria-label={sqw("sequences.enrolments.heading")}>
       <h2 className="ui-title">{sqw("sequences.enrolments.heading")}</h2>
+      <StuckSends keys={stuck} />
       {body}
       <NextPageButton pages={enrolments} area="sequences">
         {sqw("sequences.enrolments.more")}
       </NextPageButton>
-      <ApiProblem area="sequences" error={changes.stop.error} />
-      <EnrolForm sequence={sequence} mailboxes={known} enrol={changes.enrol} />
+      {may ? <EnrolForm sequence={sequence} mailboxes={known} enrol={changes.enrol} /> : null}
       <ConfirmDialog
         open={stopping !== null}
         onOpenChange={(open) => {
@@ -74,16 +85,15 @@ export function Enrolments({ sequence, changes }: EnrolmentsProps) {
         confirmLabel={sqw("sequences.enrolments.stop")}
         caution
         busy={changes.stop.isPending}
+        problem={<ApiProblem area="sequences" error={changes.stop.error} />}
         onConfirm={() => {
           if (stopping === null) return;
           const who = stopping.name ?? stopping.email;
           changes.stop.mutate(
             { path: { id: stopping.id } },
             {
-              onSettled: () => {
-                setStopping(null);
-              },
               onSuccess: () => {
+                setStopping(null);
                 toast(sqw("sequences.enrolments.stopped", { who }));
               },
             },

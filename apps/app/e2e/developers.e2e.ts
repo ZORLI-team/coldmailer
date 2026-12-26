@@ -43,6 +43,12 @@ afterAll(async () => {
   await receiver.close();
 });
 
+/** The whole value of the copy field shown once, as its Copy button copies it (CR-226). */
+async function shownOnce(page: Page, label: string): Promise<string> {
+  const field = page.getByRole("group", { name: label, exact: true });
+  return (await field.locator("code").getAttribute("title")) ?? "";
+}
+
 describe("developers in the browser", () => {
   it("AC-F048-1 AC-F048-2 an admin adds an endpoint, sends a signed test event, sees it delivered and sends it again", async () => {
     const page = await openScreen();
@@ -56,7 +62,7 @@ describe("developers in the browser", () => {
       .filter({ hasText: "triage.completed" })
       .click();
     await form.getByRole("button", { name: "Add endpoint" }).click();
-    const secret = await page.getByLabel("Signing secret", { exact: true }).inputValue();
+    const secret = await shownOnce(page, "Signing secret");
     expect(secret).toMatch(/^whsec_/);
     await page.getByRole("button", { name: "I have saved it" }).click();
     expect(await page.content()).not.toContain(secret);
@@ -89,7 +95,7 @@ describe("developers in the browser", () => {
     await form.getByRole("combobox", { name: "Role" }).click();
     await page.getByRole("option", { name: "member", exact: true }).click();
     await form.getByRole("button", { name: "Make key" }).click();
-    const token = await page.getByLabel("API key", { exact: true }).inputValue();
+    const token = await shownOnce(page, "API key");
     expect(token).toMatch(/^cmk\.ws_/);
     await page.getByRole("button", { name: "I have saved it" }).click();
     await page.getByRole("row").filter({ hasText: "CRM sync" }).getByText("Active").waitFor();

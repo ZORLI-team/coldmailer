@@ -38,6 +38,7 @@ export function CampaignTracking({
         key={control?.updatedAt ?? 0}
         control={control}
         editable={mayChange}
+        archived={archived}
         saving={changes.campaign.isPending}
         error={changes.campaign.error}
         onSave={(change, done) => {

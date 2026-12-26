@@ -7,7 +7,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { CAMPAIGN_ID } from "./fixtures/campaigns.ts";
+import { CAMPAIGN_ID, CAMPAIGNS, campaignSummary } from "./fixtures/campaigns.ts";
 import { apiError, installNetwork, json } from "./fixtures/fake-api.ts";
 import { PERSONA_ID } from "./fixtures/personas.ts";
 import { currentPath, renderAppAt } from "./fixtures/render-app.tsx";
@@ -159,6 +159,12 @@ describe("results", () => {
             }),
             totals: { sent: 0, replied: 0, positive: 0, unsubscribed: 0, meetings: 0 },
             busyDomains: [{ domain: "trybrightside.example", sent: 2000, limit: 2000 }],
+          }),
+        [CAMPAIGNS]: () =>
+          json(200, {
+            items: [campaignSummary({ status: "draft" })],
+            next: null,
+            nextCursor: null,
           }),
       }),
     );

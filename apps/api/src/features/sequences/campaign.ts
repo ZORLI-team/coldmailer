@@ -78,6 +78,19 @@ export function enrollmentCampaign(enrollment: {
   };
 }
 
+/** The campaigns that ever ran these enrolments' sequences, for `campaignThatMade` (`campaign-window.ts`). */
+export async function campaignsOfSequences(
+  db: Database,
+  workspaceId: Id<"ws">,
+  enrolled: readonly { readonly sequenceId: string }[],
+): Promise<CampaignRow[]> {
+  const ids = [...new Set(enrolled.map(({ sequenceId }) => sequenceId))];
+  if (ids.length === 0) return [];
+  return await db
+    .forWorkspace(workspaceId)
+    .select(campaigns, { where: inJsonList(campaigns.sequenceId, ids) });
+}
+
 /**
  * The campaign an enrolment was made for, archived or not; null outside a
  * campaign. The engine reads this one, not the sequence's current campaign,

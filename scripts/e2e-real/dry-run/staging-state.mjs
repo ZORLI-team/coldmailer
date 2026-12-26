@@ -22,7 +22,7 @@ export function failure(status, code, message) {
  * @typedef {{ id: string, sequenceId: string, sequenceVersion: number, mailboxId: string, email: string,
  *   name: string | null, timeZone: string, status: "active" | "paused" | "stopped" | "completed",
  *   pauseReason: null, resumeAt: null, stopReason: "replied" | null, stepsSent: number,
- *   lastSentAt: number | null, createdAt: number, endedAt: number | null, needsALook: boolean, nextAt: number | null }} Enrolment
+ *   lastSentAt: number | null, createdAt: number, endedAt: number | null, needsALook: boolean, heldBy: null, nextAt: number | null }} Enrolment
  * @typedef {{ messageId: string, status: "completed" | "needs_review", intent: string | null,
  *   confidence: number | null, source: "agent" | null, reviewReason: string | null, summary: string | null,
  *   questions: string[] }} Triage

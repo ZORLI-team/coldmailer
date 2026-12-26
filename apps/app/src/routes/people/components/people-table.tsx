@@ -25,7 +25,7 @@ const whoOf = (person: PersonPlace) => person.name ?? person.email ?? pew("peopl
 
 /** The one place where someone can act on this person now, if there is one. */
 function Action({ person }: { person: PersonPlace }) {
-  const { stage, reason, contactId, taskId, campaignId } = person;
+  const { stage, reason, contactId, taskId, campaignId, sequenceId } = person;
   const named = (word: PeopleWord): { "aria-label": string; children: ReactNode } => ({
     "aria-label": pew("people.openFor", { action: pew(word), who: whoOf(person) }),
     children: pew(word),
@@ -49,6 +49,14 @@ function Action({ person }: { person: PersonPlace }) {
         to={APP_ROUTES.campaign}
         params={{ id: campaignId }}
         {...named("people.open.campaign")}
+      />
+    );
+  else if (person.needsALook && sequenceId !== null)
+    link = (
+      <Link
+        to={APP_ROUTES.sequence}
+        params={{ id: sequenceId }}
+        {...named("people.open.sequence")}
       />
     );
   if (link === null) return null;

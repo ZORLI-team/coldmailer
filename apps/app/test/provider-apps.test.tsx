@@ -253,11 +253,18 @@ describe("the provider apps screen", () => {
       await screen.findByRole("button", { name: "Actions for Client X Google" }),
     );
     await userEvent.click(await screen.findByRole("menuitem", { name: "Disable" }));
+    // CR-226: the mailboxes on it stop, so it says so and asks first.
+    const asked = await screen.findByRole("dialog", { name: "Disable Client X Google?" });
+    expect(asked.textContent).toContain("stop reading and sending within about an hour");
+    expect(network.sent(path)).toHaveLength(0);
+    await userEvent.click(within(asked).getByRole("button", { name: "Disable" }));
     await waitFor(() => {
       expect(network.sent(path)[0]?.body).toEqual({ disabled: true });
     });
     expect(
-      await screen.findByText("Client X Google is disabled. No new mailbox connects through it."),
+      await screen.findByText(
+        "Client X Google is disabled. Mailboxes connected through it stop reading and sending within about an hour.",
+      ),
     ).toBeTruthy();
   });
 

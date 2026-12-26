@@ -6,21 +6,11 @@
  * they go first, but are not listed. People of a campaign that is not running
  * wait for a person, not for a mailbox, so they are left out.
  */
-import type { CampaignRow } from "../sequences/campaign.ts";
 import { campaignThatMade } from "../sequences/campaign-window.ts";
 import { SEND_QUEUE_MAX } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
-import {
-  asc,
-  campaigns,
-  enrollments,
-  eq,
-  inJsonList,
-  mailboxes,
-  type Database,
-  type Row,
-} from "@ce/db";
+import { asc, enrollments, eq, inJsonList, mailboxes, type Database, type Row } from "@ce/db";
 import type { EventRuntime } from "../../events/runtime.ts";
 import { coordinatorFor } from "../../objects/mailbox-coordinator/client.ts";
 import type { ForecastInput, MailboxCoordinator } from "../../objects/mailbox-coordinator/index.ts";
@@ -33,6 +23,7 @@ import {
   stepsOf,
   turnOf,
 } from "../sequences/index.ts";
+import { campaignHolds, campaignsOfSequences, type CampaignRow } from "../sequences/campaign.ts";
 import { mailboxBlocked } from "./blocked.ts";
 
 type EnrollmentRow = Row<typeof enrollments>;
@@ -71,13 +62,13 @@ export interface Waiting {
 interface Next {
   readonly row: EnrollmentRow;
   readonly coming: Coming;
+  /** The campaign it was made for, or null outside one. */
+  readonly campaign: CampaignRow | null;
 }
 
 /** The step each enrolment sends next, by its mailbox. */
 export interface Upcoming {
   readonly byMailbox: ReadonlyMap<string, readonly Next[]>;
-  /** The campaign that made each enrolment, by the enrolment's id. */
-  readonly campaigns: ReadonlyMap<string, CampaignRow>;
   readonly complete: boolean;
 }
 
@@ -108,16 +99,12 @@ export async function upcoming(context: QueueContext): Promise<Upcoming> {
   ]);
   const [steps, campaignRows] = await Promise.all([
     stepsByVersion(runtime.db, workspaceId, rows),
-    workspace.select(campaigns, {
-      where: inJsonList(campaigns.sequenceId, [...new Set(rows.map((row) => row.sequenceId))]),
-    }),
+    campaignsOfSequences(runtime.db, workspaceId, rows),
   ]);
-  const byEnrollment = new Map<string, CampaignRow>();
   const byMailbox = new Map<string, Next[]>();
   for (const row of rows) {
     const campaign = campaignThatMade(campaignRows, row);
-    if (campaign !== null && campaign.status !== "active") continue;
-    if (campaign !== null) byEnrollment.set(row.id, campaign);
+    if (campaignHolds(campaign)) continue;
     const [step, ...later] = (
       steps.get(`${row.sequenceId}:${String(row.sequenceVersion)}`) ?? []
     ).slice(row.stepsSent);
@@ -128,9 +115,12 @@ export async function upcoming(context: QueueContext): Promise<Upcoming> {
       from: dueAt(row, step),
       then: later.map(delayOf),
     };
-    byMailbox.set(row.mailboxId, [...(byMailbox.get(row.mailboxId) ?? []), { row, coming }]);
+    byMailbox.set(row.mailboxId, [
+      ...(byMailbox.get(row.mailboxId) ?? []),
+      { row, coming, campaign },
+    ]);
   }
-  return { byMailbox, campaigns: byEnrollment, complete: rows.length < SEND_QUEUE_MAX };
+  return { byMailbox, complete: rows.length < SEND_QUEUE_MAX };
 }
 
 /** `known` saves reading the enrolments again when the caller has them (`schedule.ts`). */
@@ -159,10 +149,9 @@ export async function waitingEmails(context: QueueContext, known?: Upcoming): Pr
       ]);
       const expected = new Map(view.emails.map((each) => [each.key, each]));
       const paused = allPaused || view.paused || blocked;
-      return emails.flatMap(({ row, coming: { key, from } }) => {
+      return emails.flatMap(({ row, campaign, coming: { key, from } }) => {
         const answer = expected.get(key);
         if (from > now || answer === undefined) return [];
-        const campaign = next.campaigns.get(row.id);
         return [
           {
             enrollmentId: row.id,

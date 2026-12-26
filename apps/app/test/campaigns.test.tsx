@@ -233,6 +233,10 @@ describe("campaigns", () => {
     renderAppAt(`/campaigns/${CAMPAIGN_ID}`);
     // CR-153: it stands above the tabs, whichever is open.
     await screen.findByText("Needs a look: this email may not have gone.");
+    // CR-226: which email it is.
+    expect(
+      screen.getByText("To rhea@bluekettle.example, from sam@trybrightside.example."),
+    ).toBeTruthy();
     await openTab("Contacts");
     const table = await screen.findByRole("table", { name: "Enrolled contacts, newest first" });
     expect(within(table).getByText("Needs a look")).toBeTruthy();

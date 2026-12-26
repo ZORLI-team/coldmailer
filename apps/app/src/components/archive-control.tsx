@@ -22,6 +22,8 @@ import { t, type MessageKey } from "../messages/index.ts";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 import { problemText } from "./problem/api-problem.tsx";
 import type { ProblemArea } from "./problem/problems.ts";
+import { CAMPAIGNS_LAUNCH, OFFERS_UPDATE } from "@ce/core/permissions";
+import { useHolds } from "../lib/access.ts";
 
 export type ArchiveKind = "offer" | "persona" | "sequence" | "company";
 
@@ -63,6 +65,14 @@ const AREA: Readonly<Record<ArchiveKind, ProblemArea>> = {
   company: "companies",
 };
 
+/** Who may archive and restore each; nobody else sees the button. */
+const NEEDS: Readonly<Record<ArchiveKind, string>> = {
+  offer: OFFERS_UPDATE,
+  persona: OFFERS_UPDATE,
+  sequence: CAMPAIGNS_LAUNCH,
+  company: CAMPAIGNS_LAUNCH,
+};
+
 function whyNot(error: ApiError, kind: ArchiveKind): string {
   if (error.code !== "archive.in_use") return problemText(error, AREA[kind]);
   const reason = String(error.details["reason"] ?? "");
@@ -88,6 +98,7 @@ export function ArchiveControl({
   const archive = hooks.archive({ onSuccess: refresh });
   const restore = hooks.restore({ onSuccess: refresh });
   const busy = archive.isPending || restore.isPending;
+  if (useHolds(NEEDS[kind]) === false) return null;
 
   if (archivedAt !== undefined)
     return (

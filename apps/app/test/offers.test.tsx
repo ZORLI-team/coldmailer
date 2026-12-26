@@ -184,6 +184,9 @@ describe("approved answers", () => {
       });
     });
     await userEvent.click(answers.getByRole("button", { name: "Remove answer" }));
+    // CR-226: nothing brings it back, so it asks first.
+    const asked = await screen.findByRole("dialog", { name: "Remove this answer?" });
+    await userEvent.click(within(asked).getByRole("button", { name: "Remove answer" }));
     await waitFor(() => {
       expect(network.sent(REMOVE_ANSWER)).toHaveLength(1);
     });

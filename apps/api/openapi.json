@@ -1084,7 +1084,7 @@
           },
           "disabled": {
             "type": "boolean",
-            "description": "True disables the app: no new mailbox connects through it."
+            "description": "True disables the app: no new mailbox connects through it; those connected through it stop reading and sending, within about an hour, until it is enabled again."
           }
         },
         "additionalProperties": false
@@ -2318,6 +2318,11 @@
             "type": "boolean",
             "description": "Its next step's message has been sending longer than SEND_STUCK_MINUTES: check the mailbox's Sent folder, then mark it sent or failed."
           },
+          "heldBy": {
+            "type": ["string", "null"],
+            "enum": ["draft", "paused", null],
+            "description": "In a list: its campaign is a draft or paused, so nothing goes to a running contact until it is launched or resumed; null otherwise."
+          },
           "nextAt": {
             "type": ["integer", "null"],
             "description": "In a list: when its next email is due, or its out-of-office pause ends (CR-204); null when nothing is due."
@@ -2340,6 +2345,7 @@
           "createdAt",
           "endedAt",
           "needsALook",
+          "heldBy",
           "nextAt"
         ]
       },
@@ -2599,6 +2605,10 @@
             "description": "When their next email is due, or when an out-of-office pause ends (ms since the epoch)."
           },
           "enrollmentId": { "type": ["string", "null"] },
+          "sequenceId": {
+            "type": ["string", "null"],
+            "description": "The sequence that emails them."
+          },
           "campaignId": { "type": ["string", "null"] },
           "campaignName": { "type": ["string", "null"] },
           "taskId": {
@@ -2623,6 +2633,7 @@
           "detail",
           "nextAt",
           "enrollmentId",
+          "sequenceId",
           "campaignId",
           "campaignName",
           "taskId",
@@ -3163,7 +3174,7 @@
           },
           "usedForDrafts": {
             "type": "boolean",
-            "description": "Whether reply drafts use this offer (the workspace's first, until campaigns choose)."
+            "description": "Whether reply drafts use this offer: a running or paused campaign sells it, or it is the workspace's oldest, used for replies outside campaigns."
           },
           "createdAt": { "type": "integer" },
           "archivedAt": {
@@ -8978,13 +8989,18 @@
               "required": ["status", "stepsSent", "count"]
             }
           },
+          "replied": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many of the stopped ones answered or booked a meeting."
+          },
           "stuck": {
             "type": "array",
             "items": { "type": "string" },
             "description": "The keys of its emails stuck while they were sent, for `/v1/sends/stuck`."
           }
         },
-        "required": ["items", "stuck"]
+        "required": ["items", "replied", "stuck"]
       },
       "StuckSends": {
         "type": "object",
@@ -8998,6 +9014,15 @@
         "properties": {
           "id": { "type": "string" },
           "mailboxId": { "type": "string" },
+          "mailboxAddress": {
+            "type": ["string", "null"],
+            "description": "The mailbox it was sent from; null once the mailbox is gone."
+          },
+          "to": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Who it is written to."
+          },
           "threadId": { "type": ["string", "null"] },
           "purpose": { "type": ["string", "null"], "enum": ["cold", "reply", null] },
           "idempotencyKey": { "type": ["string", "null"] },
@@ -9007,6 +9032,8 @@
         "required": [
           "id",
           "mailboxId",
+          "mailboxAddress",
+          "to",
           "threadId",
           "purpose",
           "idempotencyKey",
@@ -14964,11 +14991,12 @@
                   "createdAt",
                   "endedAt",
                   "needsALook",
+                  "heldBy",
                   "nextAt"
                 ]
               },
               "minItems": 1,
-              "maxItems": 17,
+              "maxItems": 18,
               "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
             },
             "required": false,
@@ -15432,6 +15460,7 @@
                   "detail",
                   "nextAt",
                   "enrollmentId",
+                  "sequenceId",
                   "campaignId",
                   "campaignName",
                   "taskId",
@@ -15439,7 +15468,7 @@
                 ]
               },
               "minItems": 1,
-              "maxItems": 16,
+              "maxItems": 17,
               "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
             },
             "required": false,
@@ -23897,11 +23926,12 @@
                   "createdAt",
                   "endedAt",
                   "needsALook",
+                  "heldBy",
                   "nextAt"
                 ]
               },
               "minItems": 1,
-              "maxItems": 17,
+              "maxItems": 18,
               "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
             },
             "required": false,

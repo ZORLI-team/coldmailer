@@ -83,6 +83,7 @@ export function campaignRoutes(extra: Routes = {}): Routes {
     [CONTACT_COUNTS]: () =>
       json(200, {
         items: [{ status: "active", stepsSent: 1, count: 2 }],
+        replied: 0,
         stuck: ["enr_01JD0000000000000000000002:2"],
       }),
     [`GET ${API}/v1/sends/stuck?keys=enr_01JD0000000000000000000002%3A2`]: () =>
@@ -91,6 +92,8 @@ export function campaignRoutes(extra: Routes = {}): Routes {
           {
             id: "msg_01JD0000000000000000000001",
             mailboxId: MAILBOX_ID,
+            mailboxAddress: "sam@trybrightside.example",
+            to: ["rhea@bluekettle.example"],
             threadId: null,
             purpose: "cold",
             idempotencyKey: "enr_01JD0000000000000000000002:2",

@@ -11,6 +11,7 @@
 import { Button, EmptyState, Loading, Notice } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
+import { RESULTS_PERIOD_DAYS_DEFAULT, RESULTS_PERIOD_DAYS_MAX } from "@ce/core/constants";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { Filters } from "./components/filters.tsx";
 import { Funnel } from "./components/funnel.tsx";
@@ -23,7 +24,7 @@ import { Trend } from "./components/trend.tsx";
 import { Summary } from "./components/summary.tsx";
 import { countOf } from "./components/format.ts";
 import { rsw } from "./components/messages.ts";
-import { useResults, type Period, type Results } from "./queries.ts";
+import { useCampaignChoices, useResults, type Period, type Results } from "./queries.ts";
 
 export const Route = createFileRoute("/results/")({
   validateSearch: (search: Record<string, unknown>): Period => ({
@@ -157,18 +158,34 @@ function ResultsScreen() {
   const period = Route.useSearch();
   const navigate = useNavigate({ from: "/results/" });
   const results = useResults(period);
+  const campaigns = useCampaignChoices();
+  // Something may have been sent outside what is shown, so nothing here is not "nothing yet" (CR-226).
+  const filtered =
+    (period.campaign !== undefined ||
+      (period.days ?? RESULTS_PERIOD_DAYS_DEFAULT) < RESULTS_PERIOD_DAYS_MAX) &&
+    campaigns.data?.items.some((each) => each.status !== "draft") === true;
   let body;
   if (results.isPending) body = <Loading shape="list" label={rsw("results.loading")} />;
   else if (results.isLoadingError) body = <ApiProblem area="results" error={results.error} />;
   else if (results.data.totals.sent === 0 && results.data.byModel.length === 0)
     body = (
       <EmptyState
-        title={rsw("results.emptyTitle")}
-        text={rsw("results.emptyText")}
+        title={rsw(filtered ? "results.emptyFilteredTitle" : "results.emptyTitle")}
+        text={rsw(filtered ? "results.emptyFilteredText" : "results.emptyText")}
         action={
-          <Button asChild variant="secondary">
-            <Link to={APP_ROUTES.campaigns}>{rsw("empty.campaigns")}</Link>
-          </Button>
+          filtered ? (
+            <Button
+              onClick={() => {
+                void navigate({ search: { days: RESULTS_PERIOD_DAYS_MAX } });
+              }}
+            >
+              {rsw("results.showAll")}
+            </Button>
+          ) : (
+            <Button asChild variant="secondary">
+              <Link to={APP_ROUTES.campaigns}>{rsw("empty.campaigns")}</Link>
+            </Button>
+          )
         }
       />
     );

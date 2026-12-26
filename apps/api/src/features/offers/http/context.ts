@@ -6,7 +6,7 @@ import type { Context } from "hono";
 import { createEventRuntime } from "../../../events/runtime.ts";
 import type { AppEnv } from "../../../http/types.ts";
 import { signedInUser } from "../../../platform/ownership/http/viewer.ts";
-import { firstOffer } from "../store.ts";
+import { firstOffer, soldOffers } from "../store.ts";
 
 export async function offersOf(c: Context<AppEnv>) {
   const { workspaceId, userId } = await signedInUser(c);
@@ -19,7 +19,10 @@ export async function offersOf(c: Context<AppEnv>) {
     db: runtime.db,
     workspace,
     correlationId: c.get("correlationId"),
-    /** The id of the offer reply drafts use, or null when there is none. */
-    draftsOfferId: async () => (await firstOffer(workspace))?.id ?? null,
+    /** Whether reply drafts use an offer: a live campaign's, or the one used outside campaigns. */
+    usedForDrafts: async () => {
+      const [first, sold] = await Promise.all([firstOffer(workspace), soldOffers(workspace)]);
+      return (offerId: string) => offerId === first?.id || sold.has(offerId);
+    },
   };
 }

@@ -4,6 +4,8 @@ import type { Id } from "@ce/core/ids";
 import type { z } from "@hono/zod-openapi";
 import type { EventRuntime } from "../../../events/runtime.ts";
 import { stuckByKeys } from "../../send/stuck.ts";
+import { campaignsOfSequences, type CampaignRow } from "../campaign.ts";
+import { campaignThatMade } from "../campaign-window.ts";
 import type { SequenceDefinition } from "../definitions.ts";
 import { PAUSE_REASONS, STOP_REASONS, type PauseReason, type StopReason } from "../events.ts";
 import { nextDueOf } from "../next-due.ts";
@@ -50,6 +52,7 @@ export function enrollmentView(
   row: EnrollmentRow,
   needsALook = false,
   nextAt: number | null = null,
+  campaign: CampaignRow | null = null,
 ): z.infer<typeof enrollmentSchema> {
   return {
     id: row.id,
@@ -68,6 +71,7 @@ export function enrollmentView(
     createdAt: row.createdAt,
     endedAt: row.endedAt,
     needsALook,
+    heldBy: campaign?.status === "draft" || campaign?.status === "paused" ? campaign.status : null,
     nextAt,
   };
 }
@@ -85,12 +89,14 @@ export async function enrollmentsWithLook(
   rows: readonly EnrollmentRow[],
   { wants }: Pick<Chosen, "wants"> = EVERY_FIELD,
 ): Promise<(row: EnrollmentRow) => z.infer<typeof enrollmentSchema>> {
-  const [stuck, dueOf] = await Promise.all([
+  const [stuck, dueOf, campaigns] = await Promise.all([
     wants("needsALook")
       ? stuckByKeys(runtime.db, workspaceId, rows.map(nextStepKey), runtime.now())
       : [],
     wants("nextAt") ? nextDueOf(runtime.db, workspaceId, rows) : () => null,
+    wants("heldBy") ? campaignsOfSequences(runtime.db, workspaceId, rows) : [],
   ]);
   const keys = new Set(stuck.map((message) => message.idempotencyKey));
-  return (row) => enrollmentView(row, keys.has(nextStepKey(row)), dueOf(row));
+  return (row) =>
+    enrollmentView(row, keys.has(nextStepKey(row)), dueOf(row), campaignThatMade(campaigns, row));
 }

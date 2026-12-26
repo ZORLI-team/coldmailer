@@ -172,6 +172,10 @@ export const enrollmentSchema = z
       description:
         "Its next step's message has been sending longer than SEND_STUCK_MINUTES: check the mailbox's Sent folder, then mark it sent or failed.",
     }),
+    heldBy: z.enum(["draft", "paused"]).nullable().openapi({
+      description:
+        "In a list: its campaign is a draft or paused, so nothing goes to a running contact until it is launched or resumed; null otherwise.",
+    }),
     nextAt: z.number().int().nullable().openapi({
       description:
         "In a list: when its next email is due, or its out-of-office pause ends (CR-204); null when nothing is due.",
@@ -185,6 +189,11 @@ export const enrollmentPageSchema = listAnswer("EnrolmentPage", enrollmentSchema
 
 export const ENROLLMENT_FIELDS = itemFields(enrollmentSchema, {
   table: enrollments,
-  columns: { email: ["address"], needsALook: ["stepsSent"], nextAt: [ANY_COLUMN] },
+  columns: {
+    email: ["address"],
+    needsALook: ["stepsSent"],
+    nextAt: [ANY_COLUMN],
+    heldBy: ["sequenceId", "createdAt"],
+  },
 });
 export const enrollmentsQuerySchema = z.object(listQuery(ENROLLMENTS, ENROLLMENT_FIELDS));

@@ -40,14 +40,16 @@ export function StepTracking({ sequenceId, version, steps }: StepTrackingProps) 
             each.position === position &&
             each.version === version,
         ) ?? null;
+      // The steps share one request: only the step saved shows it (CR-226).
+      const mine = changes.step.variables?.path.position === position;
       return (
         <WhyDisclosure key={position} summary={tw("tracking.steps.step", { position })}>
           <TrackingForm
             key={control?.updatedAt ?? 0}
             control={control}
             editable={mayChange}
-            saving={changes.step.isPending}
-            error={changes.step.error}
+            saving={mine && changes.step.isPending}
+            error={mine ? changes.step.error : null}
             onSave={(change, done) => {
               changes.step.mutate(
                 { path: { sequenceId, position }, body: change },

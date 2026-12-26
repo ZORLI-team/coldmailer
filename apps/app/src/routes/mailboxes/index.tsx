@@ -27,6 +27,7 @@ import { BounceLimitsDialog } from "./index/components/bounce-limits-dialog.tsx"
 import { DomainsSummary } from "./index/components/domains-summary.tsx";
 import type { MailboxActions } from "./index/components/mailbox-menu.tsx";
 import { MailboxesTable } from "./index/components/mailboxes-table.tsx";
+import { RemoveMailbox } from "./components/remove-mailbox.tsx";
 import { SenderDialog } from "./index/components/sender-dialog.tsx";
 import { SignatureDialog } from "./index/components/signature-dialog.tsx";
 import { TestEmailDialog } from "./index/components/test-email-dialog.tsx";
@@ -50,7 +51,7 @@ export const Route = createFileRoute("/mailboxes/")({
 /** The dialog that is open: a signature (null for one's own), or a test from a mailbox. */
 type OpenDialog =
   | { readonly kind: "signature"; readonly mailbox: MailboxHealth | null }
-  | { readonly kind: "sender" | "limits" | "test"; readonly mailbox: MailboxHealth };
+  | { readonly kind: "sender" | "limits" | "test" | "remove"; readonly mailbox: MailboxHealth };
 
 function MailboxesScreen() {
   useMailboxesStyles();
@@ -110,6 +111,9 @@ function MailboxesScreen() {
       : undefined,
     onTest: (mailbox) => {
       setDialog({ kind: "test", mailbox });
+    },
+    onRemove: (mailbox) => {
+      setDialog({ kind: "remove", mailbox });
     },
     onSync: ({ id, address }) => {
       sync.mutate(
@@ -192,6 +196,9 @@ function MailboxesScreen() {
       {dialog?.kind === "sender" ? <SenderDialog mailbox={dialog.mailbox} onClose={close} /> : null}
       {dialog?.kind === "limits" ? (
         <BounceLimitsDialog mailbox={dialog.mailbox} onClose={close} />
+      ) : null}
+      {dialog?.kind === "remove" ? (
+        <RemoveMailbox mailbox={dialog.mailbox} onClose={close} />
       ) : null}
       {dialog?.kind === "test" ? (
         <TestEmailDialog mailbox={dialog.mailbox} onClose={close} />

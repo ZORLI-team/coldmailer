@@ -52,7 +52,8 @@ export const providerAppChangesSchema = z
     publishingStatus: publishingStatus.nullable().optional(),
     pubsubTopic: pubsubTopic.optional(),
     disabled: z.boolean().optional().openapi({
-      description: "True disables the app: no new mailbox connects through it.",
+      description:
+        "True disables the app: no new mailbox connects through it; those connected through it stop reading and sending, within about an hour, until it is enabled again.",
     }),
   })
   .openapi("ProviderAppChanges");

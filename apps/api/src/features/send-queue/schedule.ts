@@ -83,23 +83,27 @@ export async function schedule(context: QueueContext): Promise<Schedule> {
     sendingPaused(runtime, logger, workspaceId),
   ]);
   const due = new Map(waiting.items.map((each) => [each.enrollmentId, each]));
-  const items = [...next.byMailbox.values()].flat().map(({ row, coming }): ScheduledPerson => {
-    const campaign = next.campaigns.get(row.id);
-    const waits = due.get(row.id);
-    const first: Pick<ScheduledEmail, "state" | "at"> =
-      waits === undefined
-        ? { state: "planned", at: Math.max(coming.from, now) }
-        : { state: waits.expectedAt === null ? "held" : "due", at: waits.expectedAt };
-    return {
-      enrollmentId: row.id,
-      campaignId: campaign?.id ?? null,
-      campaignName: campaign?.name ?? null,
-      sequenceId: row.sequenceId,
-      name: row.name,
-      email: row.address,
-      emails: [...(sent.get(row.id) ?? []), ...toCome(row.stepsSent + 1, first, coming.then ?? [])],
-    };
-  });
+  const items = [...next.byMailbox.values()]
+    .flat()
+    .map(({ row, coming, campaign }): ScheduledPerson => {
+      const waits = due.get(row.id);
+      const first: Pick<ScheduledEmail, "state" | "at"> =
+        waits === undefined
+          ? { state: "planned", at: Math.max(coming.from, now) }
+          : { state: waits.expectedAt === null ? "held" : "due", at: waits.expectedAt };
+      return {
+        enrollmentId: row.id,
+        campaignId: campaign?.id ?? null,
+        campaignName: campaign?.name ?? null,
+        sequenceId: row.sequenceId,
+        name: row.name,
+        email: row.address,
+        emails: [
+          ...(sent.get(row.id) ?? []),
+          ...toCome(row.stepsSent + 1, first, coming.then ?? []),
+        ],
+      };
+    });
   items.sort((left, right) => nextTime(left) - nextTime(right));
   return { items, paused, complete: next.complete };
 }

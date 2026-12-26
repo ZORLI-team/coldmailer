@@ -1,12 +1,13 @@
 /**
  * The one way a failed request reads (CR-123, UI-9): the screen's title,
  * its own words for the codes it knows (problems.ts), the app-wide words
- * for common codes, and otherwise a general line that asks to try again
+ * for common codes and those of code-words.json, and otherwise a general line that asks to try again
  * and quote the reference. The API's own English is never shown.
  */
 import { Notice } from "@ce/ui";
 import { formatDate, formatMoment } from "../../lib/format.ts";
 import { t } from "../../messages/index.ts";
+import codeWords from "./code-words.json";
 import { COMMON, PROBLEMS, say, type ProblemArea, type WordKey } from "./problems.ts";
 
 /** What ApiProblem needs from an error; an ApiError has it. */
@@ -16,6 +17,9 @@ export interface ProblemError {
   /** Values the words may name, such as `mayJoinAt`; times (`…At`) read as dates, `retryAt` with its time. */
   details?: Readonly<Record<string, unknown>>;
 }
+
+/** Every feature names what is gone the same way: `offer.not_found`, `campaign.reference_not_found`. */
+const NOT_FOUND = /[._]not_found$/;
 
 function valuesOf(details: Readonly<Record<string, unknown>>): Record<string, string | number> {
   const values: Record<string, string | number> = {};
@@ -36,7 +40,10 @@ export function knownProblem(
 ): string | null {
   const codes: Readonly<Record<string, WordKey>> = PROBLEMS[area].codes;
   const key = codes[code] ?? COMMON[code];
-  return key === undefined ? null : say(key, valuesOf(details));
+  if (key !== undefined) return say(key, valuesOf(details));
+  // The codes no screen says differently (CR-226), then anything that is gone.
+  if (Object.hasOwn(codeWords, code)) return codeWords[code as keyof typeof codeWords];
+  return NOT_FOUND.test(code) ? say("errors.problem.notFound") : null;
 }
 
 /** The general line, with the reference to quote when there is one. */

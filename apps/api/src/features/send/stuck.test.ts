@@ -72,7 +72,17 @@ describe("stuck sends", () => {
     const listed = await send("GET", `/v1/sends/stuck?keys=${key}`, setUp.as);
     expect(listed.status).toBe(200);
     expect(await listed.json()).toMatchObject({
-      items: [{ id: messageId, idempotencyKey: key, status: "sending", purpose: "cold" }],
+      items: [
+        {
+          id: messageId,
+          idempotencyKey: key,
+          status: "sending",
+          purpose: "cold",
+          // CR-226: which email it is.
+          mailboxAddress: expect.stringContaining("@") as string,
+          to: expect.any(Array) as string[],
+        },
+      ],
     });
     const enrolments = await send(
       "GET",

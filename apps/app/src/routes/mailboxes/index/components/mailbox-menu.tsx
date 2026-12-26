@@ -2,8 +2,8 @@
  * What else a mailbox you may read offers (CR-163): its signature, its
  * sender details (CR-164), its own bounce limits for whoever may change the
  * workspace's (CR-183), a test
- * email to yourself, and reading its new mail now instead of at the next
- * check.
+ * email to yourself, reading its new mail now instead of at the next
+ * check, and removing one you connected (CR-226).
  */
 import {
   Button,
@@ -23,6 +23,7 @@ export interface MailboxActions {
   onLimits: ((mailbox: MailboxHealth) => void) | undefined;
   onTest: (mailbox: MailboxHealth) => void;
   onSync: (mailbox: MailboxHealth) => void;
+  onRemove: (mailbox: MailboxHealth) => void;
 }
 
 export function MailboxMenu({
@@ -85,6 +86,15 @@ export function MailboxMenu({
         >
           {mxw("mailboxes.sync.action")}
         </DropdownMenuItem>
+        {mailbox.mine ? (
+          <DropdownMenuItem
+            onSelect={() => {
+              actions.onRemove(mailbox);
+            }}
+          >
+            {mxw("mailboxes.remove.action")}
+          </DropdownMenuItem>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );

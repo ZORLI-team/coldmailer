@@ -17,11 +17,13 @@ import {
   SelectValue,
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { APP_ROUTES } from "@ce/core/app-routes";
 import { AgentFill } from "../../../components/guide/agent-fill.tsx";
 import { gt } from "../../../components/guide/messages.ts";
 import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
+import { ScreenPart } from "../../../components/layout/screen-tabs.tsx";
+import { useEditingBase } from "../../../lib/editing-base.ts";
 import { ArchiveControl } from "../../../components/archive-control.tsx";
 import { sqw } from "../components/messages.ts";
 import { bodyOf, draftOf } from "../components/draft.ts";
@@ -69,118 +71,142 @@ function VersionPicker({
   );
 }
 
+interface SequenceBodyProps {
+  sequence: Sequence;
+  back: ReactNode;
+  /** Reads the latest saved version again. */
+  onDiscard: () => void;
+}
+
+/** The sequence: its latest version edited, or an earlier one read, with its contacts below. */
+function SequenceBody({ sequence, back, onDiscard }: SequenceBodyProps) {
+  const { id } = sequence;
+  const [viewing, setViewing] = useState<number | undefined>(undefined);
+  const older = useSequence(id, viewing, viewing !== undefined);
+  const changes = useSequenceChanges();
+  const { base, setBase, setUnsaved } = useEditingBase(sequence);
+  const shown = viewing === undefined ? sequence : older.data;
+  return (
+    <>
+      <PageHeader
+        back={back}
+        title={sequence.name}
+        text={sqw("sequences.subtitle", {
+          version: sequence.version,
+          steps: sequence.steps.length,
+        })}
+        actions={
+          <>
+            {sequence.archivedAt === undefined ? (
+              <AgentFill prompt={gt("for.sequenceEdit", { name: sequence.name })} />
+            ) : null}
+            <VersionPicker sequence={shown ?? sequence} onPick={setViewing} />
+            <ArchiveControl
+              kind="sequence"
+              id={id}
+              name={sequence.name}
+              archivedAt={sequence.archivedAt}
+            />
+          </>
+        }
+      />
+      {/* Kept while an earlier version is read, so typing is not lost (CR-226). */}
+      <ScreenPart shown={viewing === undefined}>
+        <SequenceEditor
+          key={base.version}
+          onDirty={setUnsaved}
+          onDiscard={() => {
+            changes.save.reset();
+            onDiscard();
+          }}
+          initial={draftOf(base)}
+          saveLabel={sqw("sequences.editor.save", { version: base.version + 1 })}
+          saving={changes.save.isPending}
+          error={changes.save.error}
+          onSave={(draft, saved) => {
+            changes.save.mutate(
+              { path: { id }, body: { ...bodyOf(draft), version: base.version } },
+              {
+                onSuccess: (next) => {
+                  saved();
+                  setBase(next);
+                  toast(
+                    sqw("sequences.editor.saved", {
+                      version: next.version,
+                      previous: base.version,
+                    }),
+                  );
+                },
+              },
+            );
+          }}
+          aside={
+            <SendingRules
+              saveWindow={changes.saveWindow}
+              saveSetting={changes.saveSetting}
+              tracking={{
+                sequenceId: id,
+                version: sequence.version,
+                steps: sequence.steps.length,
+              }}
+            />
+          }
+        />
+      </ScreenPart>
+      {viewing === undefined ? null : (
+        <>
+          <Notice
+            title={sqw("sequences.olderTitle", { version: viewing })}
+            actions={
+              <Button
+                onClick={() => {
+                  setViewing(undefined);
+                }}
+              >
+                {sqw("sequences.olderBack", { version: sequence.version })}
+              </Button>
+            }
+          >
+            {sqw("sequences.olderText", { version: sequence.version })}
+          </Notice>
+          {older.isPending ? (
+            <Loading shape="row" label={sqw("sequences.loading")} />
+          ) : older.isLoadingError ? (
+            <ApiProblem area="sequences" error={older.error} />
+          ) : (
+            <StepsView steps={older.data.steps} />
+          )}
+        </>
+      )}
+      <Enrolments sequence={sequence} changes={changes} />
+    </>
+  );
+}
+
 function SequenceScreen() {
   useSequencesStyles();
   const { id } = Route.useParams();
-  const [viewing, setViewing] = useState<number | undefined>(undefined);
   const current = useSequence(id, undefined);
-  const older = useSequence(id, viewing, viewing !== undefined);
-  const changes = useSequenceChanges();
-
   const back = <Link to={APP_ROUTES.sequences}>{sqw("sequences.back")}</Link>;
-  let body;
-  if (current.isPending) body = <Loading shape="page" label={sqw("sequences.loading")} />;
-  else if (current.isLoadingError) body = <ApiProblem area="sequences" error={current.error} />;
-  else {
-    const sequence = current.data;
-    const shown = viewing === undefined ? sequence : older.data;
-    body = (
-      <>
-        <PageHeader
-          back={back}
-          title={sequence.name}
-          text={sqw("sequences.subtitle", {
-            version: sequence.version,
-            steps: sequence.steps.length,
-          })}
-          actions={
-            <>
-              {sequence.archivedAt === undefined ? (
-                <AgentFill prompt={gt("for.sequenceEdit", { name: sequence.name })} />
-              ) : null}
-              <VersionPicker sequence={shown ?? sequence} onPick={setViewing} />
-              <ArchiveControl
-                kind="sequence"
-                id={id}
-                name={sequence.name}
-                archivedAt={sequence.archivedAt}
-              />
-            </>
-          }
-        />
-        {viewing === undefined ? (
-          <SequenceEditor
-            key={sequence.version}
-            onDiscard={() => {
-              changes.save.reset();
-              void current.refetch();
-            }}
-            initial={draftOf(sequence)}
-            saveLabel={sqw("sequences.editor.save", { version: sequence.version + 1 })}
-            saving={changes.save.isPending}
-            error={changes.save.error}
-            onSave={(draft, saved) => {
-              changes.save.mutate(
-                { path: { id }, body: { ...bodyOf(draft), version: sequence.version } },
-                {
-                  onSuccess: (next) => {
-                    saved();
-                    toast(
-                      sqw("sequences.editor.saved", {
-                        version: next.version,
-                        previous: sequence.version,
-                      }),
-                    );
-                  },
-                },
-              );
-            }}
-            aside={
-              <SendingRules
-                saveWindow={changes.saveWindow}
-                saveSetting={changes.saveSetting}
-                tracking={{
-                  sequenceId: id,
-                  version: sequence.version,
-                  steps: sequence.steps.length,
-                }}
-              />
-            }
-          />
-        ) : (
-          <>
-            <Notice
-              title={sqw("sequences.olderTitle", { version: viewing })}
-              actions={
-                <Button
-                  onClick={() => {
-                    setViewing(undefined);
-                  }}
-                >
-                  {sqw("sequences.olderBack", { version: sequence.version })}
-                </Button>
-              }
-            >
-              {sqw("sequences.olderText", { version: sequence.version })}
-            </Notice>
-            {older.isPending ? (
-              <Loading shape="row" label={sqw("sequences.loading")} />
-            ) : older.isLoadingError ? (
-              <ApiProblem area="sequences" error={older.error} />
-            ) : (
-              <StepsView steps={older.data.steps} />
-            )}
-          </>
-        )}
-        <Enrolments sequence={sequence} changes={changes} />
-      </>
-    );
-  }
-
   return (
     <div className="ce-app-page ce-sequence">
-      {current.isSuccess ? null : <BackLink>{back}</BackLink>}
-      {body}
+      {current.data !== undefined ? (
+        <SequenceBody
+          key={id}
+          sequence={current.data}
+          back={back}
+          onDiscard={() => void current.refetch()}
+        />
+      ) : (
+        <>
+          <BackLink>{back}</BackLink>
+          {current.isLoadingError ? (
+            <ApiProblem area="sequences" error={current.error} />
+          ) : (
+            <Loading shape="page" label={sqw("sequences.loading")} />
+          )}
+        </>
+      )}
     </div>
   );
 }

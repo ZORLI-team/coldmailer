@@ -18,7 +18,7 @@ import {
   signInRefusals,
 } from "../../../http/routes/platform/responses.ts";
 import { createRoute, z } from "@hono/zod-openapi";
-import { eq, messages, type Database, type Row } from "@ce/db";
+import { eq, mailboxes, messages, type Database, type Row } from "@ce/db";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { runtimeOn } from "../../sequences/deps.ts";
@@ -50,6 +50,10 @@ const stuckSchema = z
   .object({
     id: z.string(),
     mailboxId: z.string(),
+    mailboxAddress: z.string().nullable().openapi({
+      description: "The mailbox it was sent from; null once the mailbox is gone.",
+    }),
+    to: z.array(z.string()).openapi({ description: "Who it is written to." }),
     threadId: z.string().nullable(),
     purpose: z.enum(["cold", "reply"]).nullable(),
     idempotencyKey: z.string().nullable(),
@@ -61,15 +65,24 @@ const stuckListSchema = z.object({ items: z.array(stuckSchema) }).openapi("Stuck
 
 type MessageRow = Row<typeof messages>;
 
-const view = (row: MessageRow) => ({
+const view = (row: MessageRow, mailboxAddress: string | null) => ({
   id: row.id,
   mailboxId: row.mailboxId,
+  mailboxAddress,
+  to: row.addresses.to,
   threadId: row.threadId,
   purpose: row.purpose,
   idempotencyKey: row.idempotencyKey,
   status: row.status,
   createdAt: row.createdAt,
 });
+
+async function addressOf(db: Database, workspaceId: Id<"ws">, mailboxId: string) {
+  const [mailbox] = await db
+    .forWorkspace(workspaceId)
+    .select(mailboxes, { where: eq(mailboxes.id, mailboxId), limit: 1 });
+  return mailbox?.address ?? null;
+}
 
 /** Whether the member may act for the mailbox: their own or a shared one. */
 async function mayUse(
@@ -115,7 +128,7 @@ export const listStuckRoute = defineRoute({
     for (const row of rows) {
       if (seen.has(row.id) || !(await mayUse(runtime.db, member, row.mailboxId))) continue;
       seen.add(row.id);
-      items.push(view(row));
+      items.push(view(row, await addressOf(runtime.db, member.workspaceId, row.mailboxId)));
     }
     return c.json({ items }, 200);
   },
@@ -164,6 +177,9 @@ export const settleStuckRoute = defineRoute({
       row,
       c.req.valid("json").outcome,
     );
-    return c.json(view(settled), 200);
+    return c.json(
+      view(settled, await addressOf(runtime.db, member.workspaceId, settled.mailboxId)),
+      200,
+    );
   },
 });

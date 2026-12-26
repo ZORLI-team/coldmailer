@@ -5,7 +5,7 @@
  * launch checks (AC-F042-1). Saved to the draft before moving on.
  */
 import type { Schemas } from "@ce/client";
-import { Button, TextLink } from "@ce/ui";
+import { Button, TextLink, toast } from "@ce/ui";
 import { CheckCards } from "@ce/ui/patterns";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -37,14 +37,17 @@ export function MailboxesStep({ draft, mailboxes, changes, onSaved, ...step }: M
   const [pool, setPool] = useState<string[]>([...draft.mailboxIds]);
   const footer = useCampaignFooter(draft.footer);
   const shown = mailboxes.filter((each) => SENDS.has(each.status) || pool.includes(each.id));
+  // Removed, or a teammate's private one: still in the pool, so it can be taken out (CR-226).
+  const gone = draft.mailboxIds.filter((id) => !mailboxes.some((each) => each.id === id));
   const busy = changes.update.isPending;
-  const ready = pool.length > 0 && footer.ready;
+  const ready = pool.some((id) => !gone.includes(id)) && footer.ready;
 
+  /** Half a footer is left out rather than saved as none (CR-226). */
   const save = (then: () => void) => {
     changes.update.mutate(
       {
         path: { id: draft.id },
-        body: { mailboxIds: pool, footer: footer.value },
+        body: { mailboxIds: pool, ...(footer.ready ? { footer: footer.value } : {}) },
       },
       { onSuccess: then },
     );
@@ -64,7 +67,10 @@ export function MailboxesStep({ draft, mailboxes, changes, onSaved, ...step }: M
             <Button
               disabled={busy}
               onClick={() => {
-                save(() => void navigate({ to: APP_ROUTES.campaign, params: { id: draft.id } }));
+                save(() => {
+                  if (!footer.ready && footer.changed) toast(ct("mailboxes.footerLeftOut"));
+                  void navigate({ to: APP_ROUTES.campaign, params: { id: draft.id } });
+                });
               }}
             >
               {ct("later")}
@@ -86,7 +92,7 @@ export function MailboxesStep({ draft, mailboxes, changes, onSaved, ...step }: M
       }
     >
       <ApiProblem area="campaigns" error={changes.update.error} />
-      {shown.length === 0 ? (
+      {shown.length + gone.length === 0 ? (
         <TwoWays
           title={ct("mailboxes.emptyTitle")}
           text={ct("mailboxes.emptyText")}
@@ -103,11 +109,18 @@ export function MailboxesStep({ draft, mailboxes, changes, onSaved, ...step }: M
             legend={lw("campaigns.rules.sendFrom")}
             values={pool}
             onChange={setPool}
-            options={shown.map((each) => ({
-              value: each.id,
-              title: each.address,
-              detail: mailboxLine(each),
-            }))}
+            options={[
+              ...shown.map((each) => ({
+                value: each.id,
+                title: each.address,
+                detail: mailboxLine(each),
+              })),
+              ...gone.map((id) => ({
+                value: id,
+                title: lw("campaigns.rules.mailboxGone"),
+                detail: ct("mailboxes.goneText"),
+              })),
+            ]}
           />
           {shown.some((each) => pool.includes(each.id) && each.visibility !== "shared") ? (
             <p className="ui-small">{lw("campaigns.rules.personalHint")}</p>

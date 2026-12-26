@@ -88,6 +88,12 @@ function AttributesScreen() {
     <div className="ce-app-page ce-settings ce-attributes-settings">
       <SettingsHeader title={aaw("attributes.title")} text={aaw("attributes.text")} actions={add} />
       {body}
+      <ApiProblem
+        area="companies"
+        title={aaw("attributes.notChanged")}
+        error={changes.archive.error ?? changes.restore.error}
+      />
+      {archived.isLoadingError ? <ApiProblem area="companies" error={archived.error} /> : null}
       <MemberValues
         admin={admin}
         onAdd={() => {

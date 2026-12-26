@@ -1,0 +1,6 @@
+{
+  "copy": "Copy",
+  "named": "Copy: {label}",
+  "copied": "Copied.",
+  "failed": "Could not copy. Select the value and copy it yourself."
+}

@@ -12,6 +12,8 @@ import {
 import { Button, CheckboxField, Field, Input, Notice } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { ApiProblem, type ProblemError } from "../../../../components/problem/api-problem.tsx";
+import { UnsavedGuard } from "../../../../components/unsaved/unsaved-guard.tsx";
+import { useUnsavedDraft } from "../../../../components/unsaved/use-unsaved-draft.ts";
 import { Choose } from "../../../tasks/components/choose.tsx";
 import type { TaskType } from "../../../tasks/queries.ts";
 import {
@@ -227,6 +229,7 @@ export interface RuleFormProps {
 export function RuleForm({ first, types, action, busy, error, onSave }: RuleFormProps) {
   const [draft, setDraft] = useState(first);
   const [tried, setTried] = useState(false);
+  const unsaved = useUnsavedDraft(draft, first, error);
   const content = readRule(draft);
   const part: PartProps = {
     draft,
@@ -238,10 +241,13 @@ export function RuleForm({ first, types, action, busy, error, onSave }: RuleForm
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
     setTried(true);
-    if (content !== null) onSave(content);
+    if (content === null) return;
+    unsaved.submit();
+    onSave(content);
   };
   return (
     <form onSubmit={submit} className="ce-task-type" aria-label={action} noValidate>
+      <UnsavedGuard dirty={unsaved.dirty} />
       <When {...part} />
       <OnlyIf {...part} />
       <Steps {...part} types={types} />

@@ -10,7 +10,9 @@ import {
   and,
   approvedAnswers,
   asc,
+  campaigns,
   eq,
+  inArray,
   isNull,
   offers,
   offerVersions,
@@ -43,6 +45,14 @@ export async function firstOffer(repository: ScopedRepository): Promise<OfferRow
     limit: 1,
   });
   return row ?? null;
+}
+
+/** The offers that running and paused campaigns sell; replies to their emails use them. */
+export async function soldOffers(repository: ScopedRepository): Promise<ReadonlySet<string>> {
+  const rows = await repository.select(campaigns, {
+    where: inArray(campaigns.status, ["active", "paused"]),
+  });
+  return new Set(rows.flatMap(({ offerId }) => offerId ?? []));
 }
 
 export async function versionOf(

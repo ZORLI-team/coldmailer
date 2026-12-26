@@ -15,6 +15,8 @@
 import { Button, EmptyState, Loading, Notice, StatusChip } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
+import { CAMPAIGNS_LAUNCH } from "@ce/core/permissions";
+import { useHolds } from "../../../lib/access.ts";
 import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
 import {
   ScreenPart,
@@ -33,7 +35,7 @@ import { AddContacts } from "../components/add-contacts.tsx";
 import { CampaignEnrolments, CampaignStuck } from "../components/campaign-enrolments.tsx";
 import { CampaignProgress } from "../components/campaign-progress.tsx";
 import { CampaignWhere } from "../components/campaign-where.tsx";
-import { CampaignRules, type CampaignRulesProps } from "../components/campaign-rules.tsx";
+import { CampaignRules, rulesKey, type CampaignRulesProps } from "../components/campaign-rules.tsx";
 import { CampaignTracking } from "../../../components/tracking/campaign-tracking.tsx";
 import { STATUS, targetLine } from "../components/labels.ts";
 import { LaunchChecks } from "../components/launch-checks.tsx";
@@ -115,7 +117,7 @@ function CampaignTabs({
       </ScreenPart>
       <ScreenPart shown={open === "settings"} className="ce-campaign__settings">
         <CampaignRules
-          key={campaign.updatedAt}
+          key={rulesKey(campaign)}
           campaign={campaign}
           mailboxes={mailboxes}
           update={changes.update}
@@ -132,13 +134,10 @@ function CampaignScreen() {
   const campaign = useCampaign(id);
   const changes = useCampaignChanges();
   const mailboxes = useSendingMailboxes();
-  const known = (mailboxes.data?.items ?? []).map((each) => ({
-    id: each.id,
-    address: each.address,
-    visibility: each.visibility,
-  }));
+  const may = useHolds(CAMPAIGNS_LAUNCH) !== false;
   const addressOf = (mailboxId: string) =>
-    known.find((each) => each.id === mailboxId)?.address ?? sqw("sequences.enrolments.mailboxGone");
+    mailboxes.data?.items.find((each) => each.id === mailboxId)?.address ??
+    sqw("sequences.enrolments.mailboxGone");
 
   const back = <Link to={APP_ROUTES.campaigns}>{lw("campaigns.back")}</Link>;
   let body;
@@ -163,7 +162,7 @@ function CampaignScreen() {
             )
           }
         />
-        {shown.status === "draft" ? (
+        {shown.status === "draft" && may ? (
           <span>
             <Button asChild>
               <Link to={APP_ROUTES.newCampaign} search={{ draft: shown.id }}>
@@ -176,7 +175,7 @@ function CampaignScreen() {
           area="campaigns"
           error={changes.launch.error ?? changes.pause.error ?? changes.resume.error}
         />
-        <PersonaVersionNotice campaign={shown} update={changes.update} />
+        <PersonaVersionNotice campaign={shown} />
         {shown.status === "archived" ? (
           <Notice
             title={lw("campaigns.archivedNotice.title", {
@@ -189,7 +188,12 @@ function CampaignScreen() {
           <LaunchChecks campaign={shown} addressOf={addressOf} />
         )}
         <CampaignStuck campaign={shown} />
-        <CampaignTabs campaign={shown} mailboxes={known} addressOf={addressOf} changes={changes} />
+        <CampaignTabs
+          campaign={shown}
+          mailboxes={mailboxes}
+          addressOf={addressOf}
+          changes={changes}
+        />
       </>
     );
   }

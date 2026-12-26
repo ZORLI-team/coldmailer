@@ -11,6 +11,8 @@
 import { Button, Loading, TextLink } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
+import { CAMPAIGNS_LAUNCH } from "@ce/core/permissions";
+import { useHolds } from "../../lib/access.ts";
 import { TwoWays } from "../../components/guide/two-ways.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { PauseAllButton } from "../../components/layout/pause-all.tsx";
@@ -52,11 +54,12 @@ function CampaignsScreen() {
       ? null
       : new Map(results.data.byCampaign.map((each) => [each.key, each]));
   const viewport = useViewport();
-  const newCampaign = (
-    <Button asChild variant="primary">
-      <Link to={APP_ROUTES.newCampaign}>{lw("campaigns.new")}</Link>
-    </Button>
-  );
+  const newCampaign =
+    useHolds(CAMPAIGNS_LAUNCH) === false ? null : (
+      <Button asChild variant="primary">
+        <Link to={APP_ROUTES.newCampaign}>{lw("campaigns.new")}</Link>
+      </Button>
+    );
   let body;
   if (campaigns.isPending) body = <Loading shape="list" label={lw("campaigns.loading")} />;
   else if (campaigns.isLoadingError) body = <ApiProblem area="campaigns" error={campaigns.error} />;

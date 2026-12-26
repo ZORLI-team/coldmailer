@@ -25,7 +25,7 @@ describe("a campaign's contacts, counted (CR-204)", () => {
     const path = `/v1/campaigns/${campaign.id}/enrollments`;
     const counts = async () =>
       await (await send("GET", `${path}/counts`, as)).json<ContactCounts>();
-    expect(await counts()).toEqual({ items: [], stuck: [] });
+    expect(await counts()).toEqual({ items: [], replied: 0, stuck: [] });
 
     await send("POST", `/v1/review/${contactId}/approve`, as, { runId });
     const workspace = db().forWorkspace(workspaceId);
@@ -45,7 +45,7 @@ describe("a campaign's contacts, counted (CR-204)", () => {
       { status: "active", stepsSent: 0, count: 1 },
       { status: "active", stepsSent: 1, count: 2 },
     ];
-    expect(await counts()).toEqual({ items, stuck: [] });
+    expect(await counts()).toEqual({ items, replied: 0, stuck: [] });
     const listed = await (
       await send("GET", path, as)
     ).json<{ items: { stepsSent: number; nextAt: number | null }[] }>();
@@ -79,7 +79,7 @@ describe("a campaign's contacts, counted (CR-204)", () => {
     });
     expect((await counts()).stuck).toEqual([]);
     clock.advance(SEND_STUCK_MINUTES * 60_000);
-    expect(await counts()).toEqual({ items, stuck: [key] });
+    expect(await counts()).toEqual({ items, replied: 0, stuck: [key] });
   });
 
   it("CR-204 another workspace's campaign is not found", async () => {

@@ -31,6 +31,7 @@ const enrolment = {
   createdAt: 1,
   endedAt: 2,
   needsALook: false,
+  heldBy: null,
   nextAt: null,
 };
 

@@ -10,6 +10,7 @@ import { useRereadAccountMemory, type Schemas } from "@ce/client";
 import { Button } from "@ce/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { ApiProblem, type ProblemError } from "../../../../components/problem/api-problem.tsx";
 import { aaw } from "./messages.ts";
 
 type Reread = Schemas.AccountMemoryReread;
@@ -55,11 +56,11 @@ export function RereadMemory() {
   const queryClient = useQueryClient();
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<Totals | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<ProblemError | null>(null);
 
   const run = async () => {
     setRunning(true);
-    setFailed(false);
+    setFailed(null);
     setResult(null);
     let totals = ZERO;
     let after: string | undefined;
@@ -71,8 +72,8 @@ export function RereadMemory() {
       } while (after !== undefined);
       setResult(totals);
       await queryClient.invalidateQueries({ queryKey: ["getAccount"] });
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      setFailed(error as ProblemError);
     } finally {
       setRunning(false);
     }
@@ -86,6 +87,7 @@ export function RereadMemory() {
       <p className="ui-small">{aaw("attributes.reread.text")}</p>
       <div className="ce-attributes-settings__reread">
         <Button
+          busy={running}
           disabled={running}
           onClick={() => {
             void run();
@@ -97,7 +99,7 @@ export function RereadMemory() {
       <p className="ui-small" role="status">
         {result === null ? null : rereadSummary(result)}
       </p>
-      {failed ? <p role="alert">{aaw("attributes.reread.failed")}</p> : null}
+      <ApiProblem area="companies" title={aaw("attributes.reread.failed")} error={failed} />
     </section>
   );
 }

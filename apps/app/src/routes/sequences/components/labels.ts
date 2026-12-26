@@ -25,6 +25,13 @@ export const STOP_REASON: Readonly<Record<NonNullable<Enrolment["stopReason"]>, 
   do_not_contact: "sequences.stop.do_not_contact",
 };
 
+/** Stops that are an answer: the good end of a sequence (CR-226). */
+const ANSWERED: ReadonlySet<Enrolment["stopReason"]> = new Set([
+  "replied",
+  "company_replied",
+  "meeting_booked",
+]);
+
 export const PAUSE_REASON: Readonly<Record<NonNullable<Enrolment["pauseReason"]>, SequencesWord>> =
   {
     reply: "sequences.pause.reply",
@@ -53,7 +60,10 @@ export function stateOf(enrolment: Enrolment): EnrolmentState {
     case "stopped":
       return {
         label: "sequences.status.stopped",
-        tone: "critical",
+        tone:
+          enrolment.stopReason !== null && ANSWERED.has(enrolment.stopReason)
+            ? "positive"
+            : "critical",
         reason: enrolment.stopReason === null ? null : STOP_REASON[enrolment.stopReason],
       };
     case "completed":

@@ -3,13 +3,12 @@
  * the ones teammates shared, each with its status. The member removes their
  * own after saying yes to what removal does (AC-F018-4).
  */
-import { Button, Loading, Notice, toast, StatusChip } from "@ce/ui";
+import { Button, Loading, Notice, StatusChip } from "@ce/ui";
 import { useState } from "react";
-import { ConfirmDialog } from "../../../../components/confirm-dialog.tsx";
 import { t } from "../../../../messages/index.ts";
+import { RemoveMailbox } from "../../components/remove-mailbox.tsx";
 import { mt, type ConnectWord } from "./messages.ts";
-import { useMailboxes, useRemove, type Mailbox } from "../queries.ts";
-import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
+import { useMailboxes, type Mailbox } from "../queries.ts";
 
 const STATUS: Readonly<
   Record<
@@ -42,7 +41,6 @@ function subOf(mailbox: Mailbox): string {
 
 export function MailboxList() {
   const mailboxes = useMailboxes();
-  const remove = useRemove();
   const [removing, setRemoving] = useState<Mailbox | null>(null);
 
   let body;
@@ -86,34 +84,15 @@ export function MailboxList() {
   return (
     <section className="ce-app-settings" aria-label={mt("mailboxConnect.connected.heading")}>
       <h2 className="ui-title">{mt("mailboxConnect.connected.heading")}</h2>
-      <ApiProblem area="mailboxConnect" error={remove.error} />
       {body}
-      <ConfirmDialog
-        open={removing !== null}
-        onOpenChange={(open) => {
-          if (!open) setRemoving(null);
-        }}
-        title={mt("mailboxConnect.removeTitle", { address: removing?.address ?? "" })}
-        text={mt("mailboxConnect.removeText")}
-        confirmLabel={mt("mailboxConnect.remove")}
-        caution
-        busy={remove.isPending}
-        onConfirm={() => {
-          if (removing === null) return;
-          const { id, address } = removing;
-          remove.mutate(
-            { path: { id } },
-            {
-              onSettled: () => {
-                setRemoving(null);
-              },
-              onSuccess: () => {
-                toast(mt("mailboxConnect.removed", { address }));
-              },
-            },
-          );
-        }}
-      />
+      {removing === null ? null : (
+        <RemoveMailbox
+          mailbox={removing}
+          onClose={() => {
+            setRemoving(null);
+          }}
+        />
+      )}
     </section>
   );
 }

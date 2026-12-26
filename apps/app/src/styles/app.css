@@ -201,3 +201,13 @@
   background: var(--surface-page);
   color: var(--ink);
 }
+
+/* Controls a role may not use (components/role-lock.tsx): the fieldset adds
+   no frame of its own. */
+.ce-app-locked {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: contents;
+}
