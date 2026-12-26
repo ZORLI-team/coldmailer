@@ -83,6 +83,8 @@ export const forecastInputSchema = z.strictObject({
       from: z.number().int(),
       /** How long after it each email behind it is due, in ms: they go first when they are. */
       then: z.array(z.number().int().nonnegative()).default([]),
+      /** Answer for it even when it falls due later (CR-220). */
+      wanted: z.boolean().default(false),
     }),
   ),
 });

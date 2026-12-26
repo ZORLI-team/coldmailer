@@ -98,8 +98,7 @@ describe("a campaign's mailbox pool", () => {
     const { sequenceId, campaignId } = await campaignWithPool(workspaceId, [busy, lighter]);
     await runningFrom(busy, sequenceId, 60);
     await runningFrom(lighter, sequenceId, 55);
-    const usable = () => Promise.resolve(true);
-    expect(await poolMailbox(db(), workspaceId, campaignId, { usable })).toBe(lighter.mailboxId);
+    expect(await poolMailbox(db(), workspaceId, campaignId)).toBe(lighter.mailboxId);
   });
 
   it("AC-F018-4 a removed mailbox's enrolments move to another mailbox of the pool", async () => {

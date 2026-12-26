@@ -11,7 +11,9 @@
  * - a person marks it sent or failed (`POST /v1/sends/{id}/settle`).
  *
  * Settling commits with `message.sent` (so it is threaded like any sent
- * message) or `send.failed` (code `send.marked_failed`, not retryable).
+ * message) or `send.failed` (code `send.marked_failed`, not retryable), each
+ * with `settled`, on which the reply's approval or the sequence it belongs to
+ * is finished too (CR-220). `send()` never sends a message marked failed again.
  */
 import { SEND_STUCK_MINUTES } from "@ce/core/constants";
 import { AppError, defineErrorCode } from "@ce/core/errors";
@@ -100,8 +102,14 @@ function settledEvent(context: Settling, row: MessageRow, outcome: "sent" | "fai
       causationId: null,
       payload:
         outcome === "sent"
-          ? { ...base, purpose: row.purpose ?? "cold", threadId: row.threadId }
-          : { ...base, code: MARKED_FAILED, retryable: false, attempt: Math.max(row.attempts, 1) },
+          ? { ...base, purpose: row.purpose ?? "cold", threadId: row.threadId, settled: true }
+          : {
+              ...base,
+              code: MARKED_FAILED,
+              retryable: false,
+              attempt: Math.max(row.attempts, 1),
+              settled: true,
+            },
     },
     { newId: context.runtime.newId, now: context.runtime.now },
   );

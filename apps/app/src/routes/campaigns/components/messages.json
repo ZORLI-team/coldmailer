@@ -158,6 +158,7 @@
   "campaigns.dnc.csvHint": "A CSV with a domain, website or email column, or one domain a line.",
   "campaigns.dnc.import": "Add to the list",
   "campaigns.dnc.added": "{added} added, {listed} already listed, {invalid} not a domain",
+  "campaigns.dnc.addedPersonal": "{added} added, {listed} already listed, {invalid} not a domain. {personal} personal addresses, such as Gmail, were left out: add those people one by one.",
   "campaigns.dnc.loading": "Loading the do-not-contact list",
   "campaigns.dnc.emptyTitle": "The list is empty",
   "campaigns.dnc.emptyText": "Add the domains of customers, partners and anyone who asked not to be contacted.",

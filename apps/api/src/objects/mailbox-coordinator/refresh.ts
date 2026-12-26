@@ -90,10 +90,15 @@ async function markBroken(context: RefreshContext, state: CoordinatorState): Pro
   });
 }
 
+/**
+ * Refreshes the mailbox's token and answers its next state; null, with
+ * nothing changed, when `still` says its credentials changed meanwhile.
+ */
 export async function refreshCredential(
   context: RefreshContext,
   state: CoordinatorState,
-): Promise<CoordinatorState> {
+  still: () => Promise<boolean> = () => Promise.resolve(true),
+): Promise<CoordinatorState | null> {
   const { runtime } = context;
   const { db } = runtime;
   if (!(await isWorkspaceActive(db, state.workspaceId))) return stopped(context, state);
@@ -108,6 +113,8 @@ export async function refreshCredential(
   if (refreshToken === null) return revoked(context, state, "refresh_token_missing");
 
   const outcome = await askRefresher(context, state, app, refreshToken.reveal());
+  // The answer is about credentials the mailbox no longer uses (CR-220).
+  if (!(await still())) return null;
   if (outcome === null) return failed(context, state, "unavailable", { degradeNow: false });
 
   switch (outcome.kind) {

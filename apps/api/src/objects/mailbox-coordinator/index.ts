@@ -34,6 +34,7 @@ import { isRefreshDue, nextRefreshAt } from "./schedule.ts";
 import {
   coordinatorStateSchema,
   endedBy,
+  isSame,
   STATE_KEY,
   trackInputSchema,
   type AccessTokenAnswer,
@@ -197,9 +198,10 @@ export class MailboxCoordinator extends DurableObject<CoordinatorEnv> {
     await this.#alarm.retryOnError(this.#now(), async () => {
       const work = await this.#alarm.work(this.#now());
       const correlationId = newId("cor");
+      // Replies first: a slow mail server or a failed refresh never holds them up (CR-220).
+      if (work.release) await this.#alarm.release(this.#now(), (c, id) => this.#context(c, id));
       if (work.refresh) await this.#refreshOnce({ correlationId, causationId: null });
       if (work.catchUp && !(await this.#ended())) await this.#pacer.catchUp(correlationId);
-      if (work.release) await this.#alarm.release(this.#now(), (c, id) => this.#context(c, id));
       await this.#alarm.arm();
     });
   }
@@ -216,7 +218,10 @@ export class MailboxCoordinator extends DurableObject<CoordinatorEnv> {
         if (state === null || endedBy(state) !== null) return state;
         const context = this.#context(cause, state.mailboxId);
         try {
-          const next = await refreshCredential(context, state);
+          const still = async () => isSame(await this.#load(), state);
+          const next = await refreshCredential(context, state, still);
+          // Reconnected or removed while the provider answered: that state stands (CR-220).
+          if (next === null || !(await still())) return await this.#load();
           return await this.#save(next, context.runtime.now());
         } catch (error) {
           const { code, kind } = toAppError(error);
@@ -282,12 +287,8 @@ export { COORDINATOR_EVENTS } from "./events.ts";
 export { catchUpSyncs } from "./pacing/index.ts";
 export type * from "./pacing/index.ts";
 export { setCoordinatorOverrides, type CoordinatorOverrides } from "./overrides.ts";
-export {
-  tokenRefreshers,
-  type RefreshOutcome,
-  type RefreshRequest,
-  type TokenRefresher,
-} from "./refresher.ts";
+export { tokenRefreshers } from "./refresher.ts";
+export type * from "./refresher.ts";
 export {
   MAILBOX_HEALTHS,
   type CoordinatorStatus,

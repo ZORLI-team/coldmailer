@@ -205,6 +205,8 @@ export async function approveDraft(
     await runtime.db.batch([
       repository.update(draftApprovals, { state: "cancelled" }, eq(draftApprovals.id, event.id)),
       retract(repository, event.id),
+      // The batch ended the reminders of a draft that waits on, at its new version (CR-220).
+      ...(await waitingAgain(runtime, context.logger, draft, now)),
     ]);
     throw new AppError(APPROVAL_ERRORS.versionChanged, { details: { draftId: draft.id } });
   }

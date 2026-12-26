@@ -8,7 +8,7 @@
  * writes a metric point with its outcome and duration (AC-F006-3).
  */
 import { RETRY_DELAYS_SECONDS } from "@ce/core/constants";
-import { CORE_ERRORS, toAppError, type AppError } from "@ce/core/errors";
+import { AppError, CORE_ERRORS, toAppError } from "@ce/core/errors";
 import {
   causedBy,
   createEvent,
@@ -21,6 +21,7 @@ import type { Logger } from "@ce/core/logger";
 import { and, deadLetters, eq, isNull, processedEvents } from "@ce/db";
 import type { HandlerRunOutcome } from "../observability/metrics.ts";
 import { recordDeadLetter, scopeOf } from "./dead-letters.ts";
+import { EVENT_BUS_ERRORS } from "./errors.ts";
 import { commitAndDispatch } from "./publish.ts";
 import type { EventHandler, FollowUpFactory, HandlerContext } from "./registry.ts";
 import type { EventRuntime } from "./runtime.ts";
@@ -104,6 +105,32 @@ async function commitHandled(
   await commitAndDispatch(runtime, uow, emitted, logger);
 }
 
+/**
+ * Lets the handler finish what its failed tries left open; false when it has
+ * nothing to finish or could not, so the event is dead-lettered.
+ */
+export async function finishExhausted(
+  runtime: EventRuntime,
+  event: EventEnvelope,
+  handler: EventHandler,
+  logger: Logger,
+): Promise<boolean> {
+  const { onExhausted } = handler;
+  if (onExhausted === undefined) return false;
+  try {
+    await commitHandled(runtime, event, handler, logger, async (context) => {
+      if (!(await onExhausted(event, context))) throw new AppError(EVENT_BUS_ERRORS.notFinished);
+    });
+    logger.warn("event handler gave up after its retries", { handler: handler.name });
+    return true;
+  } catch (error) {
+    const { code, kind } = toAppError(error);
+    if (code !== EVENT_BUS_ERRORS.notFinished.code)
+      logger.error("event handler could not finish after its retries", { code, kind });
+    return false;
+  }
+}
+
 async function onFailure(
   runtime: EventRuntime,
   event: EventEnvelope,
@@ -119,6 +146,7 @@ async function onFailure(
       logger.info("event handler will retry", { code: error.code, attempts, delaySeconds });
       return { kind: "retry", delaySeconds };
     }
+    if (await finishExhausted(runtime, event, handler, logger)) return { kind: "followed_up" };
   }
   if (error.kind === "permanent") {
     const followUps =

@@ -1179,6 +1179,8 @@ export type SendEstimate = {
   lastAt: number | null;
   /** On how many days their first emails would go. */
   sendingDays: number;
+  /** Whether the workspace has paused all sending; there is no time to give until it resumes. */
+  paused: boolean;
 };
 
 export type SendSchedule = {
@@ -4117,6 +4119,8 @@ export type DoNotContactImportResult = {
   added: number;
   alreadyListed: number;
   invalid: number;
+  /** Email addresses at personal mail providers, such as gmail.com, left out: listing the domain would block everyone there. Add such a person by their address. */
+  personal: number;
 };
 
 export type DoNotContactImport = {

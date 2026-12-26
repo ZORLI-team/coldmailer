@@ -13,7 +13,8 @@
  * - blocked: a suppressed recipient discards the draft (`draft.discarded`);
  *   any other refusal (mailbox paused, domain failing) gives it back to
  *   Needs approval with the reason, and its reminders start again;
- * - failed: retryable failures retry the event; others give it back;
+ * - failed: retryable failures retry the event, and give it back once the
+ *   retries ran out (`giveBackReply`, CR-220); others give it back;
  * - the prospect wrote again first: nothing is sent; the draft is outdated
  *   (redrafted when the new message is triaged), or discarded when a newer
  *   draft already answers it.
@@ -40,7 +41,14 @@ import { APPROVAL_ERRORS } from "./errors.ts";
 import { replyRecipients } from "./reply-recipients.ts";
 import { draftIds } from "./events.ts";
 import type { ReplyHold } from "./hold/holds.ts";
-import { findApproval, findDraft, versionOf, type ApprovalRow, type DraftRow } from "./store.ts";
+import {
+  findApproval,
+  findDraft,
+  replyKeyOf,
+  versionOf,
+  type ApprovalRow,
+  type DraftRow,
+} from "./store.ts";
 
 export interface ReplyDeps {
   readonly workspaceId: Id<"ws">;
@@ -87,7 +95,7 @@ async function replyOf(deps: ReplyDeps, draft: DraftRow, approval: ApprovalRow) 
   return {
     workspaceId: deps.workspaceId,
     mailboxId: draft.mailboxId as Id<"mbx">,
-    idempotencyKey: `${draft.id}:${String(approval.version)}`,
+    idempotencyKey: replyKeyOf(draft.id, approval.version),
     purpose: "reply",
     to: [...to],
     cc: [...cc],
@@ -106,6 +114,7 @@ async function replyOf(deps: ReplyDeps, draft: DraftRow, approval: ApprovalRow) 
     },
     senderUserId: owner?.ownerId ?? null,
     actor: approval.approvedBy,
+    askedAt: approval.approvedAt,
     correlationId: deps.correlationId,
     causationId: approval.id as Id<"evt">,
   } satisfies OutboundMessage;
@@ -159,7 +168,7 @@ async function outdatedBy(deps: ReplyDeps, draft: DraftRow, approval: ApprovalRo
 }
 
 function settle(
-  deps: ReplyDeps,
+  deps: Pick<ReplyDeps, "add" | "repository">,
   approval: ApprovalRow,
   changes: Partial<Pick<ApprovalRow, "state" | "sentAt" | "messageId" | "outcomeCode" | "sendAt">>,
 ): void {
@@ -172,7 +181,11 @@ function settle(
   );
 }
 
-function draftTo(deps: ReplyDeps, draft: DraftRow, changes: Partial<DraftRow>): void {
+function draftTo(
+  deps: Pick<ReplyDeps, "add" | "repository">,
+  draft: DraftRow,
+  changes: Partial<DraftRow>,
+): void {
   deps.add(
     deps.repository.update(
       drafts,
@@ -180,6 +193,32 @@ function draftTo(deps: ReplyDeps, draft: DraftRow, changes: Partial<DraftRow>): 
       and(eq(drafts.id, draft.id), eq(drafts.status, "sending")),
     ),
   );
+}
+
+/** What finishing a reply after the fact needs. */
+export type FinishDeps = Pick<ReplyDeps, "add" | "repository" | "waitAgain">;
+
+/** The approved reply did not go: the draft waits for its approver again, reminders and all. */
+export async function giveBackReply(
+  deps: FinishDeps,
+  draft: DraftRow,
+  approval: ApprovalRow,
+  code: string,
+): Promise<void> {
+  settle(deps, approval, { state: "failed", outcomeCode: code });
+  draftTo(deps, draft, { status: "needs_approval", statusReason: "send_failed" });
+  await deps.waitAgain(draft);
+}
+
+/** The approved reply went out: the approval keeps the message and the time. */
+export function replyWent(
+  deps: Pick<ReplyDeps, "add" | "repository">,
+  draft: DraftRow,
+  approval: ApprovalRow,
+  sent: { readonly sentAt: number; readonly messageId: string },
+): void {
+  settle(deps, approval, { state: "sent", sentAt: sent.sentAt, messageId: sent.messageId });
+  draftTo(deps, draft, { status: "sent", statusReason: null });
 }
 
 /** Sends the released approval's reply; see the module comment. */
@@ -200,18 +239,14 @@ export async function sendReleased(
   if (message === null) {
     settle(deps, approval, { state: "failed", outcomeCode: "reply.thread_missing" });
     draftTo(deps, draft, { status: "needs_approval", statusReason: "send_failed" });
+    await deps.waitAgain(draft);
     return "failed";
   }
   const outcome = await deps.send(message);
   switch (outcome.outcome) {
     case "sent":
     case "already_sent":
-      settle(deps, approval, {
-        state: "sent",
-        sentAt: outcome.sentAt,
-        messageId: outcome.messageId,
-      });
-      draftTo(deps, draft, { status: "sent", statusReason: null });
+      replyWent(deps, draft, approval, outcome);
       break;
     case "in_progress":
       throw new AppError(APPROVAL_ERRORS.sendInProgress, { details: { draftId: draft.id } });
@@ -244,9 +279,7 @@ export async function sendReleased(
     case "failed":
       if (outcome.retryable)
         throw new AppError(APPROVAL_ERRORS.sendFailed, { details: { code: outcome.code } });
-      settle(deps, approval, { state: "failed", outcomeCode: outcome.code });
-      draftTo(deps, draft, { status: "needs_approval", statusReason: "send_failed" });
-      await deps.waitAgain(draft);
+      await giveBackReply(deps, draft, approval, outcome.code);
       break;
   }
   deps.logger.info("approval.reply_sent", { outcome: outcome.outcome });

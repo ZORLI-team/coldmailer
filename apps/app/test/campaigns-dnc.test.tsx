@@ -27,7 +27,7 @@ describe("the do-not-contact list", () => {
   it("AC-F042-3 the do-not-contact list adds domains from a CSV", async () => {
     const network = installNetwork(
       campaignRoutes({
-        [DNC_IMPORT]: () => json(200, { added: 2, alreadyListed: 1, invalid: 0 }),
+        [DNC_IMPORT]: () => json(200, { added: 2, alreadyListed: 1, invalid: 0, personal: 0 }),
       }),
     );
     renderAppAt("/campaigns/do-not-contact");

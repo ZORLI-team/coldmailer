@@ -13,12 +13,14 @@
  * release keeps failing is given up (`giveUpHeld`): the approval fails and
  * the draft waits for its approver again, reminders and all (CR-139).
  */
+import { RETRY_DELAYS_SECONDS } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
 import { and, draftApprovals, drafts, eq, lte, not } from "@ce/db";
 import type { EventRuntime } from "../../../events/runtime.ts";
 import { dispatchCommitted } from "../../../events/publish.ts";
 import { parseEvent } from "@ce/core/events";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { changed, retract } from "../approve.ts";
 import { draftEvent } from "../events.ts";
 import { SYSTEM_ACTOR, waitingAgain } from "../reminders.ts";
@@ -35,11 +37,17 @@ export type Released =
   /** The approval's send time moved later (a deferred send): hold it until then. */
   | { readonly outcome: "later"; readonly at: number };
 
+/** How soon a hold is looked at again while its reply is being sent. */
+const RELEASED_RETRY_MS = (RETRY_DELAYS_SECONDS[0] ?? 0) * MS_PER_SECOND;
+
 export async function releaseHeld(context: ReleaseContext, hold: ReplyHold): Promise<Released> {
   const { runtime, logger } = context;
   const now = runtime.now();
   const repository = runtime.db.forWorkspace(hold.workspaceId);
   const approval = await findApproval(repository, hold.approvalId);
+  // Being sent: a send put off to a later slot has placed this hold, and says so
+  // on the approval in a moment. Letting go now would leave it held by nothing (CR-220).
+  if (approval?.state === "released") return { outcome: "later", at: now + RELEASED_RETRY_MS };
   if (approval?.state !== "pending") return { outcome: "stale" };
   if (approval.sendAt > now) return { outcome: "later", at: approval.sendAt };
   const draft = await findDraft(repository, approval.draftId);

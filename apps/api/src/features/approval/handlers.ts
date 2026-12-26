@@ -5,15 +5,20 @@
  *   holds the reply until the undo window closes (AC-F030-2);
  * - `approval.reply_sent` on `draft.released`: sends it (`send-reply.ts`);
  * - `approval.reminders_started` on `draft.created`: a draft waiting for
- *   approval starts its reminders (AC-F030-4).
+ *   approval starts its reminders (AC-F030-4);
+ * - `approval.reply_settled` on `message.sent` and `send.failed` of a message
+ *   whose outcome was found out later: the reply it was is finished (CR-220).
  *
  * Idempotent: a hold is one entry per draft, the send's key is
  * `<draft id>:<version>`, and the reminder row is replaced with the same
- * times. Retryable send failures retry the event.
+ * times. Retryable send failures retry the event; once the retries ran out
+ * the draft goes back to its approver, unless its email may have left, which
+ * stays with Needs a look until it is settled (CR-220).
  */
 import type { EventEnvelope } from "@ce/core/events";
 import { idSchema, type Id } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
+import { eq, messages } from "@ce/db";
 import { z } from "zod";
 import type { WorkerBindings } from "../../config/env.ts";
 import { workerEnv } from "../../config/index.ts";
@@ -26,13 +31,14 @@ import {
 import { coordinatorOverrides } from "../../objects/mailbox-coordinator/overrides.ts";
 import { isSuppressed } from "../suppression/index.ts";
 import { waitingAgain } from "./reminders.ts";
-import { sendReleased } from "./send-reply.ts";
-import { findApproval } from "./store.ts";
+import { giveBackReply, replyWent, sendReleased, type FinishDeps } from "./send-reply.ts";
+import { findApproval, findDraft, releasedFor, replyKeyOf } from "./store.ts";
 
 export const APPROVAL_HANDLERS = Object.freeze({
   held: "approval.reply_held",
   sent: "approval.reply_sent",
   reminders: "approval.reminders_started",
+  settled: "approval.reply_settled",
 });
 
 /** Replies carry no unsubscribe link, so `send` never reads this origin for them. */
@@ -61,6 +67,23 @@ const createdPayload = z.object({ ...ids, status: z.enum(["needs_approval", "nee
 
 function workspaceOf(event: EventEnvelope): Id<"ws"> {
   return parseWith(idSchema("ws"), event.workspaceId, { source: "event workspace" });
+}
+
+/** The code of an approval whose reply did not go after every try, or was marked not sent. */
+const NOT_SENT = "approval.reply_not_sent";
+
+/** What giving a reply back needs, in the handler's batch and the instance's. */
+async function finishDeps(context: HandlerContext): Promise<FinishDeps> {
+  const runtime = await runtimeOf(await workerEnv());
+  return {
+    repository: context.repository,
+    add: (query) => {
+      context.add(query);
+    },
+    waitAgain: async (draft) => {
+      await runtime.db.batch(await waitingAgain(runtime, context.logger, draft, context.now()));
+    },
+  };
 }
 
 export function replyHolder(): EventHandler {
@@ -132,6 +155,63 @@ export function replySender(): EventHandler {
         },
         payload,
       );
+    },
+    async onExhausted(event: EventEnvelope, context: HandlerContext) {
+      const { draftId, approvalId } = parseWith(releasedPayload, event.payload, {
+        source: "draft.released payload",
+      });
+      const { repository } = context;
+      const [draft, approval] = await Promise.all([
+        findDraft(repository, draftId),
+        findApproval(repository, approvalId),
+      ]);
+      if (approval?.state !== "released") return false;
+      const { findByKey } = await import("../send/store.ts");
+      const { db } = await runtimeOf(await workerEnv());
+      const key = replyKeyOf(draft.id, approval.version);
+      const message = await findByKey(db, workspaceOf(event), key);
+      // It may have left: only its settling says how it ended.
+      if (message?.status === "sending") return true;
+      if (message?.status === "sent") {
+        const sentAt = message.sentAt ?? message.updatedAt;
+        replyWent(context, draft, approval, { sentAt, messageId: message.id });
+        return true;
+      }
+      await giveBackReply(await finishDeps(context), draft, approval, NOT_SENT);
+      return true;
+    },
+  } satisfies EventHandler);
+}
+
+const settledPayload = z.object({
+  messageId: idSchema("msg"),
+  settled: z.literal(true).optional(),
+});
+
+/** Finishes the reply of a message settled by a person or by its copy in the Sent folder. */
+export function replySettler(): EventHandler {
+  return Object.freeze({
+    name: APPROVAL_HANDLERS.settled,
+    async handle(event: EventEnvelope, context: HandlerContext) {
+      const payload = parseWith(settledPayload, event.payload, {
+        source: `${event.type} payload`,
+      });
+      if (payload.settled !== true) return;
+      const { repository } = context;
+      const [message] = await repository.select(messages, {
+        where: eq(messages.id, payload.messageId),
+        limit: 1,
+      });
+      if (message?.purpose !== "reply") return;
+      const approval = await releasedFor(repository, message.idempotencyKey);
+      if (approval === null) return;
+      const draft = await findDraft(repository, approval.draftId);
+      if (message.status === "sent")
+        replyWent(context, draft, approval, {
+          sentAt: message.sentAt ?? event.occurredAt,
+          messageId: message.id,
+        });
+      else await giveBackReply(await finishDeps(context), draft, approval, NOT_SENT);
     },
   } satisfies EventHandler);
 }

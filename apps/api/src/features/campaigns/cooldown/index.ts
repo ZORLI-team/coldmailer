@@ -2,9 +2,9 @@
  * The cooldown after a sequence (T-080, CR-078): a contact whose enrolment
  * finished (completed, or stopped for any reason but a Workflow that never
  * started) less than COOLDOWN_AFTER_SEQUENCE_DAYS ago cannot join another
- * campaign, nor the same one again (CR-167). An enrolment in the same
- * campaign that ended before any email went out holds no one back, so a
- * person stopped by mistake can be enrolled again. The campaigns' enrolment guard asks before it claims a
+ * campaign, nor the same one again (CR-167). An enrolment that ended before
+ * any email went out holds no one back, whichever campaign it was in
+ * (CR-220), so a person stopped by mistake can be enrolled again. The campaigns' enrolment guard asks before it claims a
  * company; the refusal names the day the contact may join, in its message
  * (which the screens show) and as `details.mayJoinAt`. A contact is known
  * by the enrolment's address (trimmed, lower case), which the
@@ -57,13 +57,12 @@ async function firstEmailed<Row extends { id: string }>(
 
 /**
  * The most recent enrolment of `address` that finished within the cooldown,
- * or null when the address may join `sequenceId`. One in that same sequence
- * counts only when it emailed them.
+ * or null when the address may join a campaign. One counts only when it
+ * emailed them.
  */
 export async function cooldownOf(
   workspace: ScopedRepository,
   address: string,
-  sequenceId: string,
   now: number,
 ): Promise<Cooldown | null> {
   const recent = and(
@@ -73,7 +72,7 @@ export async function cooldownOf(
     or(isNull(enrollments.stopReason), ne(enrollments.stopReason, "not_started")),
   );
   const [counted] = await workspace.select(enrollments, {
-    where: and(recent, or(ne(enrollments.sequenceId, sequenceId), gt(enrollments.stepsSent, 0))),
+    where: and(recent, gt(enrollments.stepsSent, 0)),
     orderBy: [desc(enrollments.endedAt)],
     limit: 1,
   });
@@ -82,7 +81,7 @@ export async function cooldownOf(
     (await firstEmailed(
       workspace,
       await workspace.select(enrollments, {
-        where: and(recent, eq(enrollments.sequenceId, sequenceId)),
+        where: and(recent, eq(enrollments.stepsSent, 0)),
         orderBy: [desc(enrollments.endedAt)],
         limit: UNSENT_ENROLMENTS_READ,
       }),
@@ -100,10 +99,9 @@ function dayOf(time: number): string {
 export async function assertNotCoolingDown(
   workspace: ScopedRepository,
   address: string,
-  sequenceId: string,
   now: number,
 ): Promise<void> {
-  const cooldown = await cooldownOf(workspace, address, sequenceId, now);
+  const cooldown = await cooldownOf(workspace, address, now);
   if (cooldown === null) return;
   throw new AppError(CAMPAIGN_ERRORS.coolingDown, {
     message: `This contact finished a sequence less than ${String(COOLDOWN_AFTER_SEQUENCE_DAYS)} days ago, so they may join a campaign from ${dayOf(cooldown.mayJoinAt)}.`,

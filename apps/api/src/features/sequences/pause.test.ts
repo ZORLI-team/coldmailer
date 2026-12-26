@@ -20,7 +20,7 @@ import {
   useSend,
 } from "./fixtures/sequences.ts";
 import { setSendingPaused } from "./fixtures/pause.ts";
-import { sendingUnblocker } from "./handlers.ts";
+import { sendingUnblocker } from "./unblock-handlers.ts";
 
 useSend();
 

@@ -164,6 +164,7 @@
   "campaigns.problemTitle": "That did not work.",
   "campaigns.forbidden": "You do not have permission to change campaigns. Ask an admin.",
   "campaigns.problem.checks": "Its launch checks do not pass yet. Fix what they name, then try again.",
+  "campaigns.problem.sequenceHasPeople": "People are already approved into this campaign, and they wait on its sequence. Create another campaign to use a different sequence.",
   "campaigns.problem.sequenceInUse": "Another campaign already runs this sequence. Pick another one.",
   "tasks.problemTitle": "That did not work.",
   "results.problemTitle": "That did not work.",

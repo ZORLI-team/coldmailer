@@ -43,6 +43,12 @@ export interface EventHandler {
     error: AppError,
     followUp: FollowUpFactory,
   ) => readonly EventInput[];
+  /**
+   * What the handler leaves behind once its retries ran out, such as giving
+   * work back to a person (CR-220). It answers whether it did; false, or an
+   * error, dead-letters the event as for any other handler.
+   */
+  readonly onExhausted?: (event: EventEnvelope, context: HandlerContext) => Promise<boolean>;
 }
 
 export interface HandlerRegistry {

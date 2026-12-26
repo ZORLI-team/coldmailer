@@ -19,6 +19,7 @@ import { approveDraft, draftFor, undoApproval } from "../approve.ts";
 import { discardDraft, editDraft } from "../changes.ts";
 import { APPROVAL_ERRORS } from "../errors.ts";
 import { readDraft } from "../read.ts";
+import { replyKeyOf } from "../store.ts";
 import { approvalOf } from "./context.ts";
 import {
   draftAnswerSchema,
@@ -88,7 +89,10 @@ export const undoRoute = defineRoute({
     const draft = await undoApproval(context, c.req.valid("param").id);
     try {
       const { MAILBOX_COORDINATOR } = await workerEnv();
-      await coordinatorFor(MAILBOX_COORDINATOR, draft.mailboxId as Id<"mbx">).dropReply(draft.id);
+      const coordinator = coordinatorFor(MAILBOX_COORDINATOR, draft.mailboxId as Id<"mbx">);
+      await coordinator.dropReply(draft.id);
+      // A reply put off to a later slot kept it: the mailbox's day gets it back (CR-220).
+      await coordinator.releaseSlot({ key: replyKeyOf(draft.id, draft.version) });
     } catch (error) {
       // The hold finds the approval undone and releases nothing.
       const { code, kind } = toAppError(error);

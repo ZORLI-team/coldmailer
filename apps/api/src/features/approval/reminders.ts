@@ -19,7 +19,7 @@ import {
   APPROVAL_REMINDER_WORKING_HOURS,
   APPROVAL_REMINDERS_PER_SWEEP,
 } from "@ce/core/constants";
-import { toAppError } from "@ce/core/errors";
+import { isAppError, toAppError } from "@ce/core/errors";
 import { parseId, type Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
 import { MS_PER_HOUR } from "@ce/core/time";
@@ -27,6 +27,7 @@ import { and, asc, draftReminders, eq, lte, type Row, type ScopedQuery } from "@
 import { commitAndDispatch } from "../../events/publish.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 import { isWorkspaceActive } from "../../platform/provisioning/directory.ts";
+import { DRAFTING_ERRORS } from "../drafting/index.ts";
 import { sendWindowOf } from "../sequences/settings.ts";
 import { ownershipOf } from "./access.ts";
 import { draftEvent } from "./events.ts";
@@ -79,8 +80,10 @@ async function waitingDraft(runtime: EventRuntime, row: ReminderRow): Promise<Dr
   try {
     const draft = await findDraft(runtime.db.forWorkspace(workspaceId), row.draftId);
     return draft.status === "needs_approval" ? draft : null;
-  } catch {
-    return null;
+  } catch (error) {
+    // Any other failure is tried again: it says nothing of the draft (CR-220).
+    if (isAppError(error) && error.code === DRAFTING_ERRORS.draftNotFound.code) return null;
+    throw error;
   }
 }
 

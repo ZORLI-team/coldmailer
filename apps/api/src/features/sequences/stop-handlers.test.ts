@@ -25,7 +25,7 @@ import {
   useSend,
 } from "./fixtures/sequences.ts";
 import { bounceStopper } from "./bounce-stop.ts";
-import { sendingUnblocker } from "./handlers.ts";
+import { sendingUnblocker } from "./unblock-handlers.ts";
 import { mailboxRemover, suppressionStopper, workspaceArchiver } from "./stop-handlers.ts";
 
 useSend();

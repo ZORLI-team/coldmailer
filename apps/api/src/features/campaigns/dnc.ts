@@ -1,11 +1,13 @@
 /**
  * The do-not-contact domains (AC-F042-3): imported from a CSV (or a list
  * exported from a CRM, with source `crm`), added or removed one at a time.
- * A CSV's domain column is the first whose header names a domain, website
- * or email; a file without such a header is read as one domain a line
- * (its first line included). Each value is a domain, a web address or an
- * email address, normalised as imports normalise domains; invalid values
- * and domains already listed are counted, not stored. At most
+ * A CSV's domain column is the one whose header names a domain, else a
+ * website, else an email (never a LinkedIn or social profile, CR-220); a
+ * file without such a header is read as one domain a line (its first line
+ * included). Each value is a domain, a web address or an email address,
+ * normalised as imports normalise domains; invalid values and domains
+ * already listed are counted, not stored, and so are addresses at personal
+ * mail providers, whose domain is everyone's (CR-220). At most
  * IMPORT_ROWS_MAX lines are read. Imports of companies skip these domains
  * (`doNotContactLists`), enrolment refuses them and the sequence engine
  * stops at them. One person's address goes on the account-wide suppression
@@ -26,10 +28,13 @@ import { slices } from "../import/chunks.ts";
 import { parseCsv } from "../import/csv.ts";
 import type { DoNotContactList } from "../import/dnc.ts";
 import { IMPORT_ERRORS } from "../import/errors.ts";
+import { PERSONAL_DOMAINS } from "../sequences/personal-domains.ts";
 import type { CampaignContext } from "./definitions.ts";
 import { dncAmong } from "./store.ts";
 
-const DOMAIN_HEADER = /domain|website|url|site|e-?mail/i;
+/** Which header holds the domains, the best first. */
+const DOMAIN_HEADERS = Object.freeze([/domain/i, /website|url|site/i, /e-?mail/i]);
+const PROFILE_HEADER = /linked-?in|facebook|twitter|instagram|social|profile/i;
 /** Values each inserted row binds: the scope columns, the domain, its source and who added it. */
 const VALUES_PER_ROW = 6;
 
@@ -37,6 +42,8 @@ export interface DncImportResult {
   readonly added: number;
   readonly alreadyListed: number;
   readonly invalid: number;
+  /** Email addresses at personal mail providers: their domain is not listed. */
+  readonly personal: number;
 }
 
 /** A domain from a domain, a web address or an email address; null when it is none. */
@@ -51,7 +58,10 @@ export function domainOf(value: string): string | null {
 /** The CSV's domain values, in file order. */
 export function domainValues(csv: string): string[] {
   const table = parseCsv(csv);
-  const column = table.headers.findIndex((header) => DOMAIN_HEADER.test(header));
+  const column =
+    DOMAIN_HEADERS.map((wanted) =>
+      table.headers.findIndex((header) => wanted.test(header) && !PROFILE_HEADER.test(header)),
+    ).find((at) => at >= 0) ?? -1;
   if (column >= 0) return table.rows.map((row) => row[column] ?? "");
   return [table.headers[0] ?? "", ...table.rows.map((row) => row[0] ?? "")];
 }
@@ -65,9 +75,11 @@ export async function importDoNotContact(
     throw new AppError(IMPORT_ERRORS.tooManyRows, { details: { max: IMPORT_ROWS_MAX } });
   const domains: string[] = [];
   let invalid = 0;
+  let personal = 0;
   for (const value of values) {
     const domain = domainOf(value);
     if (domain === null) invalid += value.trim() === "" ? 0 : 1;
+    else if (value.includes("@") && PERSONAL_DOMAINS.has(domain)) personal += 1;
     else if (!domains.includes(domain)) domains.push(domain);
   }
   const listed = new Set<string>();
@@ -81,7 +93,12 @@ export async function importDoNotContact(
       uow.add(workspace.insert(dncDomains, slice, { ignoreConflicts: true }));
     await uow.commit();
   }
-  return { added: fresh.length, alreadyListed: domains.length - fresh.length, invalid };
+  return {
+    added: fresh.length,
+    alreadyListed: domains.length - fresh.length,
+    invalid,
+    personal,
+  };
 }
 
 export async function removeDoNotContact(

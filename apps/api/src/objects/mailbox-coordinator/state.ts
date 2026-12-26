@@ -71,6 +71,11 @@ export function endedBy(state: CoordinatorState): "reconnect_needed" | "stopped"
   return state.health === "reconnect_needed" || state.health === "stopped" ? state.health : null;
 }
 
+/** Whether the stored state is still the one read before; a reconnect or a removal changes it. */
+export function isSame(stored: CoordinatorState | null, read: CoordinatorState): boolean {
+  return stored !== null && JSON.stringify(stored) === JSON.stringify(read);
+}
+
 export type AccessTokenAnswer =
   | { readonly ok: true; readonly accessToken: string; readonly expiresAt: number }
   | {

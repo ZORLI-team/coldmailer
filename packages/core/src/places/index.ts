@@ -21,7 +21,7 @@ export const PERSON_STAGES = Object.freeze([
   /** Held: a reply to read, out of office, a campaign or mailbox that is paused. */
   "paused",
   "replied",
-  /** Every email of the sequence has left. */
+  /** Every email of the sequence has left, and nobody answered. */
   "finished",
   /** It ended early: a bounce, an unsubscribe, a person, a failure. */
   "stopped",

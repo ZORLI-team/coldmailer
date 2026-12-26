@@ -13,6 +13,7 @@ import {
   fitScores,
   researchBatches,
   researchBriefs,
+  resultEnrollments,
   type NewRow,
 } from "@ce/db";
 import { describe, expect, it } from "vitest";
@@ -32,6 +33,7 @@ import {
   waitingAngle,
   type As,
 } from "../campaigns/fixtures/campaigns.ts";
+import { enrollmentFacts } from "../results/enrollment-facts.ts";
 import type { PlaceCounts } from "./counts.ts";
 import type { PersonPlace } from "./people.ts";
 
@@ -115,6 +117,15 @@ describe("where everyone stands (CR-204)", () => {
       reason: null,
       nextAt: null,
     });
+    // CR-220: they answered after the last email; the enrolment itself stays completed.
+    const [enrolment] = await workspace.select(enrollments);
+    const { facts, queries } = (await enrollmentFacts(workspace, enrolment?.id ?? "")) ?? {};
+    if (facts === undefined || queries === undefined) throw new Error("no results to change");
+    for (const query of queries) await query;
+    await workspace.update(resultEnrollments, { replied: true });
+    expect(await change({})).toMatchObject({ stage: "replied", reason: "replied" });
+    await workspace.update(resultEnrollments, { unsubscribed: true });
+    expect(await change({})).toMatchObject({ stage: "stopped", reason: "unsubscribed" });
     expect(await change({ status: "stopped", stopReason: "replied" })).toMatchObject({
       stage: "replied",
       reason: "replied",
@@ -169,6 +180,11 @@ describe("where everyone stands (CR-204)", () => {
       [await personAt(workspaceId, failed), "left_out", "research_failed"],
       [await personAt(workspaceId, listed), "left_out", "do_not_contact"],
       [await personAt(workspaceId, fits), "not_started", "not_asked"],
+      [
+        await personAt(workspaceId, fits, { email: "sam@listed.example" }),
+        "left_out",
+        "do_not_contact",
+      ],
       [await personAt(workspaceId, fits, { status: "closed" }), "left_out", "closed"],
       [await personAt(workspaceId, queued), "researching", "queued"],
     ];
@@ -193,7 +209,7 @@ describe("where everyone stands (CR-204)", () => {
     });
     const only = await people(as, "?stage=left_out");
     expect(only.items).toHaveLength(all.people.left_out);
-    expect((await people(as, `?companyId=${fits}`)).items).toHaveLength(2);
+    expect((await people(as, `?companyId=${fits}`)).items).toHaveLength(3);
     expect((await people(as, "?q=ana%20rey")).items).toHaveLength(places.length);
     const companiesAt = await read<{ items: { id: string; place: unknown }[] }>(
       as,

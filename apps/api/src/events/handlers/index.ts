@@ -20,7 +20,12 @@ import {
   sentThreader,
   syncStarter,
 } from "../../features/inbound/handlers.ts";
-import { reminderStarter, replyHolder, replySender } from "../../features/approval/handlers.ts";
+import {
+  reminderStarter,
+  replyHolder,
+  replySender,
+  replySettler,
+} from "../../features/approval/handlers.ts";
 import { draftingSources, schedulingSource, voiceSource } from "../../features/drafting/index.ts";
 import {
   emailGroupWorker,
@@ -63,9 +68,9 @@ import {
 import { bounceStopper } from "../../features/sequences/bounce-stop.ts";
 import {
   replyHolder as sequenceReplyHolder,
-  sendingUnblocker,
   triageApplier,
 } from "../../features/sequences/handlers.ts";
+import { sendingUnblocker, settledWaker } from "../../features/sequences/unblock-handlers.ts";
 import {
   mailboxRemover,
   meetingStopper,
@@ -184,6 +189,8 @@ export const handlers = createHandlerRegistry()
   .on("draft.created", reminderStarter())
   .on("draft.approved", replyHolder())
   .on("draft.released", replySender())
+  .on("message.sent", replySettler())
+  .on("send.failed", replySettler())
   // Notifications (T-038): BuildBase notification events.
   .on("triage.completed", interestedNotifier())
   .on("draft.created", draftNotifier())
@@ -220,6 +227,9 @@ export const handlers = createHandlerRegistry()
   .on("workspace.archived", researchStopper())
   .on("research.completed", researchNotifier())
   // Account memory (CR-128): a contact research found may be someone introduced by name.
+  // A step whose outcome was found out later goes on from it (CR-220).
+  .on("message.sent", settledWaker())
+  .on("send.failed", settledWaker())
   .on("research.completed", introductionLinker())
   // Review and calibration (T-052): marks and rejections become proposed persona changes.
   .on("calibration.marked", proposalsFromMarks())

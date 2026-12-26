@@ -5,7 +5,7 @@
  * or for its owner to reconnect it). The sync and send features (T-025,
  * T-026, T-030, T-031) ask `usableMailbox` before acting.
  */
-import { AppError } from "@ce/core/errors";
+import { AppError, isAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import type { Database } from "@ce/db";
 import { findResource } from "../../platform/ownership/index.ts";
@@ -33,3 +33,21 @@ export async function usableMailbox(
     throw new AppError(MAILBOX_ERRORS.notUsable, { details: { mailboxId } });
   return mailbox;
 }
+
+/** The mailbox when it may sync and send, or null when `usableMailbox` refuses it. */
+export async function usableOrNull(
+  db: Database,
+  workspaceId: Id<"ws">,
+  mailboxId: Id<"mbx">,
+): Promise<MailboxRow | null> {
+  try {
+    return await usableMailbox(db, workspaceId, mailboxId);
+  } catch (error) {
+    if (isAppError(error)) return null;
+    throw error;
+  }
+}
+
+/** Whether its provider still lets the mailbox in, as far as its last known health says. */
+export const isSignedIn = ({ health }: Pick<MailboxRow, "health">): boolean =>
+  health !== "reconnect_needed" && health !== "stopped";

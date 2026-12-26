@@ -10,11 +10,13 @@ import type { Id } from "@ce/core/ids";
 import { and, countAll, enrollments, inArray, inJsonList, type Database } from "@ce/db";
 import { coordinatorFor } from "../../objects/mailbox-coordinator/client.ts";
 import type { ForecastInput } from "../../objects/mailbox-coordinator/index.ts";
-import { CAMPAIGN_ERRORS, canSend } from "../campaigns/index.ts";
+import { CAMPAIGN_ERRORS } from "../campaigns/index.ts";
 import { findCampaign } from "../campaigns/store.ts";
+import { isSignedIn, usableOrNull } from "../mailboxes/guard.ts";
 import { sendingPolicy } from "../send/index.ts";
 import { campaignPool } from "../sequences/campaign.ts";
 import { delayOf, sendWindowOf, stepsOf } from "../sequences/index.ts";
+import { sendingPaused } from "../sequences/settings.ts";
 import { findSequence } from "../sequences/store.ts";
 import { mailboxBlocked } from "./blocked.ts";
 import { upcoming, type QueueContext } from "./waiting.ts";
@@ -35,9 +37,11 @@ export interface Estimate {
   readonly lastAt: number | null;
   /** On how many days they would go. */
   readonly sendingDays: number;
+  /** Whether the workspace paused all sending, which is why there is no time (CR-220). */
+  readonly paused: boolean;
 }
 
-const NONE: Estimate = { firstAt: null, lastAt: null, sendingDays: 0 };
+const NONE: Estimate = { firstAt: null, lastAt: null, sendingDays: 0, paused: false };
 
 /** How many of `count` new people each mailbox gets: always the one with the fewest running. */
 function shared(load: Map<string, number>, count: number): Map<string, number> {
@@ -55,9 +59,12 @@ function shared(load: Map<string, number>, count: number): Map<string, number> {
 async function loadOf(db: Database, workspaceId: Id<"ws">, campaignId: string) {
   const pool = await campaignPool(db, workspaceId, campaignId);
   const able = await Promise.all(
-    pool.map(async (id) => ((await canSend(db, workspaceId, id as Id<"mbx">)) ? [id] : [])),
+    pool.map(async (id) => (await usableOrNull(db, workspaceId, id as Id<"mbx">)) ?? []),
   );
-  const ids = able.flat();
+  const usable = able.flat();
+  // As an approval shares them out: a signed-out mailbox only when all of them are (CR-220).
+  const signedIn = usable.filter(isSignedIn);
+  const ids = (signedIn.length > 0 ? signedIn : usable).map((mailbox) => mailbox.id);
   const counted = await db.forWorkspace(workspaceId).aggregate(
     enrollments,
     { mailboxId: enrollments.mailboxId, running: countAll },
@@ -86,6 +93,7 @@ function summary(times: readonly number[], timeZone: string): Estimate {
     firstAt: Math.min(...times),
     lastAt: Math.max(...times),
     sendingDays: new Set(times.map((at) => day.format(at))).size,
+    paused: false,
   };
 }
 
@@ -94,6 +102,7 @@ export async function estimate(context: QueueContext, request: EstimateRequest):
   const { db } = runtime;
   const campaign = await findCampaign(db, workspaceId, request.campaignId);
   if (campaign === null) throw new AppError(CAMPAIGN_ERRORS.notFound);
+  if (await sendingPaused(runtime, logger, workspaceId)) return { ...NONE, paused: true };
   const [load, running, policy, window, steps] = await Promise.all([
     loadOf(db, workspaceId, campaign.id),
     upcoming(context),
@@ -117,6 +126,8 @@ export async function estimate(context: QueueContext, request: EstimateRequest):
       if (await mailboxBlocked(runtime, logger, workspaceId, mailboxId)) return [];
       const added = Array.from({ length: count }, (_, index) => ({
         ...fresh,
+        // Their first email may be due only days from now; its time is still wanted (CR-220).
+        wanted: true,
         key: `new:${String(index)}`,
       }));
       const already = (running.byMailbox.get(mailboxId) ?? []).map((each) => each.coming);

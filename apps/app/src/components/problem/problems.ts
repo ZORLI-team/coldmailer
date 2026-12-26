@@ -78,6 +78,7 @@ export const PROBLEMS = {
     codes: {
       "auth.forbidden": "campaigns.forbidden",
       "campaign.launch_checks_failed": "campaigns.problem.checks",
+      "campaign.sequence_has_people": "campaigns.problem.sequenceHasPeople",
       "campaign.sequence_in_use": "campaigns.problem.sequenceInUse",
     },
   },

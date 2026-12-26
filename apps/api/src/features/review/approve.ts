@@ -203,7 +203,9 @@ export async function approveAngle(
     target.kind === "campaign"
       ? (await poolOf(runtime.db, workspaceId, target.campaign.id)).map((entry) => entry.mailboxId)
       : [target.mailboxId];
-  await assertSequenceFilled(enrolling, workspaceId, sequenceId, mailboxIds, { data, ai: slots });
+  const subjects = target.kind === "campaign" ? target.campaign.subjects : [];
+  const values = { data, ai: slots };
+  await assertSequenceFilled(enrolling, workspaceId, sequenceId, mailboxIds, values, subjects);
 
   const request = {
     address: verdict.email.address,

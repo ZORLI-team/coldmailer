@@ -16,14 +16,24 @@ const UNFINISHED = "('open', 'taken', 'blocked', 'review')";
 const rows = (table: string, alias: string, workspace: string) =>
   `from ${table} ${alias} where ${alias}.workspace_id = ${workspace}`;
 
-/** What an enrolment (`e`) says of its person; a campaign that is not running holds it. */
+/** The domain of a person's own address, which may not be their company's (CR-220). */
+const ADDRESS_DOMAIN = "lower(substr(contacts.email, instr(contacts.email, '@') + 1))";
+
+/**
+ * What an enrolment (`e`) says of its person; a campaign that is not running
+ * holds it. An answer after the last email is in the results alone, since a
+ * completed enrolment does not change again (CR-220).
+ */
 const ENROLMENT = `case
   when e.status = 'paused' then 'paused:' || coalesce(e.pause_reason, '')
   when e.status = 'active' then coalesce(
     (select 'paused:campaign_' || k.status ${rows("campaigns", "k", "e.workspace_id")}
       and k.sequence_id = e.sequence_id and k.status in ('draft', 'paused') limit 1),
     case when e.steps_sent = 0 then 'queued:' else 'in_sequence:' end)
-  when e.status = 'completed' then 'finished:'
+  when e.status = 'completed' then coalesce(
+    (select case when r.unsubscribed = 1 then 'stopped:unsubscribed'
+        when r.replied = 1 then 'replied:replied' end
+      ${rows("result_enrollments", "r", "e.workspace_id")} and r.enrollment_id = e.id), 'finished:')
   when e.stop_reason in ('replied', 'company_replied', 'meeting_booked')
     then 'replied:' || e.stop_reason
   else 'stopped:' || coalesce(e.stop_reason, '') end`;
@@ -106,6 +116,7 @@ export function personPlace(): SQL<string> {
     ${enrolment("e.status in ('stopped', 'completed')")},
     case when contacts.status = 'closed' then 'left_out:closed'
       when ${onList(at("domain"), workspace)} then 'left_out:do_not_contact'
+      when ${onList(ADDRESS_DOMAIN, workspace)} then 'left_out:do_not_contact'
       when ${at("archived_at")} is not null then 'left_out:company_archived' end,
     ${rejected},
     ${company.running}, ${company.queued}, ${company.waiting},

@@ -19,7 +19,7 @@ import { MS_PER_DAY, MS_PER_SECOND } from "@ce/core/time";
 import type { PacingPolicy } from "./policy.ts";
 import { Planner } from "./planner.ts";
 import { stillWaiting, takeTurn } from "./queue.ts";
-import { capAt, dayOf, rampAfter, spacingMs, type RampState } from "./ramp.ts";
+import { capAt, dayOf, rampAsOf, spacingMs, type RampState } from "./ramp.ts";
 import type { PacingState, SlotPriority, Turn } from "./state.ts";
 
 export { capAt, dailyCapOn, dayOf, rampAfter, rampDayOf, spacingMs } from "./ramp.ts";
@@ -104,9 +104,8 @@ function requeued(
   ramp: RampState,
   policy: PacingPolicy,
   random: () => number,
-): { slots: Slot[]; ramp: RampState } {
+): Slot[] {
   const slots = [...placed];
-  let rampNow = ramp;
   const plan = new Planner(
     placed.map((slot) => slot.at),
     ramp,
@@ -117,9 +116,8 @@ function requeued(
     const kept = plan.spacedFrom(slot.at, minGap) === slot.at;
     const at = plan.place(slot.at, kept ? minGap : spacingMs(policy, random), null);
     slots.push({ ...slot, at });
-    rampNow = { ...rampNow, rampDays: rampAfter(rampNow, dayOf(at)) };
   }
-  return { slots, ramp: rampNow };
+  return slots;
 }
 
 /** Who asks for a slot: an approved reply or a cold send, and a sequence email's turn. */
@@ -182,7 +180,7 @@ export function reserve(
       dailyCap: capAt(kept, held.at, policy),
       slotsThatDay: slotsInDayTo(kept, held.at),
     };
-    return { state: kept, answer };
+    return { state: { ...kept, rampDays: rampAsOf(kept, held.at, now) }, answer };
   }
   // A slot long past its time was never used: it is given up and the send queues again.
   const current = release(kept, key);
@@ -200,7 +198,7 @@ export function reserve(
   const dailyCap = capAt(current, at, policy);
   const ramp: RampState = {
     rampStartedAt: current.rampStartedAt ?? at,
-    rampDays: rampAfter(current, dayOf(at)),
+    rampDays: rampAsOf(current, at, now),
   };
   const slot: Slot = {
     key,
@@ -209,8 +207,8 @@ export function reserve(
     ...(asking.turn?.followUp === true ? { followUp: true as const } : {}),
   };
   const moving = current.slots.filter((each) => givesWay(each, asking, now));
-  const moved = requeued([...ahead, slot], moving, ramp, policy, random);
-  const next: PacingState = { ...current, ...moved.ramp, slots: moved.slots };
+  const slots = requeued([...ahead, slot], moving, ramp, policy, random);
+  const next: PacingState = { ...current, ...ramp, slots };
   return {
     state: next,
     answer: { ok: true, key, at, dailyCap, slotsThatDay: slotsInDayTo(next, at) },
