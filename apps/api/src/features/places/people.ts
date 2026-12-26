@@ -30,6 +30,7 @@ import { campaignThatMade } from "../sequences/campaign-window.ts";
 import { enrollmentsWithLook } from "../sequences/http/views.ts";
 import { type ListRead, type Page } from "../../http/lists/index.ts";
 import { placedPage, type PeopleQuery, type Placed } from "./people-page.ts";
+import { freshPlaces } from "./refresh.ts";
 
 type EnrollmentRow = Row<typeof enrollments>;
 type ContactRow = Row<typeof contacts>;
@@ -132,6 +133,7 @@ export async function peoplePage(
   read: ListRead<string>,
 ): Promise<{ items: PersonPlace[] } & Omit<Page<Placed, string>, "rows">> {
   const workspace = runtime.db.forWorkspace(member.workspaceId);
+  await freshPlaces(runtime.db, member.workspaceId);
   const { rows: page, ...next } = read.pageOf(await placedPage(workspace, query, read));
   const ids = page.map(({ id }) => id);
   const [people, strangers] = await Promise.all([

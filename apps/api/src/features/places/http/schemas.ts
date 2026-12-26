@@ -2,13 +2,12 @@
 import { SEARCH_QUERY_MAX_CHARACTERS } from "@ce/core/constants";
 import { COMPANY_STAGES, PERSON_STAGES } from "@ce/core/places";
 import { idPattern } from "@ce/core/ids";
-import { personPlace } from "@ce/db";
+import { contacts } from "@ce/db";
 import { z } from "@hono/zod-openapi";
-import { listAnswer, pagingQuery, itemFields } from "../../../http/lists/index.ts";
+import { anyOf, listAnswer, pagingQuery, itemFields } from "../../../http/lists/index.ts";
 import { PEOPLE } from "../people-page.ts";
-import { atStage } from "../stage-filter.ts";
 
-const PERSON_STAGE = atStage(personPlace(), PERSON_STAGES, "Only people at this stage.");
+const PERSON_STAGE = anyOf(contacts.stage, z.enum(PERSON_STAGES), "Only people at this stage.");
 
 const REASON =
   "Why, as a code, such as `bounced` or `campaign_paused`; null when the stage says it all.";

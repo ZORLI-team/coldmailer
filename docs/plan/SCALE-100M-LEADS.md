@@ -36,17 +36,21 @@ About three quarters of a worked contact is event log rows. Message text in the 
 | People, first page (CR-229) | 12 ms | 8 ms | no |
 | Review queue, first page (CR-229; 4,560 ms before) | 26 ms | not measured | no |
 | Companies, `include=total` | 39 ms | 200 ms | with every company |
-| Companies, search with no match | 0.5 s | 3.9 s | with every company |
-| People, search by exact address | 1.9 s | 24 s | with every person |
+| Companies, search with no match (CR-230; 0.5 s before) | 1 ms | not measured (3.9 s before) | no |
+| People, search by exact address (CR-230; 1.9 s before) | 4 ms | not measured (24 s before) | no |
+| People, search for a name everyone has (CR-230) | 9 ms | not measured | no |
+| People, search for two letters nobody has | 1.1 s | not measured | with every person |
 | Import, preview of 1,000 rows | 92 ms | not measured | no |
-| Stage counts on **Home**, **Companies** and **People** | 47 s | not measured | with every person |
-| People at one stage | 44 s | not measured | with every person |
+| Stage counts on **Home**, **Companies** and **People** (CR-230; 47 s before) | 0.1 s | not measured | slowly, with every person |
+| People at one stage (CR-230; 44 s before) | 3 ms | not measured | no |
+| Export, a page in the middle (CR-230; 0.6 s before) | 2 ms | not measured | no |
+| Import, save 1,000 rows (CR-230; 0.26 s before) | 0.36 s | not measured | no |
 
 D1 stops a query at 30 seconds and runs one at a time, so a slow one holds up every customer.
 
 **Fixed in CR-229:** queries that read every running enrolment for each person or company (People, the review queue, the stage counts), seven missing indexes, and the event log's daily delete, which ran as one statement for the whole backlog.
 
-**Also found:** SCALE-12, SCALE-13 and SCALE-14 below.
+**Fixed in CR-230:** SCALE-12, SCALE-13 and SCALE-14 below, and the processed marks of SCALE-2. Working out the stages of 1M imported contacts, once, took about a minute here at full speed; the every-minute job does at most 10,000 changes a minute for each workspace, so about 35 minutes after such an import. The new indexes add about 0.23 KB per contact.
 
 ## Assumptions
 
@@ -109,6 +113,8 @@ Severity: **Blocker** stops the product before 100M. **High** badly hurts users 
 - **Touches:** `packages/db` repository and migrations runner, `wrangler.jsonc` (bindings or the D1 HTTP API for dynamic databases), provisioning (create a database on `workspace.created`), cross-workspace sweeps in `src/cron/`.
 
 ### SCALE-2 · Blocker · The event log is kept 365 days in D1
+
+**Partly done in CR-230:** processed marks are kept `EVENT_MARK_RETENTION_DAYS` = 30 days. The events themselves still stay 365 days in D1.
 
 - **What breaks:** outbox events, plus one processed mark per handler, are the largest data in the system: about 1.2 TB at this scale.
 - **Who feels it:** admins and the instance operator. The database fills even when nobody sends more.
@@ -184,19 +190,19 @@ Severity: **Blocker** stops the product before 100M. **High** badly hurts users 
 - **Who feels it:** users who expect blasts.
 - **Fix:** keep the limit, since it protects deliverability. Show a time-to-finish forecast on the campaign screen so expectations are right. Consider a higher per-campaign mailbox cap for agency plans.
 
-### SCALE-12 · Blocker · Stages are worked out from every person, each time
+### SCALE-12 · Fixed in CR-230 · Blocker · Stages are worked out from every person, each time
 
 - **What breaks:** **Home**, **Companies** and **People** count everyone at each stage by working out each person's stage from about 20 lookups. That is about 50 seconds at 1M contacts, past D1's 30-second limit, and it holds up every other query while it runs. People at one rare stage take as long.
 - **Who feels it:** everyone on the instance, from a few hundred thousand contacts.
 - **Fix:** keep each person's and company's stage in a column that events update, with an index and counters, as Results does.
 - **Touches:** `packages/db/src/repository/places.ts`, `apps/api/src/features/places/`.
 
-### SCALE-13 · High · Search reads every row
+### SCALE-13 · Fixed in CR-230 · High · Search reads every row
 
 - **What breaks:** searching companies and people compares the text with every row: 4 seconds for companies and 24 for people at 10M contacts. Agents use the same search.
 - **Fix:** look up an exact address or domain by its index first, and give names an index of their own (by prefix, or full text per workspace).
 
-### SCALE-14 · High · The workspace export slows down with each page
+### SCALE-14 · Fixed in CR-230 · High · The workspace export slows down with each page
 
 - **What breaks:** `features/data-rights/export.ts` pages with OFFSET. A page in the middle of 1M contacts takes 0.6 seconds and there are 2,000 of them, in one queue message.
 - **Fix:** page by a unique index of each table, in one queue message per part (with SCALE-10).
@@ -214,7 +220,7 @@ Severity: **Blocker** stops the product before 100M. **High** badly hurts users 
 
 ## Already built to scale
 
-- **Keyset paging on every list.** With `cursor`, page 1,000 costs the same as page 1. The workspace export still pages with OFFSET (SCALE-14), as do the deprecated `offset` and `page` fields.
+- **Keyset paging on every list.** With `cursor`, page 1,000 costs the same as page 1. Only the deprecated `offset` and `page` fields still use OFFSET.
 - **One coordinator per mailbox.** Sending, pacing and sync spread across Durable Objects.
 - **Bodies kept out of D1.** Raw mail is in R2, queues carry ids, and the search copy is cleared after indexing.
 - **Idempotent handlers.** Retries and redeliveries never double-send or double-count.
@@ -226,7 +232,7 @@ Severity: **Blocker** stops the product before 100M. **High** badly hurts users 
 
 Changed on 26 December 2026.
 
-1. Store stages and count them from counters (SCALE-12), and look exact addresses up by index (SCALE-13). These hurt first, and need no new storage.
+1. Done in CR-230: stored stages (SCALE-12), search indexes (SCALE-13) and exports (SCALE-14).
 2. Keep events in D1 for weeks rather than a year, with the older ones in R2 (SCALE-2). One database then holds about three times as many worked contacts.
 3. Give each workspace its own database (SCALE-1), and split a workspace that outgrows one. This lifts the 10 GB wall and keeps one customer from slowing the others.
 4. Guard stop-on-reply: sync gets priority, and sends hold while a mailbox's sync is stale (SCALE-7).

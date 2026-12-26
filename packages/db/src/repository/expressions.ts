@@ -56,8 +56,39 @@ export function containsAny(column: SQLiteColumn, values: readonly string[]): SQ
   return sql`exists (select 1 from json_each(${JSON.stringify(values)}) where instr(lower(${column}), lower(value)) > 0)`;
 }
 
+const TRIGRAM = 3;
+/** Parts of a word looked up in the index; more would cost more reads than they rule out. */
+const TRIGRAMS_ASKED = 6;
+
+/**
+ * An FTS5 query for the entries of a trigram index that may contain `text`:
+ * some of its three-letter parts, spread over it. Null for a shorter text,
+ * which such an index cannot find. The caller compares the text itself too.
+ */
+export function trigramQuery(text: string): string | null {
+  const letters = Array.from(text);
+  const last = letters.length - TRIGRAM;
+  if (last < 0) return null;
+  const count = Math.min(TRIGRAMS_ASKED, Math.ceil(letters.length / TRIGRAM));
+  const starts = Array.from({ length: count }, (_, at) =>
+    count === 1 ? 0 : Math.round((at * last) / (count - 1)),
+  );
+  const parts = starts.map((start) => letters.slice(start, start + TRIGRAM).join(""));
+  return [...new Set(parts)].map((part) => `"${part.replaceAll('"', '""')}"`).join(" AND ");
+}
+
 /** The order rows were written in (SQLite's rowid), for paging through a whole table. */
-export const rowOrder: SQL = sql`rowid`;
+export const rowOrder: SQL<number> = sql<number>`rowid`;
+
+/** The rows written after the one at `row` in that order. */
+export function writtenAfter(row: number): SQL {
+  return sql`rowid > ${row}`;
+}
+
+/** The rows at these places in that order. */
+export function writtenAt(rows: readonly number[]): SQL {
+  return sql`rowid in (select value from json_each(${JSON.stringify(rows)}))`;
+}
 
 /** The sum of a numeric column over a group, 0 for no rows: for `ScopedRepository.aggregate`. */
 export function sumOf(column: SQLiteColumn): SQL<number> {

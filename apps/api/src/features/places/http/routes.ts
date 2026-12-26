@@ -60,6 +60,6 @@ export const countPlacesRoute = defineRoute({
   }),
   handler: async (c) => {
     const { runtime, workspaceId } = await sequencesOf(c);
-    return c.json(await placeCounts(runtime.db.forWorkspace(workspaceId)), 200);
+    return c.json(await placeCounts(runtime.db, workspaceId), 200);
   },
 });

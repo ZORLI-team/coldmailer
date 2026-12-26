@@ -15,12 +15,12 @@ import { R2_DELETE_KEYS_MAX } from "@ce/core/constants";
 import { createEvent, getEvent } from "@ce/core/events";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
-import { auditLog, inJsonList, trackingEvents } from "@ce/db";
+import { auditLog, inJsonList, placeMarks, trackingEvents } from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 import { forgetPages } from "../../workflows/research/fetch/cache.ts";
 import { addressHashOf, suppressAddress } from "../suppression/index.ts";
-import { deliveriesNaming, eraseStatements } from "./erase.ts";
+import { deliveriesNaming, eraseStatements, personIds } from "./erase.ts";
 import { DATA_RIGHTS_ERRORS } from "./errors.ts";
 import { deleteExports } from "./retention.ts";
 import { findPerson, type Person } from "./person.ts";
@@ -127,6 +127,8 @@ async function erase(
   const uow = repository.unitOfWork();
   for (const query of eraseStatements(repository, runtime.db.forInstance(), person, deliveryIds))
     uow.add(query);
+  // Last: deleting their rows noted their ids as places to work out again (CR-230).
+  uow.add(repository.delete(placeMarks, inJsonList(placeMarks.id, personIds(person))));
   uow.add(
     repository.insert(auditLog, {
       actor: request.actor,

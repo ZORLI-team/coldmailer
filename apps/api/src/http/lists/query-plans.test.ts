@@ -25,7 +25,6 @@ import {
   or,
   outboxEvents,
   personPlace,
-  placeIsAt,
   sequences,
   tasks,
   threads,
@@ -46,6 +45,7 @@ import { REVIEW } from "../../features/review/store.ts";
 import { ENROLLMENTS, SEQUENCES } from "../../features/sequences/store.ts";
 import { DELIVERIES } from "../../features/webhooks-out/list.ts";
 import { DEAD_LETTERS, EVENTS } from "../routes/events/lists.ts";
+import { stepsOf, wide } from "./fixtures/plans.ts";
 import { itemFields, listQuery, listRead, type ListDefinition, type ListQuery } from "./index.ts";
 
 const ITEM = itemFields(z.object({ id: z.string() }));
@@ -186,28 +186,11 @@ describe("query plans (CR-210)", () => {
   });
 });
 
-/** What SQLite does for one read, without table statistics, as on a new instance. */
-async function steps(query: { toSQL(): { sql: string; params: unknown[] } }): Promise<string[]> {
-  const { sql, params } = query.toSQL();
-  const { results } = await env.DB.prepare(`explain query plan ${sql}`)
-    .bind(...params)
-    .all<{ detail: string }>();
-  return results.map(({ detail }) => detail);
-}
-
-/** The steps that read all of the workspace's rows of a table, or all of one status. */
-const wide = (lines: readonly string[], table: string) =>
-  lines.filter((line) =>
-    new RegExp(
-      `^(SCAN|SEARCH) ${table}\\b(?!.*workspace_id=\\? AND (?!status=)|.*\\((id|rowid)=)`,
-    ).test(line),
-  );
-
 describe("a person's and a company's rows (CR-229)", () => {
   it("a person's place reads that person's enrolments and tasks, not everybody's", async () => {
-    const lines = await steps(
+    const lines = await stepsOf(
       workspace.select(contacts, {
-        where: placeIsAt(personPlace(), "replied"),
+        where: eq(personPlace(), "replied:"),
         orderBy: [contacts.id],
         limit: 1,
       }),
@@ -218,8 +201,8 @@ describe("a person's and a company's rows (CR-229)", () => {
 
   it("the review queue looks a company's and a person's running emails up", async () => {
     const lines = [
-      ...(await steps(workspace.select(companies, { where: companyBeingEmailed(workspace) }))),
-      ...(await steps(workspace.select(contacts, { where: contactBeingEmailed(workspace) }))),
+      ...(await stepsOf(workspace.select(companies, { where: companyBeingEmailed(workspace) }))),
+      ...(await stepsOf(workspace.select(contacts, { where: contactBeingEmailed(workspace) }))),
     ];
     const lookups = lines.filter((line) => line.includes(" enrollments "));
     expect(lookups).toHaveLength(4);
@@ -261,6 +244,6 @@ describe("a person's and a company's rows (CR-229)", () => {
       }),
     ],
   ])("%s are looked up by an index on what is asked", async (table, query) => {
-    expect(wide(await steps(query), table)).toEqual([]);
+    expect(wide(await stepsOf(query), table)).toEqual([]);
   });
 });

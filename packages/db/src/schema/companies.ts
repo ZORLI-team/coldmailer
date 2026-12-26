@@ -13,7 +13,7 @@
  */
 import { sql } from "drizzle-orm";
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
-import { scopeColumns } from "./columns.ts";
+import { stageColumn, scopeColumns } from "./columns.ts";
 
 // Kept unexported: every value this registry exports is a table.
 const IMPORT_SOURCES = ["csv", "domains", "discovery"] as const;
@@ -51,6 +51,7 @@ export const companies = sqliteTable(
     addedBy: text("added_by").notNull(),
     /** When a person archived it (CR-123, FLOW-9): hidden from lists; null while in use. */
     archivedAt: integer("archived_at"),
+    ...stageColumn(),
   },
   (table) => [
     uniqueIndex("companies_workspace_domain").on(table.workspaceId, table.domain),
@@ -61,6 +62,15 @@ export const companies = sqliteTable(
       sql`coalesce(${table.name}, ${table.domain}) collate nocase`,
       table.id,
     ),
+    // Companies at a stage, and how many of them are in use (CR-230).
+    index("companies_workspace_stage").on(
+      table.workspaceId,
+      table.stage,
+      table.id,
+      table.archivedAt,
+    ),
+    // Companies of an industry, also one that few or none have (CR-230).
+    index("companies_workspace_industry").on(table.workspaceId, table.industry, table.id),
   ],
 );
 
@@ -86,11 +96,14 @@ export const contacts = sqliteTable(
     foundOn: text("found_on"),
     /** A shared inbox its pages show (`info@`), offered while they have no address (CR-172). */
     sharedAddress: text("shared_address"),
+    ...stageColumn(),
   },
   (table) => [
     uniqueIndex("contacts_workspace_email").on(table.workspaceId, table.email),
     index("contacts_workspace_company").on(table.workspaceId, table.companyId),
     index("contacts_workspace_id").on(table.workspaceId, table.id),
+    // People at a stage, and how many (CR-230).
+    index("contacts_workspace_stage").on(table.workspaceId, table.stage, table.id),
   ],
 );
 

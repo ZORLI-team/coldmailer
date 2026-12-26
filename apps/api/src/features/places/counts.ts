@@ -15,33 +15,38 @@ import {
   companyPlace,
   contacts,
   countAll,
-  enrolledPlace,
-  enrolledStranger,
   enrollments,
   inJsonList,
+  isNotNull,
   isNull,
-  personPlace,
+  type Database,
   type ScopedRepository,
 } from "@ce/db";
+import { freshPlaces } from "./refresh.ts";
 
 export interface PlaceCounts {
   readonly people: Record<PersonStage, number>;
   readonly companies: Record<CompanyStage, number>;
 }
 
-export async function placeCounts(workspace: ScopedRepository): Promise<PlaceCounts> {
-  const [person, stranger, company] = [personPlace(), enrolledPlace(), companyPlace()];
+export async function placeCounts(db: Database, workspaceId: string): Promise<PlaceCounts> {
+  await freshPlaces(db, workspaceId);
+  const workspace = db.forWorkspace(workspaceId);
   const [known, strangers, firms] = await Promise.all([
-    workspace.aggregate(contacts, { place: person, count: countAll }, { groupBy: [person] }),
+    workspace.aggregate(
+      contacts,
+      { stage: contacts.stage, count: countAll },
+      { groupBy: [contacts.stage] },
+    ),
     workspace.aggregate(
       enrollments,
-      { place: stranger, count: countAll },
-      { where: enrolledStranger(), groupBy: [stranger] },
+      { stage: enrollments.stage, count: countAll },
+      { where: isNotNull(enrollments.stage), groupBy: [enrollments.stage] },
     ),
     workspace.aggregate(
       companies,
-      { place: company, count: countAll },
-      { where: isNull(companies.archivedAt), groupBy: [company] },
+      { stage: companies.stage, count: countAll },
+      { where: isNull(companies.archivedAt), groupBy: [companies.stage] },
     ),
   ]);
   return {

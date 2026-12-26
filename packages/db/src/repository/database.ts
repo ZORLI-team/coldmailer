@@ -8,6 +8,7 @@ import { parseId, type Id } from "@ce/core/ids";
 import type { BatchItem } from "drizzle-orm/batch";
 import { drizzle } from "drizzle-orm/d1";
 import { DB_ERRORS } from "./errors.ts";
+import { refreshPlaces, staleWorkspaces, type RefreshLimits } from "./place-refresh.ts";
 import { QueryRegistry, type ResultOf, type ScopedQuery } from "./query.ts";
 import { ScopedRepository, type RepositoryContext } from "./scoped-repository.ts";
 import type { UnitOfWorkOptions } from "./unit-of-work.ts";
@@ -32,6 +33,15 @@ export interface Database {
   batch<const Queries extends readonly ScopedQuery<unknown>[]>(
     queries: Queries,
   ): Promise<BatchResults<Queries>>;
+  /** Works out again the stored places that may have changed (CR-230); answers whether all are done. */
+  refreshPlaces(workspaceId: string, limits: RefreshLimits): Promise<boolean>;
+  /** At most `limit` workspaces with places to work out again. */
+  staleWorkspaces(limit: number): Promise<string[]>;
+  /**
+   * Counts again the tables that have grown or shrunk a lot (`PRAGMA optimize`,
+   * CR-230): by those statistics SQLite chooses which index answers a query.
+   */
+  refreshStatistics(): Promise<void>;
 }
 
 const CONSTRAINT = /constraint failed/i;
@@ -78,5 +88,11 @@ export function createDatabase(d1: D1Database, options: DatabaseOptions = {}): D
     forWorkspace: (workspaceId: string) => scoped(parseId(workspaceId, "ws")),
     forInstance: () => scoped(null),
     batch: batch as Database["batch"],
+    refreshPlaces: (workspaceId: string, limits: RefreshLimits) =>
+      refreshPlaces(d1, parseId(workspaceId, "ws"), context.now(), limits),
+    staleWorkspaces: (limit: number) => staleWorkspaces(d1, limit),
+    refreshStatistics: async () => {
+      await d1.prepare("PRAGMA optimize").run();
+    },
   });
 }

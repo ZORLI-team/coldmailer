@@ -9,10 +9,11 @@ import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import { COMPANY_STAGES } from "@ce/core/places";
 import {
+  and,
   asc,
   companies,
   companyByName,
-  companyPlace,
+  companySearch,
   contacts,
   countAll,
   eq,
@@ -28,15 +29,14 @@ import {
   type SiteSignalRow,
 } from "../site-signals/index.ts";
 import { placesOfCompanies } from "../places/counts.ts";
-import { atStage } from "../places/stage-filter.ts";
 import { IMPORT_ERRORS } from "./errors.ts";
 import {
   afterValue,
   anyOf,
   byCreation,
-  containing,
   defineList,
   readPage,
+  searchText,
   since,
   until,
   type ListRead,
@@ -61,11 +61,9 @@ export const COMPANIES = defineList({
   defaultSort: "-createdAt",
   filters: {
     archived: archivedFilter(companies.archivedAt),
-    q: containing(
-      [companies.name, companies.domain],
-      "Only companies whose name or domain contains this, in any case.",
-    ),
-    stage: atStage(companyPlace(), COMPANY_STAGES, "Only companies at this stage."),
+    // `companyPage` finds them: it asks the search index first (CR-230).
+    q: searchText("Only companies whose name or domain contains this, in any case."),
+    stage: anyOf(companies.stage, z.enum(COMPANY_STAGES), "Only companies at this stage."),
     industry: anyOf(
       companies.industry,
       z.string().trim().min(1).max(IMPORT_FIELD_MAX_CHARACTERS),
@@ -106,8 +104,13 @@ export async function companyPage(
   workspace: ScopedRepository,
   read: ListRead<string>,
   signals: SignalFilter = NO_SIGNAL_FILTER,
+  search?: string,
 ): Promise<Page<ListedCompany, string>> {
-  const { rows, ...next } = await readPage(workspace, companies, read, signalFilterOf(signals));
+  const wanted = and(
+    signalFilterOf(signals),
+    search === undefined ? undefined : await companySearch(workspace, search),
+  );
+  const { rows, ...next } = await readPage(workspace, companies, read, wanted);
   const ids = rows.map((row) => row.id);
   const [counts, seen, places] = await Promise.all([
     peopleCounts(workspace, read.wants("people") ? ids : []),

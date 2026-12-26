@@ -55,12 +55,18 @@ export function placeOf<Stage extends string>(text: string): Place<Stage> {
   return { stage: text.slice(0, at) as Stage, reason: reason === "" ? null : reason };
 }
 
-/** How many are at each stage, every stage named, from the counts of each place. */
+/**
+ * How many are at each stage, every stage named, from the counts of each.
+ * One whose stage was not worked out yet (null) has just been added.
+ */
 export function stageCounts<Stage extends string>(
   stages: readonly Stage[],
-  rows: readonly { readonly place: string; readonly count: number }[],
+  rows: readonly { readonly stage: string | null; readonly count: number }[],
 ): Record<Stage, number> {
   const counts = Object.fromEntries(stages.map((stage) => [stage, 0])) as Record<Stage, number>;
-  for (const { place, count } of rows) counts[placeOf<Stage>(place).stage] += count;
+  for (const row of rows) {
+    const stage = (row.stage as Stage | null) ?? stages[0];
+    if (stage !== undefined) counts[stage] += row.count;
+  }
   return counts;
 }

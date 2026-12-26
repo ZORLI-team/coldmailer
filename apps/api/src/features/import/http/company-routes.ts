@@ -11,6 +11,7 @@ import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { currentMeeting } from "../../bookings/read.ts";
 import { COMPANIES, companyPage, companyWithPeople } from "../companies.ts";
+import { freshPlaces } from "../../places/refresh.ts";
 import { importsOf } from "./context.ts";
 import {
   companyPageSchema,
@@ -60,7 +61,8 @@ export const listCompaniesRoute = defineRoute({
     const repository = db.forWorkspace(member.workspaceId);
     const signals = await withOwnVersions(repository, signalFilterFrom(query));
     const read = listRead(COMPANIES, query, COMPANY_FIELDS);
-    const { rows, ...next } = await companyPage(repository, read, signals);
+    if (query.stage !== undefined) await freshPlaces(db, member.workspaceId);
+    const { rows, ...next } = await companyPage(repository, read, signals, query.q);
     const own = read.wants("ownSignals") ? await ownSignalsOf(repository) : [];
     const items = read.trim(rows.map((row) => companySummary(row, own)));
     return c.json({ items, ...next }, 200);

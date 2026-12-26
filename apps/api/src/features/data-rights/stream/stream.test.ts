@@ -50,14 +50,22 @@ function manyRows(workspaceId: Id<"ws">, failOn?: string) {
   const failing = workspaceTables().find((each) => each.name === failOn)?.table;
   const notes = noise(ROWS * NOTE_BYTES);
   const reads = { pages: 0 };
+  let next = 0;
   const repository = {
-    select(table: ScopedTable, options: { limit: number; offset: number }) {
+    /** The export asks which rows there are, then for them a page at a time (CR-230). */
+    aggregate(table: ScopedTable) {
       reads.pages += 1;
       if (table === failing) return Promise.reject(new TypeError("D1 is busy"));
       if (table !== contacts) return Promise.resolve([]);
-      const end = Math.min(ROWS, options.offset + options.limit);
+      next = 0;
+      return Promise.resolve(Array.from({ length: ROWS }, (_, index) => ({ row: index + 1 })));
+    },
+    select() {
+      reads.pages += 1;
+      const start = next;
+      next = Math.min(ROWS, start + EXPORT_READ_ROWS);
       const page = [];
-      for (let index = options.offset; index < end; index += 1)
+      for (let index = start; index < next; index += 1)
         page.push({
           id: `ct_${index}`,
           workspaceId,

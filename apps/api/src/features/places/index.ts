@@ -6,5 +6,6 @@ import type { ApiRoute } from "../../http/registry.ts";
 import { countPlacesRoute, listPeopleRoute } from "./http/routes.ts";
 
 export { placesOfCompanies } from "./counts.ts";
+export { freshPlaces, refreshStalePlaces } from "./refresh.ts";
 
 export const placeRoutes: readonly ApiRoute[] = [listPeopleRoute, countPlacesRoute];

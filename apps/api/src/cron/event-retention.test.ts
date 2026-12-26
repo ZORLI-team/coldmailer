@@ -4,18 +4,20 @@
 // on are kept. Outside the purge hour nothing is looked at.
 import {
   D1_BOUND_PARAMETERS_MAX,
+  EVENT_MARK_RETENTION_DAYS,
   EVENT_PURGE_HOUR_UTC,
   EVENT_PURGE_ROWS,
   EVENT_RETENTION_DAYS,
 } from "@ce/core/constants";
 import { createLogger } from "@ce/core/logger";
 import { newId } from "@ce/core/ids";
-import { MS_PER_DAY, MS_PER_HOUR } from "@ce/core/time";
-import { deadLetters, outboxEvents, processedEvents } from "@ce/db";
+import { MINUTES_PER_HOUR, MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE } from "@ce/core/time";
+import { deadLetters, inJsonList, outboxEvents, processedEvents, settings } from "@ce/db";
 import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import { migrate } from "../events/fixtures/database.ts";
 import { testRuntime } from "../events/fixtures/runtime.ts";
+import { DIRECTORY_SECTION_PREFIX } from "../platform/provisioning/records.ts";
 import { purgeOldEvents } from "./event-retention.ts";
 
 beforeAll(() => migrate(env.DB));
@@ -125,5 +127,62 @@ describe("event retention", () => {
     expect(await purgeOldEvents(test.runtime, logger)).toMatchObject({ ran: true });
     expect(await repository.select(processedEvents)).toEqual([]);
     expect((await other.select(outboxEvents)).map(({ id }) => id)).toEqual([others.id]);
+  });
+
+  it("CR-230 a workspace's marks go after EVENT_MARK_RETENTION_DAYS, its events and what is owed stay", async () => {
+    const test = testRuntime();
+    const { db } = test.runtime;
+    const workspaceId = newId("ws");
+    await db.forInstance().insert(settings, {
+      section: `${DIRECTORY_SECTION_PREFIX}marks`,
+      value: { workspaceId },
+      updatedBy: null,
+    });
+    const repository = db.forWorkspace(workspaceId);
+    const event = (dispatchedAt: number | null) => ({
+      id: newId("evt"),
+      type: "test.happened",
+      version: 1,
+      occurredAt: test.runtime.now(),
+      subject: null,
+      actor: null,
+      correlationId: newId("cor"),
+      causationId: null,
+      payload: {},
+      dispatchedAt,
+    });
+    const sent = event(test.runtime.now());
+    const owed = event(null);
+    const mark = (eventId: string) => repository.insert(processedEvents, { eventId, handler: "h" });
+    await db.batch([
+      repository.insert(outboxEvents, sent),
+      repository.insert(outboxEvents, owed),
+      mark(sent.id),
+      mark(owed.id),
+    ]);
+    const purge = async (days: number) => {
+      const now = new Date(test.runtime.now() + days * MS_PER_DAY);
+      const hour = Date.UTC(
+        now.getUTCFullYear(),
+        now.getUTCMonth(),
+        now.getUTCDate(),
+        EVENT_PURGE_HOUR_UTC,
+      );
+      // Its place in the directory decides the minute.
+      for (let minute = 0; minute < MINUTES_PER_HOUR; minute += 1) {
+        test.clock.advance(hour + minute * MS_PER_MINUTE - test.runtime.now());
+        await purgeOldEvents(test.runtime, logger);
+      }
+      const marks = await repository.select(processedEvents, {
+        where: inJsonList(processedEvents.eventId, [sent.id, owed.id]),
+      });
+      return marks.map(({ eventId }) => eventId).sort();
+    };
+    expect(await purge(EVENT_MARK_RETENTION_DAYS - 1)).toEqual([sent.id, owed.id].sort());
+    expect(await purge(2)).toEqual([owed.id]);
+    const events = await repository.select(outboxEvents, {
+      where: inJsonList(outboxEvents.id, [sent.id, owed.id]),
+    });
+    expect(events).toHaveLength(2);
   });
 });

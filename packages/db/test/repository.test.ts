@@ -140,7 +140,7 @@ describe("db.forWorkspace(id)", () => {
 
   it("every table has workspace_id, created_at and updated_at (CL-DATA-02)", () => {
     const tables = Object.values(schema);
-    expect(tables).toHaveLength(106);
+    expect(tables).toHaveLength(107);
     for (const table of tables) {
       expect(table.workspaceId.name).toBe("workspace_id");
       expect(table.createdAt.name).toBe("created_at");
@@ -152,7 +152,14 @@ describe("db.forWorkspace(id)", () => {
 describe("db.batch()", () => {
   it("AC-F004-2 hands out scoped helpers only, never the raw Drizzle client", () => {
     const { database: data } = database();
-    expect(Object.keys(data).sort()).toEqual(["batch", "forInstance", "forWorkspace"]);
+    expect(Object.keys(data).sort()).toEqual([
+      "batch",
+      "forInstance",
+      "forWorkspace",
+      "refreshPlaces",
+      "refreshStatistics",
+      "staleWorkspaces",
+    ]);
     expect(Object.isFrozen(data)).toBe(true);
     for (const name of ["drizzle", "db", "client", "raw"]) expect(db).not.toHaveProperty(name);
   });

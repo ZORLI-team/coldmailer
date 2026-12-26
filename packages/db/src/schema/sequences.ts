@@ -20,7 +20,7 @@
  */
 import { sql } from "drizzle-orm";
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
-import { scopeColumns } from "./columns.ts";
+import { stageColumn, scopeColumns } from "./columns.ts";
 
 // Kept unexported: every value this registry exports is a table.
 const STATUSES = ["active", "paused", "stopped", "completed"] as const;
@@ -119,6 +119,8 @@ export const enrollments = sqliteTable(
     enrolledBy: text("enrolled_by").notNull(),
     /** When it stopped or completed. */
     endedAt: integer("ended_at"),
+    // Only of someone in no list of people, on the newest enrolment of their address (CR-230).
+    ...stageColumn(),
   },
   (table) => [
     index("enrollments_workspace_sequence").on(table.workspaceId, table.sequenceId, table.id),
@@ -141,6 +143,9 @@ export const enrollments = sqliteTable(
     index("enrollments_workspace_contact").on(table.workspaceId, table.contactId),
     index("enrollments_workspace_mailbox").on(table.workspaceId, table.mailboxId, table.status),
     index("enrollments_workspace_status").on(table.workspaceId, table.status, table.id),
+    index("enrollments_workspace_stage")
+      .on(table.workspaceId, table.stage, table.id)
+      .where(sql`stage is not null`),
   ],
 );
 

@@ -63,6 +63,7 @@ const TABLES = [
   "persona_versions",
   "personas",
   "own_site_signals",
+  "place_marks",
   "processed_events",
   "provider_app_refresh_failures",
   "provider_apps",
@@ -113,17 +114,14 @@ const TABLES = [
 ];
 
 /**
- * The inbox's FTS5 index (T-034) and the tables SQLite keeps for it. Its
- * rows are reached through `inbox_search_documents`, which is scoped, so
- * they need no workspace index of their own.
+ * The FTS5 indexes of the inbox (T-034) and of companies and people (CR-230)
+ * and the tables SQLite keeps for them. Their rows are reached through the
+ * scoped tables they index, so they need no workspace index of their own.
  */
-const FULL_TEXT_TABLES = [
-  "inbox_search",
-  "inbox_search_config",
-  "inbox_search_data",
-  "inbox_search_docsize",
-  "inbox_search_idx",
-];
+const FULL_TEXT_TABLES = ["inbox_search", "companies_search", "contacts_search"].flatMap((name) => [
+  name,
+  ...["config", "data", "docsize", "idx"].map((part) => `${name}_${part}`),
+]);
 
 async function tableNames(db: D1Database): Promise<string[]> {
   const { results } = await db
@@ -227,6 +225,7 @@ describe("migrations on local D1", () => {
       "0079_place_lookups.sql",
       "0080_list_indexes.sql",
       "0081_scale_indexes.sql",
+      "0082_stored_stages.sql",
     ]);
   });
 

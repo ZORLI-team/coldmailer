@@ -1,6 +1,6 @@
 // CR-210: the companies list by name, by its filters and with a total, all in
 // one query of the caller's workspace.
-import { companies } from "@ce/db";
+import { companies, eq } from "@ce/db";
 import { newId } from "@ce/core/ids";
 import { describe, expect, it } from "vitest";
 import { db, member, provisionedWorkspace, send, useMailboxesApi } from "./fixtures/imports.ts";
@@ -39,11 +39,12 @@ async function listed() {
         addedBy: "usr_owner",
       });
   const as = member(workspaceId);
-  return async (query: string): Promise<Page> => {
+  const read = async (query: string): Promise<Page> => {
     const response = await send("GET", `/v1/companies?${query}`, as);
     expect(response.status, query).toBe(200);
     return await response.json<Page>();
   };
+  return Object.assign(read, { workspace: db().forWorkspace(workspaceId) });
 }
 const domains = (page: Page) => page.items.map(({ domain }) => domain);
 
@@ -89,5 +90,28 @@ describe("filters and order of the companies list (CR-210)", () => {
     expect(second).toMatchObject({ total: 3, nextCursor: null });
     expect(await read("source=mail&include=total")).toMatchObject({ items: [], total: 0 });
     expect(await read("source=csv")).not.toHaveProperty("total");
+  });
+
+  it("CR-230 finds a text anywhere in a name or domain, of any length, as the rows are now", async () => {
+    const read = await listed();
+    const found = async (text: string) => domains(await read(`q=${encodeURIComponent(text)}`));
+    expect(await found("BIRCH")).toEqual(["yak.example", "zulu.example"]);
+    expect(await found("irch part")).toEqual(["yak.example"]);
+    expect(await found("acorn.example")).toEqual(["acorn.example"]);
+    expect(await found("ak")).toEqual(["yak.example"]);
+    // Every part of it is there, the text is not.
+    expect(await found("birchbirch")).toEqual([]);
+    expect(await found('"or" *')).toEqual([]);
+    expect(await found("examplex")).toEqual([]);
+    const birch = eq(companies.name, "Birch Partners");
+    // Another workspace's companies are in the same index, and stay out.
+    const other = await listed();
+    await read.workspace.update(companies, { name: "Maple Partners" }, birch);
+    expect(await found("birch")).toEqual(["zulu.example"]);
+    expect(await found("maple")).toEqual(["yak.example"]);
+    expect(domains(await other("q=birch"))).toEqual(["yak.example", "zulu.example"]);
+    await read.workspace.delete(companies, eq(companies.name, "birch Studio"));
+    expect(await found("birch")).toEqual([]);
+    expect(await read("q=example&include=total&limit=1")).toMatchObject({ total: 3 });
   });
 });
