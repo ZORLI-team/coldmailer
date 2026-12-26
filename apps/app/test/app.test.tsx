@@ -18,6 +18,7 @@ import {
 } from "./fixtures/fake-api.ts";
 import { currentPath, renderAppAt } from "./fixtures/render-app.tsx";
 import { providerProps, resetSdk, sdkActions, setSdk, WORKSPACES } from "./fixtures/sdk.ts";
+import { publicStatus } from "./fixtures/setup-page.ts";
 
 vi.mock("@buildbase/sdk/react", async () => (await import("./fixtures/sdk.ts")).sdkModule);
 
@@ -79,6 +80,7 @@ describe("start-up", () => {
     installNetwork({
       ...readyRoutes(),
       [`GET ${API}/v1/auth/session`]: () => apiError(503, "setup.required"),
+      [`GET ${API}/v1/setup/status`]: publicStatus({ vaultReady: false }),
     });
     renderAppAt("/review");
     await screen.findByRole("heading", { level: 1, name: "Check the vault key" });

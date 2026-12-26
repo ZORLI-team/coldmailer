@@ -34,6 +34,7 @@ export const personPlaceSchema = z
         "When their next email is due, or when an out-of-office pause ends (ms since the epoch).",
     }),
     enrollmentId: z.string().nullable(),
+    sequenceId: z.string().nullable().openapi({ description: "The sequence that emails them." }),
     campaignId: z.string().nullable(),
     campaignName: z.string().nullable(),
     taskId: z.string().nullable().openapi({ description: "The task that writes their email." }),

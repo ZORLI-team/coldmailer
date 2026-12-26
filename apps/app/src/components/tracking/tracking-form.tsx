@@ -36,12 +36,21 @@ export interface TrackingFormProps {
   control: TrackingControl | null;
   /** False while the person may not change tracking. */
   editable: boolean;
+  /** An archived campaign keeps its tracking, whoever asks. */
+  archived?: boolean;
   saving: boolean;
   error: ApiProblemProps["error"];
   onSave: (change: TrackingChange, done: () => void) => void;
 }
 
-export function TrackingForm({ control, editable, saving, error, onSave }: TrackingFormProps) {
+export function TrackingForm({
+  control,
+  editable,
+  archived = false,
+  saving,
+  error,
+  onSave,
+}: TrackingFormProps) {
   const [opens, setOpens] = useState<Choice>(choiceOf(control?.opens));
   const [clicks, setClicks] = useState<Choice>(choiceOf(control?.clicks));
   const [links, setLinks] = useState((control?.untrackedLinks ?? []).join("\n"));
@@ -96,7 +105,7 @@ export function TrackingForm({ control, editable, saving, error, onSave }: Track
           </Button>
         </span>
       ) : (
-        <span className="ui-small">{tw("tracking.readOnly")}</span>
+        <span className="ui-small">{tw(archived ? "tracking.archived" : "tracking.readOnly")}</span>
       )}
     </form>
   );

@@ -47,6 +47,8 @@ export interface PersonPlace {
   readonly detail: string | null;
   readonly nextAt: number | null;
   readonly enrollmentId: string | null;
+  /** The sequence that emails them, in a campaign or not (CR-226). */
+  readonly sequenceId: string | null;
   readonly campaignId: string | null;
   readonly campaignName: string | null;
   readonly taskId: string | null;
@@ -190,6 +192,7 @@ export async function peoplePage(
       detail: why,
       nextAt: view?.nextAt ?? null,
       enrollmentId: view?.id ?? null,
+      sequenceId: view?.sequenceId ?? null,
       campaignId: campaign?.id ?? null,
       campaignName: campaign?.name ?? null,
       taskId: stage === "writing" || why !== null ? (task?.id ?? null) : null,

@@ -31,6 +31,8 @@ function DkimSelector({
   selector: DomainChanges["selector"];
 }) {
   const [value, setValue] = useState(domain.dkimSelector ?? "");
+  // The rows share one request: only the domain asked about shows it (CR-226).
+  const mine = selector.variables?.path.id === domain.id;
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
     const trimmed = value.trim();
@@ -61,10 +63,10 @@ function DkimSelector({
           }}
         />
       </Field>
-      <Button type="submit" busy={selector.isPending}>
+      <Button type="submit" busy={mine && selector.isPending} disabled={selector.isPending}>
         {mxw("sendingDomains.selector.check")}
       </Button>
-      <ApiProblem area="sendingDomains" error={selector.error} />
+      <ApiProblem area="sendingDomains" error={mine ? selector.error : null} />
     </form>
   );
 }
@@ -84,6 +86,8 @@ function RecordFix({ domain, record, cloudflare, write, selector }: FixProps) {
   const { fix } = record;
   const label = mxw(RECORD_LABEL[record.kind]);
   const kind = record.kind === "spf" || record.kind === "dmarc" ? record.kind : null;
+  const writes = ({ path, body }: NonNullable<typeof write.variables>) =>
+    path.id === domain.id && body.records.some((each) => each === kind);
   const writable = cloudflare && fix?.writable === true && kind !== null;
   return (
     <li className="ce-app-settings__row">
@@ -135,7 +139,7 @@ function RecordFix({ domain, record, cloudflare, write, selector }: FixProps) {
         )}
         {writable ? (
           <Button
-            busy={write.isPending}
+            busy={write.isPending && writes(write.variables)}
             variant="primary"
             disabled={write.isPending}
             onClick={() => {

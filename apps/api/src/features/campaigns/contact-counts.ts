@@ -9,6 +9,8 @@ import {
   asc,
   countAll,
   enrollments,
+  eq,
+  inArray,
   nextEmailStuckSince,
   type Database,
   type EnrollmentStatus,
@@ -20,9 +22,14 @@ import { MS_PER_MINUTE } from "@ce/core/time";
 
 export interface ContactCounts {
   readonly items: { status: EnrollmentStatus; stepsSent: number; count: number }[];
+  /** Of the stopped ones, those who answered or booked a meeting. */
+  readonly replied: number;
   /** The idempotency keys of its stuck sends. */
   readonly stuck: string[];
 }
+
+/** Stops that are an answer, as a person's place counts them (`@ce/db` places). */
+const ANSWERED = ["replied", "company_replied", "meeting_booked"] as const;
 
 export async function contactCounts(
   db: Database,
@@ -31,23 +38,37 @@ export async function contactCounts(
   now: number,
 ): Promise<ContactCounts> {
   const workspace = db.forWorkspace(workspaceId);
-  const [items, stuck] = await Promise.all([
+  const own = madeByCampaign(campaign);
+  const [items, stuck, [replied]] = await Promise.all([
     workspace.aggregate(
       enrollments,
       { status: enrollments.status, stepsSent: enrollments.stepsSent, count: countAll },
       {
-        where: madeByCampaign(campaign),
+        where: own,
         groupBy: [enrollments.status, enrollments.stepsSent],
         orderBy: [asc(enrollments.stepsSent)],
       },
     ),
     workspace.select(enrollments, {
-      where: and(
-        madeByCampaign(campaign),
-        nextEmailStuckSince(now - SEND_STUCK_MINUTES * MS_PER_MINUTE),
-      ),
+      where: and(own, nextEmailStuckSince(now - SEND_STUCK_MINUTES * MS_PER_MINUTE)),
       limit: CAMPAIGNS_PAGE_SIZE,
     }),
+    workspace.aggregate(
+      enrollments,
+      { count: countAll },
+      {
+        where: and(
+          own,
+          eq(enrollments.status, "stopped"),
+          inArray(enrollments.stopReason, [...ANSWERED]),
+        ),
+        groupBy: [enrollments.status],
+      },
+    ),
   ]);
-  return { items, stuck: stuck.map((row) => `${row.id}:${String(row.stepsSent + 1)}`) };
+  return {
+    items,
+    replied: replied?.count ?? 0,
+    stuck: stuck.map((row) => `${row.id}:${String(row.stepsSent + 1)}`),
+  };
 }

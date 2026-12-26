@@ -9,6 +9,8 @@
 import { useRemoveDeploymentAgentClient, useSaveDeploymentAgentClient } from "@ce/client";
 import { Button, Field, Input, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
+import { ConfirmDialog } from "../../../../components/confirm-dialog.tsx";
+import { CopyValue } from "../../../../components/copy-value.tsx";
 import { dt } from "./messages.ts";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import type { Deployment } from "../queries.ts";
@@ -28,9 +30,6 @@ function ConsoleValues({ apiBaseUrl }: { apiBaseUrl: string }) {
   const urls = agentUrls(apiBaseUrl);
   const rows = [
     { label: dt("agent.console.type"), value: dt("agent.console.typeValue") },
-    { label: dt("agent.console.token"), value: urls.token },
-    { label: dt("agent.console.profile"), value: urls.profile },
-    { label: dt("agent.console.revoke"), value: urls.revoke },
     { label: dt("agent.console.pkce"), value: dt("agent.console.pkceValue") },
   ];
   return (
@@ -46,6 +45,9 @@ function ConsoleValues({ apiBaseUrl }: { apiBaseUrl: string }) {
           </div>
         ))}
       </dl>
+      <CopyValue label={dt("agent.console.token")} value={urls.token} />
+      <CopyValue label={dt("agent.console.profile")} value={urls.profile} />
+      <CopyValue label={dt("agent.console.revoke")} value={urls.revoke} />
     </>
   );
 }
@@ -61,6 +63,7 @@ export function AgentClientForm({ saved, apiBaseUrl, onChanged }: AgentClientFor
   const remove = useRemoveDeploymentAgentClient({ onSuccess: onChanged });
   const [clientId, setClientId] = useState(saved.clientId ?? "");
   const [clientSecret, setClientSecret] = useState("");
+  const [removing, setRemoving] = useState(false);
   const complete =
     clientId.trim() !== "" && (clientSecret.trim() !== "" || saved.clientSecret !== null);
 
@@ -121,7 +124,7 @@ export function AgentClientForm({ saved, apiBaseUrl, onChanged }: AgentClientFor
             }}
           />
         </Field>
-        <ApiProblem area="deployment" title={dt("notSaved")} error={save.error ?? remove.error} />
+        <ApiProblem area="deployment" title={dt("notSaved")} error={save.error} />
         <div className="ce-app-form__actions">
           <Button busy={save.isPending} type="submit" disabled={save.isPending || !complete}>
             {save.isPending ? dt("agent.busy") : dt("agent.save")}
@@ -130,18 +133,9 @@ export function AgentClientForm({ saved, apiBaseUrl, onChanged }: AgentClientFor
             <Button
               type="button"
               variant="secondary"
-              disabled={remove.isPending}
               onClick={() => {
-                remove.mutate(
-                  {},
-                  {
-                    onSuccess: () => {
-                      setClientId("");
-                      setClientSecret("");
-                      toast(dt("agent.removed"));
-                    },
-                  },
-                );
+                remove.reset();
+                setRemoving(true);
               }}
             >
               {dt("agent.remove")}
@@ -149,6 +143,29 @@ export function AgentClientForm({ saved, apiBaseUrl, onChanged }: AgentClientFor
           )}
         </div>
       </form>
+      <ConfirmDialog
+        open={removing}
+        onOpenChange={setRemoving}
+        title={dt("agent.removeTitle")}
+        text={dt("agent.removeText")}
+        confirmLabel={dt("agent.remove")}
+        caution
+        busy={remove.isPending}
+        problem={<ApiProblem area="deployment" title={dt("notSaved")} error={remove.error} />}
+        onConfirm={() => {
+          remove.mutate(
+            {},
+            {
+              onSuccess: () => {
+                setRemoving(false);
+                setClientId("");
+                setClientSecret("");
+                toast(dt("agent.removed"));
+              },
+            },
+          );
+        }}
+      />
     </>
   );
 }

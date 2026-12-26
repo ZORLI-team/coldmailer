@@ -10,6 +10,7 @@
   "rights.export.unavailable": "The exports could not be read.",
   "rights.export.action": "Export",
   "rights.export.download": "Download",
+  "rights.export.downloadOf": "Download the one from {date}",
   "rights.export.asked": "Export started. It is ready in a few minutes.",
   "rights.delete.title": "Delete a person",
   "rights.delete.text": "Erase someone everywhere in this workspace, for a deletion request. Only a hash of their address is kept, so they are never written to again.",

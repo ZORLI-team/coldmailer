@@ -7,8 +7,8 @@
  * The callback needs no cookie from this browser (the state and PKCE
  * verifier are kept on the server), and the link works once, for
  * OAUTH_STATE_TTL_SECONDS. While the link is out, the page reads the
- * mailboxes again whenever the person comes back to it, or on Check now,
- * and moves on once a new one is there.
+ * mailboxes again by itself, whenever the person comes back to it and on
+ * Check now, and moves on once a new or reconnected one is there.
  */
 import { Button, Field, Input, toast } from "@ce/ui";
 import { useEffect, useRef, useState } from "react";
@@ -54,19 +54,18 @@ export interface OAuthStepProps {
   onConnected: (mailboxId: string) => void;
 }
 
-/** Moves on once a mailbox that was not there when the link was made is listed. */
+/** Moves on once a mailbox is listed that was not there, or could not work, when the link was made. */
 function useNewMailbox(watching: boolean, onConnected: (id: string) => void) {
-  const mailboxes = useMailboxes();
-  const known = useRef<ReadonlySet<string> | null>(null);
+  const mailboxes = useMailboxes(watching);
+  const working = useRef<ReadonlySet<string> | null>(null);
   const items = mailboxes.data?.items;
   useEffect(() => {
     if (!watching || items === undefined) return;
-    if (known.current === null) {
-      known.current = new Set(items.map((each) => each.id));
-      return;
-    }
-    const seen = known.current;
-    const added = items.find((each) => each.mine && !seen.has(each.id));
+    const now = items.filter((each) => each.mine && each.status === "connected");
+    const before = working.current;
+    working.current = new Set(now.map((each) => each.id));
+    // A reconnected one keeps its id: it is new among those that work (CR-226).
+    const added = before === null ? undefined : now.find((each) => !before.has(each.id));
     if (added !== undefined) onConnected(added.id);
   }, [watching, items, onConnected]);
   return mailboxes;
@@ -86,6 +85,17 @@ export function OAuthStep({
   const [link, setLink] = useState<string | null>(null);
   const start = useStartOAuth();
   const share = useStartOAuth();
+  // Back from the provider's page, a browser may restore this one as it was left: ready again (CR-226).
+  const { reset } = start;
+  useEffect(() => {
+    const shown = (event: PageTransitionEvent) => {
+      if (event.persisted) reset();
+    };
+    window.addEventListener("pageshow", shown);
+    return () => {
+      window.removeEventListener("pageshow", shown);
+    };
+  }, [reset]);
   const mailboxes = useNewMailbox(link !== null, onConnected);
   const appId = chosen ?? apps[0]?.id ?? null;
   const name = mt(NAME[provider]);
@@ -163,6 +173,7 @@ export function OAuthStep({
           <span className="ui-label">{mt("signin.elsewhere")}</span>
           <span className="ui-small ce-wz__muted">{mt("signin.elsewhereText")}</span>
           <Button
+            busy={share.isPending}
             disabled={!ready || share.isPending}
             onClick={() => {
               if (appId === null) return;

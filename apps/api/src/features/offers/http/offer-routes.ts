@@ -50,9 +50,9 @@ export const listOffersRoute = defineRoute({
     const read = listRead(OFFERS, c.req.valid("query"), OFFER_FIELDS);
     const [{ rows, ...next }, used] = await Promise.all([
       readPage(context.workspace, offers, read),
-      read.wants("usedForDrafts") ? context.draftsOfferId() : null,
+      read.wants("usedForDrafts") ? context.usedForDrafts() : () => false,
     ]);
-    const items = read.trim(rows.map((row) => offerSummary(row, row.id === used)));
+    const items = read.trim(rows.map((row) => offerSummary(row, used(row.id))));
     return c.json({ items, ...next }, 200);
   },
 });
@@ -83,7 +83,7 @@ export const createOfferRoute = defineRoute({
       c.req.valid("json") satisfies OfferContent,
       context.userId,
     );
-    return c.json(offerView(created, created.offer.id === (await context.draftsOfferId())), 201);
+    return c.json(offerView(created, (await context.usedForDrafts())(created.offer.id)), 201);
   },
 });
 
@@ -111,7 +111,7 @@ export const getOfferRoute = defineRoute({
       id,
       c.req.valid("query").version,
     );
-    return c.json(offerView(definition, id === (await context.draftsOfferId())), 200);
+    return c.json(offerView(definition, (await context.usedForDrafts())(id)), 200);
   },
 });
 
@@ -146,6 +146,6 @@ export const saveOfferRoute = defineRoute({
       { content, basedOn: version },
       context.userId,
     );
-    return c.json(offerView(saved, id === (await context.draftsOfferId())), 200);
+    return c.json(offerView(saved, (await context.usedForDrafts())(id)), 200);
   },
 });

@@ -39,6 +39,8 @@
   "pause": "Pause this type",
   "resume": "Resume this type",
   "pausedDone": "Paused. No agent gets a task of this type.",
+  "pauseFailed": "This type was not paused.",
+  "resumeFailed": "This type was not resumed.",
   "resumedDone": "Agents get tasks of this type again.",
   "group.what": "What it is",
   "group.fields": "What the agent brings back",
@@ -87,6 +89,7 @@
   "field.checks": "More checks",
   "field.maxWords": "Most words",
   "field.maxWordsHint": "Leave it empty for no limit.",
+  "field.maxWordsError": "Use a whole number from 1 up, or leave it empty.",
   "field.mustInclude": "Must mention",
   "field.mustNotInclude": "Must not mention",
   "field.up": "Move up",
@@ -117,5 +120,7 @@
   "versions.back": "Use again",
   "versions.back.label": "Use again: version {version}",
   "versions.back.done": "Version {version} is in use again, as a new version.",
+  "versions.back.title": "Use version {version} again?",
+  "versions.back.text": "The changes you made above are not saved, and are lost.",
   "readOnly": "Your role can read task types but not change them."
 }

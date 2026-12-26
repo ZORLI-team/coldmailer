@@ -30,6 +30,11 @@ export interface CampaignFooterChoice {
   readonly value: Footer | null;
   /** Emails would end with a complete footer. */
   readonly ready: boolean;
+  /** Something here differs from what is saved. */
+  readonly changed: boolean;
+  /** Says which line is missing, once the person tried to save. */
+  readonly showMissing: boolean;
+  readonly setShowMissing: (show: boolean) => void;
   readonly setOwn: (own: boolean) => void;
   readonly setLines: (lines: Footer) => void;
 }
@@ -39,9 +44,11 @@ export function useCampaignFooter(saved: Footer | null): CampaignFooterChoice {
   const workspace = footerOf(setting.data?.setting.value ?? {});
   const shared = completeFooter(workspace) ? workspace : null;
   const [picked, setOwn] = useState(saved !== null);
-  const [lines, setLines] = useState<Footer>(
+  const [initial] = useState<Footer>(
     saved ?? { postalAddress: "", optOutLine: lw("campaigns.rules.optOutDefault") },
   );
+  const [lines, setLines] = useState(initial);
+  const [showMissing, setShowMissing] = useState(false);
   const own = picked || shared === null;
   const complete = completeFooter(lines);
   return {
@@ -50,6 +57,12 @@ export function useCampaignFooter(saved: Footer | null): CampaignFooterChoice {
     lines,
     value: own && complete ? trimmed(lines) : null,
     ready: own ? complete : true,
+    changed:
+      picked !== (saved !== null) ||
+      lines.postalAddress !== initial.postalAddress ||
+      lines.optOutLine !== initial.optOutLine,
+    showMissing,
+    setShowMissing,
     setOwn,
     setLines,
   };
@@ -62,7 +75,9 @@ export function CampaignFooterFields({
   choice: CampaignFooterChoice;
   disabled?: boolean;
 }) {
-  const { shared, own, lines, setLines, setOwn } = choice;
+  const { shared, own, lines, setLines, setOwn, showMissing } = choice;
+  const missing = (line: string) =>
+    showMissing && line.trim() === "" ? lw("campaigns.rules.footerMissing") : undefined;
   return (
     <>
       {shared === null ? null : (
@@ -89,6 +104,7 @@ export function CampaignFooterFields({
           <Field
             label={lw("campaigns.rules.postalAddress")}
             hint={lw("campaigns.rules.postalHint")}
+            error={missing(lines.postalAddress)}
           >
             <Input
               disabled={disabled}
@@ -99,7 +115,7 @@ export function CampaignFooterFields({
               }}
             />
           </Field>
-          <Field label={lw("campaigns.rules.optOut")}>
+          <Field label={lw("campaigns.rules.optOut")} error={missing(lines.optOutLine)}>
             <Input
               disabled={disabled}
               value={lines.optOutLine}

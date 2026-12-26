@@ -55,19 +55,26 @@ export function Words({
 
 function Checks({
   field,
+  tried,
   onChange,
 }: {
   field: FieldDraft;
+  tried: boolean;
   onChange: (change: Partial<FieldDraft>) => void;
 }) {
   const wrong = field.maxWords.trim() !== "" && wholeNumber(field.maxWords, Infinity) === null;
   return (
-    <WhyDisclosure summary={ttw("field.checks")}>
+    <WhyDisclosure
+      key={String(tried && wrong)}
+      summary={ttw("field.checks")}
+      // Opened on a save it stops, so the marked box is in sight (CR-226).
+      open={tried && wrong ? true : undefined}
+    >
       <div className="ce-task-type__fields">
         <Field
           label={ttw("field.maxWords")}
           hint={ttw("field.maxWordsHint")}
-          error={wrong ? ttw("needed") : undefined}
+          error={wrong ? ttw("field.maxWordsError") : undefined}
         >
           <Input
             inputMode="numeric"
@@ -210,7 +217,7 @@ export function FieldEditor(props: FieldEditorProps) {
           onChange({ source: checked === true });
         }}
       />
-      {takesWords(field.kind) ? <Checks field={field} onChange={onChange} /> : null}
+      {takesWords(field.kind) ? <Checks field={field} tried={tried} onChange={onChange} /> : null}
     </fieldset>
   );
 }

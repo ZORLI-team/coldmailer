@@ -7,7 +7,9 @@
  * click on the review, after a confirmation.
  */
 import type { Schemas } from "@ce/client";
-import { Button, Loading } from "@ce/ui";
+import { CAMPAIGNS_LAUNCH } from "@ce/core/permissions";
+import { Button, Loading, Notice } from "@ce/ui";
+import { useHolds } from "../../../../lib/access.ts";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { APP_ROUTES } from "@ce/core/app-routes";
@@ -75,6 +77,15 @@ export function CampaignWizard({ search, go }: CampaignWizardProps) {
   const campaigns = useCampaigns();
   const companies = useCompanies();
   const changes = useCampaignChanges();
+  const may = useHolds(CAMPAIGNS_LAUNCH) !== false;
+
+  // Said at the start, not at the first save (CR-226).
+  if (!may)
+    return (
+      <Shell>
+        <Notice>{ct("locked")}</Notice>
+      </Shell>
+    );
 
   const reads = [parts.offers, parts.personas, parts.sequences, parts.mailboxes, companies];
   const waiting =

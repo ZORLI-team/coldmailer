@@ -5,6 +5,8 @@
  */
 import { Button, Field, FilterPill, Input, Loading, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
+import { SETTINGS_UPDATE } from "@ce/core/permissions";
+import { useHolds } from "../../../lib/access.ts";
 import { t } from "../../../messages/index.ts";
 import { sqw, type SequencesWord } from "./messages.ts";
 import { SEND_WINDOW_SECTION, useSendWindow, type SequenceChanges } from "../queries.ts";
@@ -64,6 +66,7 @@ function daysText(days: readonly Day[]): string {
 export function SendWindow({ save }: { save: SequenceChanges["saveWindow"] }) {
   const setting = useSendWindow();
   const [editing, setEditing] = useState<Window | null>(null);
+  const may = useHolds(SETTINGS_UPDATE) !== false;
   if (setting.isPending) return <Loading shape="row" label={t("app.loading")} />;
   if (setting.isLoadingError) return <ApiProblem area="sequences" error={setting.error} />;
   const current = windowOf(setting.data.setting.value);
@@ -77,20 +80,28 @@ export function SendWindow({ save }: { save: SequenceChanges["saveWindow"] }) {
       <div className="ce-sequence__rule">
         <span className="ce-step__title">{sqw("sequences.window.heading")}</span>
         <span>{summary}</span>
-        <div>
-          <Button
-            variant="quiet"
-            onClick={() => {
-              setEditing(current);
-            }}
-          >
-            {sqw("sequences.window.change")}
-          </Button>
-        </div>
+        {may ? (
+          <div>
+            <Button
+              variant="quiet"
+              onClick={() => {
+                save.reset();
+                setEditing(current);
+              }}
+            >
+              {sqw("sequences.window.change")}
+            </Button>
+          </div>
+        ) : (
+          <span className="ui-small">{sqw("sequences.rules.settingsOnly")}</span>
+        )}
       </div>
     );
+  // Both are "HH:MM", so they compare as text.
+  const endsFirst = editing.start !== "" && editing.end !== "" && editing.end <= editing.start;
   const onSubmit = (event: SyntheticEvent) => {
     event.preventDefault();
+    if (endsFirst) return;
     save.mutate(
       {
         path: { section: SEND_WINDOW_SECTION },
@@ -141,7 +152,10 @@ export function SendWindow({ save }: { save: SequenceChanges["saveWindow"] }) {
             }}
           />
         </Field>
-        <Field label={sqw("sequences.window.end")}>
+        <Field
+          label={sqw("sequences.window.end")}
+          error={endsFirst ? sqw("sequences.window.endFirst") : undefined}
+        >
           <Input
             type="time"
             value={editing.end}
@@ -157,7 +171,7 @@ export function SendWindow({ save }: { save: SequenceChanges["saveWindow"] }) {
           busy={save.isPending}
           type="submit"
           variant="primary"
-          disabled={save.isPending || editing.days.length === 0}
+          disabled={save.isPending || editing.days.length === 0 || endsFirst}
         >
           {sqw("sequences.window.save")}
         </Button>

@@ -27,7 +27,10 @@ interface RowProps {
 function DefinitionRow({ attribute, admin, changes, onEdit }: RowProps) {
   const archived = attribute.archivedAt !== null;
   const { title } = attribute;
+  const busy = [changes.archive, changes.restore].find((each) => each.isPending)?.variables;
   const toggle = () => {
+    changes.archive.reset();
+    changes.restore.reset();
     const path = { path: { attributeId: attribute.id } };
     const done = {
       onSuccess: () => {
@@ -67,7 +70,8 @@ function DefinitionRow({ attribute, admin, changes, onEdit }: RowProps) {
             aria-label={aaw(archived ? "attributes.restoreLabel" : "attributes.archiveLabel", {
               title,
             })}
-            disabled={changes.archive.isPending || changes.restore.isPending}
+            busy={busy?.path.attributeId === attribute.id}
+            disabled={busy !== undefined}
             onClick={toggle}
           >
             {aaw(archived ? "attributes.restore" : "attributes.archive")}

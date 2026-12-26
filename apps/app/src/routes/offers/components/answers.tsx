@@ -6,7 +6,10 @@
  */
 import { OFFER_TEXT_MAX_CHARACTERS } from "@ce/core/constants";
 import { Button, EmptyState, Field, Input, Textarea, toast } from "@ce/ui";
-import { useState, type SyntheticEvent } from "react";
+import { useId, useState, type SyntheticEvent } from "react";
+import { OFFERS_UPDATE } from "@ce/core/permissions";
+import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
+import { useHolds } from "../../../lib/access.ts";
 import { ofw } from "./messages.ts";
 import type { Offer, OfferChanges } from "../queries.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
@@ -74,14 +77,19 @@ function AddAnswer({ offer, changes }: { offer: Offer; changes: OfferChanges }) 
           {ofw("offers.answers.add")}
         </Button>
       </div>
+      <ApiProblem area="offers" error={changes.addAnswer.error} />
     </form>
   );
 }
 
 export function Answers({ offer, changes, readOnly }: AnswersProps) {
+  const headingId = useId();
+  const may = useHolds(OFFERS_UPDATE) !== false && !readOnly;
+  // Nothing brings an answer back, so removing one asks first (CR-226).
+  const [removing, setRemoving] = useState<Offer["answers"][number] | null>(null);
   return (
-    <section className="ce-offer__answers" aria-labelledby="offer-answers">
-      <h2 id="offer-answers" className="ui-title">
+    <section className="ce-offer__answers" aria-labelledby={headingId}>
+      <h2 id={headingId} className="ui-title">
         {ofw("offers.answers.heading")}
       </h2>
       <p className="ui-body">{ofw("offers.answers.text")}</p>
@@ -101,16 +109,13 @@ export function Answers({ offer, changes, readOnly }: AnswersProps) {
                   ? ofw("offers.answers.written")
                   : ofw("offers.answers.fromInbox")}
               </p>
-              {readOnly ? null : (
+              {!may ? null : (
                 <div>
                   <Button
                     variant="quiet"
-                    disabled={changes.removeAnswer.isPending}
                     onClick={() => {
-                      changes.removeAnswer.mutate(
-                        { path: { id: offer.id, number: answer.number } },
-                        { onSuccess: () => toast(ofw("offers.answers.removed")) },
-                      );
+                      changes.removeAnswer.reset();
+                      setRemoving(answer);
                     }}
                   >
                     {ofw("offers.answers.remove")}
@@ -121,8 +126,31 @@ export function Answers({ offer, changes, readOnly }: AnswersProps) {
           ))}
         </ul>
       )}
-      {readOnly ? null : <AddAnswer offer={offer} changes={changes} />}
-      <ApiProblem area="offers" error={changes.addAnswer.error ?? changes.removeAnswer.error} />
+      {may ? <AddAnswer offer={offer} changes={changes} /> : null}
+      <ConfirmDialog
+        open={removing !== null}
+        onOpenChange={(open) => {
+          if (!open) setRemoving(null);
+        }}
+        title={ofw("offers.answers.removeTitle")}
+        text={ofw("offers.answers.removeText", { question: removing?.question ?? "" })}
+        confirmLabel={ofw("offers.answers.remove")}
+        caution
+        busy={changes.removeAnswer.isPending}
+        problem={<ApiProblem area="offers" error={changes.removeAnswer.error} />}
+        onConfirm={() => {
+          if (removing === null) return;
+          changes.removeAnswer.mutate(
+            { path: { id: offer.id, number: removing.number } },
+            {
+              onSuccess: () => {
+                setRemoving(null);
+                toast(ofw("offers.answers.removed"));
+              },
+            },
+          );
+        }}
+      />
     </section>
   );
 }

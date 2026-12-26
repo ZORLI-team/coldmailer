@@ -5,7 +5,7 @@ import { useState } from "react";
 import { APP_ROUTES } from "@ce/core/app-routes";
 import { DRAFTS_APPROVE, OFFERS_UPDATE } from "@ce/core/permissions";
 import { PageHeader } from "../../../../components/layout/page-header.tsx";
-import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
+import { ApiProblem, problemText } from "../../../../components/problem/api-problem.tsx";
 import { useHolds } from "../../../../lib/access.ts";
 import { formatDate } from "../../../../lib/format.ts";
 import { useTaskTypesStyles } from "../../../../styles/screens/task-types.ts";
@@ -32,6 +32,7 @@ function PauseType({ id }: { id: string }) {
   const paused = pauses.includes(id);
   return (
     <Button
+      busy={pause.isPending}
       variant={paused ? "secondary" : "caution"}
       disabled={pause.isPending}
       onClick={() => {
@@ -40,6 +41,11 @@ function PauseType({ id }: { id: string }) {
           {
             onSuccess: () => {
               toast(ttw(paused ? "resumedDone" : "pausedDone"));
+            },
+            onError: (error) => {
+              toast(ttw(paused ? "resumeFailed" : "pauseFailed"), {
+                description: problemText(error, "tasks"),
+              });
             },
           },
         );
@@ -52,6 +58,7 @@ function PauseType({ id }: { id: string }) {
 
 function EditType({ type, onRestored }: { type: TaskType; onRestored: () => void }) {
   const { change } = useTypeChanges();
+  const [unsaved, setUnsaved] = useState(false);
   const navigate = useNavigate();
   const pauses = useHolds(DRAFTS_APPROVE) === true;
   const readOnly = useHolds(OFFERS_UPDATE) === false;
@@ -74,6 +81,7 @@ function EditType({ type, onRestored }: { type: TaskType; onRestored: () => void
           action={ttw("save")}
           busy={change.isPending}
           error={change.error}
+          onDirty={setUnsaved}
           onSave={(content) => {
             change.mutate(
               { path: { typeId: type.id }, body: { ...content, version: opened.version } },
@@ -87,7 +95,7 @@ function EditType({ type, onRestored }: { type: TaskType; onRestored: () => void
           }}
         />
       )}
-      <TypeVersions type={type} mayChange={!readOnly} onRestored={onRestored} />
+      <TypeVersions type={type} mayChange={!readOnly} unsaved={unsaved} onRestored={onRestored} />
     </>
   );
 }

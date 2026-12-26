@@ -5,7 +5,7 @@
  * whether MASTER_KEY is a secret or a plain-text variable in Cloudflare.
  */
 import { useSaaSAuth, useSaaSWorkspaces } from "@buildbase/sdk/react";
-import { Button, Icon, Notice, StatusChip } from "@ce/ui";
+import { Button, cn, Icon, Notice, StatusChip } from "@ce/ui";
 import { ActionCard, ActionCardGrid } from "@ce/ui/patterns";
 import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect } from "react";
@@ -58,6 +58,7 @@ export function DonePage({ worker, signedInAs, agentsDone, onAgents, onReview }:
   useEffect(() => {
     void runAll();
   }, [runAll]);
+  const failed = HEALTH.some(({ check }) => stateOf(check, states[check]).tone === "critical");
   const running = HEALTH.some(({ check }) => states[check]?.running === true);
 
   return (
@@ -65,11 +66,14 @@ export function DonePage({ worker, signedInAs, agentsDone, onAgents, onReview }:
       <WizardHeader where={wt("header.complete")} signedInAs={signedInAs} />
       <div className="ce-wizard__page">
         <div className="ce-wizard__intro">
-          <span className="ce-wizard__done-icon" aria-hidden="true">
-            <Icon name="done" />
+          <span
+            className={cn("ce-wizard__done-icon", failed && "ce-wizard__done-icon--caution")}
+            aria-hidden="true"
+          >
+            <Icon name={failed ? "needsYou" : "done"} />
           </span>
-          <h1 className="ui-display">{wt("done.title")}</h1>
-          <p className="ui-body ce-wizard__why">{wt("done.text")}</p>
+          <h1 className="ui-display">{wt(failed ? "done.titleFailed" : "done.title")}</h1>
+          <p className="ui-body ce-wizard__why">{wt(failed ? "done.textFailed" : "done.text")}</p>
         </div>
 
         <section className="ce-wizard__section" aria-labelledby="ce-wizard-checks">

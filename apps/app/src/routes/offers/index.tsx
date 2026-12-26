@@ -28,6 +28,8 @@ import { ofw } from "./components/messages.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { useOffersStyles } from "../../styles/screens/offers.ts";
 import { useOffers } from "./queries.ts";
+import { OFFERS_UPDATE } from "@ce/core/permissions";
+import { useHolds } from "../../lib/access.ts";
 import { formatDate } from "../../lib/format.ts";
 
 export const Route = createFileRoute("/offers/")({
@@ -89,9 +91,11 @@ function OffersScreen() {
         title={ofw("offers.title")}
         text={ofw("offers.text")}
         actions={
-          <Button asChild variant="primary">
-            <Link to={APP_ROUTES.newOffer}>{ofw("offers.new")}</Link>
-          </Button>
+          useHolds(OFFERS_UPDATE) === false ? undefined : (
+            <Button asChild variant="primary">
+              <Link to={APP_ROUTES.newOffer}>{ofw("offers.new")}</Link>
+            </Button>
+          )
         }
       />
       <ShowArchived archived={archived} onChange={setArchived} />

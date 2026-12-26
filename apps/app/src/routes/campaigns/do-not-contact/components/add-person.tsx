@@ -22,6 +22,7 @@ export function AddPerson({ suppress }: { suppress: DoNotContactChanges["suppres
         aria-label={lw("campaigns.dnc.personLabel")}
         onSubmit={(event: SyntheticEvent) => {
           event.preventDefault();
+          suppress.reset();
           setAsking(true);
         }}
       >
@@ -35,7 +36,6 @@ export function AddPerson({ suppress }: { suppress: DoNotContactChanges["suppres
             }}
           />
         </Field>
-        <ApiProblem area="campaigns" error={suppress.error} />
         <div>
           <Button type="submit" disabled={suppress.isPending || address === ""}>
             {lw("campaigns.dnc.personAdd")}
@@ -50,16 +50,15 @@ export function AddPerson({ suppress }: { suppress: DoNotContactChanges["suppres
         confirmLabel={lw("campaigns.dnc.personConfirm")}
         caution
         busy={suppress.isPending}
+        problem={<ApiProblem area="campaigns" error={suppress.error} />}
         onConfirm={() => {
           suppress.mutate(
             { body: { email: address } },
             {
               onSuccess: () => {
                 setEmail("");
-                toast(lw("campaigns.dnc.personAdded"));
-              },
-              onSettled: () => {
                 setAsking(false);
+                toast(lw("campaigns.dnc.personAdded"));
               },
             },
           );

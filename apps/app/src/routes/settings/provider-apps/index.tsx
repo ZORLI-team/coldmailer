@@ -13,6 +13,7 @@ import { SETTINGS_UPDATE } from "@ce/core/permissions";
 import { paw } from "./components/messages.ts";
 import { SettingsHeader } from "../components/settings-header.tsx";
 import { useHolds } from "../../../lib/access.ts";
+import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
 import { AppNotices } from "./components/app-notices.tsx";
 import { AppSheet } from "./components/app-sheet.tsx";
 import { AppsTable } from "./components/apps-table.tsx";
@@ -30,6 +31,10 @@ function ProviderAppsScreen() {
   const session = useReadSession();
   const update = useUpdateApp();
   const [editing, setEditing] = useState<Editing>(null);
+  const [disabling, setDisabling] = useState<ProviderApp | null>(null);
+  const problem = (
+    <ApiProblem area="providerApps" error={update.workspace.error ?? update.instance.error} />
+  );
   const instanceAdmin = session.data?.session.instanceAdmin === true;
   // Members read the apps; Owners and Admins change the workspace's own (settings.update).
   const mayUpdate = useHolds(SETTINGS_UPDATE) !== false;
@@ -42,6 +47,7 @@ function ProviderAppsScreen() {
     const input = { path: { id: app.id }, body: { disabled } };
     const options = {
       onSuccess: () => {
+        setDisabling(null);
         toast(paw(disabled ? "providerApps.disabled" : "providerApps.enabled", { name: app.name }));
       },
     };
@@ -82,17 +88,45 @@ function ProviderAppsScreen() {
       ) : (
         <>
           <AppNotices apps={apps.data.items} />
-          <ApiProblem area="providerApps" error={update.workspace.error ?? update.instance.error} />
+          {disabling === null ? problem : null}
           <AppsTable
             apps={apps.data.items}
             canChange={canChange}
             onEdit={(app) => {
               setEditing({ app });
             }}
-            onToggle={toggle}
+            onToggle={(app) => {
+              // Turning one off stops the mailboxes connected through it, so it asks (CR-226).
+              if (app.disabled) toggle(app);
+              else {
+                update.workspace.reset();
+                update.instance.reset();
+                setDisabling(app);
+              }
+            }}
           />
         </>
       )}
+      <ConfirmDialog
+        open={disabling !== null}
+        onOpenChange={(open) => {
+          if (!open) setDisabling(null);
+        }}
+        title={paw("providerApps.disableTitle", { name: disabling?.name ?? "" })}
+        text={paw(
+          disabling !== null && isInstanceApp(disabling)
+            ? "providerApps.disableInstanceText"
+            : "providerApps.disableText",
+          { count: disabling?.health.mailboxes ?? 0 },
+        )}
+        confirmLabel={paw("providerApps.disable")}
+        caution
+        busy={update.workspace.isPending || update.instance.isPending}
+        problem={problem}
+        onConfirm={() => {
+          if (disabling !== null) toggle(disabling);
+        }}
+      />
       {editing === null ? null : (
         <AppSheet
           app={editing.app}

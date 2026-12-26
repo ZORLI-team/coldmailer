@@ -56,6 +56,8 @@ function ExportRow() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<ProblemError | null>(null);
   const latest = exports.data?.items[0];
+  // A newer one that is still running, or failed, does not hide the last one that is ready (CR-226).
+  const ready = exports.data?.items.find((item) => item.file === "ready");
   const text = exports.isError
     ? drw("rights.export.unavailable")
     : exports.data === undefined
@@ -78,9 +80,13 @@ function ExportRow() {
       text={text}
       action={
         <>
-          {latest?.file === "ready" ? (
-            <Button busy={saving} onClick={() => void download(latest)}>
-              {drw("rights.export.download")}
+          {ready !== undefined ? (
+            <Button busy={saving} onClick={() => void download(ready)}>
+              {ready === latest
+                ? drw("rights.export.download")
+                : drw("rights.export.downloadOf", {
+                    date: formatDate(ready.completedAt ?? ready.requestedAt),
+                  })}
             </Button>
           ) : null}
           <Button

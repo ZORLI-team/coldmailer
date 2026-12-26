@@ -8,6 +8,7 @@
 import { Button, Field, Input, Loading, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../../messages/index.ts";
+import { ConfirmDialog } from "../../../../components/confirm-dialog.tsx";
 import { tdw } from "./messages.ts";
 import { useTrackingSetup, type TrackingChanges } from "../queries.ts";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
@@ -23,11 +24,13 @@ const EMPTY: Draft = { zoneId: "", token: "", cnameTarget: "" };
 export function InstanceSetup({ changes }: { changes: TrackingChanges }) {
   const setup = useTrackingSetup(true);
   const [draft, setDraft] = useState<Draft>(EMPTY);
+  const [replacing, setReplacing] = useState(false);
+  const [forgetting, setForgetting] = useState(false);
   const { saveSetup, forgetSetup } = changes;
   let body;
   if (setup.isPending) body = <Loading shape="row" label={t("app.loading")} />;
   else if (setup.isLoadingError) body = <ApiProblem area="trackingDomains" error={setup.error} />;
-  else if (setup.data.configured)
+  else if (setup.data.configured && !replacing)
     body = (
       <div className="ce-app-settings__row">
         <span className="ce-app-settings__text">
@@ -42,12 +45,20 @@ export function InstanceSetup({ changes }: { changes: TrackingChanges }) {
           </span>
         </span>
         <Button
-          disabled={forgetSetup.isPending}
           onClick={() => {
-            forgetSetup.mutate(
-              {},
-              { onSuccess: () => toast(tdw("trackingDomains.setup.forgotten")) },
-            );
+            saveSetup.reset();
+            // Its zone id is not shown again, only the zone's name; the target stays unless changed.
+            setDraft({ ...EMPTY, cnameTarget: setup.data.cnameTarget ?? "" });
+            setReplacing(true);
+          }}
+        >
+          {tdw("trackingDomains.setup.replace")}
+        </Button>
+        <Button
+          variant="quiet"
+          onClick={() => {
+            forgetSetup.reset();
+            setForgetting(true);
           }}
         >
           {tdw("trackingDomains.setup.forget")}
@@ -72,6 +83,7 @@ export function InstanceSetup({ changes }: { changes: TrackingChanges }) {
         {
           onSuccess: () => {
             setDraft(EMPTY);
+            setReplacing(false);
             toast(tdw("trackingDomains.setup.saved"));
           },
         },
@@ -113,6 +125,15 @@ export function InstanceSetup({ changes }: { changes: TrackingChanges }) {
               ? tdw("trackingDomains.setup.testing")
               : tdw("trackingDomains.setup.save")}
           </Button>
+          {replacing ? (
+            <Button
+              onClick={() => {
+                setReplacing(false);
+              }}
+            >
+              {t("app.cancel")}
+            </Button>
+          ) : null}
         </div>
       </form>
     );
@@ -122,7 +143,28 @@ export function InstanceSetup({ changes }: { changes: TrackingChanges }) {
       <h2 className="ui-title">{tdw("trackingDomains.setup.heading")}</h2>
       <p className="ui-body">{tdw("trackingDomains.setup.text")}</p>
       {body}
-      <ApiProblem area="trackingDomains" error={saveSetup.error ?? forgetSetup.error} />
+      <ApiProblem area="trackingDomains" error={saveSetup.error} />
+      <ConfirmDialog
+        open={forgetting}
+        onOpenChange={setForgetting}
+        title={tdw("trackingDomains.setup.forgetTitle")}
+        text={tdw("trackingDomains.setup.forgetText")}
+        confirmLabel={tdw("trackingDomains.setup.forget")}
+        caution
+        busy={forgetSetup.isPending}
+        problem={<ApiProblem area="trackingDomains" error={forgetSetup.error} />}
+        onConfirm={() => {
+          forgetSetup.mutate(
+            {},
+            {
+              onSuccess: () => {
+                setForgetting(false);
+                toast(tdw("trackingDomains.setup.forgotten"));
+              },
+            },
+          );
+        }}
+      />
     </section>
   );
 }

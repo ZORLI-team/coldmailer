@@ -222,7 +222,7 @@ describe("the Mailboxes screen", () => {
     expect(banner?.textContent).toContain("Its sends are paused and nothing was lost.");
     await userEvent.click(within(banner as HTMLElement).getByRole("link", { name: "Reconnect" }));
     await waitFor(() => {
-      expect(currentPath()).toBe("/mailboxes/connect");
+      expect(currentPath()).toBe("/mailboxes/connect?provider=google");
     });
   });
 

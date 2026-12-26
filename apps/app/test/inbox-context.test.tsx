@@ -73,6 +73,8 @@ function routes() {
         items: [
           {
             id: MESSAGE,
+            mailboxAddress: "sam@trybrightside.example",
+            to: ["priya@copperleafdigital.example"],
             mailboxId: "mbx_01JD0000000000000000000001",
             threadId: PRIYA,
             purpose: "reply",

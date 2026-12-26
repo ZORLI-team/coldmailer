@@ -24,6 +24,7 @@ import { useState } from "react";
 import { APP_ROUTES } from "@ce/core/app-routes";
 import { OFFERS_UPDATE } from "@ce/core/permissions";
 import { useHolds } from "../../../lib/access.ts";
+import { useEditingBase } from "../../../lib/editing-base.ts";
 import { t } from "../../../messages/index.ts";
 import { AgentFill } from "../../../components/guide/agent-fill.tsx";
 import { gt } from "../../../components/guide/messages.ts";
@@ -164,10 +165,7 @@ function PersonaTabs({ persona }: { persona: Persona }) {
   const open = useOpenTab(tabs, Route.useSearch().tab);
   const changes = usePersonaChanges();
   const saved = usePersona(id, undefined);
-  const [unsaved, setUnsaved] = useState(false);
-  // The version being edited. A newer one a teammate saved waits while there is typing to lose.
-  const [base, setBase] = useState(persona);
-  if (persona.version > base.version && !unsaved) setBase(persona);
+  const { base, setBase, unsaved, setUnsaved } = useEditingBase(persona);
   const editing = open === "fits" || open === "signals";
   return (
     <>

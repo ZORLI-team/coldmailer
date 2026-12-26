@@ -70,7 +70,6 @@ export function CampaignEnrolments({
       />
     );
   else {
-    const held = campaign.status === "draft" || campaign.status === "paused";
     body = (
       <Table className="ce-campaign__table ce-campaign__table--stack">
         <TableCaption>{lw("campaigns.enrolments.caption")}</TableCaption>
@@ -84,7 +83,6 @@ export function CampaignEnrolments({
         <TableBody>
           {enrolments.items.map((enrolment) => {
             const state = stateOf(enrolment);
-            const live = enrolment.status === "active" || enrolment.status === "paused";
             return (
               <TableRow key={enrolment.id}>
                 <TableCell>
@@ -102,15 +100,7 @@ export function CampaignEnrolments({
                         <StatusChip tone={state.tone}>{sqw(state.label)}</StatusChip>
                       )
                     }
-                    secondary={
-                      held && live
-                        ? lw(
-                            campaign.status === "draft"
-                              ? "campaigns.enrolments.waitsLaunch"
-                              : "campaigns.enrolments.waitsResume",
-                          )
-                        : stateText(enrolment, waitingLine)
-                    }
+                    secondary={stateText(enrolment, waitingLine)}
                   />
                 </TableCell>
                 <TableCell>

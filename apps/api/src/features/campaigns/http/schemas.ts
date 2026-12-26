@@ -244,6 +244,9 @@ export const contactCountsSchema = z
         count: z.number().int().positive(),
       }),
     ),
+    replied: z.number().int().nonnegative().openapi({
+      description: "How many of the stopped ones answered or booked a meeting.",
+    }),
     stuck: z.array(z.string()).openapi({
       description: "The keys of its emails stuck while they were sent, for `/v1/sends/stuck`.",
     }),

@@ -7,7 +7,7 @@ import { Button, Field, Input, Notice } from "@ce/ui";
 import { BOOKING_LABEL_MAX_CHARACTERS } from "@ce/core/constants";
 import { useState, type SyntheticEvent } from "react";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
-import { CopyValue } from "../../components/copy-value.tsx";
+import { CopyValue } from "../../../../components/copy-value.tsx";
 import type { BookingChanges } from "../queries.ts";
 import { bkw, type BookingWord } from "./messages.ts";
 import { WithLink } from "./with-link.tsx";

@@ -12,7 +12,7 @@ import { Button, Loading, Notice, StatusChip } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
 import { t } from "../../../../messages/index.ts";
-import { CopyValue } from "../../components/copy-value.tsx";
+import { CopyValue } from "../../../../components/copy-value.tsx";
 import { SettingsHeader } from "../../components/settings-header.tsx";
 import { Abilities } from "./abilities.tsx";
 import { Clients } from "./clients.tsx";

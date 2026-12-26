@@ -12,7 +12,7 @@ import { isApiError, useSaveSetupBuildBase } from "@ce/client";
 import { DEFAULT_BUILDBASE_SERVER_URL } from "@ce/core/deployment";
 import { Button, Field, Input } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
-import { SIGN_IN_PATH } from "../../../../config/public-paths.ts";
+import { redirectUrl } from "../../components/redirect-url.ts";
 import {
   accessBody,
   refusedFields,
@@ -40,11 +40,6 @@ const hint = (name: FieldName): WizardKey => `buildbase.${name}.hint`;
 
 /** BuildBase's answer when the auth client does not list the redirect URL. */
 const RETURN_URL_REFUSED = "setup.return_url_refused";
-
-/** The address BuildBase sends people back to: this app's own sign-in page. */
-export function redirectUrl(): string {
-  return `${window.location.origin}${SIGN_IN_PATH}`;
-}
 
 interface FormProps {
   access: SetupAccess;
@@ -150,6 +145,24 @@ export interface BuildBaseStepProps {
 
 const REDIRECT_REFUSED_ID = "ce-wizard-redirect-refused";
 
+/** The redirect URL to copy, and what to do when BuildBase refused it. */
+export function RedirectUrl({ refused }: { refused: boolean }) {
+  return (
+    <>
+      <CopyValue
+        value={redirectUrl()}
+        name={wt("buildbase.redirect")}
+        {...(refused ? { attention: REDIRECT_REFUSED_ID } : {})}
+      />
+      {refused ? (
+        <p id={REDIRECT_REFUSED_ID} className="ui-small ce-wizard__attention" role="alert">
+          {wt("buildbase.redirectRefused")}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 function ConsoleSteps({ redirectRefused }: { redirectRefused: boolean }) {
   return (
     <div className="ce-wizard__panel">
@@ -158,18 +171,10 @@ function ConsoleSteps({ redirectRefused }: { redirectRefused: boolean }) {
         <li>{wt("buildbase.one")}</li>
         <li>
           <span>{wt("buildbase.two")}</span>
-          <CopyValue
-            value={redirectUrl()}
-            name={wt("buildbase.redirect")}
-            {...(redirectRefused ? { attention: REDIRECT_REFUSED_ID } : {})}
-          />
-          {redirectRefused ? (
-            <p id={REDIRECT_REFUSED_ID} className="ui-small ce-wizard__attention" role="alert">
-              {wt("buildbase.redirectRefused")}
-            </p>
-          ) : null}
+          <RedirectUrl refused={redirectRefused} />
         </li>
         <li>{wt("buildbase.three")}</li>
+        <li>{wt("buildbase.methods")}</li>
         <li>{wt("buildbase.four")}</li>
       </ol>
     </div>

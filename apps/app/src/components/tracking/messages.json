@@ -15,6 +15,7 @@
   "tracking.saved": "Tracking saved",
   "tracking.loading": "Loading tracking",
   "tracking.readOnly": "Only someone who may launch campaigns changes tracking.",
+  "tracking.archived": "An archived campaign keeps its tracking as it was.",
   "tracking.settingsLink": "Open Settings, Tracking domains",
   "tracking.openedClicked": "Opens and clicks",
   "tracking.activity": "{opens} opens, {clicks} clicks",

@@ -7,6 +7,8 @@
  */
 import { Button, Field, Input, Loading, Notice, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
+import { SETTINGS_UPDATE } from "@ce/core/permissions";
+import { useHolds } from "../../../lib/access.ts";
 import { t } from "../../../messages/index.ts";
 import { sqw } from "./messages.ts";
 import { lw } from "../../campaigns/components/messages.ts";
@@ -23,6 +25,7 @@ import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 export function ComplianceFooter({ save }: { save: SequenceChanges["saveSetting"] }) {
   const setting = useComplianceFooter();
   const [editing, setEditing] = useState<Footer | null>(null);
+  const may = useHolds(SETTINGS_UPDATE) !== false;
   if (setting.isPending) return <Loading shape="row" label={t("app.loading")} />;
   if (setting.isLoadingError) return <ApiProblem area="sequences" error={setting.error} />;
   const current = footerOf(setting.data.setting.value);
@@ -42,20 +45,24 @@ export function ComplianceFooter({ save }: { save: SequenceChanges["saveSetting"
           </Notice>
         )}
         <span className="ui-small">{sqw("sequences.rules.footerText")}</span>
-        <div>
-          <Button
-            variant="quiet"
-            onClick={() => {
-              save.reset();
-              setEditing({
-                postalAddress: current.postalAddress,
-                optOutLine: current.optOutLine || lw("campaigns.rules.optOutDefault"),
-              });
-            }}
-          >
-            {sqw(completeFooter(current) ? "sequences.footer.change" : "sequences.footer.add")}
-          </Button>
-        </div>
+        {may ? (
+          <div>
+            <Button
+              variant="quiet"
+              onClick={() => {
+                save.reset();
+                setEditing({
+                  postalAddress: current.postalAddress,
+                  optOutLine: current.optOutLine || lw("campaigns.rules.optOutDefault"),
+                });
+              }}
+            >
+              {sqw(completeFooter(current) ? "sequences.footer.change" : "sequences.footer.add")}
+            </Button>
+          </div>
+        ) : (
+          <span className="ui-small">{sqw("sequences.rules.settingsOnly")}</span>
+        )}
       </div>
     );
   const onSubmit = (event: SyntheticEvent) => {

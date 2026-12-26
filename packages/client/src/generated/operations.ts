@@ -1327,6 +1327,7 @@ export interface Operations {
           | "createdAt"
           | "endedAt"
           | "needsALook"
+          | "heldBy"
           | "nextAt"
         )[];
       };
@@ -1656,6 +1657,7 @@ export interface Operations {
           | "createdAt"
           | "endedAt"
           | "needsALook"
+          | "heldBy"
           | "nextAt"
         )[];
       };
@@ -1903,6 +1905,7 @@ export interface Operations {
           | "detail"
           | "nextAt"
           | "enrollmentId"
+          | "sequenceId"
           | "campaignId"
           | "campaignName"
           | "taskId"

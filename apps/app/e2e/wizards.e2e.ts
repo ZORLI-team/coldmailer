@@ -69,8 +69,16 @@ async function addGoogleApp(page: Page): Promise<void> {
   await sheet.waitFor({ state: "detached" });
 }
 
+/**
+ * A page signed in on its own: the API limits how many requests a session
+ * makes in a minute, and these checks open more pages than one session may.
+ */
 async function themed(width: number, theme: string): Promise<Page> {
-  const page = await founder.newPage();
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(`${stack.appOrigin}/campaigns/new`);
+  await page.getByRole("button", { name: "Continue to sign in" }).click();
+  await onStep(page, TITLES.offer);
   await page.setViewportSize({ width, height: 900 });
   await touchBelowDesktop(page, width);
   await page.addInitScript((choice) => {
@@ -244,6 +252,6 @@ describe("new campaign", () => {
           await onStep(page, title);
           await checkPage(page, String(title));
         }
-        await page.close();
+        await page.context().close();
       });
 });

@@ -18,6 +18,9 @@ import {
   TableStack,
 } from "@ce/ui";
 import { useWaitingLine } from "../../../components/waiting/waiting.ts";
+import { CAMPAIGNS_LAUNCH } from "@ce/core/permissions";
+import { useHolds } from "../../../lib/access.ts";
+import { lw } from "../../campaigns/components/messages.ts";
 import { sqw } from "./messages.ts";
 import type { Enrolment, Mailbox } from "../queries.ts";
 import { dateOf, stateOf } from "./labels.ts";
@@ -40,6 +43,7 @@ export function EnrollmentsTable({
   onStop,
 }: EnrollmentsTableProps) {
   const waitingLine = useWaitingLine();
+  const may = useHolds(CAMPAIGNS_LAUNCH) !== false;
   const addressOf = (id: string) =>
     mailboxes.find((mailbox) => mailbox.id === id)?.address ??
     sqw("sequences.enrolments.mailboxGone");
@@ -72,7 +76,13 @@ export function EnrollmentsTable({
               </TableCell>
               <TableCell>
                 <TableStack
-                  primary={<StatusChip tone={state.tone}>{sqw(state.label)}</StatusChip>}
+                  primary={
+                    enrolment.needsALook ? (
+                      <StatusChip tone="caution">{lw("campaigns.stuck.chip")}</StatusChip>
+                    ) : (
+                      <StatusChip tone={state.tone}>{sqw(state.label)}</StatusChip>
+                    )
+                  }
                   secondary={stateText(enrolment, waitingLine)}
                 />
               </TableCell>
@@ -95,7 +105,7 @@ export function EnrollmentsTable({
                   : dateOf(enrolment.lastSentAt)}
               </TableCell>
               <TableCell>
-                {live ? (
+                {live && may ? (
                   <Button
                     variant="quiet"
                     disabled={busy}

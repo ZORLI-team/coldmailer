@@ -8,6 +8,8 @@
  */
 import { Button, toast } from "@ce/ui";
 import { useId } from "react";
+import { fillMessage } from "../messages/fill.ts";
+import words from "./copy-value.json";
 
 /** How many characters of the end stay visible, so "/mcp" and the host's end show. */
 const TAIL_LENGTH = 16;
@@ -32,14 +34,21 @@ export interface CopyValueProps {
   value: string;
   /** What the value is, shown above it. */
   label: string;
-  /** The button's words ("Copy") and its full name ("Copy MCP address"). */
-  copy: string;
-  copyName: string;
-  copied: string;
-  copyFailed: string;
+  /** The button's words, its full name and what follows, where the usual ones do not fit. */
+  copy?: string;
+  copyName?: string;
+  copied?: string;
+  copyFailed?: string;
 }
 
-export function CopyValue({ value, label, copy, copyName, copied, copyFailed }: CopyValueProps) {
+export function CopyValue({
+  value,
+  label,
+  copy = words.copy,
+  copyName = fillMessage(words.named, { label }),
+  copied = words.copied,
+  copyFailed = words.failed,
+}: CopyValueProps) {
   const labelId = useId();
   const cut = Math.max(0, value.length - TAIL_LENGTH);
   return (

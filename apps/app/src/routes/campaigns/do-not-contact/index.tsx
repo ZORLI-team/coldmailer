@@ -23,6 +23,7 @@ import {
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type SyntheticEvent } from "react";
 import { APP_ROUTES } from "@ce/core/app-routes";
+import { CAMPAIGNS_LAUNCH } from "@ce/core/permissions";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { lw } from "../components/messages.ts";
 import { dateOf } from "../../sequences/components/labels.ts";
@@ -30,6 +31,9 @@ import { useSequencesStyles } from "../../../styles/screens/sequences.ts";
 import { useCampaignsStyles } from "../../../styles/screens/campaigns.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
+import { RoleLock } from "../../../components/role-lock.tsx";
+import { useHolds } from "../../../lib/access.ts";
+import { t } from "../../../messages/index.ts";
 import { AddPerson } from "./components/add-person.tsx";
 import { useDoNotContact, useDoNotContactChanges } from "../queries.ts";
 
@@ -42,6 +46,7 @@ function DoNotContactScreen() {
   useCampaignsStyles();
   const list = useDoNotContact();
   const changes = useDoNotContactChanges();
+  const may = useHolds(CAMPAIGNS_LAUNCH) !== false;
   const [csv, setCsv] = useState("");
   // CR-139: removing a domain lets campaigns write there again, so it asks first.
   const [removing, setRemoving] = useState<string | null>(null);
@@ -94,16 +99,19 @@ function DoNotContactScreen() {
                 })}
               </TableCell>
               <TableCell>
-                <Button
-                  variant="quiet"
-                  disabled={changes.remove.isPending}
-                  aria-label={lw("campaigns.dnc.removeFor", { domain: row.domain })}
-                  onClick={() => {
-                    setRemoving(row.domain);
-                  }}
-                >
-                  {lw("campaigns.dnc.remove")}
-                </Button>
+                {may ? (
+                  <Button
+                    variant="quiet"
+                    disabled={changes.remove.isPending}
+                    aria-label={lw("campaigns.dnc.removeFor", { domain: row.domain })}
+                    onClick={() => {
+                      changes.remove.reset();
+                      setRemoving(row.domain);
+                    }}
+                  >
+                    {lw("campaigns.dnc.remove")}
+                  </Button>
+                ) : null}
               </TableCell>
             </TableRow>
           ))}
@@ -118,34 +126,36 @@ function DoNotContactScreen() {
         title={lw("campaigns.dnc.title")}
         text={lw("campaigns.dnc.text")}
       />
-      <form
-        className="ce-sequence__rules"
-        onSubmit={submit}
-        aria-label={lw("campaigns.dnc.importLabel")}
-      >
-        <Field label={lw("campaigns.dnc.csv")} hint={lw("campaigns.dnc.csvHint")}>
-          <Textarea
-            value={csv}
-            rows={4}
-            spellCheck={false}
-            onChange={(event) => {
-              setCsv(event.target.value);
-            }}
-          />
-        </Field>
-        <ApiProblem area="campaigns" error={changes.add.error} />
-        <div>
-          <Button
-            busy={changes.add.isPending}
-            type="submit"
-            variant="primary"
-            disabled={changes.add.isPending || csv.trim() === ""}
-          >
-            {lw("campaigns.dnc.import")}
-          </Button>
-        </div>
-      </form>
-      <AddPerson suppress={changes.suppress} />
+      <RoleLock permission={CAMPAIGNS_LAUNCH} text={t("campaigns.forbidden")}>
+        <form
+          className="ce-sequence__rules"
+          onSubmit={submit}
+          aria-label={lw("campaigns.dnc.importLabel")}
+        >
+          <Field label={lw("campaigns.dnc.csv")} hint={lw("campaigns.dnc.csvHint")}>
+            <Textarea
+              value={csv}
+              rows={4}
+              spellCheck={false}
+              onChange={(event) => {
+                setCsv(event.target.value);
+              }}
+            />
+          </Field>
+          <ApiProblem area="campaigns" error={changes.add.error} />
+          <div>
+            <Button
+              busy={changes.add.isPending}
+              type="submit"
+              variant="primary"
+              disabled={changes.add.isPending || csv.trim() === ""}
+            >
+              {lw("campaigns.dnc.import")}
+            </Button>
+          </div>
+        </form>
+        <AddPerson suppress={changes.suppress} />
+      </RoleLock>
       {body}
       <ConfirmDialog
         open={removing !== null}
@@ -157,13 +167,15 @@ function DoNotContactScreen() {
         confirmLabel={lw("campaigns.dnc.confirm")}
         caution
         busy={changes.remove.isPending}
+        problem={<ApiProblem area="campaigns" error={changes.remove.error} />}
         onConfirm={() => {
           if (removing === null) return;
           changes.remove.mutate(
             { path: { domain: removing } },
             {
-              onSettled: () => {
+              onSuccess: () => {
                 setRemoving(null);
+                toast(lw("campaigns.dnc.removed", { domain: removing }));
               },
             },
           );

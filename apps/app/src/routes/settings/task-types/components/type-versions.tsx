@@ -17,6 +17,8 @@ import {
   toast,
 } from "@ce/ui";
 import { useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
+import { ConfirmDialog } from "../../../../components/confirm-dialog.tsx";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { formatDate } from "../../../../lib/format.ts";
 import {
@@ -37,8 +39,9 @@ interface VersionsProps extends TypeVersionsProps {
   items: readonly TypeVersion[];
 }
 
-function Versions({ type, mayChange, onRestored, items }: VersionsProps) {
+function Versions({ type, mayChange, unsaved, onRestored, items }: VersionsProps) {
   const { change } = useTypeChanges();
+  const [asking, setAsking] = useState<TypeVersion | null>(null);
   const goBack = ({ version, content }: TypeVersion) => {
     change.mutate(
       { path: { typeId: type.id }, body: { ...content, version: type.version } },
@@ -87,7 +90,9 @@ function Versions({ type, mayChange, onRestored, items }: VersionsProps) {
                       aria-label={ttw("versions.back.label", { version: item.version })}
                       disabled={change.isPending}
                       onClick={() => {
-                        goBack(item);
+                        // It starts the form anew, so typing there is asked about first (CR-226).
+                        if (unsaved) setAsking(item);
+                        else goBack(item);
                       }}
                     >
                       {ttw("versions.back")}
@@ -99,6 +104,20 @@ function Versions({ type, mayChange, onRestored, items }: VersionsProps) {
           </TableBody>
         </Table>
       </div>
+      <ConfirmDialog
+        open={asking !== null}
+        onOpenChange={(open) => {
+          if (!open) setAsking(null);
+        }}
+        title={ttw("versions.back.title", { version: asking?.version ?? 0 })}
+        text={ttw("versions.back.text")}
+        confirmLabel={ttw("versions.back")}
+        caution
+        onConfirm={() => {
+          if (asking !== null) goBack(asking);
+          setAsking(null);
+        }}
+      />
     </>
   );
 }
@@ -106,6 +125,8 @@ function Versions({ type, mayChange, onRestored, items }: VersionsProps) {
 export interface TypeVersionsProps {
   type: TaskType;
   mayChange: boolean;
+  /** The form above holds changes that are not saved. */
+  unsaved: boolean;
   /** An earlier version is in use again. */
   onRestored: () => void;
 }
@@ -113,7 +134,7 @@ export interface TypeVersionsProps {
 /** The type that suggests changes; it does not look at itself. */
 const IMPROVE_TYPE = "improve_type";
 
-export function TypeVersions({ type, mayChange, onRestored }: TypeVersionsProps) {
+export function TypeVersions({ type, mayChange, unsaved, onRestored }: TypeVersionsProps) {
   const versions = useTypeVersions(type.id);
   const { improve } = useTypeChanges();
   const navigate = useNavigate();
@@ -147,6 +168,7 @@ export function TypeVersions({ type, mayChange, onRestored }: TypeVersionsProps)
         <Versions
           type={type}
           mayChange={mayChange}
+          unsaved={unsaved}
           onRestored={onRestored}
           items={versions.data.items}
         />

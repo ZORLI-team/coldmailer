@@ -7,7 +7,7 @@
   "setup.problem.notInstanceAdmin": "Only an instance admin can change setup.",
   "setup.problem.originsInvalid": "These app addresses cannot be used: each must be an https address (scheme and host only) on the API's own domain.",
   "setup.problem.originsExcludeCaller": "The list leaves out the address you are using, so saving it would lock this page out. Add this address, or leave the list empty to use the default.",
-  "setup.problem.returnUrlRefused": "BuildBase does not accept this app's redirect URL yet. Add the redirect URL shown on this step to the web auth client in the BuildBase console, then press Test and save again.",
+  "setup.problem.returnUrlRefused": "BuildBase does not accept this app's redirect URL yet. Copy the redirect URL shown here, add it to the web auth client in the BuildBase console, then press Test and save again.",
   "setup.problem.secretMissing": "There is no saved value to keep for these BuildBase secrets. Enter them, then try again.",
   "setup.problem.credentialsRefused": "BuildBase refused these details. Check the marked fields against the BuildBase console, then try again.",
   "setup.problem.clientSecretRefused": "BuildBase refused this app's sign-in client: the client secret saved here is not the current one. Save the current client secret on the setup page.",

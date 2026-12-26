@@ -12,8 +12,10 @@ import {
   TASK_TOOLS_MAX,
 } from "@ce/core/constants";
 import { Button, CheckboxField, Field, Input, Notice, Textarea } from "@ce/ui";
-import { useState, type SyntheticEvent } from "react";
+import { useEffect, useState, type SyntheticEvent } from "react";
 import { ApiProblem, type ProblemError } from "../../../../components/problem/api-problem.tsx";
+import { UnsavedGuard } from "../../../../components/unsaved/unsaved-guard.tsx";
+import { useUnsavedDraft } from "../../../../components/unsaved/use-unsaved-draft.ts";
 import { Choose } from "../../../tasks/components/choose.tsx";
 import { newField, readDraft, wholeNumber, type TypeContent, type TypeDraft } from "./draft.ts";
 import { FieldEditor, Words } from "./field-editor.tsx";
@@ -198,11 +200,19 @@ export interface TypeFormProps {
   busy: boolean;
   error: ProblemError | null;
   onSave: (content: TypeContent) => void;
+  /** Told whether something here is not saved yet. */
+  onDirty?: (dirty: boolean) => void;
 }
 
-export function TypeForm({ first, needed = [], action, busy, error, onSave }: TypeFormProps) {
+export function TypeForm(props: TypeFormProps) {
+  const { first, needed = [], action, busy, error, onSave, onDirty } = props;
   const [draft, setDraft] = useState(first);
   const [tried, setTried] = useState(false);
+  const unsaved = useUnsavedDraft(draft, first, error);
+  const { dirty } = unsaved;
+  useEffect(() => {
+    onDirty?.(dirty);
+  }, [dirty, onDirty]);
   const content = readDraft(draft);
   const part: PartProps = {
     draft,
@@ -215,10 +225,13 @@ export function TypeForm({ first, needed = [], action, busy, error, onSave }: Ty
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
     setTried(true);
-    if (content !== null) onSave(content);
+    if (content === null) return;
+    unsaved.submit();
+    onSave(content);
   };
   return (
     <form onSubmit={submit} className="ce-task-type" aria-label={action} noValidate>
+      <UnsavedGuard dirty={unsaved.dirty} />
       <What {...part} />
       <Fields {...part} />
       <Rules {...part} />

@@ -13,6 +13,8 @@ import { useReadSession } from "@ce/client";
 import { Button, Loading, Notice } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
+import { CopyValue } from "../../../components/copy-value.tsx";
+import { redirectUrl } from "../../setup/components/redirect-url.ts";
 import { suw } from "../../setup/components/messages.ts";
 import { SettingsHeader } from "../components/settings-header.tsx";
 import { OriginsStep } from "../../setup/components/origins-step.tsx";
@@ -58,7 +60,9 @@ function DeploymentScreen() {
 
   let body;
   let actions;
-  if (!session.isPending && !admin)
+  if (session.isLoadingError)
+    body = <ApiProblem area="deployment" title={dt("loadFailed")} error={session.error} />;
+  else if (!session.isPending && !admin)
     body = (
       <Notice tone="caution" title={dt("notAdmin.title")}>
         {dt("notAdmin.text")}
@@ -141,6 +145,7 @@ function Sections({ data, changes, checks, apiBaseUrl, back }: SectionsProps) {
           dt("buildbase.pass", { serverUrl: text(details["serverUrl"]) }),
         )}
       >
+        <CopyValue label={dt("buildbase.redirect")} value={redirectUrl()} />
         {buildbase === null ? null : (
           <BuildBaseForm
             key={`${buildbase.orgId}:${buildbase.clientId}:${buildbase.serverUrl}`}

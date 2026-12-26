@@ -13,6 +13,7 @@ import {
   readyRoutes,
   setupRoutes,
 } from "./fixtures/fake-api.ts";
+import { overview } from "./fixtures/deployment.ts";
 import { renderAppAt } from "./fixtures/render-app.tsx";
 import { resetSdk } from "./fixtures/sdk.ts";
 import {
@@ -173,6 +174,7 @@ describe("the setup checklist", () => {
         setup: status({ status: "complete", buildbase: BUILDBASE, adminClaimed: true }),
         via: "admin",
       });
+    network.routes[`GET ${API}/v1/deployment`] = () => json(200, overview());
     await enterToken("abcde-fghij-klmno-pqrst");
     await screen.findByText("You are this instance's admin.");
   });

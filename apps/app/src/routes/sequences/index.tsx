@@ -19,6 +19,8 @@ import {
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
+import { CAMPAIGNS_LAUNCH } from "@ce/core/permissions";
+import { useHolds } from "../../lib/access.ts";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { useState } from "react";
 import { NothingArchived, ShowArchived } from "../../components/archive-control.tsx";
@@ -79,9 +81,11 @@ function SequencesScreen() {
         title={sqw("sequences.title")}
         text={sqw("sequences.text")}
         actions={
-          <Button asChild variant="primary">
-            <Link to={APP_ROUTES.newSequence}>{sqw("sequences.new")}</Link>
-          </Button>
+          useHolds(CAMPAIGNS_LAUNCH) === false ? undefined : (
+            <Button asChild variant="primary">
+              <Link to={APP_ROUTES.newSequence}>{sqw("sequences.new")}</Link>
+            </Button>
+          )
         }
       />
       <ShowArchived archived={archived} onChange={setArchived} />
