@@ -1,18 +1,10 @@
 /**
- * How research reads each company for a persona: the pages to look for, the
- * page budget (up to RESEARCH_MAX_PAGES) and the fit score that qualifies a
- * company (out of FIT_SCORE_MAX), with the why note.
+ * How research reads each company for a persona: the pages to look for and the
+ * page budget (up to RESEARCH_MAX_PAGES), with the why note. The rules alone
+ * decide whether a company fits, so no score is asked for (CR-222).
  */
-import { FIT_SCORE_MAX, RESEARCH_MAX_PAGES } from "@ce/core/constants";
-import {
-  Field,
-  Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@ce/ui";
+import { RESEARCH_MAX_PAGES } from "@ce/core/constants";
+import { Field, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ce/ui";
 import { pew } from "./messages.ts";
 import type { PersonaDraft } from "./draft.ts";
 import { Part } from "./part.tsx";
@@ -31,7 +23,7 @@ export function ResearchField({
   onChange,
 }: {
   value: Research;
-  problems: { maxPages: string | undefined; fitThreshold: string | undefined };
+  problems: { maxPages: string | undefined };
   onChange: (next: Research) => void;
 }) {
   const change = (next: Partial<Research>) => {
@@ -48,46 +40,31 @@ export function ResearchField({
           change({ pages });
         }}
       />
-      <div className="ce-persona__pair">
-        <Field
-          label={pew("personas.research.maxPages")}
-          hint={pew("personas.research.maxPagesHint", { max: RESEARCH_MAX_PAGES })}
-          error={problems.maxPages}
-        >
-          {(control) => (
-            <Select
-              value={value.maxPages}
-              onValueChange={(maxPages) => {
-                change({ maxPages });
-              }}
-            >
-              <SelectTrigger {...control}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {PAGE_BUDGETS.map((pages) => (
-                  <SelectItem key={pages} value={pages}>
-                    {pages}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        </Field>
-        <Field
-          label={pew("personas.research.fitThreshold")}
-          hint={pew("personas.research.fitThresholdHint", { max: FIT_SCORE_MAX })}
-          error={problems.fitThreshold}
-        >
-          <Input
-            inputMode="numeric"
-            value={value.fitThreshold}
-            onChange={(event) => {
-              change({ fitThreshold: event.target.value });
+      <Field
+        label={pew("personas.research.maxPages")}
+        hint={pew("personas.research.maxPagesHint", { max: RESEARCH_MAX_PAGES })}
+        error={problems.maxPages}
+      >
+        {(control) => (
+          <Select
+            value={value.maxPages}
+            onValueChange={(maxPages) => {
+              change({ maxPages });
             }}
-          />
-        </Field>
-      </div>
+          >
+            <SelectTrigger {...control}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {PAGE_BUDGETS.map((pages) => (
+                <SelectItem key={pages} value={pages}>
+                  {pages}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </Field>
       <WhyField
         value={value.why}
         onChange={(why) => {

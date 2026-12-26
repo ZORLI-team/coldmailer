@@ -60,6 +60,8 @@
   "review.problem.beingRewritten": "This email was sent back, and an agent is writing it again. It comes back here when it is done.",
   "review.problem.sampleUnread": "Some of the emails you were given to read are not approved yet.",
   "review.problem.groupChanged": "This group changed since you opened it. Look at it again.",
+  "review.problem.alreadySent": "This first email was sent already, so it cannot be approved again.",
+  "review.problem.lint": "This email would not be sent: a subject or a text is too long, it has too many links, or it holds a part that is not filled in. Edit it, then approve it.",
   "review.problem.noAgents": "Your agents do not write first emails yet. Switch that on in Settings, Task types, or read these one by one.",
   "review.problem.emailChanged": "The email changed since you opened it. Read it again, then approve.",
   "mailboxes.problem.domain": "Its sending domain's checks are not passing, so nothing can be sent. Fix the domain's records first.",

@@ -7883,6 +7883,10 @@
               "required": ["number", "text", "about", "sources"]
             }
           },
+          "skipped": {
+            "type": ["string", "null"],
+            "description": "Why an agent asked to write this email again would not, in its words; null when none refused."
+          },
           "review": { "$ref": "#/components/schemas/ReviewDecision" }
         },
         "required": [
@@ -7911,6 +7915,7 @@
           "followUps",
           "sentBy",
           "claims",
+          "skipped",
           "review"
         ]
       },
@@ -7951,6 +7956,14 @@
             "additionalProperties": { "type": "string", "maxLength": 600 },
             "description": "New texts by slot name (the item's `aiSlots`); a slot left out keeps its text.",
             "example": { "subject": "Your reminder emails", "ask": "Worth a short call next week?" }
+          },
+          "editedAt": {
+            "type": ["integer", "null"],
+            "description": "The `edit.at` of the email you read, or null when it showed no edit. The change is refused when it was edited since."
+          },
+          "writtenAt": {
+            "type": "integer",
+            "description": "The `writtenAt` of the email you read; refused when it was written again since."
           }
         },
         "required": ["runId", "slots"],
@@ -8110,7 +8123,10 @@
           },
           "emails": { "type": "integer" },
           "startedAt": { "type": "integer" },
-          "stopReason": { "type": ["string", "null"], "enum": ["rejected", "by_person", null] },
+          "stopReason": {
+            "type": ["string", "null"],
+            "enum": ["rejected", "by_person", "campaign", null]
+          },
           "note": { "type": ["string", "null"] },
           "startedBy": { "type": "string" },
           "decidedBy": { "type": ["string", "null"] },
@@ -8482,8 +8498,12 @@
                 "companyName": { "type": "string" },
                 "blocked": {
                   "type": ["string", "null"],
-                  "enum": ["company_full", null],
-                  "description": "Why no first email can be written: `company_full` when 3 people there have one or are being emailed. Null when it can."
+                  "enum": ["company_full", "skipped", "writing", null],
+                  "description": "Why no first email can be written: `company_full` when 3 people there have one or are being emailed; `skipped` when an agent chose not to write to them; `writing` while their first email is being written. Null when it can."
+                },
+                "why": {
+                  "type": ["string", "null"],
+                  "description": "The agent's reason, when `blocked` is `skipped`; else null."
                 }
               },
               "required": [
@@ -8493,7 +8513,8 @@
                 "email",
                 "companyId",
                 "companyName",
-                "blocked"
+                "blocked",
+                "why"
               ]
             }
           },
@@ -8518,8 +8539,12 @@
                 "companyName": { "type": "string" },
                 "blocked": {
                   "type": ["string", "null"],
-                  "enum": ["company_full", null],
-                  "description": "Why no first email can be written: `company_full` when 3 people there have one or are being emailed. Null when it can."
+                  "enum": ["company_full", "skipped", "writing", null],
+                  "description": "Why no first email can be written: `company_full` when 3 people there have one or are being emailed; `skipped` when an agent chose not to write to them; `writing` while their first email is being written. Null when it can."
+                },
+                "why": {
+                  "type": ["string", "null"],
+                  "description": "The agent's reason, when `blocked` is `skipped`; else null."
                 }
               },
               "required": [
@@ -8529,7 +8554,8 @@
                 "email",
                 "companyId",
                 "companyName",
-                "blocked"
+                "blocked",
+                "why"
               ]
             }
           },
@@ -21588,7 +21614,7 @@
       "get": {
         "operationId": "getReviewItem",
         "tags": ["review"],
-        "summary": "A contact's newest angle: the first email, its numbered claims and their sources",
+        "summary": "A contact's angle: the first email, its numbered claims and their sources",
         "x-permission": "resources.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
@@ -21597,6 +21623,17 @@
             "required": true,
             "name": "contactId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^cor_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "The `runId` of the queue's row, for someone who has an email for each of two personas; left out, the newest that waits for a decision."
+            },
+            "required": false,
+            "description": "The `runId` of the queue's row, for someone who has an email for each of two personas; left out, the newest that waits for a decision.",
+            "name": "runId",
+            "in": "query"
           },
           {
             "schema": {
@@ -21692,7 +21729,7 @@
             }
           },
           "409": {
-            "description": "Already decided (`review.already_reviewed`), or from an older research run (`review.angle_stale`).",
+            "description": "Already decided (`review.already_reviewed`), from an older research run (`review.angle_stale`), or changed since it was read (`review.email_changed`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -21759,13 +21796,13 @@
             }
           },
           "409": {
-            "description": "Already decided, the angle sells another offer than the campaign's (`review.angle_offer_differs`), the email was edited since you read it (`review.email_changed`), the address cannot be enrolled (`review.not_enrollable`), the contact is being emailed already from an earlier first email (`review.already_emailing`) or is in another running sequence (`sequence.already_enrolled`), another campaign holds the company (`campaign.company_claimed`), its domain is on the do-not-contact list, or no pool mailbox can send (`campaign.no_mailbox`).",
+            "description": "Already decided, the angle sells another offer than the campaign's (`review.angle_offer_differs`), the email was edited since you read it (`review.email_changed`), the address cannot be enrolled (`review.not_enrollable`), the contact is being emailed already from an earlier first email (`review.already_emailing`) or had this very email before (`review.already_sent`), is in another running sequence (`sequence.already_enrolled`), another campaign holds the company (`campaign.company_claimed`), its domain is on the do-not-contact list, or no pool mailbox can send (`campaign.no_mailbox`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
           },
           "422": {
-            "description": "A flagged angle was not edited, an edited slot is unknown, the time zone is not known, the sequence needs slots the angle cannot fill, or no campaign targets the persona (`campaign.none_for_persona`).",
+            "description": "A flagged angle was not edited, an edited slot is unknown, the email is too long or has too many links (`template.lint_failed`), the time zone is not known, the sequence needs slots the angle cannot fill, or no campaign targets the persona (`campaign.none_for_persona`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -22798,7 +22835,7 @@
             }
           },
           "409": {
-            "description": "The workspace is archived (`research.workspace_inactive`).",
+            "description": "The workspace is archived (`research.workspace_inactive`), or first emails are not given to agents (`email_group.no_agents`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

@@ -7,6 +7,7 @@ import {
   emailGroups,
   eq,
   fitScores,
+  inArray,
   inJsonList,
   isNotNull,
   isNull,
@@ -66,7 +67,7 @@ export async function groupById(workspace: ScopedRepository, id: string): Promis
   return row ?? null;
 }
 
-/** Stops the groups being read that this email is in: one of their emails was rejected. */
+/** Stops the groups being read or approved that this email is in: one of their emails was rejected. */
 export function stopGroupsQuery(
   workspace: ScopedRepository,
   email: { readonly contactId: string; readonly runId: string },
@@ -76,7 +77,7 @@ export function stopGroupsQuery(
     emailGroups,
     { status: "stopped", stopReason: "rejected", decidedAt: now },
     and(
-      eq(emailGroups.status, "reading"),
+      inArray(emailGroups.status, ["reading", "approving"]),
       workspace.exists(
         emailGroupItems,
         and(
@@ -87,6 +88,47 @@ export function stopGroupsQuery(
       ),
     ),
   );
+}
+
+/**
+ * Opens the groups that this rejection stopped again, as it is undone
+ * (CR-222). One that another group took the place of stays stopped.
+ */
+export async function reopenGroupsQueries(
+  workspace: ScopedRepository,
+  review: { readonly contactId: string; readonly runId: string; readonly reviewedAt: number },
+): Promise<ScopedQuery<unknown>[]> {
+  const stopped = await workspace.select(emailGroups, {
+    where: and(
+      eq(emailGroups.status, "stopped"),
+      eq(emailGroups.stopReason, "rejected"),
+      eq(emailGroups.decidedAt, review.reviewedAt),
+      workspace.exists(
+        emailGroupItems,
+        and(
+          eq(emailGroupItems.groupId, emailGroups.id),
+          eq(emailGroupItems.contactId, review.contactId),
+          eq(emailGroupItems.runId, review.runId),
+        ),
+      ),
+    ),
+  });
+  if (stopped.length === 0) return [];
+  const reading = await workspace.select(emailGroups, {
+    where: eq(emailGroups.status, "reading"),
+  });
+  const kind = (group: GroupRow) => `${group.campaignId}:${group.writtenWith}`;
+  const taken = new Set(reading.map(kind));
+  const ids = stopped.filter((group) => !taken.has(kind(group))).map(({ id }) => id);
+  return ids.length === 0
+    ? []
+    : [
+        workspace.update(
+          emailGroups,
+          { status: "reading", stopReason: null, decidedAt: null },
+          and(inJsonList(emailGroups.id, ids), eq(emailGroups.status, "stopped")),
+        ),
+      ];
 }
 
 /** Takes an email that cannot be approved out of its groups, with the code of why. */

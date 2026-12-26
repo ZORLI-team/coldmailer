@@ -74,13 +74,16 @@ export function useContactCounts(id: string) {
   return useCountCampaignEnrollments({ path: { id } }, { enabled: useWorkspaceChosen() });
 }
 
-/** People added to the persona's researched companies (CR-175), read again while first emails are written. */
-export function useNewPeople(personaId: string, writing: boolean) {
+/** People added to the persona's researched companies (CR-175), read again while first emails are asked for or written. */
+export function useNewPeople(personaId: string, asked: boolean) {
   return useListNewPeople(
     { path: { id: personaId } },
     {
       enabled: useWorkspaceChosen(),
-      refetchInterval: writing ? RESEARCH_PROGRESS_REFRESH_SECONDS * MS_PER_SECOND : false,
+      refetchInterval: ({ state }) =>
+        asked || state.data?.items.some(({ blocked }) => blocked === "writing") === true
+          ? RESEARCH_PROGRESS_REFRESH_SECONDS * MS_PER_SECOND
+          : false,
     },
   );
 }

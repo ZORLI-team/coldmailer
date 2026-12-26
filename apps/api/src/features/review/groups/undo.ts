@@ -6,12 +6,14 @@
 import type { Id } from "@ce/core/ids";
 import {
   and,
+  angleReviews,
   enrollments,
   eq,
   gte,
   inArray,
   inJsonList,
   messages,
+  not,
   type ScopedRepository,
 } from "@ce/db";
 import type { AngleRow } from "../../angles/index.ts";
@@ -82,6 +84,8 @@ export async function wasSent(workspace: ScopedRepository, angle: AngleRow): Pro
       eq(enrollments.contactId, angle.contactId),
       eq(enrollments.status, "stopped"),
       gte(enrollments.createdAt, angle.writtenAt),
+      // One a decision still names was for another email of theirs (CR-222).
+      not(workspace.exists(angleReviews, eq(angleReviews.enrollmentId, enrollments.id))),
     ),
   });
   return (

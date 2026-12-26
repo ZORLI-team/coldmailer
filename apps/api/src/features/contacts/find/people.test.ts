@@ -27,6 +27,18 @@ const PERSONA = {
 };
 
 describe("people on a saved page", () => {
+  it("CR-222 an address that fits two people on the page is nobody's", () => {
+    const cards =
+      "<p>John Smith</p><p>Chief Executive Officer</p><p>Jane Smith</p><p>Head of Finance</p>";
+    const shown = (address: string) =>
+      readPage(`<body>${cards}<a href="mailto:${address}">Write to us</a></body>`, DOMAIN).people;
+    expect(shown(`jsmith@${DOMAIN}`).map(({ address }) => address)).toEqual([null, null]);
+    expect(shown(`jane.smith@${DOMAIN}`).map(({ address }) => address)).toEqual([
+      null,
+      `jane.smith@${DOMAIN}`,
+    ]);
+  });
+
   it("AC-F039-1 reads JSON-LD people, team cards and the page's addresses at the domain", () => {
     const reading = readPage(TEAM, DOMAIN);
     expect(reading.people).toEqual([

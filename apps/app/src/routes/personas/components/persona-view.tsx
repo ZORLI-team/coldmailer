@@ -81,12 +81,7 @@ export function PersonaView({ persona }: { persona: Persona }) {
       </Shown>
       <Shown legend="personas.research.legend" why={research.why}>
         <Values values={research.pages} />
-        <p className="ui-body">
-          {pew("personas.view.research", {
-            pages: research.maxPages,
-            score: research.fitThreshold,
-          })}
-        </p>
+        <p className="ui-body">{pew("personas.view.research", { pages: research.maxPages })}</p>
       </Shown>
     </div>
   );

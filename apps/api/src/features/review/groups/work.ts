@@ -2,7 +2,9 @@
 import { isAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import type { ScopedRepository } from "@ce/db";
+import { CAMPAIGN_ERRORS } from "../../campaigns/errors.ts";
 import { contactSettingsOf, contactsResolver } from "../../contacts/index.ts";
+import { SEQUENCE_ERRORS } from "../../sequences/errors.ts";
 import type { EnrolContext } from "../../sequences/index.ts";
 import { approveAngle } from "../approve.ts";
 import { emailsOf, type GroupEmail } from "./state.ts";
@@ -32,6 +34,19 @@ export const approvalsIn = (emails: readonly GroupEmail[]) =>
     review !== null && (state === "approved" || state === "approved_together") ? [review] : [],
   );
 
+/** Refusals every other email of the group would get too (CR-222). */
+const ABOUT_CAMPAIGN: ReadonlySet<string> = new Set([
+  CAMPAIGN_ERRORS.notFound.code,
+  CAMPAIGN_ERRORS.archived.code,
+  CAMPAIGN_ERRORS.wrongState.code,
+  CAMPAIGN_ERRORS.noCampaign.code,
+  CAMPAIGN_ERRORS.noMailbox.code,
+  CAMPAIGN_ERRORS.mailboxNotAllowed.code,
+  SEQUENCE_ERRORS.notFound.code,
+  SEQUENCE_ERRORS.footerRequired.code,
+]);
+export const isAboutCampaign = (code: string): boolean => ABOUT_CAMPAIGN.has(code);
+
 /** Approves a group's emails as the person who approved the group. */
 export async function approvingFor(
   enrolling: EnrolContext & { readonly workspaceId: Id<"ws"> },
@@ -53,7 +68,7 @@ export async function approvingFor(
         { contactId, runId, campaignId, writtenAt, groupId },
       );
     } catch (error) {
-      if (isAppError(error) && error.kind === "permanent")
+      if (isAppError(error) && error.kind === "permanent" && !isAboutCampaign(error.code))
         await leaveGroups(runtime.db.forWorkspace(workspaceId), item, error.code);
       throw error;
     }

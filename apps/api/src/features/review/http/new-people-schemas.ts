@@ -29,8 +29,12 @@ const fields = {
         .enum(NEW_PERSON_BLOCKS)
         .nullable()
         .openapi({
-          description: `Why no first email can be written: \`company_full\` when ${String(MAX_CONTACTS_PER_COMPANY)} people there have one or are being emailed. Null when it can.`,
+          description: `Why no first email can be written: \`company_full\` when ${String(MAX_CONTACTS_PER_COMPANY)} people there have one or are being emailed; \`skipped\` when an agent chose not to write to them; \`writing\` while their first email is being written. Null when it can.`,
         }),
+      why: z
+        .string()
+        .nullable()
+        .openapi({ description: "The agent's reason, when `blocked` is `skipped`; else null." }),
     }),
   ),
   more: z.boolean().openapi({ description: "More people wait than are listed." }),

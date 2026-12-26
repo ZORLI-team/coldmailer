@@ -4,7 +4,7 @@
 // handler registry defines the source, as it loads wherever drafts are
 // written.
 import { newId, type Id } from "@ce/core/ids";
-import { angles } from "@ce/db";
+import { angleReviews, angles } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import "../../events/handlers/index.ts";
 import { draftingSources, type SourceRequest } from "../drafting/index.ts";
@@ -65,6 +65,25 @@ function requestFor(workspaceId: Id<"ws">, contactId: Id<"ct"> | null): SourceRe
 }
 
 describe("the angle layer of reply drafts", () => {
+  it("CR-222 a reply stays on the email they were sent, not on a newer one", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const daniel = newId("ct");
+    const now = clock.now();
+    await angleRow(workspaceId, daniel, "flagged", "What they were sent.", now - 1000);
+    const workspace = db().forWorkspace(workspaceId);
+    const [sent] = await workspace.select(angles);
+    if (sent === undefined) throw new Error("no angle");
+    await angleRow(workspaceId, daniel, "ready", "What was written later.", now);
+    await workspace.insert(angleReviews, {
+      ...{ contactId: daniel, runId: sent.runId, companyId: sent.companyId },
+      ...{ personaId: sent.personaId, personaVersion: 1, decision: "approved", edited: true },
+      ...{ reviewedBy: "usr_1", reviewedAt: now },
+    });
+    expect(await angleSource(requestFor(workspaceId, daniel))).toMatchObject({
+      useCase: "What they were sent.",
+    });
+  });
+
   it("AC-F040-1 a reply to a contact stays on the use case and pain of their newest ready angle", async () => {
     const { workspaceId } = await provisionedWorkspace();
     const daniel = newId("ct");

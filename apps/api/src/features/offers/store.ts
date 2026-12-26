@@ -35,9 +35,10 @@ export async function findOffer(
   return row ?? null;
 }
 
-/** The workspace's first offer: the one reply drafts use until campaigns name theirs (T-053). */
+/** The workspace's first offer that is not archived: the one reply drafts use until campaigns name theirs (T-053). */
 export async function firstOffer(repository: ScopedRepository): Promise<OfferRow | null> {
   const [row] = await repository.select(offers, {
+    where: isNull(offers.archivedAt),
     orderBy: [asc(offers.id)],
     limit: 1,
   });

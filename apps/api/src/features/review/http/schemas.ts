@@ -1,24 +1,22 @@
 /** Request and answer schemas of `/v1/review` and a persona's calibration (F-041). */
-import {
-  ANGLE_SLOT_MAX_CHARACTERS,
-  ANGLE_SLOTS_MAX,
-  FIT_SCORE_MAX,
-  PERSONA_PROPOSAL_KEY_MAX_CHARACTERS,
-} from "@ce/core/constants";
+import { FIT_SCORE_MAX, PERSONA_PROPOSAL_KEY_MAX_CHARACTERS } from "@ce/core/constants";
 import { FIRST_EMAIL_REASONS, type FirstEmailReason } from "@ce/core/tasks";
 import { type IdPrefix, idPattern } from "@ce/core/ids";
 import { z } from "@hono/zod-openapi";
-import { isTimeZone } from "../../sequences/window.ts";
 import { CALIBRATION_MARKS, REJECT_REASONS } from "../events.ts";
 import { PROPOSAL_KINDS } from "../proposals/propose.ts";
 import { followUpsSchema } from "./follow-up-schema.ts";
 import { listAnswer, listQuery, itemFields } from "../../../http/lists/index.ts";
 import { REVIEW } from "../store.ts";
 
-const id = (prefix: IdPrefix) => z.string().regex(idPattern(prefix));
+export const id = (prefix: IdPrefix) => z.string().regex(idPattern(prefix));
 
 export const contactParamsSchema = z.object({ contactId: id("ct") });
 export const itemQuerySchema = z.object({
+  runId: id("cor").optional().openapi({
+    description:
+      "The `runId` of the queue's row, for someone who has an email for each of two personas; left out, the newest that waits for a decision.",
+  }),
   campaignId: id("cmp").optional().openapi({
     description:
       "Shows the email as this campaign words it; left out, the campaign an approval would use.",
@@ -173,72 +171,13 @@ export const reviewItemSchema = z
         sources: z.array(sourceSchema),
       }),
     ),
+    skipped: z.string().nullable().openapi({
+      description:
+        "Why an agent asked to write this email again would not, in its words; null when none refused.",
+    }),
     review: decisionSchema.nullable(),
   })
   .openapi("ReviewItem");
-
-export const approveSchema = z
-  .strictObject({
-    runId: id("cor").openapi({ description: "The research run of the angle shown." }),
-    campaignId: id("cmp").optional().openapi({
-      description:
-        "The campaign to enrol in (its sequence, from its mailbox pool); left out with no sequence named, the campaign that targets the angle's persona.",
-    }),
-    sequenceId: id("seq").optional().openapi({
-      description: "A sequence to enrol in outside any campaign, with `mailboxId`.",
-    }),
-    mailboxId: id("mbx").optional(),
-    timeZone: z
-      .string()
-      .refine(isTimeZone, "an IANA time zone, such as Europe/London")
-      .optional()
-      .openapi({ description: "The contact's time zone, when it is not stored." }),
-    slots: z
-      .record(z.string(), z.string().max(ANGLE_SLOT_MAX_CHARACTERS))
-      .refine((slots) => Object.keys(slots).length <= ANGLE_SLOTS_MAX, "too many slots")
-      .optional()
-      .openapi({ description: "Edited AI slot texts, by slot name; an edit is recorded." }),
-    editedAt: z.number().int().nullable().optional().openapi({
-      description:
-        "The `edit.at` of the email as you read it; left out when it had no edit. An email edited since is refused (`review.email_changed`).",
-    }),
-    writtenAt: z.number().int().optional().openapi({
-      description:
-        "The `writtenAt` of the email as you read it. One an agent wrote again since is refused (`review.email_changed`).",
-    }),
-  })
-  .refine((input) => (input.sequenceId === undefined) === (input.mailboxId === undefined), {
-    error: "name a sequence and a mailbox together, or neither (the campaign's)",
-    path: ["mailboxId"],
-  })
-  .refine((input) => input.campaignId === undefined || input.sequenceId === undefined, {
-    error: "name a campaign or a sequence, not both",
-    path: ["sequenceId"],
-  })
-  .openapi("ApproveAngleInput");
-
-export const editEmailSchema = z
-  .strictObject({
-    runId: id("cor").openapi({ description: "The `runId` of the review item you read." }),
-    slots: z
-      .record(z.string(), z.string().max(ANGLE_SLOT_MAX_CHARACTERS))
-      .refine((slots) => Object.keys(slots).length > 0, "name a slot to change")
-      .refine((slots) => Object.keys(slots).length <= ANGLE_SLOTS_MAX, "too many slots")
-      .openapi({
-        description:
-          "New texts by slot name (the item's `aiSlots`); a slot left out keeps its text.",
-        example: { subject: "Your reminder emails", ask: "Worth a short call next week?" },
-      }),
-  })
-  .openapi("EditFirstEmailInput");
-
-export const rejectSchema = z
-  .strictObject({ runId: id("cor"), reason: z.enum(REJECT_REASONS) })
-  .openapi("RejectAngleInput");
-
-export const undoSchema = z
-  .strictObject({ runId: id("cor").openapi({ description: "The run of the rejected angle." }) })
-  .openapi("UndoRejectionInput");
 
 export const undoneSchema = z
   .object({ contactId: z.string(), runId: z.string() })

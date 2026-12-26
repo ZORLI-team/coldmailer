@@ -7,7 +7,7 @@
 import { CALIBRATION_SAMPLE_SIZE } from "@ce/core/constants";
 import { newId, type Id } from "@ce/core/ids";
 import { createLogger } from "@ce/core/logger";
-import { personaProposals, processedEvents } from "@ce/db";
+import { companies, dncDomains, eq, personaProposals, processedEvents } from "@ce/db";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { createEventRuntime } from "../../events/runtime.ts";
@@ -61,11 +61,28 @@ async function calibrated(companies: number) {
   const as = member(workspaceId);
   const persona = await personaOf(as);
   const ids: Id<"co">[] = [];
-  for (let at = 0; at < companies; at += 1) ids.push(await companyIn(workspaceId));
+  for (let at = 0; at < companies; at += 1)
+    ids.push(await companyIn(workspaceId, { employees: 5000 }));
   return { workspaceId, as, persona, ids };
 }
 
 describe("calibration", () => {
+  it("CR-222 leaves out archived and do-not-contact companies", async () => {
+    const setUp = await calibrated(3);
+    const [gone, blocked, left] = setUp.ids;
+    const workspace = db().forWorkspace(setUp.workspaceId);
+    const [row] = await workspace.select(companies, { where: eq(companies.id, blocked ?? "") });
+    await workspace.update(companies, { archivedAt: 1 }, eq(companies.id, gone ?? ""));
+    await workspace.insert(dncDomains, {
+      ...{ domain: row?.domain ?? "", source: "manual", addedBy: "test" },
+    });
+    const path = `/v1/personas/${setUp.persona.id}`;
+    const started = await (await send("POST", `${path}/calibration`, setUp.as)).json<Calibration>();
+    expect(started.calibration?.sample.map(({ companyId }) => companyId)).toEqual([left]);
+    const research = await send("GET", `${path}/research`, setUp.as);
+    expect(await research.json()).toMatchObject({ waiting: 0 });
+  });
+
   it("AC-F041-2 researches CALIBRATION_SAMPLE_SIZE companies for the persona's current version", async () => {
     const setUp = await calibrated(CALIBRATION_SAMPLE_SIZE + 2);
     const before = await send("GET", `/v1/personas/${setUp.persona.id}/calibration`, setUp.as);
@@ -102,17 +119,19 @@ describe("calibration", () => {
     const [high, middle, low] = setUp.ids.toSorted().reverse();
     if (high === undefined || middle === undefined || low === undefined)
       throw new Error("no sample");
-    // Scoring accepted all three (threshold 60); the person says the 64 is not a fit.
+    // A rule turned one away for its size, and the person says it is a fit.
     await researchedIn(setUp.workspaceId, high, setUp.persona.id, { score: 88 });
     await researchedIn(setUp.workspaceId, middle, setUp.persona.id, { score: 75 });
-    await researchedIn(setUp.workspaceId, low, setUp.persona.id, { score: 64 });
+    await researchedIn(setUp.workspaceId, low, setUp.persona.id, {
+      ...{ status: "rejected", source: "rules", rule: "size", score: null },
+    });
     const mark = (companyId: string, value: string) =>
       send("PUT", `/v1/personas/${setUp.persona.id}/calibration/marks/${companyId}`, setUp.as, {
         mark: value,
       });
     expect((await mark(high, "fit")).status).toBe(200);
-    expect((await mark(middle, "fit")).status).toBe(200);
-    const marked = await mark(low, "not_fit");
+    expect((await mark(middle, "not_fit")).status).toBe(200);
+    const marked = await mark(low, "fit");
     expect((await marked.json<Calibration>()).calibration?.rated).toBe(3);
     expect((await mark(newId("co"), "fit")).status).toBe(404);
     expect(await eventsOf(setUp.workspaceId, "calibration.marked")).toHaveLength(3);
@@ -120,14 +139,14 @@ describe("calibration", () => {
       companyId: low,
       personaId: setUp.persona.id,
       personaVersion: 1,
-      mark: "not_fit",
+      mark: "fit",
     });
 
     await deliver(setUp.workspaceId, "calibration.marked");
     const read = await send("GET", `/v1/personas/${setUp.persona.id}/calibration`, setUp.as);
     const view = await read.json<Calibration>();
     expect(view.proposals).toEqual([
-      { key: "raise_threshold:65", kind: "raise_threshold", value: 65, signals: 1 },
+      { key: "widen_size_max:5000", kind: "widen_size_max", value: 5000, signals: 1 },
     ]);
 
     const applied = await send(
@@ -135,19 +154,19 @@ describe("calibration", () => {
       `/v1/personas/${setUp.persona.id}/proposals/apply`,
       setUp.as,
       {
-        key: "raise_threshold:65",
+        key: "widen_size_max:5000",
       },
     );
     expect(applied.status).toBe(200);
     expect(await applied.json()).toEqual({ version: 2 });
     const persona = await send("GET", `/v1/personas/${setUp.persona.id}`, setUp.as);
-    expect(await persona.json()).toMatchObject({ version: 2, research: { fitThreshold: 65 } });
+    expect(await persona.json()).toMatchObject({ version: 2, companies: { employeesMax: 5000 } });
     const after = await (
       await send("GET", `/v1/personas/${setUp.persona.id}/calibration`, setUp.as)
     ).json<Calibration>();
     expect(after.proposals).toEqual([]);
     const again = await send("POST", `/v1/personas/${setUp.persona.id}/proposals/apply`, setUp.as, {
-      key: "raise_threshold:65",
+      key: "widen_size_max:5000",
     });
     expect(again.status).toBe(404);
   });

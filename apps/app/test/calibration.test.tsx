@@ -49,10 +49,10 @@ describe("calibration on the persona screen", () => {
     await waitFor(() => {
       expect(network.sent(MARK)[0]?.body).toEqual({ mark: "fit" });
     });
-    panel.getByText("Ask for a closer match: 67 of 100");
+    panel.getByText("Add Canada to the places");
     await userEvent.click(panel.getByRole("button", { name: "Apply" }));
     await screen.findByText("Saved version 4");
-    expect(network.sent(APPLY)[0]?.body).toEqual({ key: "raise_threshold:67" });
+    expect(network.sent(APPLY)[0]?.body).toEqual({ key: "add_location:canada" });
     expect(await violations()).toEqual([]);
   });
 

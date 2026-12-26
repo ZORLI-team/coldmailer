@@ -32,7 +32,7 @@ const refusals = (permission: Permission) => ({
 
 const viewOf = (personaId: string, found: NewPeople) => ({
   personaId,
-  items: found.people.map(({ contact, company, blocked }) => ({
+  items: found.people.map(({ contact, company, blocked, why }) => ({
     contactId: contact.id,
     name: contact.name,
     title: contact.title,
@@ -40,6 +40,7 @@ const viewOf = (personaId: string, found: NewPeople) => ({
     companyId: company.id,
     companyName: company.name ?? company.domain,
     blocked,
+    why,
   })),
   more: found.more,
 });
@@ -86,7 +87,9 @@ export const writeFirstEmailsRoute = defineRoute({
       202: jsonResponse("The people, and whose first emails are being written.", firstEmailsSchema),
       400: INVALID_BODY,
       ...refusals(OFFERS_UPDATE),
-      409: errorResponse("The workspace is archived (`research.workspace_inactive`)."),
+      409: errorResponse(
+        "The workspace is archived (`research.workspace_inactive`), or first emails are not given to agents (`email_group.no_agents`).",
+      ),
       422: errorResponse("Nobody waits for a first email (`new_people.nothing_to_write`)."),
     },
   }),

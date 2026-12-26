@@ -5,7 +5,7 @@
  * not. Companies never researched come first (newest first), then ones
  * researched before; a company with a run going is left out, and so is one
  * a sequence is emailing someone at (CR-177), even if the sample is then
- * smaller. Each company
+ * smaller. Archived and do-not-contact companies are left out (CR-222). Each company
  * is researched by `startResearch`; one whose run started meanwhile is
  * left out of the sample. The persona's calibration row is rewritten with the sample;
  * marks from earlier samples stay as feedback.
@@ -18,8 +18,10 @@ import {
   calibrations,
   companies,
   desc,
+  dncDomains,
   eq,
   inArray,
+  isNull,
   not,
   notInArray,
   researchBriefs,
@@ -39,7 +41,11 @@ export type CalibrationRow = Row<typeof calibrations>;
 
 async function sampleOf(starter: ResearchStarter, workspaceId: Id<"ws">): Promise<string[]> {
   const workspace = starter.runtime.db.forWorkspace(workspaceId);
-  const idle = not(companyBeingEmailed(workspace));
+  const idle = and(
+    not(companyBeingEmailed(workspace)),
+    isNull(companies.archivedAt),
+    notInArray(companies.domain, workspace.values(dncDomains, dncDomains.domain)),
+  );
   const fresh = await workspace.select(companies, {
     where: and(
       not(inArray(companies.id, workspace.values(researchBriefs, researchBriefs.companyId))),
@@ -81,6 +87,7 @@ export async function startCalibration(
   const picked = await sampleOf(starter, member.workspaceId);
   if (picked.length === 0) throw new AppError(REVIEW_ERRORS.noCompanies);
   const started: string[] = [];
+  let failure: AppError | null = null;
   for (const companyId of picked) {
     try {
       await startResearch(starter, {
@@ -93,11 +100,16 @@ export async function startCalibration(
       });
       started.push(companyId);
     } catch (error) {
-      if (!isAppError(error) || error.code !== RESEARCH_ERRORS.alreadyRunning.code) throw error;
+      // What did start is saved, so its sample can be marked (CR-222).
+      if (!isAppError(error)) throw error;
+      failure = error;
       logger.warn("calibration company not researched", { companyId, code: error.code });
     }
   }
-  if (started.length === 0) throw new AppError(REVIEW_ERRORS.noCompanies);
+  if (started.length === 0)
+    throw failure === null || failure.code === RESEARCH_ERRORS.alreadyRunning.code
+      ? new AppError(REVIEW_ERRORS.noCompanies)
+      : failure;
   const workspace = runtime.db.forWorkspace(member.workspaceId);
   const now = runtime.now();
   const fields = {

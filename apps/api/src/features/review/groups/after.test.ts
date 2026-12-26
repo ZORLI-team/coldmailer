@@ -140,6 +140,6 @@ describe("taking a group's approvals back", () => {
     if (email === undefined) throw new Error("no sample");
     const [stopped] = await enrolledIn(each.workspaceId, [email.contactId]);
     await sentFor(each, stopped?.id ?? "");
-    expect(await codeOf(await approve(each, email))).toBe("review.already_emailing");
+    expect(await codeOf(await approve(each, email))).toBe("review.already_sent");
   });
 });

@@ -2,9 +2,9 @@
  * The demo's review queue and calibration (T-052). The people the demo
  * sequence already enrolled were approved from their angles (one with an
  * edit), so the queue holds the rest. The demo persona's calibration samples
- * the seven agencies; five are marked, and the not-fit mark on Lumen Works
- * (scored 66) suggests raising the fit threshold to 67, as the proposals
- * handler would. Rewritten on every seed.
+ * the seven agencies; five are marked, and the two marked not a fit do the
+ * same work, so skipping it is suggested, as the proposals handler would
+ * (CR-222). Rewritten on every seed.
  */
 import {
   angleReviews,
@@ -16,6 +16,7 @@ import {
   type ScopedQuery,
 } from "@ce/db";
 import { MS_PER_HOUR } from "@ce/core/time";
+import { DEMO_WEB_DESIGN } from "./companies-writer.ts";
 import { demoResearchRunId } from "./research-writer.ts";
 import { DEMO_ENROLLMENTS } from "./sequences-data.ts";
 import { demoSequenceId } from "./sequences-writer.ts";
@@ -28,11 +29,9 @@ const MARKS: Readonly<Record<string, "fit" | "not_fit">> = {
   "Copperleaf Digital": "fit",
   "Northwind Studio": "fit",
   "Lumen Works": "not_fit",
-  "Fieldnote Design": "fit",
+  "Fieldnote Design": "not_fit",
   "Blue Kettle Marketing": "fit",
 };
-/** The company marked not a fit that scoring let in; the marks suggest a threshold just above it. */
-const LET_IN = "Lumen Works";
 
 function approvals(context: DemoWriteContext) {
   const { data, now, target } = context;
@@ -82,7 +81,6 @@ export const reviewWriter: DemoWriter = {
             },
           ];
     });
-    const raised = (data.companies.find((company) => company.name === LET_IN)?.fit ?? 0) + 1;
     const queries: ScopedQuery<unknown>[] = [
       workspace.delete(
         angleReviews,
@@ -106,9 +104,9 @@ export const reviewWriter: DemoWriter = {
       workspace.insert(calibrationMarks, marks),
       workspace.insert(personaProposals, {
         personaId: data.persona.id,
-        key: `raise_threshold:${String(raised)}`,
-        change: { kind: "raise_threshold", value: raised },
-        signals: 1,
+        key: `add_negative:${DEMO_WEB_DESIGN.toLowerCase()}`,
+        change: { kind: "add_negative", value: DEMO_WEB_DESIGN },
+        signals: 2,
         basedOnVersion: data.persona.version,
         status: "open",
         decidedBy: null,

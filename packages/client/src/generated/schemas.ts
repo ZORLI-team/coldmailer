@@ -3696,6 +3696,8 @@ export type ReviewItem = {
       url: string | null;
     }[];
   }[];
+  /** Why an agent asked to write this email again would not, in its words; null when none refused. */
+  skipped: string | null;
   review: ReviewDecision;
 };
 
@@ -3716,6 +3718,10 @@ export type EditFirstEmailInput = {
   slots: {
     [key: string]: string;
   };
+  /** The `edit.at` of the email you read, or null when it showed no edit. The change is refused when it was edited since. */
+  editedAt?: number | null;
+  /** The `writtenAt` of the email you read; refused when it was written again since. */
+  writtenAt?: number;
 };
 
 export type ApproveAngleInput = {
@@ -3786,7 +3792,7 @@ export type EmailGroup = {
   writtenWith: string;
   emails: number;
   startedAt: number;
-  stopReason: "rejected" | "by_person" | null;
+  stopReason: "rejected" | "by_person" | "campaign" | null;
   note: string | null;
   startedBy: string;
   decidedBy: string | null;
@@ -3964,8 +3970,10 @@ export type NewPeople = {
     email: string | null;
     companyId: string;
     companyName: string;
-    /** Why no first email can be written: `company_full` when 3 people there have one or are being emailed. Null when it can. */
-    blocked: "company_full" | null;
+    /** Why no first email can be written: `company_full` when 3 people there have one or are being emailed; `skipped` when an agent chose not to write to them; `writing` while their first email is being written. Null when it can. */
+    blocked: "company_full" | "skipped" | "writing" | null;
+    /** The agent's reason, when `blocked` is `skipped`; else null. */
+    why: string | null;
   }[];
   /** More people wait than are listed. */
   more: boolean;
@@ -3980,8 +3988,10 @@ export type FirstEmailsRequested = {
     email: string | null;
     companyId: string;
     companyName: string;
-    /** Why no first email can be written: `company_full` when 3 people there have one or are being emailed. Null when it can. */
-    blocked: "company_full" | null;
+    /** Why no first email can be written: `company_full` when 3 people there have one or are being emailed; `skipped` when an agent chose not to write to them; `writing` while their first email is being written. Null when it can. */
+    blocked: "company_full" | "skipped" | "writing" | null;
+    /** The agent's reason, when `blocked` is `skipped`; else null. */
+    why: string | null;
   }[];
   /** More people wait than are listed. */
   more: boolean;

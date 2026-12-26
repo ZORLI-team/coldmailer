@@ -25,6 +25,19 @@ function requestIn(workspaceId: Id<"ws">): SourceRequest {
 }
 
 describe("the offer layer of reply drafts", () => {
+  it("CR-222 an archived offer is not what drafts sell", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const as = member(workspaceId);
+    const made = async (name: string) =>
+      await (await send("POST", "/v1/offers", as, { ...CONTENT, name })).json<{ id: string }>();
+    const old = await made("Old offer");
+    await made("New offer");
+    expect((await send("POST", `/v1/offers/${old.id}/archive`, as)).status).toBe(200);
+    expect(await draftingSources.load("offer", requestIn(workspaceId))).toMatchObject({
+      name: "New offer",
+    });
+  });
+
   it("AC-F033-3 CR-054 drafts read the current version's facts and every approved answer, with ids under the offer's", async () => {
     const { workspaceId } = await provisionedWorkspace();
     const as = member(workspaceId);

@@ -121,6 +121,8 @@
   "campaigns.add.at": "{title}, {company}",
   "campaigns.add.noName": "Name not known",
   "campaigns.add.full": "Not added: {company} already has {count} people, the most for one company.",
+  "campaigns.add.beingWritten": "First email being written",
+  "campaigns.add.skipped": "Not written: your agents chose not to. They said: {why}",
   "campaigns.add.write": "Write {count} first {count|email|emails}",
   "campaigns.add.cost": "Each uses credits from your plan, like a step of research.",
   "campaigns.add.writing": "Writing {count} first {count|email|emails}. Each moves to Review when it is ready.",

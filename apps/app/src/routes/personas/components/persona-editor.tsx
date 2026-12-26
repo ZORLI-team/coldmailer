@@ -82,7 +82,7 @@ export function PersonaEditor(props: PersonaEditorProps) {
       }}
     />
   );
-  const research = { maxPages: problem("maxPages"), fitThreshold: problem("fitThreshold") };
+  const research = { maxPages: problem("maxPages") };
   return (
     <form
       className="ce-persona__form"

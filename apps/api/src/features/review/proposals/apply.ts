@@ -32,12 +32,12 @@ export function contentOf(row: PersonaVersionRow): PersonaContent {
 export function factsOf(content: PersonaContent): PersonaFacts {
   return {
     titles: content.titles.values,
+    seniority: content.seniority.values,
     negatives: content.negatives.values,
     disqualifiers: content.disqualifiers.values,
     locations: content.companies.locations,
     employeesMin: content.companies.employeesMin,
     employeesMax: content.companies.employeesMax,
-    threshold: content.research.fitThreshold,
   };
 }
 

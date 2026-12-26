@@ -144,13 +144,14 @@ async function claimNext(
   }
 }
 
-/** Whether the company may still be researched: it exists and is not on the do-not-contact list. */
+/** Whether the company may still be researched: it exists, is not archived and not on the do-not-contact list. */
 async function stillAllowed(workspace: ScopedRepository, companyId: string) {
   const [company] = await workspace.select(companies, {
     where: eq(companies.id, companyId),
     limit: 1,
   });
   if (company === undefined) return "not_found";
+  if (company.archivedAt !== null) return "archived";
   const blocked = await doNotContactLists.blocked(workspace, [company.domain]);
   return blocked.has(company.domain) ? "do_not_contact" : null;
 }

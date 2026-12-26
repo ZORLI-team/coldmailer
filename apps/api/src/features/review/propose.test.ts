@@ -1,7 +1,7 @@
 // T-052: how marks and rejections become proposed persona changes
 // (AC-F041-2), and how one is applied to a persona's content. Pure code; no
 // model is asked.
-import { FIT_SCORE_MAX, PERSONA_PROPOSAL_MIN_SIGNALS } from "@ce/core/constants";
+import { PERSONA_PROPOSAL_MIN_SIGNALS } from "@ce/core/constants";
 import { describe, expect, it } from "vitest";
 import { CONTENT } from "../personas/fixtures/personas.ts";
 import { applyChange, factsOf } from "./proposals/apply.ts";
@@ -25,46 +25,21 @@ const keys = (marks: MarkedCompany[], rejections: Rejection[] = []) =>
   proposeChanges(persona, { marks, rejections }).map((each) => each.key);
 
 describe("proposed persona changes", () => {
-  it("AC-F041-2 a not-fit company scoring let in raises the threshold above it, unless a fit company would fall below", () => {
-    expect(
-      keys([
-        marked({
-          mark: "not_fit",
-          fit: { status: "accepted", source: "model", score: 70, rule: null },
-        }),
-      ]),
-    ).toEqual(["raise_threshold:71"]);
-    expect(
-      keys([
-        marked({
-          mark: "not_fit",
-          fit: { status: "accepted", source: "model", score: 70, rule: null },
-        }),
-        marked({ fit: { status: "accepted", source: "model", score: 65, rule: null } }),
-      ]),
-    ).toEqual([]);
-    expect(
-      keys([
-        marked({
-          mark: "not_fit",
-          fit: { status: "accepted", source: "model", score: FIT_SCORE_MAX, rule: null },
-        }),
-      ]),
-    ).toEqual([]);
+  it("CR-222 nothing is proposed about the threshold, which turns no company away", () => {
+    const at = (status: "accepted" | "rejected", score: number) =>
+      ({ status, source: "answers", score, rule: null }) as const;
+    expect(keys([marked({ mark: "not_fit", fit: at("accepted", 70) })])).toEqual([]);
+    expect(keys([marked({ fit: at("rejected", 52) })])).toEqual([]);
   });
 
-  it("AC-F041-2 a fit company the score turned away lowers the threshold to it, unless a not-fit company would get in", () => {
-    const keptOut = marked({ fit: { status: "rejected", source: "model", score: 52, rule: null } });
-    expect(keys([keptOut])).toEqual(["lower_threshold:52"]);
-    expect(
-      keys([
-        keptOut,
-        marked({
-          mark: "not_fit",
-          fit: { status: "rejected", source: "model", score: 55, rule: null },
-        }),
-      ]),
-    ).toEqual([]);
+  it("CR-222 the last title stays while no seniority says whom to write to", () => {
+    const wrong: Rejection = { reason: "wrong_person", title: "Founder", industry: null };
+    const only = { ...persona, titles: ["Founder"] };
+    const rejections = Array.from({ length: PERSONA_PROPOSAL_MIN_SIGNALS }, () => wrong);
+    const found = (seniority: string[]) =>
+      proposeChanges({ ...only, seniority }, { marks: [], rejections }).map(({ key }) => key);
+    expect(found([])).toEqual([]);
+    expect(found(["director"])).toEqual(["remove_title:founder"]);
   });
 
   it("AC-F041-2 a fit company a hard rule turned away widens the size, adds the place or drops the disqualifier", () => {

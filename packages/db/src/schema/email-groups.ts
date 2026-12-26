@@ -32,8 +32,8 @@ export const emailGroups = sqliteTable(
       enum: ["reading", "approving", "approved", "stopped", "sent_back", "undoing", "undone"],
     }).notNull(),
     sampleSize: integer("sample_size").notNull(),
-    /** Why it stopped (`rejected`, `by_person`), or null, and the person's words. */
-    stopReason: text("stop_reason", { enum: ["rejected", "by_person"] }),
+    /** Why it stopped (`rejected`, `by_person`, `campaign`), or null, and the person's words. */
+    stopReason: text("stop_reason", { enum: ["rejected", "by_person", "campaign"] }),
     note: text("note"),
     startedBy: text("started_by").notNull(),
     /** Who approved the rest, sent it back or undid it last. */

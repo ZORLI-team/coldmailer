@@ -9,7 +9,7 @@ export const NEXT = `GET ${API}/v1/review?cursor=${NEXT_CURSOR}`;
 export const DANIEL = "ct_01JD0000000000000000000001";
 export const RHEA = "ct_01JD0000000000000000000002";
 export const RUN = "cor_01JD0000000000000000000001";
-export const ITEM = `GET ${API}/v1/review/${DANIEL}`;
+export const ITEM = `GET ${API}/v1/review/${DANIEL}?runId=${RUN}`;
 export const APPROVE = `POST ${API}/v1/review/${DANIEL}/approve`;
 export const REJECT = `POST ${API}/v1/review/${DANIEL}/reject`;
 export const UNDO_REJECT = `POST ${API}/v1/review/${DANIEL}/reject/undo`;
@@ -61,6 +61,7 @@ export function reviewItem(overrides: Record<string, unknown> = {}) {
     personaName: "Agency finance lead",
     status: "ready",
     flagReason: null,
+    skipped: null,
     failedChecks: [],
     attemptChecks: [[]],
     company: {
@@ -187,7 +188,7 @@ export function calibration(overrides: Record<string, unknown> = {}) {
         },
       ],
     },
-    proposals: [{ key: "raise_threshold:67", kind: "raise_threshold", value: 67, signals: 1 }],
+    proposals: [{ key: "add_location:canada", kind: "add_location", value: "Canada", signals: 1 }],
     ...overrides,
   };
 }

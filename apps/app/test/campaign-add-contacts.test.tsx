@@ -42,6 +42,7 @@ const PRIYA = {
   companyId: "co_01JD0000000000000000000001",
   companyName: "Northwind Studio",
   blocked: null,
+  why: null,
 };
 const imported = (contactsAdded: number, skipped: Record<string, unknown>[] = []) => ({
   id: "cor_01JD0000000000000000000001",
@@ -84,6 +85,28 @@ describe("adding contacts to a running campaign", () => {
     expect(network.sent(FIRST_EMAILS)[0]?.body).toEqual({ contactIds: [PRIYA.contactId] });
     expect(add.queryByRole("button", { name: /^Write/ })).toBeNull();
     expect(state.written).toBe(true);
+  });
+
+  it("CR-222 says whose email is being written, and why an agent would not write one", async () => {
+    const ana = { ...PRIYA, contactId: "ct_01JD0000000000000000000002", name: "Ana Lima" };
+    installNetwork(
+      campaignRoutes({
+        [NEW_PEOPLE]: () =>
+          json(
+            200,
+            newPeople([
+              { ...PRIYA, blocked: "writing" },
+              { ...ana, blocked: "skipped", why: "She left in May." },
+            ]),
+          ),
+      }),
+    );
+    renderAppAt(CONTACTS);
+    const add = await section();
+    await add.findByText("First email being written");
+    add.getByText("Writing 1 first email. Each moves to Review when it is ready.");
+    add.getByText("Not written: your agents chose not to. They said: She left in May.");
+    expect(add.queryByRole("button", { name: /^Write/ })).toBeNull();
   });
 
   it("CR-175 adds one person as an import of one row, then lists them", async () => {

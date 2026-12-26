@@ -5,7 +5,8 @@
  * reasons back to suggest persona changes (AC-F041-2). The person who
  * rejected may undo it within REVIEW_UNDO_SECONDS (CR-123, UI-11): the
  * decision is removed with `angle.rejection_undone`, so the contact is back
- * in the queue and the proposals are worked out again without its reason.
+ * in the queue, the group it stopped goes on (CR-222) and the proposals are
+ * worked out again without its reason.
  */
 import { REVIEW_UNDO_SECONDS } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
@@ -22,7 +23,7 @@ import {
   REJECT_REASONS,
   type RejectReason,
 } from "./events.ts";
-import { stopGroupsQuery } from "./groups/store.ts";
+import { reopenGroupsQueries, stopGroupsQuery } from "./groups/store.ts";
 import { deleteReviewQuery, insertReviewQuery, reviewOf } from "./store.ts";
 
 export interface DecisionContext {
@@ -86,9 +87,13 @@ export async function undoRejection(
   const late = runtime.now() - review.reviewedAt > REVIEW_UNDO_SECONDS * 1000;
   if (late || review.reviewedBy !== member.userId) throw new AppError(REVIEW_ERRORS.undoExpired);
   const events = { ...runtime, actor: member.userId, correlationId: context.correlationId };
+  const uow = workspace
+    .unitOfWork()
+    .add(deleteReviewQuery(workspace, review.contactId, review.runId));
+  for (const query of await reopenGroupsQueries(workspace, review)) uow.add(query);
   await commitAndDispatch(
     runtime,
-    workspace.unitOfWork().add(deleteReviewQuery(workspace, review.contactId, review.runId)),
+    uow,
     [angleRejectionUndone(events, member.workspaceId, review, reason)],
     logger,
   );

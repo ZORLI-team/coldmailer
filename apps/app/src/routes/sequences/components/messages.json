@@ -132,7 +132,7 @@
   "sequences.stop.not_delivered": "Their mail server refused or kept delaying the emails",
   "sequences.stop.mailbox_unhealthy": "Its mailbox could not send",
   "sequences.stop.domain_not_ready": "Its sending domain is not ready",
-  "sequences.stop.content_invalid": "A fill-in had no value",
+  "sequences.stop.content_invalid": "The email could not be sent as written: a fill-in had no value, it was too long, or it had too many links",
   "sequences.stop.send_failed": "The send failed",
   "sequences.stop.workspace_archived": "The workspace was archived",
   "sequences.stop.stopped_by_person": "Stopped by a person",

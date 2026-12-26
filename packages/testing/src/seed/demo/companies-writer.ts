@@ -16,6 +16,10 @@ export function demoImportId(): Id<"cor"> {
   return createIdFactory({ now: () => DEMO_EPOCH, random: (bytes) => bytes.fill(4) })("cor");
 }
 
+/** What the two companies marked not a fit do (`review-writer.ts`). */
+export const DEMO_WEB_DESIGN = "Web design";
+const WEB_DESIGNERS: ReadonlySet<string> = new Set(["Lumen Works", "Fieldnote Design"]);
+
 export const DEMO_IMPORT_FILE = "agencies.csv";
 /** Rows per insert, so no statement binds more values than D1 allows. */
 const ROWS_PER_INSERT = 5;
@@ -38,7 +42,7 @@ export const companiesWriter: DemoWriter = {
       name: company.name,
       domain: company.domain,
       employees: teamSizeOf(company.teamSize),
-      industry: null,
+      industry: WEB_DESIGNERS.has(company.name) ? DEMO_WEB_DESIGN : null,
       location: null,
       status: "new",
       source: "csv" as const,

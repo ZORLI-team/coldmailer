@@ -38,8 +38,8 @@ import {
   deleteReviewQuery,
   insertReviewQuery,
   reviewOf,
-  beingRewritten,
 } from "./store.ts";
+import { beingRewritten } from "./written-again.ts";
 import { wasSent } from "./groups/undo.ts";
 
 export interface ApproveInput {
@@ -172,7 +172,7 @@ export async function approveAngle(
     throw new AppError(REVIEW_ERRORS.emailChanged);
   const { slots, edited } = approvedSlots(angle, input.slots);
   const workspace = runtime.db.forWorkspace(workspaceId);
-  if (await wasSent(workspace, angle)) throw new AppError(REVIEW_ERRORS.alreadyEmailing);
+  if (await wasSent(workspace, angle)) throw new AppError(REVIEW_ERRORS.alreadySent);
   const [[contact], [company]] = await Promise.all([
     contactsById(workspace, [angle.contactId]),
     companiesById(workspace, [angle.companyId]),
@@ -205,7 +205,8 @@ export async function approveAngle(
       : [target.mailboxId];
   const subjects = target.kind === "campaign" ? target.campaign.subjects : [];
   const values = { data, ai: slots };
-  await assertSequenceFilled(enrolling, workspaceId, sequenceId, mailboxIds, values, subjects);
+  const emails = { sequenceId, mailboxIds, subjects };
+  await assertSequenceFilled(enrolling, workspaceId, emails, values);
 
   const request = {
     address: verdict.email.address,

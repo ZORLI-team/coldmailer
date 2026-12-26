@@ -23,18 +23,15 @@ import { approveOne } from "../groups/approve-one.ts";
 import { reviewQueue } from "../queue.ts";
 import { rejectAngle, undoRejection } from "../reject.ts";
 import { approveContextOf, reviewContextOf } from "./context.ts";
+import { approveSchema, editEmailSchema, rejectSchema, undoSchema } from "./decision-schemas.ts";
 import {
-  approveSchema,
   contactParamsSchema,
   decisionSchema,
-  editEmailSchema,
   itemQuerySchema,
   queuePageSchema,
   queueQuerySchema,
-  rejectSchema,
   reviewItemSchema,
   undoneSchema,
-  undoSchema,
   QUEUE_FIELDS,
 } from "./schemas.ts";
 import { listRead } from "../../../http/lists/index.ts";
@@ -73,7 +70,7 @@ export const getItemRoute = defineRoute({
     path: "/{contactId}",
     operationId: "getReviewItem",
     tags: TAGS,
-    summary: "A contact's newest angle: the first email, its numbered claims and their sources",
+    summary: "A contact's angle: the first email, its numbered claims and their sources",
     request: { params: contactParamsSchema, query: itemQuerySchema },
     responses: {
       200: jsonResponse("The angle, its evidence and the decision once made.", reviewItemSchema),
@@ -87,7 +84,7 @@ export const getItemRoute = defineRoute({
       runtime.db,
       member,
       c.req.valid("param").contactId,
-      c.req.valid("query").campaignId,
+      c.req.valid("query"),
     );
     return c.json(item, 200);
   },
@@ -111,7 +108,7 @@ export const editEmailRoute = defineRoute({
       ...signInRefusals(DRAFTS_APPROVE),
       404: notFound,
       409: errorResponse(
-        "Already decided (`review.already_reviewed`), or from an older research run (`review.angle_stale`).",
+        "Already decided (`review.already_reviewed`), from an older research run (`review.angle_stale`), or changed since it was read (`review.email_changed`).",
       ),
       422: errorResponse(
         "An unknown slot (`review.slot_unknown`), an empty one (`template.slot_empty`), too long or too many links (`template.lint_failed`), or an unsupported figure (`review.figure_unsupported`).",
@@ -145,10 +142,10 @@ export const approveRoute = defineRoute({
       ...signInRefusals(DRAFTS_APPROVE),
       404: errorResponse("No such angle, campaign, sequence or mailbox in this workspace."),
       409: errorResponse(
-        "Already decided, the angle sells another offer than the campaign's (`review.angle_offer_differs`), the email was edited since you read it (`review.email_changed`), the address cannot be enrolled (`review.not_enrollable`), the contact is being emailed already from an earlier first email (`review.already_emailing`) or is in another running sequence (`sequence.already_enrolled`), another campaign holds the company (`campaign.company_claimed`), its domain is on the do-not-contact list, or no pool mailbox can send (`campaign.no_mailbox`).",
+        "Already decided, the angle sells another offer than the campaign's (`review.angle_offer_differs`), the email was edited since you read it (`review.email_changed`), the address cannot be enrolled (`review.not_enrollable`), the contact is being emailed already from an earlier first email (`review.already_emailing`) or had this very email before (`review.already_sent`), is in another running sequence (`sequence.already_enrolled`), another campaign holds the company (`campaign.company_claimed`), its domain is on the do-not-contact list, or no pool mailbox can send (`campaign.no_mailbox`).",
       ),
       422: errorResponse(
-        "A flagged angle was not edited, an edited slot is unknown, the time zone is not known, the sequence needs slots the angle cannot fill, or no campaign targets the persona (`campaign.none_for_persona`).",
+        "A flagged angle was not edited, an edited slot is unknown, the email is too long or has too many links (`template.lint_failed`), the time zone is not known, the sequence needs slots the angle cannot fill, or no campaign targets the persona (`campaign.none_for_persona`).",
       ),
       503: errorResponse("The sequence could not be started just now; try again."),
     },

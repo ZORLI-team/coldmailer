@@ -243,5 +243,8 @@ describe("deciding on the rest of a group", () => {
     await waitFor(() => {
       expect(network.sent(groupAction("approve"))).toHaveLength(1);
     });
+    // CR-222: what is not approved yet can still be stopped.
+    await press("Something is wrong with these");
+    await screen.findByRole("button", { name: "Stop approving them together" });
   });
 });

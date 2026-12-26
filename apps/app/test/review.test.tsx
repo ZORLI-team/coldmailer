@@ -138,7 +138,7 @@ describe("the review queue", () => {
           }),
       }),
     );
-    renderAppAt(`/review?contact=${DANIEL}`);
+    renderAppAt(`/review?contact=${DANIEL}&run=${RUN}`);
     const pane = await prospect();
     await userEvent.click(await pane.findByRole("button", { name: "Approve and enrol" }));
     const dialog = within(
@@ -165,7 +165,7 @@ describe("the review queue", () => {
         [APPROVE]: () => apiError(422, "review.sequence_slots_missing", { missing: ["ai:x"] }),
       }),
     );
-    renderAppAt(`/review?contact=${DANIEL}`);
+    renderAppAt(`/review?contact=${DANIEL}&run=${RUN}`);
     const pane = await prospect();
     await userEvent.click(await pane.findByRole("button", { name: "Edit draft" }));
     const opener = pane.getByRole("textbox", { name: "Opener" });
@@ -197,7 +197,7 @@ describe("the review queue", () => {
           }),
       }),
     );
-    renderAppAt(`/review?contact=${DANIEL}`);
+    renderAppAt(`/review?contact=${DANIEL}&run=${RUN}`);
     const pane = await prospect();
     await userEvent.click(await pane.findByRole("button", { name: "Reject" }));
     const menu = await screen.findByRole("menu", { name: "Reject" });
@@ -228,7 +228,7 @@ describe("the review queue", () => {
           ),
       }),
     );
-    renderAppAt(`/review?contact=${DANIEL}`);
+    renderAppAt(`/review?contact=${DANIEL}&run=${RUN}`);
     const pane = await prospect();
     await pane.findByText("Needs a look");
     pane.getByText("A quote is not on its page.");
@@ -239,7 +239,7 @@ describe("the review queue", () => {
     const detail = "The opener does not end with a full stop.";
     const attemptChecks = [[{ check: "sentence_incomplete", detail }], []];
     installNetwork(reviewRoutes({ [ITEM]: () => json(200, reviewItem({ attemptChecks })) }));
-    renderAppAt(`/review?contact=${DANIEL}`);
+    renderAppAt(`/review?contact=${DANIEL}&run=${RUN}`);
     const pane = await prospect();
     await pane.findByText("Written twice: the first try failed a check");
     pane.getByText(detail);
@@ -253,7 +253,7 @@ describe("the review queue", () => {
         [APPROVE]: () => apiError(409, "review.email_changed"),
       }),
     );
-    renderAppAt(`/review?contact=${DANIEL}`);
+    renderAppAt(`/review?contact=${DANIEL}&run=${RUN}`);
     const pane = await prospect();
     await pane.findByText(/^An agent rewrote this email on 16 Nov/);
     expect(pane.queryByText(/Every claim about/)).toBeNull();

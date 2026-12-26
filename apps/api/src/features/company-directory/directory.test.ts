@@ -163,6 +163,17 @@ describe("the company list", () => {
     expect(new Set([...domains(one), ...domains(two)]).size).toBe(DIRECTORY_PAGE_SIZE * 2);
   });
 
+  it("CR-222 names a company of two of the kinds once", async () => {
+    const kinds = "kind=dental_clinic&kind=software_development";
+    await loadDirectory([
+      [["Two Trades", "two.example", "NY", "", 1]],
+      [["Two Trades", "two.example", "NY", "", 1]],
+    ]);
+    const { items } = await search("kind=dental_clinic");
+    expect(items).toHaveLength(1);
+    expect(new Set(domains(await search(kinds))).size).toBe(domains(await search(kinds)).length);
+  });
+
   it("CR-195 found companies are imported with what is known, and then marked as here already", async () => {
     const { items } = await search("kind=dental_clinic&region=NY");
     const picked = items.slice(0, 2);

@@ -68,6 +68,8 @@ describe("address checks", () => {
     ).toEqual({ status: "valid", reason: "pattern_match" });
     expect(verdictOf("page", CHECKS)).toEqual({ status: "valid", reason: "seen_on_page" });
     expect(verdictOf("import", CHECKS)).toEqual({ status: "valid", reason: "imported" });
+    // CR-222: a colleague gave it in a reply.
+    expect(verdictOf("referral", CHECKS)).toEqual({ status: "valid", reason: "given_in_reply" });
     expect(verdictOf("pattern", { ...CHECKS, pattern: "weak" })).toEqual({
       status: "risky",
       reason: "pattern_weak",

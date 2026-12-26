@@ -5,23 +5,19 @@
  * person). Each proposal is one change a person can
  * apply as the persona's next version, or dismiss.
  *
- * - A company marked not a fit that scoring accepted: raise the fit
- *   threshold just above its score, unless that would turn away a company
- *   marked a fit.
- * - A company marked a fit that the score turned away: lower the threshold
- *   to its score, unless that would let in a company marked not a fit.
  * - A company marked a fit that a hard rule turned away: widen the staff
  *   range to it, add its place, or drop the disqualifier its words matched.
  * - The same industry among PERSONA_PROPOSAL_MIN_SIGNALS or more not-fit
  *   marks and not-a-fit rejections, and no fit mark: add it as a negative
  *   keyword.
  * - The same persona title behind PERSONA_PROPOSAL_MIN_SIGNALS or more
- *   wrong-person rejections: remove it.
+ *   wrong-person rejections: remove it, unless it is all the persona asks for.
  */
-import { FIT_SCORE_MAX, PERSONA_PROPOSAL_MIN_SIGNALS } from "@ce/core/constants";
+import { PERSONA_PROPOSAL_MIN_SIGNALS } from "@ce/core/constants";
 import { mentions, type FitTurnAwayRule } from "@ce/core/fit";
 import type { CalibrationMark, RejectReason } from "../events.ts";
 
+/** The two about the threshold are no longer proposed: it changes no fit (CR-222). Older ones may be saved. */
 export const PROPOSAL_KINDS = Object.freeze([
   "raise_threshold",
   "lower_threshold",
@@ -50,12 +46,12 @@ export interface Proposal {
 /** What the persona's current version says, as far as proposals touch it. */
 export interface PersonaFacts {
   readonly titles: readonly string[];
+  readonly seniority: readonly string[];
   readonly negatives: readonly string[];
   readonly disqualifiers: readonly string[];
   readonly locations: readonly string[];
   readonly employeesMin: number | null;
   readonly employeesMax: number | null;
-  readonly threshold: number;
 }
 
 /** A calibration mark with what scoring decided and what the import named. */
@@ -97,42 +93,6 @@ const proposal = (change: ProposalChange, signals: number): Proposal => ({
 
 const same = (left: string, right: string) =>
   left.trim().toLowerCase() === right.trim().toLowerCase();
-const scored = (marks: readonly MarkedCompany[]) =>
-  marks.flatMap((each) => {
-    const score = each.fit?.score ?? null;
-    return score === null ? [] : [{ ...each, score }];
-  });
-
-function thresholds(persona: PersonaFacts, marks: readonly MarkedCompany[]): Proposal[] {
-  const withScore = scored(marks);
-  const fitScores = withScore.filter((each) => each.mark === "fit").map((each) => each.score);
-  const notFitScores = withScore
-    .filter((each) => each.mark === "not_fit")
-    .map((each) => each.score);
-  const found: Proposal[] = [];
-  const letIn = withScore.filter(
-    (each) => each.mark === "not_fit" && each.fit?.status === "accepted",
-  );
-  if (letIn.length > 0) {
-    const raised = Math.max(...letIn.map((each) => each.score)) + 1;
-    if (
-      raised <= FIT_SCORE_MAX &&
-      raised > persona.threshold &&
-      fitScores.every((s) => s >= raised)
-    )
-      found.push(proposal({ kind: "raise_threshold", value: raised }, letIn.length));
-  }
-  const keptOut = withScore.filter(
-    (each) => each.mark === "fit" && each.fit?.status === "rejected" && each.fit.source === "model",
-  );
-  if (keptOut.length > 0) {
-    const lowered = Math.min(...keptOut.map((each) => each.score));
-    if (lowered < persona.threshold && notFitScores.every((s) => s < lowered))
-      found.push(proposal({ kind: "lower_threshold", value: lowered }, keptOut.length));
-  }
-  return found;
-}
-
 function hardRules(persona: PersonaFacts, marks: readonly MarkedCompany[]): Proposal[] {
   const turnedAway = (rule: FitTurnAwayRule) =>
     marks.filter(
@@ -204,6 +164,8 @@ function negatives(persona: PersonaFacts, feedback: Feedback): Proposal[] {
 
 function titles(persona: PersonaFacts, rejections: readonly Rejection[]): Proposal[] {
   const wrong = rejections.filter((each) => each.reason === "wrong_person" && each.title !== null);
+  // Without a title or a seniority the persona would match everyone (CR-222).
+  if (persona.titles.length === 1 && persona.seniority.length === 0) return [];
   return persona.titles.flatMap((title) => {
     const signals = wrong.filter((each) => mentions(each.title ?? "", title)).length;
     return signals >= PERSONA_PROPOSAL_MIN_SIGNALS
@@ -215,7 +177,6 @@ function titles(persona: PersonaFacts, rejections: readonly Rejection[]): Propos
 /** Every change the feedback supports, each once. */
 export function proposeChanges(persona: PersonaFacts, feedback: Feedback): Proposal[] {
   const all = [
-    ...thresholds(persona, feedback.marks),
     ...hardRules(persona, feedback.marks),
     ...negatives(persona, feedback),
     ...titles(persona, feedback.rejections),

@@ -137,6 +137,11 @@ function Body({ item, group }: { item: ReviewItem; group: EmailGroup | undefined
         ) : null}
       </div>
       <Decided item={item} />
+      {!open || item.skipped === null ? null : (
+        <Notice tone="caution" title={rw("review.skipped.title")}>
+          {rw("review.skipped.text", { why: item.skipped })}
+        </Notice>
+      )}
       <ApiProblem area="review" error={decisions.reject.error} />
       {inGroup === null ? null : <ApiProblem area="review" error={decisions.approve.error} />}
       <div className="ce-review__columns">
@@ -184,12 +189,14 @@ function Body({ item, group }: { item: ReviewItem; group: EmailGroup | undefined
 
 export interface AnglePaneProps {
   contactId: string;
+  /** Which of their emails (CR-222); the newest that waits without it. */
+  runId?: string | undefined;
   /** The group whose sample is being read (CR-185): one click approves, and the next email opens. */
   group?: EmailGroup | undefined;
 }
 
-export function AnglePane({ contactId, group }: AnglePaneProps) {
-  const item = useReviewItem(contactId, group?.campaignId);
+export function AnglePane({ contactId, runId, group }: AnglePaneProps) {
+  const item = useReviewItem(contactId, { runId, campaignId: group?.campaignId });
   return (
     <section className="ce-review__detail" aria-label={rw("review.detail.label")}>
       <TextLink asChild standalone size="small" className="ce-review__back">

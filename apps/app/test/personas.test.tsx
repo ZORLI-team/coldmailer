@@ -186,26 +186,18 @@ describe("editing a persona", () => {
     await userEvent.type(companies.getByLabelText("Fewest staff"), "300");
     // CR-153: each problem opens the tab that holds it; what was typed on the other stays.
     await openTab("Signals");
-    const research = part(form, "Research");
-    await userEvent.clear(research.getByLabelText("How well a company must match"));
-    await userEvent.type(research.getByLabelText("How well a company must match"), "101");
+    expect(part(form, "Research").queryByLabelText("How well a company must match")).toBeNull();
     await userEvent.click(form.getByRole("button", { name: "Save version 4" }));
     expect(await form.findByText(/the fewest no larger than the most/)).toBeTruthy();
     expect(currentPath()).toBe(`/personas/${PERSONA_ID}?tab=fits`);
     await userEvent.clear(part(form, "Companies").getByLabelText("Fewest staff"));
-    await userEvent.click(form.getByRole("button", { name: "Save version 4" }));
-    await waitFor(() => {
-      expect(currentPath()).toBe(`/personas/${PERSONA_ID}?tab=signals`);
-    });
-    expect(research.getByText(/from 0 up to the top score/)).toBeTruthy();
     expect(network.sent(SAVE)).toHaveLength(0);
-    await userEvent.clear(research.getByLabelText("How well a company must match"));
-    await userEvent.type(research.getByLabelText("How well a company must match"), "70");
     await userEvent.click(form.getByRole("button", { name: "Save version 4" }));
     expect(await form.findByText(/Someone saved a newer version/)).toBeTruthy();
     expect(network.sent(SAVE)[0]?.body).toMatchObject({
       companies: { employeesMin: null, employeesMax: 200 },
-      research: { fitThreshold: 70 },
+      // CR-222: it has no field, so a save keeps what was there.
+      research: { fitThreshold: 60 },
     });
   });
 });

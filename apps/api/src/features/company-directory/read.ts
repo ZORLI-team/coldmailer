@@ -105,15 +105,18 @@ export async function searchDirectory(
   const end = Math.min(blocks.length, start.block + DIRECTORY_BLOCKS_PER_SEARCH);
   const key = dataKey(release, index.country);
   const items: FoundRow[] = [];
+  // A company of two kinds is in the file under each (CR-222).
+  const listed = new Set<string>();
   for (let at = start.block; at < end; at += 1) {
     const each = blocks[at];
     if (each === undefined) break;
     const lines = await linesOf(store, key, each.block);
     for (let row = at === start.block ? start.row : 0; row < lines.length; row += 1) {
       const found = rowOf(lines[row] ?? "");
-      if (!matches(found)) continue;
+      if (listed.has(found.domain) || !matches(found)) continue;
       // One more than a page is there, so the next page starts with it and is never empty.
       if (items.length === search.limit) return { items, next: `${String(at)}.${String(row)}` };
+      listed.add(found.domain);
       items.push({ ...found, kind: each.kind });
     }
   }
