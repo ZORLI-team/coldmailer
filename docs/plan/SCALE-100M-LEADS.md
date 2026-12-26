@@ -183,7 +183,9 @@ Severity: **Blocker** stops the product before 100M. **High** badly hurts users 
 - **Who feels it:** admins (stale DNS status blocks sending late), reviewers (late reminders) and webhook receivers (late retries).
 - **Fix:** scale each cap with its backlog, or queue one message per due item (with `delaySeconds`) instead of sweeping.
 
-### SCALE-10 · Medium · Exports are capped at 1 GB
+### SCALE-10 · Fixed in CR-234 · Medium · Exports are capped at 1 GB
+
+**Since CR-234** an export is as many zips as it needs, `EXPORT_FILE_ROWS` (250,000) rows or `EXPORT_FILE_BYTES` (256 MiB) of text each, with no total limit. Each zip is its own queue message: about 700 of the 1,000 D1 queries a Worker run may make, and about 5 seconds of CPU. Exporting 1M contacts with their history is tens of zips.
 
 - **What breaks:** `EXPORT_MAX_BYTES` = 1 GB. A large workspace cannot export everything, and a data-rights export must be complete.
 - **Who feels it:** workspace owners and their legal requests.
@@ -241,7 +243,7 @@ Changed on 26 December 2026.
 2. Done in CR-231: events stay in D1 for 30 days, with the older ones in R2 (SCALE-2). One database then holds about three times as many worked contacts.
 3. Give each workspace its own database (SCALE-1), and split a workspace that outgrows one. This lifts the 10 GB wall and keeps one customer from slowing the others.
 4. Stop-on-reply already holds follow-ups while a mailbox's sync is stale (CR-191, SCALE-7).
-5. Bulk import through R2 and a queue is done in CR-232 (SCALE-5). Batches that continue on their own are done in CR-233 (SCALE-8). Add exports in parts (SCALE-5, 8, 10, 14).
+5. Bulk import through R2 and a queue is done in CR-232 (SCALE-5). Batches that continue on their own are done in CR-233 (SCALE-8). Exports in parts are done in CR-234 (SCALE-10).
 6. Move search to an index per workspace (SCALE-4, 13), replace small per-minute sweeps with queued due items, and add the campaign forecast (SCALE-9, 11).
 
 Each step becomes a change request in `CHANGE-REQUESTS.md` and then tasks in `TASKS.md` when it is picked up. Step 1 also needs a decision in `DECISIONS.md` (database per workspace, and how migrations run across many databases).

@@ -230,6 +230,7 @@ describe("migrations on local D1", () => {
       "0083_event_archives.sql",
       "0084_import_parts.sql",
       "0085_research_until_done.sql",
+      "0086_export_files.sql",
     ]);
   });
 

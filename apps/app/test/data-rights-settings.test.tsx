@@ -13,7 +13,8 @@ vi.mock("@buildbase/sdk/react", async () => (await import("./fixtures/sdk.ts")).
 
 const ACCESS = `GET ${API}/v1/auth/access`;
 const EXPORTS = `${API}/v1/exports`;
-const FILE = `GET ${API}/v1/exports/evt_1/file`;
+const fileAt = (file: number) => `GET ${API}/v1/exports/evt_1/file?file=${String(file)}`;
+const FILE = fileAt(1);
 const DELETE = `POST ${API}/v1/people/delete`;
 
 const READY = {
@@ -25,6 +26,7 @@ const READY = {
   tables: 80,
   rows: 1200,
   bytes: 3 * 1024 * 1024,
+  files: 1,
   failureCode: null,
   file: "ready",
 };
@@ -72,6 +74,43 @@ describe("the data and privacy settings", () => {
     await waitFor(() => {
       expect(network.sent(`POST ${EXPORTS}`)).toHaveLength(1);
     });
+  });
+
+  it("CR-234 downloads each file of a large export, and goes on with the one that failed", async () => {
+    const zip = () => new Response("zip", { status: 200 });
+    const network = installNetwork({
+      ...readyRoutes(),
+      [ACCESS]: access(["data.export"]),
+      [`GET ${EXPORTS}`]: () => json(200, { items: [{ ...READY, files: 3 }] }),
+      [fileAt(1)]: zip,
+      [fileAt(2)]: () => apiError(500, "internal.unexpected"),
+      [fileAt(3)]: zip,
+    });
+    renderAppAt("/settings");
+    const section = await dataSection();
+    expect(await section.findByText(/3 MB in 3 files\. Unpack them into one folder/)).toBeTruthy();
+    const button = section.getByRole("button", { name: "Download 3 files" });
+    await userEvent.click(button);
+    await section.findByRole("alert");
+    expect(network.sent(fileAt(3))).toHaveLength(0);
+    network.routes[fileAt(2)] = zip;
+    await userEvent.click(button);
+    await waitFor(() => {
+      expect(network.sent(fileAt(3))).toHaveLength(1);
+    });
+    expect(network.sent(fileAt(1))).toHaveLength(1);
+  });
+
+  it("CR-234 says how far a large export is", async () => {
+    installNetwork({
+      ...readyRoutes(),
+      [ACCESS]: access(["data.export"]),
+      [`GET ${EXPORTS}`]: () =>
+        json(200, { items: [{ ...READY, status: "pending", files: 2, file: null }] }),
+    });
+    renderAppAt("/settings");
+    const section = await dataSection();
+    expect(await section.findByText(/Done so far: 2/)).toBeTruthy();
   });
 
   it("CR-223 says whose an export is, and that a deleted one is gone, instead of a download that fails", async () => {

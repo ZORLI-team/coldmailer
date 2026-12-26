@@ -96,14 +96,16 @@ describe("the workspace export", () => {
     const files = await unzip(new Uint8Array(await download.arrayBuffer()));
     const manifest = JSON.parse(files.get("manifest.json") ?? "{}") as {
       workspaceId: string;
-      tables: { name: string; file: string; rows: number; omittedColumns: string[] }[];
+      tables: { name: string; files: { file: string }[]; rows: number; omittedColumns: string[] }[];
     };
     expect(manifest.workspaceId).toBe(workspaceId);
     expect(manifest.tables.map((table) => table.name)).toEqual(
       workspaceTables().map((each) => each.name),
     );
     for (const table of manifest.tables) {
-      const lines = (files.get(table.file) ?? "").split("\n").filter((line) => line.length > 0);
+      const lines = (files.get(table.files[0]?.file ?? "") ?? "")
+        .split("\n")
+        .filter((line) => line.length > 0);
       expect(lines, table.name).toHaveLength(table.rows);
       for (const line of lines) expect(JSON.parse(line)).toMatchObject({ workspaceId });
     }

@@ -44,6 +44,7 @@
   "enrollment.started": "A contact started a sequence",
   "enrollment.stopped": "A contact's sequence stopped",
   "export.completed": "A data export finished",
+  "export.continued": "A data export went on",
   "export.requested": "A data export was asked for",
   "import.completed": "A large import ended",
   "import.continued": "A large import went on",

@@ -178,6 +178,7 @@ describe("the handler registry", () => {
       { type: "import.continued", handler: "import.part_saver" },
       { type: "import.completed", handler: "import.finisher" },
       { type: "export.requested", handler: "data_rights.write_export" },
+      { type: "export.continued", handler: "data_rights.write_export" },
       { type: "company.scored", handler: "tasks.rules_run" },
       { type: "enrollment.completed", handler: "tasks.rules_run" },
       { type: "enrollment.completed", handler: "webhooks.deliver" },

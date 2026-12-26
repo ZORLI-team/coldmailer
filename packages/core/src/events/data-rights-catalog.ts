@@ -20,11 +20,16 @@ export const DATA_RIGHTS_EVENTS = Object.freeze({
     1,
     z.strictObject({ exportId: idSchema("evt") }),
   ),
+  /** An export needs another zip: `files` are written, and the next one is due (CR-234). */
+  exportContinued: defineEvent(
+    "export.continued",
+    1,
+    z.strictObject({ exportId: idSchema("evt"), files: count }),
+  ),
   /**
-   * The export job finished: the zip is in R2 (`ready`), or it could not be
-   * written (`failed`, with the error code in `failureCode`, for example
-   * `data_rights.export_too_large` past what a zip without ZIP64 holds, or
-   * `data_rights.export_over_limit` past EXPORT_MAX_BYTES, T-083).
+   * The export job finished: every zip is in R2 (`ready`), or one could not
+   * be written (`failed`, with the error code in `failureCode`, for example
+   * `data_rights.export_too_large` past what a zip without ZIP64 holds).
    */
   exportCompleted: defineEvent(
     "export.completed",

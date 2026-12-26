@@ -37,24 +37,64 @@ const BYTES_PER_MEGABYTE = 1024 * 1024;
 
 function exportText(latest: DataExport | undefined): string {
   if (latest === undefined) return drw("rights.export.none");
-  if (latest.status === "pending") return drw("rights.export.pending");
+  if (latest.status === "pending")
+    return latest.files === 0
+      ? drw("rights.export.pending")
+      : drw("rights.export.pendingFiles", { files: latest.files });
   const date = formatDate(latest.completedAt ?? latest.requestedAt);
   if (latest.status === "failed") return drw("rights.export.failed", { date });
   if (latest.file === "gone") return drw("rights.export.gone", { days: EXPORT_RETENTION_DAYS });
   if (latest.file === "not_yours") return drw("rights.export.notYours", { date });
-  return drw("rights.export.ready", {
+  const values = {
     date,
     rows: formatCount(latest.rows ?? 0),
     size: formatCount(Math.max(1, Math.round((latest.bytes ?? 0) / BYTES_PER_MEGABYTE))),
-  });
+  };
+  return latest.files > 1
+    ? drw("rights.export.readyFiles", { ...values, files: latest.files })
+    : drw("rights.export.ready", values);
+}
+
+function downloadLabel(ready: DataExport, isLatest: boolean): string {
+  if (!isLatest)
+    return drw("rights.export.downloadOf", {
+      date: formatDate(ready.completedAt ?? ready.requestedAt),
+    });
+  return ready.files > 1
+    ? drw("rights.export.downloadAll", { files: ready.files })
+    : drw("rights.export.download");
+}
+
+/** Saves an export's files one after another; after a failure it goes on with the one that failed. */
+function useDownload() {
+  const save = useSaveExport();
+  const [saving, setSaving] = useState<number | null>(null);
+  const [failed, setFailed] = useState<{ id: string; file: number } | null>(null);
+  const [error, setError] = useState<ProblemError | null>(null);
+  const download = async (item: DataExport) => {
+    let file = failed?.id === item.id ? failed.file : 1;
+    setError(null);
+    try {
+      for (; file <= item.files; file += 1) {
+        setSaving(file);
+        const part = file === 1 ? "" : `-${String(file)}`;
+        await save(item, file, `${BRAND.slug}-export-${item.id}${part}.zip`);
+      }
+      setFailed(null);
+    } catch (problem) {
+      setFailed({ id: item.id, file });
+      setError(problem as ProblemError);
+    } finally {
+      setSaving(null);
+    }
+  };
+  return { download, saving, error };
 }
 
 function ExportRow() {
   const exports = useExports();
   const ask = useAskForExport();
-  const save = useSaveExport();
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<ProblemError | null>(null);
+  const { download, saving, error } = useDownload();
   const latest = exports.data?.items[0];
   // A newer one that is still running, or failed, does not hide the last one that is ready (CR-226).
   const ready = exports.data?.items.find((item) => item.file === "ready");
@@ -62,18 +102,9 @@ function ExportRow() {
     ? drw("rights.export.unavailable")
     : exports.data === undefined
       ? t("app.loading")
-      : exportText(latest);
-  const download = async (item: DataExport) => {
-    setSaving(true);
-    setSaveError(null);
-    try {
-      await save(item, `${BRAND.slug}-export-${item.id}.zip`);
-    } catch (error) {
-      setSaveError(error as ProblemError);
-    } finally {
-      setSaving(false);
-    }
-  };
+      : saving !== null && ready !== undefined && ready.files > 1
+        ? drw("rights.export.saving", { file: saving, files: ready.files })
+        : exportText(latest);
   return (
     <SettingsRow
       title={drw("rights.export.title")}
@@ -81,12 +112,8 @@ function ExportRow() {
       action={
         <>
           {ready !== undefined ? (
-            <Button busy={saving} onClick={() => void download(ready)}>
-              {ready === latest
-                ? drw("rights.export.download")
-                : drw("rights.export.downloadOf", {
-                    date: formatDate(ready.completedAt ?? ready.requestedAt),
-                  })}
+            <Button busy={saving !== null} onClick={() => void download(ready)}>
+              {downloadLabel(ready, ready === latest)}
             </Button>
           ) : null}
           <Button
@@ -105,7 +132,7 @@ function ExportRow() {
           >
             {drw("rights.export.action")}
           </Button>
-          <ApiProblem area="dataRights" error={ask.error ?? saveError} />
+          <ApiProblem area="dataRights" error={ask.error ?? error} />
         </>
       }
     />

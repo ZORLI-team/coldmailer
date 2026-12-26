@@ -158,7 +158,7 @@ export const useDismissDeadLetter = createMutationHook("dismissDeadLetter");
 /** Dismiss a proposed persona change; it is not proposed again: `POST /v1/personas/{id}/proposals/dismiss`, needs `offers.update`. */
 export const useDismissPersonaProposal = createMutationHook("dismissPersonaProposal");
 
-/** Download a ready export's zip (manifest.json and one JSON Lines file per table): `GET /v1/exports/{id}/file`, needs `data.export`, and a recent sign-in. */
+/** Download a zip of a ready export (JSON Lines files per table; manifest.json in the last one): `GET /v1/exports/{id}/file`, needs `data.export`, and a recent sign-in. */
 export const useDownloadExport = createQueryHook("downloadExport");
 
 /** Replace a draft's text with your own; it is ready for approval: `PUT /v1/drafts/{id}/body`, needs `drafts.approve`. */
@@ -554,7 +554,7 @@ export const useReplayDeadLetter = createMutationHook("replayDeadLetter");
 /** Send a delivery again now, with the same event id and body: `POST /v1/webhook-endpoints/{id}/deliveries/{deliveryId}/replay`, needs `settings.update`. */
 export const useReplayWebhookDelivery = createMutationHook("replayWebhookDelivery");
 
-/** Export every table of the workspace to a zip in R2: `POST /v1/exports`, needs `data.export`, and a recent sign-in. */
+/** Export every table of the workspace to zips in R2: `POST /v1/exports`, needs `data.export`, and a recent sign-in. */
 export const useRequestExport = createMutationHook("requestExport");
 
 /** Re-read old account memory with today's rules: `POST /v1/companies/account-memory/reread`, needs `settings.update`. */
