@@ -105,7 +105,7 @@ describe("tasks", () => {
     });
     await page.goto(`${stack.appOrigin}/tasks?task=${taskId}`);
     await sheet.getByText("Porto, since May").waitFor();
-    await sheet.getByRole("button", { name: "Approve" }).click();
+    await sheet.getByRole("button", { name: /^Approve( and open next)?$/ }).click();
     await page.getByText("Approved.").waitFor();
     await sheet.waitFor({ state: "detached" });
     await page.getByRole("button", { name: /^Done/ }).click();
@@ -129,7 +129,7 @@ describe("tasks", () => {
     const guide = sheet.getByRole("region", { name: "Steps", exact: true });
     await guide.getByText("When you count places, name each city.").waitFor();
     await sheet.getByText("At most 60 words").waitFor();
-    await sheet.getByRole("button", { name: "Approve" }).click();
+    await sheet.getByRole("button", { name: /^Approve( and open next)?$/ }).click();
     await page.getByText("Approved.").waitFor();
 
     await openLookUpType(stack, page);
@@ -153,6 +153,10 @@ describe("tasks", () => {
     await sheet.getByRole("button", { name: "Answer the agent" }).click();
     await page.getByText(/Back in the list/).waitFor();
     await sheet.waitFor({ state: "detached" });
+    // The next task that needs a person took its place (CR-237).
+    const next = page.getByRole("dialog");
+    await next.getByRole("button", { name: "Close" }).click();
+    await next.waitFor({ state: "detached" });
 
     await page.getByRole("link", { name: "Agents", exact: true }).click();
     await page.getByRole("button", { name: "Pause all agents" }).click();

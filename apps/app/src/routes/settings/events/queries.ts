@@ -3,17 +3,9 @@
  * AC-F005-4): the workspace's events, newest first, its dead letters, and
  * sending one again, which refreshes both lists once it lands.
  */
-import {
-  useDismissDeadLetter,
-  useGetEventArchive,
-  useListDeadLetters,
-  useListEventArchives,
-  useListEvents,
-  useReplayDeadLetter,
-  type Schemas,
-} from "@ce/client";
+import { useApiClient, useDismissDeadLetter, useReplayDeadLetter, type Schemas } from "@ce/client";
 import { useQueryClient } from "@tanstack/react-query";
-import { useWorkspaceChosen } from "../../../lib/workspace-chosen.ts";
+import { pageFrom, useNextPages } from "../../../lib/next-pages.ts";
 
 export type EventRecord = Schemas.EventRecord;
 export type EventArchive = Schemas.EventArchive;
@@ -23,26 +15,37 @@ export type DeadLetterStatus = "unresolved" | "replayed" | "all";
 export interface EventSearch {
   readonly type?: string;
   readonly correlationId?: string;
-  readonly cursor?: string;
 }
 
-export function useEvents(search: EventSearch, enabled: boolean) {
-  return useListEvents({ query: search }, { enabled: useWorkspaceChosen() && enabled });
+export function useEvents(search: EventSearch) {
+  const client = useApiClient();
+  return useNextPages<EventRecord>(["listEvents", search], (cursor) =>
+    client.call("listEvents", { query: { ...search, ...pageFrom(cursor) } }),
+  );
 }
-
-export type ArchiveSearch = Pick<EventSearch, "correlationId" | "cursor">;
 
 /** The files of events that left the live log (CR-231). */
-export function useEventArchives(cursor: string | undefined) {
-  return useListEventArchives({ query: { cursor } }, { enabled: useWorkspaceChosen() });
+export function useEventArchives() {
+  const client = useApiClient();
+  return useNextPages<EventArchive>(["listEventArchives"], (cursor) =>
+    client.call("listEventArchives", { query: pageFrom(cursor) }),
+  );
 }
+
+export type ArchiveSearch = Pick<EventSearch, "correlationId">;
 
 export function useArchivedEvents(id: string, search: ArchiveSearch) {
-  return useGetEventArchive({ path: { id }, query: search }, { enabled: useWorkspaceChosen() });
+  const client = useApiClient();
+  return useNextPages<EventRecord>(["getEventArchive", id, search], (cursor) =>
+    client.call("getEventArchive", { path: { id }, query: { ...search, ...pageFrom(cursor) } }),
+  );
 }
 
-export function useDeadLetters(status: DeadLetterStatus, enabled: boolean) {
-  return useListDeadLetters({ query: { status } }, { enabled: useWorkspaceChosen() && enabled });
+export function useDeadLetters(status: DeadLetterStatus) {
+  const client = useApiClient();
+  return useNextPages<DeadLetter>(["listDeadLetters", status], (cursor) =>
+    client.call("listDeadLetters", { query: { status, ...pageFrom(cursor) } }),
+  );
 }
 
 export function useReplay() {

@@ -1,6 +1,6 @@
 /**
- * A list the API answers a page at a time, shown page after page with "Show
- * more" (CR-204), so nothing past the first page is out of reach. The query
+ * A list the API answers a page at a time, shown page after page as it is
+ * scrolled or with "Show more" (CR-204, CR-237), so nothing past the first page is out of reach. The query
  * key starts with the operation's name, so the changes that refresh that
  * list refresh this too.
  */
@@ -20,7 +20,9 @@ export const pageFrom = (cursor: string | null | undefined): { cursor?: string }
 export function useNextPages<Item>(
   key: readonly unknown[],
   read: (cursor: string | undefined) => Promise<Page<Item>>,
+  options: { readonly enabled?: boolean; readonly refetchInterval?: number } = {},
 ) {
+  const { enabled = true, refetchInterval } = options;
   const pages = useInfiniteQuery<
     Page<Item>,
     ApiError,
@@ -29,7 +31,14 @@ export function useNextPages<Item>(
     string | undefined
   >({
     queryKey: [...key, "pages"],
-    enabled: useWorkspaceChosen(),
+    enabled: useWorkspaceChosen() && enabled,
+    // Every page is read again, so the more there are the less often.
+    ...(refetchInterval === undefined
+      ? {}
+      : {
+          refetchInterval: ({ state }) =>
+            refetchInterval * Math.max(1, state.data?.pages.length ?? 1),
+        }),
     initialPageParam: undefined,
     getNextPageParam: ({ nextCursor }) => nextCursor ?? undefined,
     queryFn: ({ pageParam }) => read(pageParam),

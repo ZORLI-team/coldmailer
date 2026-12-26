@@ -48,8 +48,7 @@ describe("tasks that wait for others", () => {
     ];
     installNetwork(
       taskRoutes({
-        [listKey("group=waiting&page=1")]: () =>
-          json(200, { items: rows, next: null, nextCursor: null }),
+        [listKey("group=waiting")]: () => json(200, { items: rows, next: null, nextCursor: null }),
       }),
     );
     renderAppAt("/tasks?group=waiting");

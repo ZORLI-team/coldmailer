@@ -10,6 +10,7 @@ import {
   TableRow,
   TableStack,
 } from "@ce/ui";
+import type { ReactNode } from "react";
 import { formatMoment } from "../../../../lib/format.ts";
 import type { EventRecord } from "../queries.ts";
 import eventNames from "./event-names.json";
@@ -21,15 +22,18 @@ export const EVENT_NAMES: Readonly<Record<string, string>> = eventNames;
 export function EventRows({
   caption,
   items,
+  end,
   onChain,
 }: {
   caption: string;
+  /** The next page's button, under the last row. */
+  end: ReactNode;
   items: readonly EventRecord[];
   /** Shows the event's chain. */
   onChain: (event: EventRecord) => void;
 }) {
   return (
-    <Table>
+    <Table end={end}>
       <TableCaption>{caption}</TableCaption>
       <TableHeader>
         <TableRow>

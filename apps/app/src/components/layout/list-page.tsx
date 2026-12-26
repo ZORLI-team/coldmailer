@@ -1,7 +1,8 @@
 /**
  * A page that is one long list (CR-205). On a tablet and a desktop the page
- * fills the window and only the table, board or timeline scrolls: the title, the filters, the
- * column names and "Show more" stay in place. On a phone the page scrolls
+ * fills the window and only the table, board or timeline scrolls: the title, the filters and
+ * the column names stay in place, and "Show more" is under the last row
+ * (CR-237). On a phone the page scrolls
  * and its row of filters stays under the top bar. The layout is in
  * src/styles/page.css.
  */

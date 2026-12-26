@@ -107,6 +107,7 @@ describe("archiving a campaign", () => {
     expect(await violations()).toEqual([]);
 
     renderAppAt("/campaigns");
+    await userEvent.click(await screen.findByRole("button", { name: "Show archived" }));
     const table = await screen.findByRole("table", { name: "Campaigns, newest first" });
     expect(within(table).getByText("Archived")).toBeTruthy();
   });
@@ -159,7 +160,7 @@ describe("enrolling after archive and cooldown", () => {
     await userEvent.click(await pane.findByRole("button", { name: "Approve and enrol" }));
     const dialog = within(await screen.findByRole("dialog"));
     await dialog.findByRole("radio", { name: "Agency finance leads" });
-    await userEvent.click(dialog.getByRole("button", { name: "Approve and enrol" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Approve and open next" }));
     expect(await dialog.findByText(message)).toBeTruthy();
   });
 });

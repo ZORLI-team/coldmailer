@@ -5,8 +5,8 @@
  * and changing a person there (CR-163).
  */
 import {
+  useApiClient,
   useGetCompany,
-  useListCompanies,
   usePreviewImport,
   useGetImport,
   useRunImport,
@@ -19,7 +19,7 @@ import { IMPORT_PROGRESS_REFRESH_SECONDS } from "@ce/core/constants";
 import { MS_PER_SECOND } from "@ce/core/time";
 import type { CompanyStage } from "../../components/places/stages.ts";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
-import { pageFrom } from "../../lib/next-pages.ts";
+import { pageFrom, useNextPages } from "../../lib/next-pages.ts";
 
 export type CompanySummary = Schemas.CompanySummary;
 export type Company = Schemas.Company;
@@ -45,28 +45,30 @@ export interface SignalChoice {
 
 export const ANY_SIGNAL: SignalChoice = Object.freeze({ signal: null, withoutSignal: null });
 
-/** One page of companies: the first, or the one after `cursor`. */
-export function useCompanyPage(
-  cursor: string | null,
-  enabled = true,
+export interface CompanyFilter {
+  readonly archived?: boolean;
+  readonly signals?: SignalChoice;
+  readonly search?: string;
+  readonly stage?: CompanyStage | undefined;
+}
+
+/** The companies, newest first, page after page. */
+export function useCompanyPages({
   archived = false,
-  signals: SignalChoice = ANY_SIGNAL,
+  signals = ANY_SIGNAL,
   search = "",
-  stage?: CompanyStage,
-) {
-  const chosen = useWorkspaceChosen();
-  return useListCompanies(
-    {
-      query: {
-        ...pageFrom(cursor),
-        ...(archived ? { archived: "true" as const } : {}),
-        ...(signals.signal === null ? {} : { signal: signals.signal }),
-        ...(signals.withoutSignal === null ? {} : { withoutSignal: signals.withoutSignal }),
-        ...(search === "" ? {} : { q: search }),
-        ...(stage === undefined ? {} : { stage }),
-      },
-    },
-    { enabled: chosen && enabled },
+  stage,
+}: CompanyFilter) {
+  const client = useApiClient();
+  const query = {
+    ...(archived ? { archived: "true" as const } : {}),
+    ...(signals.signal === null ? {} : { signal: signals.signal }),
+    ...(signals.withoutSignal === null ? {} : { withoutSignal: signals.withoutSignal }),
+    ...(search === "" ? {} : { q: search }),
+    ...(stage === undefined ? {} : { stage }),
+  };
+  return useNextPages<CompanySummary>(["listCompanies", query], (cursor) =>
+    client.call("listCompanies", { query: { ...query, ...pageFrom(cursor) } }),
   );
 }
 

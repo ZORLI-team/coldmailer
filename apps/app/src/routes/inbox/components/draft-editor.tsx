@@ -7,31 +7,24 @@
  * approve it (AC-F030-1) can act on it. Below 1200 px (T-094, CR-114;
  * boards TabletInbox and MobileThread) the buttons are Approve and send,
  * Save edit and one "More actions" menu, in a bar that sticks to the bottom
- * of a phone above its tab bar. Approving stays a person's click.
+ * of a phone above its tab bar. Approving stays a person's click;
+ * while another reply waits it opens that one, or closes (CR-237).
  */
 import { DRAFT_BODY_MAX_CHARACTERS, DRAFT_INSTRUCTION_MAX_CHARACTERS } from "@ce/core/constants";
-import {
-  Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  Icon,
-  LetterTextarea,
-  Notice,
-  toast,
-} from "@ce/ui";
+import { LetterTextarea, Notice, toast } from "@ce/ui";
 import { useId, useState, type SyntheticEvent } from "react";
 import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
 import { UnsavedGuard } from "../../../components/unsaved/unsaved-guard.tsx";
 import { useViewport } from "../../../components/layout/viewport.ts";
 import type { Draft, InboxMessage } from "../queries.ts";
+import { DraftActions } from "./draft-actions.tsx";
 import { Rewriting, StateNotice } from "./draft-notices.tsx";
 import { DraftSources } from "./draft-sources.tsx";
 import { DraftVersions } from "./draft-versions.tsx";
 import { iw } from "./messages.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { TextDialog } from "./text-dialog.tsx";
+import { useNextThread, type GoOn } from "./use-next-thread.ts";
 import { useDraftActions } from "./use-draft-actions.ts";
 
 export interface DraftEditorProps {
@@ -52,12 +45,11 @@ export function DraftEditor(props: DraftEditorProps) {
   const [discarding, setDiscarding] = useState(false);
   const textId = useId();
   const formId = useId();
-  const viewport = useViewport();
-  const compact = viewport !== "desktop";
-  const bar = viewport === "phone";
+  const bar = useViewport() === "phone";
   const changed = text.trim() !== (draft.body ?? "").trim();
   const waiting = draft.status === "needs_approval";
   const allowed = draft.canApprove;
+  const { hasNext, go } = useNextThread(draft.threadId);
   // The holding reply is the workspace's own words, changed in its settings.
   const rewritable = !draft.holding;
   const busy = [
@@ -95,116 +87,57 @@ export function DraftEditor(props: DraftEditorProps) {
         () => undefined,
       );
   };
+  const ready = allowed && !busy && text.trim() !== "";
+  const approveAnd = (where: GoOn | "stay") => {
+    // A failure is shown from the change's own error, under the buttons.
+    approve(
+      changed ? text.trim() : null,
+      where === "stay"
+        ? undefined
+        : () => {
+            go(where);
+          },
+    ).catch(() => undefined);
+  };
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
     // Only this form's own submit approves or saves: a dialog's form rendered
     // inside it must never count as pressing Approve (CR-139).
     if (event.target !== event.currentTarget) return;
-    if (!allowed || busy || text.trim() === "") return;
+    if (!ready) return;
     if (!waiting) {
       saveEdit();
       return;
     }
-    // A failure is shown from the change's own error, under the buttons.
-    approve(changed ? text.trim() : null).catch(() => undefined);
+    approveAnd(hasNext ? "next" : "stay");
   };
 
   // On a phone the actions sit after the form (tied to it by its id), so they
   // stick to the bottom for the whole thread, not only once the form shows.
   const actions = (
-    <div
-      className={bar ? "ce-inbox__actions ce-inbox__actions--bar" : "ce-inbox__actions"}
-      role={compact ? "group" : undefined}
-      aria-label={compact ? iw("actions.bar") : undefined}
-    >
-      <Button
-        busy={busy}
-        type="submit"
-        form={formId}
-        variant="primary"
-        disabled={!allowed || busy || text.trim() === ""}
-      >
-        {iw(waiting ? "inbox.composer.approve" : "inbox.composer.useMine")}
-      </Button>
-      {waiting ? (
-        <Button disabled={!allowed || busy || !changed} onClick={saveEdit}>
-          {iw("inbox.composer.save")}
-        </Button>
-      ) : null}
-      {compact ? (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              className="ce-inbox__icon-btn"
-              aria-label={iw("actions.more")}
-              disabled={!allowed || busy}
-            >
-              <Icon name="moreActions" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {rewritable ? (
-              <>
-                <DropdownMenuItem
-                  onSelect={() => {
-                    rewrite(iw("inbox.composer.shorterInstruction"));
-                  }}
-                >
-                  {iw("inbox.composer.shorter")}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onSelect={() => {
-                    setRewriting(true);
-                  }}
-                >
-                  {iw("inbox.composer.rewrite")}
-                </DropdownMenuItem>
-              </>
-            ) : null}
-            <DropdownMenuItem
-              danger
-              onSelect={() => {
-                setDiscarding(true);
-              }}
-            >
-              {iw("inbox.composer.discard")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ) : (
-        <>
-          {rewritable ? (
-            <>
-              <Button
-                disabled={!allowed || busy}
-                onClick={() => {
-                  rewrite(iw("inbox.composer.shorterInstruction"));
-                }}
-              >
-                {iw("inbox.composer.shorter")}
-              </Button>
-              <Button
-                disabled={!allowed || busy}
-                onClick={() => {
-                  setRewriting(true);
-                }}
-              >
-                {iw("inbox.composer.rewrite")}
-              </Button>
-            </>
-          ) : null}
-          <Button
-            variant="quiet"
-            disabled={!allowed || busy}
-            onClick={() => {
-              setDiscarding(true);
-            }}
-          >
-            {iw("inbox.composer.discard")}
-          </Button>
-        </>
-      )}
-    </div>
+    <DraftActions
+      formId={formId}
+      waiting={waiting}
+      hasNext={hasNext}
+      rewritable={rewritable}
+      changed={changed}
+      ready={ready}
+      busy={busy}
+      allowed={allowed}
+      onApproveClose={() => {
+        approveAnd("close");
+      }}
+      onSave={saveEdit}
+      onShorter={() => {
+        rewrite(iw("inbox.composer.shorterInstruction"));
+      }}
+      onRewrite={() => {
+        setRewriting(true);
+      }}
+      onDiscard={() => {
+        setDiscarding(true);
+      }}
+    />
   );
 
   return (
@@ -267,7 +200,10 @@ export function DraftEditor(props: DraftEditorProps) {
             changes.discard
               .mutateAsync({ path: { id: draft.id }, body: { version: draft.version } })
               .then(
-                () => toast(iw("inbox.composer.discarded")),
+                () => {
+                  toast(iw("inbox.composer.discarded"));
+                  if (hasNext) go("next");
+                },
                 () => undefined,
               )
               .finally(() => {

@@ -14,7 +14,6 @@ import {
   useImportDoNotContact,
   useSuppressPerson,
   useLaunchCampaign,
-  useListDoNotContact,
   useListMailboxes,
   useListNewPeople,
   useListStuckSends,
@@ -98,13 +97,16 @@ export function useCampaignParts() {
   };
 }
 
+/** What a changed campaign, or a contact stopped in it, makes out of date. */
+export const CAMPAIGN_CHANGED = [
+  "listCampaigns",
+  "getCampaign",
+  "listCampaignEnrollments",
+  "countCampaignEnrollments",
+] as const;
+
 export function useCampaignChanges() {
-  const refresh = useRefresh(
-    "listCampaigns",
-    "getCampaign",
-    "listCampaignEnrollments",
-    "countCampaignEnrollments",
-  );
+  const refresh = useRefresh(...CAMPAIGN_CHANGED);
   return {
     create: useCreateCampaign({ onSuccess: refresh }),
     update: useUpdateCampaign({ onSuccess: refresh }),
@@ -117,8 +119,13 @@ export function useCampaignChanges() {
 
 export type CampaignChanges = ReturnType<typeof useCampaignChanges>;
 
+export type DoNotContactDomain = Schemas.DoNotContactPage["items"][number];
+
 export function useDoNotContact() {
-  return useListDoNotContact({}, { enabled: useWorkspaceChosen() });
+  const client = useApiClient();
+  return useNextPages<DoNotContactDomain>(["listDoNotContact"], (cursor) =>
+    client.call("listDoNotContact", { query: pageFrom(cursor) }),
+  );
 }
 
 export function useDoNotContactChanges() {

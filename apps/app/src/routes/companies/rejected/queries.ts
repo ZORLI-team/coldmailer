@@ -3,32 +3,30 @@
  * rejected, a page at a time, and moving one back for a persona, which
  * researches it again so its people reach review.
  */
-import { useListRejectedCompanies, useMoveBackCompany, type Schemas } from "@ce/client";
-import { useQueryClient } from "@tanstack/react-query";
-import { useWorkspaceChosen } from "../../../lib/workspace-chosen.ts";
-import { pageFrom } from "../../../lib/next-pages.ts";
+import { useApiClient, useMoveBackCompany, type Schemas } from "@ce/client";
+import { pageFrom, useNextPages } from "../../../lib/next-pages.ts";
+import { useRefresh } from "../../../lib/refresh.ts";
 
 export type RejectedCompany = Schemas.RejectedCompany;
 
-/** One page: the first, or the one after `cursor`. */
-export function useRejectedPage(cursor: string | null, enabled = true) {
-  const chosen = useWorkspaceChosen();
-  return useListRejectedCompanies({ query: pageFrom(cursor) }, { enabled: chosen && enabled });
+/** The rejected companies, newest first, page after page. */
+export function useRejectedPages() {
+  const client = useApiClient();
+  return useNextPages<RejectedCompany>(["listRejectedCompanies"], (cursor) =>
+    client.call("listRejectedCompanies", { query: pageFrom(cursor) }),
+  );
 }
 
+/** What a company moved back changes. */
+export const MOVED_BACK = [
+  "listRejectedCompanies",
+  "listReviewQueue",
+  "listCompanies",
+  "countPlaces",
+  "getCompany",
+  "getCompanyFit",
+] as const;
+
 export function useMoveBack() {
-  const queryClient = useQueryClient();
-  return useMoveBackCompany({
-    onSuccess: () =>
-      Promise.all(
-        [
-          "listRejectedCompanies",
-          "listReviewQueue",
-          "listCompanies",
-          "countPlaces",
-          "getCompany",
-          "getCompanyFit",
-        ].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
-      ),
-  });
+  return useMoveBackCompany({ onSuccess: useRefresh(...MOVED_BACK) });
 }

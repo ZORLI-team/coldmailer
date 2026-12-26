@@ -197,7 +197,7 @@ export const agents = (change: Partial<Schemas.TaskAgents["pauses"]> = {}): Sche
 });
 
 export const listKey = (query: string) => `GET ${API}/v1/tasks?${query}`;
-export const NEEDS_YOU = listKey("group=needs_you&page=1");
+export const NEEDS_YOU = listKey("group=needs_you");
 export const SUMMARY = `GET ${API}/v1/tasks/summary`;
 export const TASK = `GET ${API}/v1/tasks/${REVIEW}`;
 export const DECIDE = `POST ${API}/v1/tasks/${REVIEW}/decision`;

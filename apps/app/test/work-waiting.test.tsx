@@ -178,8 +178,8 @@ describe("a running campaign", () => {
         .map((cell) => cell.textContent);
     };
     await screen.findByText("273");
-    expect((await cells("Agency finance leads")).slice(4, 6)).toEqual(["273", "22"]);
-    expect((await cells("Studios")).slice(4, 6)).toEqual(["", ""]);
+    expect((await cells("Agency finance leads")).slice(5, 7)).toEqual(["273", "22"]);
+    expect((await cells("Studios")).slice(5, 7)).toEqual(["", ""]);
   });
 });
 

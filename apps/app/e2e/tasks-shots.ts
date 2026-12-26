@@ -172,7 +172,7 @@ export async function openSizeTask(stack: Stack, page: Page): Promise<void> {
   await openTasks(stack, page);
   await page.getByRole("link", { name: new RegExp(SIZE_TASK) }).click();
   const sheet = page.getByRole("dialog", { name: SIZE_TASK });
-  await sheet.getByRole("button", { name: "Approve" }).waitFor();
+  await sheet.getByRole("button", { name: /^Approve( and open next)?$/ }).waitFor();
 }
 
 export async function openSuggestion(stack: Stack, page: Page, taskId: string): Promise<void> {

@@ -209,6 +209,29 @@ describe("Settings: event log", () => {
     expect(await within(older).findByText("1000")).toBeTruthy();
   });
 
+  it("CR-237 older files are added under the ones shown", async () => {
+    const file = (id: string, events: number) => ({
+      id,
+      from: "2026-10-01T10:00:00.000Z",
+      until: "2026-10-02T10:00:00.000Z",
+      events,
+      bytes: 90_000,
+    });
+    installNetwork(
+      routes({
+        [ARCHIVES]: () => json(200, { items: [file(ARCHIVE_ID, 1000)], nextCursor: "before" }),
+        [`${ARCHIVES}?cursor=before`]: () =>
+          json(200, { items: [file("cor_01JD0000000000000000000008", 777)], nextCursor: null }),
+      }),
+    );
+    renderAppAt("/settings/events");
+    const older = await screen.findByRole("region", { name: "Events from before" });
+    await userEvent.click(await within(older).findByRole("button", { name: "Older files" }));
+    expect(await within(older).findByText("777")).toBeTruthy();
+    expect(within(older).getByText("1000")).toBeTruthy();
+    expect(within(older).queryByRole("button", { name: "Older files" })).toBeNull();
+  });
+
   it("CR-145 a member without events.read is told who can open the event log; no replay without dead_letters.replay", async () => {
     installNetwork(routes({ [ACCESS]: access([], "member") }));
     const view = renderAppAt("/settings/events");

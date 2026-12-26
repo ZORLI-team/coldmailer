@@ -53,12 +53,12 @@ describe("offering a group on the Review screen", () => {
       groupRoutes(emailGroup, { [START]: () => json(201, emailGroup()) }),
     );
     renderAppAt("/review");
-    await screen.findByText("21 first emails for Agencies in Europe passed every check");
+    await screen.findByText("Approve 21 first emails for Agencies in Europe together");
     screen.getByText(
-      "Read 20 of them, picked at random. If they are all good, approve the rest at once.",
+      "They passed every check. Read 20 of them, picked at random. If they are all good, approve the rest at once.",
     );
     expect(await violations()).toEqual([]);
-    await press("Read and approve them");
+    await press("Start reading");
     await screen.findByRole("heading", { level: 1, name: "First emails for Agencies in Europe" });
     expect(network.sent(START)[0]?.body).toEqual({ campaignId: CAMPAIGN_ID, writtenWith: "v1" });
   });
@@ -81,7 +81,7 @@ describe("offering a group on the Review screen", () => {
     renderAppAt("/review");
     const open = await screen.findByRole("link", { name: "Go on reading" });
     expect(open.getAttribute("href")).toContain(GROUP_ID);
-    expect(screen.queryByRole("button", { name: "Read and approve them" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Start reading" })).toBeNull();
     const earlier = screen.getByRole("link", { name: "9 first emails for Agencies in Europe" });
     expect(earlier.closest("li")?.textContent).toContain("sent back to be written again");
   });

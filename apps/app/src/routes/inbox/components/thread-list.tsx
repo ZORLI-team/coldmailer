@@ -1,6 +1,6 @@
 /**
  * The thread list (AC-F028-1): the mailboxes you may read as one list,
- * newest activity first, a page at a time ("Show older"), each row naming
+ * newest activity first, page after page, each row naming
  * who wrote (the contact's name and company once known, CR-057, else their
  * address), the subject, when, its label, and where the answer stands: with
  * an agent, waiting for a person or about to leave (CR-204). Threads waiting for a reply
@@ -13,6 +13,7 @@ import { Link } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
 import { useMailboxes } from "../../../lib/mailboxes.ts";
 import {
+  INBOX_CHANGED,
   useProspects,
   useThreadPages,
   type InboxSearch,
@@ -20,6 +21,12 @@ import {
   type ProspectDirectory,
   type ViewFilters,
 } from "../queries.ts";
+import { useRef } from "react";
+import { BulkBar } from "../../../components/bulk/bulk-bar.tsx";
+import { PickRow } from "../../../components/bulk/pick.tsx";
+import { NextPageButton } from "../../../components/next-page-button.tsx";
+import { useCurrentInView } from "../../../lib/current-in-view.ts";
+import { useInboxBulk } from "./inbox-bulk.ts";
 import { rowTime } from "./format.ts";
 import { iw } from "./messages.ts";
 import { filterKey, intentKey, intentTone, isIntent, REPLY_TONE } from "./labels.ts";
@@ -111,38 +118,43 @@ function EmptyList({ filters, search }: ThreadListProps) {
 
 export function ThreadList({ filters, search }: ThreadListProps) {
   const pages = useThreadPages(filters, search.assigned === "me");
-  const prospects = useProspects(pages.data?.pages.flatMap((page) => page.items) ?? []);
+  const prospects = useProspects(pages.items);
+  const nameOf = (thread: InboxThread) => whoOf(thread, prospects.data);
+  const bulk = useInboxBulk(pages.items);
+  const list = useRef<HTMLDivElement>(null);
+  useCurrentInView(list, search.thread);
   if (pages.isPending) return <Loading shape="list" label={iw("inbox.loading")} />;
-  if (pages.isLoadingError) return <ApiProblem area="inbox" error={pages.error} />;
-  const threads = pages.data.pages.flatMap((page) => page.items);
-  if (threads.length === 0) return <EmptyList filters={filters} search={search} />;
+  if (pages.data === undefined) return <ApiProblem area="inbox" error={pages.error} />;
+  if (pages.items.length === 0) return <EmptyList filters={filters} search={search} />;
   return (
     <>
-      <List>
-        {threads.map((thread) => (
-          <ListRow
-            key={thread.id}
-            asChild
-            title={whoOf(thread, prospects.data)}
-            meta={rowTime(thread.lastActivityAt)}
-            sub={thread.subject === "" ? iw("inbox.row.noSubject") : thread.subject}
-            chips={<Chips thread={thread} />}
-            current={thread.id === search.thread}
-            unread={thread.needsReply}
-          >
-            <Link to={APP_ROUTES.inbox} search={{ ...search, thread: thread.id }} />
-          </ListRow>
+      <List ref={list}>
+        {pages.items.map((thread) => (
+          <PickRow key={thread.id} selection={bulk.selection} row={thread} name={nameOf(thread)}>
+            <ListRow
+              asChild
+              title={nameOf(thread)}
+              meta={rowTime(thread.lastActivityAt)}
+              sub={thread.subject === "" ? iw("inbox.row.noSubject") : thread.subject}
+              chips={<Chips thread={thread} />}
+              current={thread.id === search.thread}
+              unread={thread.needsReply}
+            >
+              <Link to={APP_ROUTES.inbox} search={{ ...search, thread: thread.id }} />
+            </ListRow>
+          </PickRow>
         ))}
       </List>
-      {pages.hasNextPage ? (
-        <Button
-          className="ce-inbox__more"
-          busy={pages.isFetchingNextPage}
-          onClick={() => void pages.fetchNextPage()}
-        >
-          {iw("inbox.list.older")}
-        </Button>
-      ) : null}
+      <NextPageButton pages={pages} area="inbox">
+        {iw("inbox.list.older")}
+      </NextPageButton>
+      <BulkBar
+        selection={bulk.selection}
+        nameOf={nameOf}
+        area="inbox"
+        refresh={INBOX_CHANGED}
+        actions={bulk.actions}
+      />
     </>
   );
 }

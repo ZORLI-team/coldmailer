@@ -177,7 +177,7 @@ From the first launch, Home opens with **Now**: replies to answer, first emails 
 
 **Takes** a few minutes a day.
 
-Every first email waits for you in **Review**, best fit first, with the research behind each claim. **Approve and enrol** enrols the contact and sends it on the campaign's schedule (there is no undo, so check the email first), **Edit draft** changes it first, and **Reject** skips the company with a reason. An address marked **Mailbox not checked** is well formed and its domain accepts mail, but nobody checked that the person's mailbox exists.
+Every first email waits for you in **Review**, best fit first, with the research behind each claim. **Approve and enrol** enrols the contact and sends it on the campaign's schedule (there is no undo, so check the email first). While other emails wait, choose **Approve and open next** to go straight to the next one, or **Approve and close**. **Edit draft** changes it first, and **Reject** skips the company with a reason. To reject several, tick them in the list. To approve many at once, look for **Approve … first emails together** above the list: you read a sample first. An address marked **Mailbox not checked** is well formed and its domain accepts mail, but nobody checked that the person's mailbox exists.
 
 ![Review: a first email with its evidence](../screenshots/review/1280-light.png)
 
@@ -195,7 +195,7 @@ Wrong name, address or time zone? Open the person's company and choose **Edit** 
 
 **Takes** a few minutes a day.
 
-Replies land in the **Inbox**, sorted by what they need (**Needs reply**, **Needs a look**) and by intent (interested, a question, not now, out of office, a referral). Each reply that needs an answer comes with a drafted one: edit it if you like, then approve it to send.
+Replies land in the **Inbox**, sorted by what they need (**Needs reply**, **Needs a look**) and by intent (interested, a question, not now, out of office, a referral). Each reply that needs an answer comes with a drafted one: edit it if you like, then approve it to send. **Approve and open next** goes on to the next reply that waits for you.
 
 ![The inbox: a reply with its drafted answer](../screenshots/inbox/thread-1280-light.png)
 

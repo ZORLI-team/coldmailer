@@ -5,18 +5,18 @@
  * Threads of members' private mailboxes are counted but never listed; an
  * email not threaded yet is listed without a link.
  */
-import { Button, EmptyState, List, ListRow, Loading } from "@ce/ui";
+import { EmptyState, List, ListRow, Loading } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
 import { APP_ROUTES } from "@ce/core/app-routes";
 import { formatDay } from "../../../lib/format.ts";
+import { NextPageButton } from "../../../components/next-page-button.tsx";
+import { useProspects } from "../../../lib/prospects.ts";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { rsw } from "../components/messages.ts";
 import { iw } from "../../inbox/components/messages.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { useResultsStyles } from "../../../styles/screens/results.ts";
 import {
-  useNames,
   useResultThreads,
   type Dimension,
   type Measure,
@@ -68,15 +68,12 @@ export const Route = createFileRoute("/results/threads/")({
   component: ResultThreadsScreen,
 });
 
-/** Where each page shown starts; the first starts at null. */
-type Cursors = readonly (string | null)[];
-
-function Page({ search, cursor }: { search: ThreadsSearch; cursor: string | null }) {
-  const page = useResultThreads(search, search, cursor);
-  const names = useNames(page.data?.items);
-  if (page.isPending) return <Loading shape="list" label={rsw("results.threads.loading")} />;
-  if (page.isLoadingError) return <ApiProblem area="results" error={page.error} />;
-  if (page.data.items.length === 0 && cursor === null)
+function Threads({ search }: { search: ThreadsSearch }) {
+  const pages = useResultThreads(search, search);
+  const names = useProspects(pages.items);
+  if (pages.isPending) return <Loading shape="list" label={rsw("results.threads.loading")} />;
+  if (pages.data === undefined) return <ApiProblem area="results" error={pages.error} />;
+  if (pages.items.length === 0)
     return (
       <EmptyState
         title={rsw("results.threads.emptyTitle")}
@@ -88,40 +85,44 @@ function Page({ search, cursor }: { search: ThreadsSearch; cursor: string | null
   const company = (thread: ResultThread) =>
     names.data?.companies.find((each) => each.id === thread.companyId);
   return (
-    <List role="region" aria-label={rsw("results.threads.list")}>
-      {page.data.items.map((thread) => {
-        const who = contact(thread)?.name ?? rsw("results.threads.someone");
-        const where = company(thread)?.name ?? company(thread)?.domain ?? "";
-        const when = formatDay(thread.at);
-        const intent =
-          thread.intent === null
-            ? ""
-            : iw(`inbox.intent.${thread.intent}` as "inbox.intent.interested");
-        const sub = [where, intent].filter((part) => part !== "").join(" · ");
-        return (
-          <ListRow
-            key={thread.enrollmentId ?? thread.threadId ?? String(thread.at)}
-            asChild
-            title={who}
-            meta={when}
-            sub={sub === "" ? undefined : sub}
-          >
-            {thread.readable && thread.threadId !== null ? (
-              <Link to={APP_ROUTES.inbox} search={{ thread: thread.threadId }} />
-            ) : (
-              <div />
-            )}
-          </ListRow>
-        );
-      })}
-    </List>
+    <>
+      <List role="region" aria-label={rsw("results.threads.list")}>
+        {pages.items.map((thread) => {
+          const who = contact(thread)?.name ?? rsw("results.threads.someone");
+          const where = company(thread)?.name ?? company(thread)?.domain ?? "";
+          const when = formatDay(thread.at);
+          const intent =
+            thread.intent === null
+              ? ""
+              : iw(`inbox.intent.${thread.intent}` as "inbox.intent.interested");
+          const sub = [where, intent].filter((part) => part !== "").join(" · ");
+          return (
+            <ListRow
+              key={thread.enrollmentId ?? thread.threadId ?? String(thread.at)}
+              asChild
+              title={who}
+              meta={when}
+              sub={sub === "" ? undefined : sub}
+            >
+              {thread.readable && thread.threadId !== null ? (
+                <Link to={APP_ROUTES.inbox} search={{ thread: thread.threadId }} />
+              ) : (
+                <div />
+              )}
+            </ListRow>
+          );
+        })}
+      </List>
+      <NextPageButton pages={pages} area="results">
+        {rsw("results.threads.more")}
+      </NextPageButton>
+    </>
   );
 }
 
 function ResultThreadsScreen() {
   useResultsStyles();
   const search = Route.useSearch();
-  const [pages, setPages] = useState<Cursors>([null]);
   const period: Period = { campaign: search.campaign, days: search.days };
   return (
     <div className="ce-app-page ce-results">
@@ -134,34 +135,7 @@ function ResultThreadsScreen() {
         title={rsw(`results.threads.title.${search.measure}`)}
         text={search.label === "" ? rsw("results.threads.everything") : search.label}
       />
-      {pages.map((cursor) => (
-        <Page key={cursor} search={search} cursor={cursor} />
-      ))}
-      <MorePages search={search} pages={pages} onMore={setPages} />
+      <Threads search={search} />
     </div>
-  );
-}
-
-function MorePages({
-  search,
-  pages,
-  onMore,
-}: {
-  search: ThreadsSearch;
-  pages: Cursors;
-  onMore: (pages: Cursors) => void;
-}) {
-  const last = useResultThreads(search, search, pages.at(-1) ?? null);
-  const next = last.data?.nextCursor ?? null;
-  if (next === null) return null;
-  return (
-    <Button
-      variant="secondary"
-      onClick={() => {
-        onMore([...pages, next]);
-      }}
-    >
-      {rsw("results.threads.more")}
-    </Button>
   );
 }

@@ -48,6 +48,7 @@
   "developers.deliveries.replay": "Send again",
   "developers.deliveries.replayOne": "Send {event} again",
   "developers.deliveries.replayed": "Sent again",
+  "developers.deliveries.more": "Show older deliveries",
   "developers.deliveries.emptyTitle": "Nothing sent yet",
   "developers.deliveries.emptyText": "Deliveries show here as events happen. Send a test event to try the endpoint.",
   "developers.delivery.pending": "Sending",

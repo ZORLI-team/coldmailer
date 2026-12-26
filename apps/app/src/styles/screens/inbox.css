@@ -47,9 +47,6 @@
 .ce-inbox__list > .ce-skeleton {
   margin: var(--space-4) var(--space-4);
 }
-.ce-inbox__more {
-  margin: var(--space-4) var(--space-4);
-}
 
 .ce-inbox__search {
   display: flex;
@@ -352,7 +349,6 @@
     display: inline-flex;
   }
   /* Touch-sized below 1200px: the label picker, "Why" and folded details. */
-  .ce-inbox__more,
   .ce-inbox .ce-ui-select-trigger,
   .ce-inbox summary {
     min-height: var(--control-lg);

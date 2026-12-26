@@ -1,11 +1,9 @@
 /**
- * The companies table: the first page, then each further page the person
- * asked for with "Show more" (keyset pages from the API, newest first).
+ * The companies table, newest first, page after page as it scrolls (CR-237).
+ * Ticked companies are archived, restored or put on do-not-contact together.
  */
 import { Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
 import {
-  Button,
   Table,
   TableBody,
   TableCaption,
@@ -19,16 +17,17 @@ import { APP_ROUTES } from "@ce/core/app-routes";
 import { cow, type CompaniesWord } from "./messages.ts";
 import { SignalChips } from "./site-signals.tsx";
 import { signalLabel } from "../../../components/site-signals/labels.ts";
-import { ANY_SIGNAL, useCompanyPage, type CompanySummary, type SignalChoice } from "../queries.ts";
-import { ApiProblem } from "../../../components/problem/api-problem.tsx";
+import type { CompanySummary, useCompanyPages } from "../queries.ts";
+import { useApiClient } from "@ce/client";
+import { useArchiveMany } from "../../../components/archive-control.tsx";
+import { bulkAction, BulkBar } from "../../../components/bulk/bulk-bar.tsx";
+import { PickAllHead, PickCell } from "../../../components/bulk/pick.tsx";
+import { NextPageButton } from "../../../components/next-page-button.tsx";
+import { useSelection, type Selection } from "../../../lib/selection.ts";
 import { formatDate } from "../../../lib/format.ts";
 import { CompanyPlaceLine } from "../../../components/places/company-place.tsx";
-import type { CompanyStage } from "../../../components/places/stages.ts";
 
-interface Page {
-  readonly items: readonly CompanySummary[];
-  readonly nextCursor: string | null;
-}
+const nameOf = (company: CompanySummary) => company.name ?? company.domain;
 
 const SOURCES: Readonly<Record<CompanySummary["source"], CompaniesWord>> = {
   csv: "companies.source.csvImport",
@@ -43,15 +42,25 @@ function secondary(company: CompanySummary): string {
     : cow("companies.domainAndSize", { domain: company.domain, employees: company.employees });
 }
 
-function Rows({ items }: { items: readonly CompanySummary[] }) {
+function Rows({
+  items,
+  selection,
+}: {
+  items: readonly CompanySummary[];
+  /** Null for someone who may not change companies. */
+  selection: Selection<CompanySummary> | null;
+}) {
   return (
     <>
       {items.map((company) => (
-        <TableRow key={company.id}>
+        <TableRow key={company.id} aria-selected={selection?.has(company) === true || undefined}>
+          {selection === null ? null : (
+            <PickCell selection={selection} row={company} name={nameOf(company)} />
+          )}
           <TableCell>
             <TextLink asChild size="label">
               <Link to={APP_ROUTES.company} params={{ id: company.id }}>
-                {company.name ?? company.domain}
+                {nameOf(company)}
               </Link>
             </TextLink>
             <span className="ce-companies__secondary ui-small">{secondary(company)}</span>
@@ -76,48 +85,62 @@ function Rows({ items }: { items: readonly CompanySummary[] }) {
   );
 }
 
-/** The pages after the first that the person asked for, in order. */
-function useLaterPages(
-  archived: boolean,
-  signals: SignalChoice,
-  search: string,
-  stage: CompanyStage | undefined,
-) {
-  const [cursor, setCursor] = useState<string | null>(null);
-  const [pages, setPages] = useState<readonly (Page & { cursor: string })[]>([]);
-  const next = useCompanyPage(cursor, cursor !== null, archived, signals, search, stage);
-  useEffect(() => {
-    if (cursor === null || next.data === undefined) return;
-    const { data } = next;
-    setPages((loaded) =>
-      loaded.some((page) => page.cursor === cursor) ? loaded : [...loaded, { ...data, cursor }],
-    );
-  }, [cursor, next.data]);
-  return { pages, loading: next.isFetching, error: next.error, load: setCursor };
+/** What can be done with the ticked companies. */
+function CompanyBar({
+  selection,
+  archived,
+}: {
+  selection: Selection<CompanySummary>;
+  archived: boolean;
+}) {
+  const client = useApiClient();
+  const { refresh, action } = useArchiveMany("company", archived);
+  const doNotContact = bulkAction<CompanySummary>({
+    label: cow("companies.bulk.dnc"),
+    confirm: (count) => ({
+      title: cow("companies.bulk.dncTitle", { count }),
+      text: cow("companies.bulk.dncText"),
+    }),
+    run: ({ domain }) =>
+      client.call("importDoNotContact", { body: { csv: domain, source: "csv" } }),
+    done: (count) => cow("companies.bulk.dncDone", { count }),
+  });
+  return (
+    <BulkBar
+      selection={selection}
+      nameOf={nameOf}
+      area="companies"
+      refresh={[...refresh, "listDoNotContact", "listPeople"]}
+      actions={archived ? [action] : [doNotContact, action]}
+    />
+  );
 }
 
 export function CompanyRows({
-  first,
+  pages,
   archived,
-  signals = ANY_SIGNAL,
-  search = "",
-  stage,
+  total,
 }: {
-  first: Page;
+  pages: ReturnType<typeof useCompanyPages>;
   archived: boolean;
-  signals?: SignalChoice;
-  search?: string;
-  stage?: CompanyStage | undefined;
+  total?: number | undefined;
 }) {
-  const later = useLaterPages(archived, signals, search, stage);
-  const lastPage = later.pages.at(-1);
-  const next = lastPage === undefined ? first.nextCursor : lastPage.nextCursor;
+  const { may } = useArchiveMany("company", archived);
+  const { items } = pages;
+  const selection = useSelection(items, ({ id }) => id);
   return (
     <>
-      <Table>
+      <Table
+        end={
+          <NextPageButton pages={pages} area="companies" total={total}>
+            {cow("companies.more")}
+          </NextPageButton>
+        }
+      >
         <TableCaption>{cow("companies.caption")}</TableCaption>
         <TableHeader>
           <TableRow>
+            {may ? <PickAllHead selection={selection} /> : null}
             <TableHead>{cow("companies.column.company")}</TableHead>
             <TableHead>{cow("companies.column.status")}</TableHead>
             <TableHead>{cow("companies.column.people")}</TableHead>
@@ -127,25 +150,10 @@ export function CompanyRows({
           </TableRow>
         </TableHeader>
         <TableBody>
-          <Rows items={first.items} />
-          {later.pages.map((page) => (
-            <Rows key={page.cursor} items={page.items} />
-          ))}
+          <Rows items={items} selection={may ? selection : null} />
         </TableBody>
       </Table>
-      <ApiProblem area="companies" error={later.error} />
-      {next === null ? null : (
-        <div className="ce-companies__more">
-          <Button
-            disabled={later.loading}
-            onClick={() => {
-              later.load(next);
-            }}
-          >
-            {cow("companies.more")}
-          </Button>
-        </div>
-      )}
+      <CompanyBar selection={selection} archived={archived} />
     </>
   );
 }

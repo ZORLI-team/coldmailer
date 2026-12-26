@@ -27,9 +27,9 @@ import { CompanySearch } from "./components/company-search.tsx";
 import { SignalFilter } from "./components/signal-filter.tsx";
 import { usePlaceCounts } from "../../components/places/queries.ts";
 import { StagePills } from "../../components/places/stage-pills.tsx";
-import { COMPANY_STAGES, companyStage } from "../../components/places/stages.ts";
+import { COMPANY_STAGES, companyStage, everyone } from "../../components/places/stages.ts";
 import { parseCompaniesSearch } from "./components/search-params.ts";
-import { ANY_SIGNAL, useCompanyPage, type SignalChoice } from "./queries.ts";
+import { ANY_SIGNAL, useCompanyPages, type SignalChoice } from "./queries.ts";
 
 export const Route = createFileRoute("/companies/")({
   validateSearch: parseCompaniesSearch,
@@ -72,43 +72,47 @@ function CompaniesScreen() {
   const [signals, setSignals] = useState<SignalChoice>(ANY_SIGNAL);
   const [search, setSearch] = useState("");
   const filtered = signals.signal !== null || signals.withoutSignal !== null;
-  const first = useCompanyPage(null, true, archived, signals, search, stage);
+  const pages = useCompanyPages({ archived, signals, search, stage });
+  const none = pages.items.length === 0;
+  // Only the stages have counts, and nothing else may narrow the list then.
+  const counted = counts !== undefined && !archived && !filtered && search === "";
+  const total = !counted ? undefined : stage === undefined ? everyone(counts) : counts[stage];
   let body;
-  if (first.isPending) body = <Loading shape="list" label={cow("companies.loading")} />;
-  else if (first.isLoadingError) body = <ApiProblem area="companies" error={first.error} />;
-  else if (first.data.items.length === 0 && search !== "")
+  if (pages.isPending) body = <Loading shape="list" label={cow("companies.loading")} />;
+  else if (pages.data === undefined) body = <ApiProblem area="companies" error={pages.error} />;
+  else if (none && search !== "")
     body = (
       <EmptyState
         title={cow("companies.search.emptyTitle", { search })}
         text={cow("companies.search.emptyText")}
       />
     );
-  else if (first.data.items.length === 0 && stage !== undefined)
+  else if (none && stage !== undefined)
     body = (
       <EmptyState
         title={cow("companies.stages.emptyTitle", { stage: companyStage(stage) })}
         text={cow("companies.stages.emptyText")}
       />
     );
-  else if (first.data.items.length === 0 && filtered)
+  else if (none && filtered)
     body = (
       <EmptyState
         title={cow("companies.signals.emptyTitle")}
         text={cow("companies.signals.emptyText")}
       />
     );
-  else if (first.data.items.length === 0 && archived) body = <NothingArchived />;
-  else if (first.data.items.length === 0)
+  else if (none && archived) body = <NothingArchived />;
+  else if (none)
     body = (
       <EmptyState
         title={cow("companies.emptyTitle")}
         text={cow("companies.emptyText")}
         action={
           mayAdd ? (
-            <>
+            <div className="ce-app-empty-actions">
               <FindButton />
               <ImportButton />
-            </>
+            </div>
           ) : undefined
         }
       />
@@ -117,11 +121,9 @@ function CompaniesScreen() {
     body = (
       <CompanyRows
         key={`${String(archived)}:${signals.signal ?? ""}:${signals.withoutSignal ?? ""}:${search}:${stage ?? ""}`}
-        first={first.data}
+        pages={pages}
         archived={archived}
-        signals={signals}
-        search={search}
-        stage={stage}
+        total={total}
       />
     );
   return (

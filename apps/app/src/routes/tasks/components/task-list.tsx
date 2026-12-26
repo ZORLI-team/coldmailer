@@ -1,10 +1,9 @@
 /**
  * The list of tasks (CR-185): the four groups with their counts, the type
  * to narrow to, and a row for each task that says why it stands there. The
- * group, the type, the page and the open task are all in the address.
+ * group, the type and the open task are all in the address.
  */
 import {
-  Button,
   EmptyState,
   FilterPill,
   FilterPillRow,
@@ -22,7 +21,23 @@ import {
 import { Link, useNavigate } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
-import { useTaskAgents, useTaskCounts, useTaskPage, useTaskTypes, type Task } from "../queries.ts";
+import { useApiClient } from "@ce/client";
+import { DRAFTS_APPROVE } from "@ce/core/permissions";
+import { bulkAction, BulkBar } from "../../../components/bulk/bulk-bar.tsx";
+import { PickRow } from "../../../components/bulk/pick.tsx";
+import { NextPageButton } from "../../../components/next-page-button.tsx";
+import { useHolds } from "../../../lib/access.ts";
+import { useSelection, type Selection } from "../../../lib/selection.ts";
+import {
+  TASK_CHANGED,
+  useTaskAgents,
+  useTaskCounts,
+  useTaskPages,
+  useTaskTypes,
+  type Task,
+  type TaskAction,
+} from "../queries.ts";
+import { mayApproveTogether, mayCancel, mayTryAgainTogether } from "./actions.ts";
 import { TASK_GROUPS, type TaskGroup, type TasksSearch, type TasksView } from "./search-params.ts";
 import { chipOf, countOf, metaOf, whyOf, type PersonName } from "./labels.ts";
 import { tkw } from "./messages.ts";
@@ -114,8 +129,11 @@ function Rows({
   tasks,
   search,
   nameOf,
+  selection,
 }: {
   tasks: readonly Task[];
+  /** Null where nothing can be done with many at once. */
+  selection: Selection<Task> | null;
   search: TasksSearch;
   nameOf: PersonName;
 }) {
@@ -123,22 +141,27 @@ function Rows({
     <ul className="ce-list ce-tasks__list" aria-label={tkw("title")}>
       {tasks.map((task) => {
         const chip = chipOf(task);
+        const row = (
+          <ListRow
+            asChild
+            title={task.title}
+            sub={whyOf(task, nameOf)}
+            snippet={metaOf(task)}
+            chips={<StatusChip tone={chip.tone}>{tkw(chip.label)}</StatusChip>}
+            current={task.id === search.task}
+          >
+            <Link to={APP_ROUTES.tasks} search={{ ...search, task: task.id }} resetScroll={false} />
+          </ListRow>
+        );
         return (
           <li key={task.id}>
-            <ListRow
-              asChild
-              title={task.title}
-              sub={whyOf(task, nameOf)}
-              snippet={metaOf(task)}
-              chips={<StatusChip tone={chip.tone}>{tkw(chip.label)}</StatusChip>}
-              current={task.id === search.task}
-            >
-              <Link
-                to={APP_ROUTES.tasks}
-                search={{ ...search, task: task.id }}
-                resetScroll={false}
-              />
-            </ListRow>
+            {selection === null ? (
+              row
+            ) : (
+              <PickRow selection={selection} row={task} name={task.title}>
+                {row}
+              </PickRow>
+            )}
           </li>
         );
       })}
@@ -146,51 +169,78 @@ function Rows({
   );
 }
 
-function Pages({ search, page, next }: { search: TasksSearch; page: number; next: number | null }) {
-  if (page === 1 && next === null) return null;
-  const to = (target: number): TasksSearch => ({
-    view: search.view,
-    group: search.group,
-    type: search.type,
-    page: target === 1 ? undefined : target,
-  });
+/** What can be decided about many tasks at once: only what needs no reading of a result for a prospect. */
+function TaskBar({ selection }: { selection: Selection<Task> }) {
+  const client = useApiClient();
+  const decide =
+    (action: TaskAction) =>
+    ({ id, version }: Task) =>
+      client.call("decideTask", { path: { taskId: id }, body: { action, version } });
   return (
-    <nav aria-label={tkw("pages")} className="ce-tasks__pages">
-      {page === 1 ? null : (
-        <Button asChild>
-          <Link to={APP_ROUTES.tasks} search={to(page - 1)}>
-            {tkw("page.previous")}
-          </Link>
-        </Button>
-      )}
-      <span className="ui-small">{tkw("page", { page })}</span>
-      {next === null ? null : (
-        <Button asChild>
-          <Link to={APP_ROUTES.tasks} search={to(next)}>
-            {tkw("page.next")}
-          </Link>
-        </Button>
-      )}
-    </nav>
+    <BulkBar
+      selection={selection}
+      nameOf={({ title }) => title}
+      area="tasks"
+      refresh={TASK_CHANGED}
+      actions={[
+        bulkAction<Task>({
+          label: tkw("action.approve"),
+          fits: mayApproveTogether,
+          run: decide("approve"),
+          done: (count) => tkw("bulk.approved", { count }),
+        }),
+        bulkAction<Task>({
+          label: tkw("action.try_again"),
+          fits: mayTryAgainTogether,
+          run: decide("try_again"),
+          done: (count) => tkw("bulk.tried", { count }),
+        }),
+        bulkAction<Task>({
+          label: tkw("bulk.cancel"),
+          fits: mayCancel,
+          confirm: (count) => ({
+            title: tkw("bulk.cancelTitle", { count }),
+            text: tkw("bulk.cancelText"),
+          }),
+          run: decide("cancel"),
+          done: (count) => tkw("bulk.cancelled", { count }),
+        }),
+      ]}
+    />
   );
 }
 
 function List({ search, nameOf }: { search: TasksSearch; nameOf: PersonName }) {
   const group = search.group ?? "needs_you";
-  const page = search.page ?? 1;
-  const tasks = useTaskPage(group, search.type, page);
-  let body;
-  if (tasks.isPending) body = <Loading shape="list" label={tkw("loading")} />;
-  else if (tasks.isLoadingError) body = <ApiProblem area="tasks" error={tasks.error} />;
-  else if (tasks.data.items.length === 0)
-    body = <EmptyState title={tkw(`empty.${group}`)} text={tkw(`empty.${group}Text`)} />;
-  else body = <Rows tasks={tasks.data.items} search={search} nameOf={nameOf} />;
+  const pages = useTaskPages(group, search.type);
+  const counts = useTaskCounts().data;
+  const decides = useHolds(DRAFTS_APPROVE) !== false;
+  const selection = useSelection(
+    pages.items,
+    ({ id }) => id,
+    (task) => mayApproveTogether(task) || mayTryAgainTogether(task) || mayCancel(task),
+  );
+  if (pages.isPending) return <Loading shape="list" label={tkw("loading")} />;
+  if (pages.data === undefined) return <ApiProblem area="tasks" error={pages.error} />;
+  if (pages.items.length === 0)
+    return <EmptyState title={tkw(`empty.${group}`)} text={tkw(`empty.${group}Text`)} />;
   return (
     <>
-      {body}
-      {tasks.data === undefined ? null : (
-        <Pages search={search} page={page} next={tasks.data.next} />
-      )}
+      <Rows
+        tasks={pages.items}
+        search={search}
+        nameOf={nameOf}
+        selection={decides && group !== "done" ? selection : null}
+      />
+      <NextPageButton
+        pages={pages}
+        area="tasks"
+        // The counts are of every type.
+        total={search.type === undefined ? countOf(counts, group) : undefined}
+      >
+        {tkw("more")}
+      </NextPageButton>
+      <TaskBar selection={selection} />
     </>
   );
 }

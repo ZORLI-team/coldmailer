@@ -43,8 +43,7 @@
 }
 .ce-review__list > .ce-notice,
 .ce-review__list > .ce-empty,
-.ce-review__list > .ce-skeleton,
-.ce-review__more {
+.ce-review__list > .ce-skeleton {
   margin: var(--space-4) var(--space-4);
 }
 .ce-review__group {
@@ -64,11 +63,6 @@
 }
 .ce-review__group form .ce-field {
   width: 100%;
-}
-.ce-review__empty-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
 }
 .ce-review__note {
   padding: var(--space-4) var(--space-4);

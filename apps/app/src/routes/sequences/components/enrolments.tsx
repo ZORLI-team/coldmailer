@@ -52,6 +52,12 @@ export function Enrolments({ sequence, changes }: EnrolmentsProps) {
         mailboxes={known}
         stepsOf={(version) => (version === sequence.version ? sequence.steps.length : null)}
         busy={changes.stop.isPending}
+        end={
+          // The form to add someone is under the list, so it does not read on by itself.
+          <NextPageButton pages={enrolments} area="sequences" auto={false}>
+            {sqw("sequences.enrolments.more")}
+          </NextPageButton>
+        }
         onStop={(enrolment) => {
           changes.stop.reset();
           setStopping(enrolment);
@@ -64,9 +70,6 @@ export function Enrolments({ sequence, changes }: EnrolmentsProps) {
       <h2 className="ui-title">{sqw("sequences.enrolments.heading")}</h2>
       <StuckSends keys={stuck} />
       {body}
-      <NextPageButton pages={enrolments} area="sequences">
-        {sqw("sequences.enrolments.more")}
-      </NextPageButton>
       {may ? <EnrolForm sequence={sequence} mailboxes={known} enrol={changes.enrol} /> : null}
       <ConfirmDialog
         open={stopping !== null}

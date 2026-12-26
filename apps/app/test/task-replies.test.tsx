@@ -162,7 +162,7 @@ describe("a task a rule suggests", () => {
       "/settings/task-rules/trl_1",
     );
     expect(sheet.getByRole("button", { name: "No, drop it" })).toBeTruthy();
-    await userEvent.click(sheet.getByRole("button", { name: "Yes, do it" }));
+    await userEvent.click(sheet.getByRole("button", { name: "Yes, and open next" }));
     await screen.findByText("It is in the list now.");
     expect(network.sent(ACCEPT)[0]?.body).toMatchObject({ action: "accept", version: 4 });
   });

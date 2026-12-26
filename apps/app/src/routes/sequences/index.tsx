@@ -23,7 +23,14 @@ import { CAMPAIGNS_LAUNCH } from "@ce/core/permissions";
 import { useHolds } from "../../lib/access.ts";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { useState } from "react";
-import { NothingArchived, ShowArchived } from "../../components/archive-control.tsx";
+import {
+  ArchiveBar,
+  NothingArchived,
+  ShowArchived,
+  useArchiveMany,
+} from "../../components/archive-control.tsx";
+import { PickAllHead, PickCell } from "../../components/bulk/pick.tsx";
+import { useSelection } from "../../lib/selection.ts";
 import { sqw } from "./components/messages.ts";
 import { dateOf } from "./components/labels.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
@@ -38,6 +45,8 @@ function SequencesScreen() {
   useSequencesStyles();
   const [archived, setArchived] = useState(false);
   const sequences = useSequences(archived);
+  const { may } = useArchiveMany("sequence", archived);
+  const selection = useSelection(sequences.data?.items ?? [], ({ id }) => id);
   let body;
   if (sequences.isPending) body = <Loading shape="list" label={sqw("sequences.loading")} />;
   else if (sequences.isLoadingError) body = <ApiProblem area="sequences" error={sequences.error} />;
@@ -53,6 +62,7 @@ function SequencesScreen() {
         <TableCaption>{sqw("sequences.caption")}</TableCaption>
         <TableHeader>
           <TableRow>
+            {may ? <PickAllHead selection={selection} /> : null}
             <TableHead>{sqw("sequences.column.name")}</TableHead>
             <TableHead>{sqw("sequences.column.version")}</TableHead>
             <TableHead>{sqw("sequences.column.updated")}</TableHead>
@@ -60,7 +70,8 @@ function SequencesScreen() {
         </TableHeader>
         <TableBody>
           {sequences.data.items.map((sequence) => (
-            <TableRow key={sequence.id}>
+            <TableRow key={sequence.id} aria-selected={selection.has(sequence) || undefined}>
+              {may ? <PickCell selection={selection} row={sequence} name={sequence.name} /> : null}
               <TableCell>
                 <TextLink asChild>
                   <Link to={APP_ROUTES.sequence} params={{ id: sequence.id }}>
@@ -90,6 +101,7 @@ function SequencesScreen() {
       />
       <ShowArchived archived={archived} onChange={setArchived} />
       {body}
+      <ArchiveBar kind="sequence" archived={archived} selection={selection} />
     </div>
   );
 }

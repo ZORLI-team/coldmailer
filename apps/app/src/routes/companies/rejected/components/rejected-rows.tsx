@@ -1,6 +1,6 @@
 /**
- * The rejected companies table (CR-139): the first page, then each page the
- * person asked for with "Show more"; each row moves its company back for
+ * The rejected companies table (CR-139): page after page as it
+ * scrolls (CR-237); each row, or every ticked one, moves its company back for
  * its persona, for people who may fill the prospect list (campaigns.launch).
  */
 import {
@@ -16,25 +16,27 @@ import {
   toast,
 } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
 import { CAMPAIGNS_LAUNCH } from "@ce/core/permissions";
 import { APP_ROUTES } from "@ce/core/app-routes";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { useHolds } from "../../../../lib/access.ts";
-import { useMoveBack, useRejectedPage, type RejectedCompany } from "../queries.ts";
+import { useSelection, type Selection } from "../../../../lib/selection.ts";
+import {
+  MOVED_BACK,
+  useMoveBack,
+  type RejectedCompany,
+  type useRejectedPages,
+} from "../queries.ts";
+import { useApiClient } from "@ce/client";
+import { bulkAction, BulkBar } from "../../../../components/bulk/bulk-bar.tsx";
+import { PickAllHead, PickCell } from "../../../../components/bulk/pick.tsx";
+import { NextPageButton } from "../../../../components/next-page-button.tsx";
 import { rjw } from "./messages.ts";
-
-interface Page {
-  readonly items: readonly RejectedCompany[];
-  readonly nextCursor: string | null;
-}
 
 const keyOf = (row: RejectedCompany) => `${row.companyId}~${row.personaId}`;
 const nameOf = (row: RejectedCompany) => row.companyName ?? row.companyDomain ?? row.companyId;
 
-type OnMoved = (row: RejectedCompany) => void;
-
-function MoveBack({ row, onMoved }: { row: RejectedCompany; onMoved: OnMoved }) {
+function MoveBack({ row }: { row: RejectedCompany }) {
   const move = useMoveBack();
   const name = nameOf(row);
   return (
@@ -51,10 +53,7 @@ function MoveBack({ row, onMoved }: { row: RejectedCompany; onMoved: OnMoved }) 
               query: { personaId: row.personaId },
             })
             .then(
-              () => {
-                onMoved(row);
-                toast(rjw("rejected.moved", { name }));
-              },
+              () => toast(rjw("rejected.moved", { name })),
               () => undefined,
             );
         }}
@@ -66,11 +65,19 @@ function MoveBack({ row, onMoved }: { row: RejectedCompany; onMoved: OnMoved }) 
   );
 }
 
-function Rows(props: { items: readonly RejectedCompany[]; mayMove: boolean; onMoved: OnMoved }) {
+function Rows(props: {
+  items: readonly RejectedCompany[];
+  /** Null for someone who may not move one back. */
+  selection: Selection<RejectedCompany> | null;
+}) {
+  const { selection } = props;
   return (
     <>
       {props.items.map((row) => (
-        <TableRow key={keyOf(row)}>
+        <TableRow key={keyOf(row)} aria-selected={selection?.has(row) === true || undefined}>
+          {selection === null ? null : (
+            <PickCell selection={selection} row={row} name={nameOf(row)} />
+          )}
           <TableCell>
             <TextLink asChild size="label">
               <Link to={APP_ROUTES.company} params={{ id: row.companyId }}>
@@ -88,51 +95,34 @@ function Rows(props: { items: readonly RejectedCompany[]; mayMove: boolean; onMo
               : rjw("rejected.score", { score: row.score, threshold: row.threshold })}
           </TableCell>
           <TableCell>{row.reason}</TableCell>
-          {props.mayMove ? (
+          {selection === null ? null : (
             <TableCell>
-              <MoveBack row={row} onMoved={props.onMoved} />
+              <MoveBack row={row} />
             </TableCell>
-          ) : null}
+          )}
         </TableRow>
       ))}
     </>
   );
 }
 
-function useLaterPages() {
-  const [cursor, setCursor] = useState<string | null>(null);
-  const [pages, setPages] = useState<readonly (Page & { cursor: string })[]>([]);
-  const next = useRejectedPage(cursor, cursor !== null);
-  useEffect(() => {
-    if (cursor === null || next.data === undefined) return;
-    const { data } = next;
-    setPages((loaded) =>
-      loaded.some((page) => page.cursor === cursor) ? loaded : [...loaded, { ...data, cursor }],
-    );
-  }, [cursor, next.data]);
-  /** The later pages are kept here, so a row moved back is taken out here. */
-  const drop = (moved: RejectedCompany) => {
-    setPages((loaded) =>
-      loaded.map((page) => ({
-        ...page,
-        items: page.items.filter((row) => keyOf(row) !== keyOf(moved)),
-      })),
-    );
-  };
-  return { pages, loading: next.isFetching, error: next.error, load: setCursor, drop };
-}
-
-export function RejectedRows({ first }: { first: Page }) {
-  const later = useLaterPages();
+export function RejectedRows({ pages }: { pages: ReturnType<typeof useRejectedPages> }) {
+  const client = useApiClient();
   const mayMove = useHolds(CAMPAIGNS_LAUNCH) !== false;
-  const next =
-    later.pages.at(-1)?.nextCursor ?? (later.pages.length === 0 ? first.nextCursor : null);
+  const selection = useSelection(pages.items, keyOf);
   return (
     <>
-      <Table>
+      <Table
+        end={
+          <NextPageButton pages={pages} area="companies">
+            {rjw("rejected.more")}
+          </NextPageButton>
+        }
+      >
         <TableCaption>{rjw("rejected.caption")}</TableCaption>
         <TableHeader>
           <TableRow>
+            {mayMove ? <PickAllHead selection={selection} /> : null}
             <TableHead>{rjw("rejected.column.company")}</TableHead>
             <TableHead>{rjw("rejected.column.persona")}</TableHead>
             <TableHead>{rjw("rejected.column.score")}</TableHead>
@@ -141,25 +131,23 @@ export function RejectedRows({ first }: { first: Page }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          <Rows items={first.items} mayMove={mayMove} onMoved={later.drop} />
-          {later.pages.map((page) => (
-            <Rows key={page.cursor} items={page.items} mayMove={mayMove} onMoved={later.drop} />
-          ))}
+          <Rows items={pages.items} selection={mayMove ? selection : null} />
         </TableBody>
       </Table>
-      <ApiProblem area="companies" error={later.error} />
-      {next === null ? null : (
-        <div className="ce-companies__more">
-          <Button
-            busy={later.loading}
-            onClick={() => {
-              later.load(next);
-            }}
-          >
-            {rjw("rejected.more")}
-          </Button>
-        </div>
-      )}
+      <BulkBar
+        selection={selection}
+        nameOf={nameOf}
+        area="companies"
+        refresh={MOVED_BACK}
+        actions={[
+          bulkAction<RejectedCompany>({
+            label: rjw("rejected.moveBack"),
+            run: ({ companyId, personaId }) =>
+              client.call("moveBackCompany", { path: { companyId }, query: { personaId } }),
+            done: (count) => rjw("rejected.movedMany", { count }),
+          }),
+        ]}
+      />
     </>
   );
 }

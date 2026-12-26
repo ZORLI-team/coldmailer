@@ -9,6 +9,7 @@
  */
 import { RESULTS_PERIOD_DAYS_DEFAULT } from "@ce/core/constants";
 import { APP_ROUTES } from "@ce/core/app-routes";
+import { CAMPAIGNS_LAUNCH } from "@ce/core/permissions";
 import {
   Button,
   StatusChip,
@@ -23,13 +24,20 @@ import {
   TextLink,
 } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
+import { Pick, PickAllHead, PickCell } from "../../../components/bulk/pick.tsx";
+import { useHolds } from "../../../lib/access.ts";
+import { useSelection, type Selection } from "../../../lib/selection.ts";
 import type { Viewport } from "../../../components/layout/viewport.ts";
 import { formatCount } from "../../../lib/format.ts";
 import { dateOf } from "../../sequences/components/labels.ts";
 import type { CampaignSummary } from "../queries.ts";
+import { CampaignBar } from "./campaign-bar.tsx";
 import { STATUS, targetLine } from "./labels.ts";
 import { lw } from "./messages.ts";
 import "../../../styles/screens/campaigns.css";
+
+/** The ticked campaigns; null for someone who may not change them. */
+type CampaignSelection = Selection<CampaignSummary> | null;
 
 function nameId(campaign: CampaignSummary): string {
   return `campaign-name-${campaign.id}`;
@@ -107,15 +115,20 @@ function RowAction({ campaign }: { campaign: CampaignSummary }) {
 function CampaignCards({
   campaigns,
   numbers,
+  selection,
 }: {
   campaigns: readonly CampaignSummary[];
   numbers: CampaignNumbers | null;
+  selection: CampaignSelection;
 }) {
   return (
     <ul className="ce-campaign-cards" aria-label={lw("list.cards")}>
       {campaigns.map((campaign) => (
         <li key={campaign.id} className="ce-campaign-card">
           <div className="ce-campaign-card__head">
+            {selection === null ? null : (
+              <Pick selection={selection} row={campaign} name={campaign.name} />
+            )}
             <strong className="ce-campaign-card__name">
               <NameLink campaign={campaign} />
             </strong>
@@ -153,7 +166,9 @@ function CampaignTable({
   campaigns,
   numbers,
   every,
+  selection,
 }: {
+  selection: CampaignSelection;
   campaigns: readonly CampaignSummary[];
   numbers: CampaignNumbers | null;
   /** Every column (a desktop), or the key ones (a tablet). */
@@ -164,6 +179,7 @@ function CampaignTable({
       <TableCaption>{lw("campaigns.caption")}</TableCaption>
       <TableHeader>
         <TableRow>
+          {selection === null ? null : <PickAllHead selection={selection} />}
           <TableHead>{lw("campaigns.column.name")}</TableHead>
           <TableHead>{lw("campaigns.column.status")}</TableHead>
           {every ? <TableHead>{lw("campaigns.column.target")}</TableHead> : null}
@@ -182,7 +198,13 @@ function CampaignTable({
       </TableHeader>
       <TableBody>
         {campaigns.map((campaign) => (
-          <TableRow key={campaign.id}>
+          <TableRow
+            key={campaign.id}
+            aria-selected={selection?.has(campaign) === true || undefined}
+          >
+            {selection === null ? null : (
+              <PickCell selection={selection} row={campaign} name={campaign.name} />
+            )}
             <TableCell>
               {every ? (
                 <NameLink campaign={campaign} />
@@ -226,6 +248,21 @@ export function CampaignList({
   numbers: CampaignNumbers | null;
   viewport: Viewport;
 }) {
-  if (viewport === "phone") return <CampaignCards campaigns={campaigns} numbers={numbers} />;
-  return <CampaignTable campaigns={campaigns} numbers={numbers} every={viewport === "desktop"} />;
+  const may = useHolds(CAMPAIGNS_LAUNCH) !== false;
+  const picks = useSelection(
+    campaigns,
+    ({ id }) => id,
+    ({ status }) => status !== "archived",
+  );
+  const props = { campaigns, numbers, selection: may ? picks : null };
+  return (
+    <>
+      {viewport === "phone" ? (
+        <CampaignCards {...props} />
+      ) : (
+        <CampaignTable {...props} every={viewport === "desktop"} />
+      )}
+      <CampaignBar selection={picks} />
+    </>
+  );
 }

@@ -6,9 +6,9 @@
  */
 import {
   useAddWebhookEndpoint,
+  useApiClient,
   useCreateApiKey,
   useListApiKeys,
-  useListWebhookDeliveries,
   useListWebhookEndpoints,
   useRemoveWebhookEndpoint,
   useReplayWebhookDelivery,
@@ -18,6 +18,7 @@ import {
   type Schemas,
 } from "@ce/client";
 import { useWorkspaceChosen } from "../../../lib/workspace-chosen.ts";
+import { pageFrom, useNextPages } from "../../../lib/next-pages.ts";
 import { useRefresher } from "../../../lib/refresh.ts";
 
 export type WebhookEndpoint = Schemas.WebhookEndpoint;
@@ -28,10 +29,10 @@ export function useEndpoints() {
   return useListWebhookEndpoints({}, { enabled: useWorkspaceChosen() });
 }
 
-export function useDeliveries(endpointId: string | null) {
-  return useListWebhookDeliveries(
-    { path: { id: endpointId ?? "" }, query: {} },
-    { enabled: useWorkspaceChosen() && endpointId !== null },
+export function useDeliveries(endpointId: string) {
+  const client = useApiClient();
+  return useNextPages<WebhookDelivery>(["listWebhookDeliveries", endpointId], (cursor) =>
+    client.call("listWebhookDeliveries", { path: { id: endpointId }, query: pageFrom(cursor) }),
   );
 }
 

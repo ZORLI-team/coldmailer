@@ -92,7 +92,7 @@ describe("the inbox", () => {
     await thread.getByText(/This is timely/).waitFor();
     const reply = page.getByRole("form", { name: "Reply" });
     await reply.getByText("Reply from founder@example.com").waitFor();
-    await reply.getByRole("button", { name: "Approve and send" }).click();
+    await reply.getByRole("button", { name: "Approve and open next" }).click();
     const toast = page
       .locator("[data-sonner-toast]")
       .filter({ hasText: /^Approved\. It sends in \d+ seconds\./ });
@@ -100,11 +100,14 @@ describe("the inbox", () => {
     const seconds = Number(/in (\d+) seconds/.exec((await toast.textContent()) ?? "")?.[1]);
     expect(seconds).toBeGreaterThan(0);
     expect(seconds).toBeLessThanOrEqual(UNDO_WINDOW_SECONDS);
+    // The next reply to decide on is open (CR-237); Back returns to the approved one.
+    await thread.waitFor({ state: "detached" });
+    await page.goBack();
     const held = page.getByRole("region", { name: "Reply" });
     await held.getByText("Approved.").waitFor();
     await toast.getByRole("button", { name: "Undo" }).click();
     await page.getByText("Undone. The reply is back in Needs approval.").waitFor();
-    await reply.getByRole("button", { name: "Approve and send" }).waitFor();
+    await reply.getByRole("button", { name: "Approve and open next" }).waitFor();
     await page.close();
   });
 

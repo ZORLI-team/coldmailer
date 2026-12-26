@@ -4,6 +4,7 @@
  * a warning when another campaign already holds the company (AC-F042-2),
  * and the contact's time zone for the send window when it is not known. The
  * first step waits for the window; nothing is sent from here.
+ * Then the next email opens, or the person closes this one (CR-237).
  */
 import {
   Button,
@@ -28,6 +29,7 @@ import { ownTimeZone } from "../../../lib/time-zones.ts";
 import { textOf, withChanges } from "./changed-email.ts";
 import { FirstEmail, FollowUps } from "./first-email.tsx";
 import { rw } from "./messages.ts";
+import type { GoOn } from "./use-go-on.ts";
 import { useEnrolChoices, useReviewItem, type Decisions, type ReviewItem } from "../queries.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
@@ -39,6 +41,7 @@ export interface ApproveDialogProps {
   /** The edited slot texts, or null when the angle is approved as written. */
   slots: Record<string, string> | null;
   approve: Decisions["approve"];
+  goOn: GoOn;
 }
 
 /** One of a few choices as radios (a select's list would open under the dialog's overlay). */
@@ -92,7 +95,14 @@ function OtherWording({ item, campaignId }: { item: ReviewItem; campaignId: stri
   );
 }
 
-export function ApproveDialog({ open, onOpenChange, item, slots, approve }: ApproveDialogProps) {
+export function ApproveDialog({
+  open,
+  onOpenChange,
+  item,
+  slots,
+  approve,
+  goOn,
+}: ApproveDialogProps) {
   const choices = useEnrolChoices(open, item.companyId);
   const campaigns = (choices.campaigns.data?.items ?? [])
     // An archived campaign enrols no one (T-080), so it is not offered.
@@ -111,8 +121,7 @@ export function ApproveDialog({ open, onOpenChange, item, slots, approve }: Appr
   const running = campaigns.some((each) => each.id === campaign && each.status === "active");
   const name = item.contact.name ?? item.company.name;
 
-  const submit = (event: SyntheticEvent) => {
-    event.preventDefault();
+  const approveAnd = (then: () => void) => {
     // The promise: the pane may show the next prospect before a callback would run (CR-225).
     approve
       .mutateAsync({
@@ -131,11 +140,18 @@ export function ApproveDialog({ open, onOpenChange, item, slots, approve }: Appr
         () => {
           toast(rw("review.approve.done", { name }));
           onOpenChange(false);
+          then();
         },
         // Shown in the dialog, from the change's own error.
         () => undefined,
       );
   };
+
+  const submit = (event: SyntheticEvent) => {
+    event.preventDefault();
+    approveAnd(goOn.next);
+  };
+  const ready = campaign !== "" && !choices.directory.isPending;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -186,13 +202,19 @@ export function ApproveDialog({ open, onOpenChange, item, slots, approve }: Appr
                 {t("app.cancel")}
               </Button>
             </DialogClose>
-            <Button
-              busy={approve.isPending}
-              type="submit"
-              variant="primary"
-              disabled={campaign === "" || choices.directory.isPending}
-            >
-              {rw("review.approve.action")}
+            {goOn.hasNext ? (
+              <Button
+                type="button"
+                disabled={!ready || approve.isPending}
+                onClick={() => {
+                  approveAnd(goOn.close);
+                }}
+              >
+                {rw("review.approve.close")}
+              </Button>
+            ) : null}
+            <Button busy={approve.isPending} type="submit" variant="primary" disabled={!ready}>
+              {rw(goOn.hasNext ? "review.approve.next" : "review.approve.action")}
             </Button>
           </DialogFooter>
         </form>

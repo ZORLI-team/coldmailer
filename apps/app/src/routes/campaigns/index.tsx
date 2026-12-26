@@ -8,11 +8,13 @@
  * the prompt for an agent. On a phone, while any campaign sends, the safety
  * stop sits under the list.
  */
-import { Button, Loading, TextLink } from "@ce/ui";
+import { Button, EmptyState, Loading, TextLink } from "@ce/ui";
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
 import { CAMPAIGNS_LAUNCH } from "@ce/core/permissions";
 import { useHolds } from "../../lib/access.ts";
+import { NothingArchived, ShowArchived } from "../../components/archive-control.tsx";
 import { TwoWays } from "../../components/guide/two-ways.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { PauseAllButton } from "../../components/layout/pause-all.tsx";
@@ -48,6 +50,10 @@ function CampaignsScreen() {
   useSequencesStyles();
   useCampaignsStyles();
   const campaigns = useCampaigns();
+  const [archived, setArchived] = useState(false);
+  const all = campaigns.data?.items ?? [];
+  // As on the other lists, archived ones stand apart (CR-237).
+  const shown = all.filter(({ status }) => (status === "archived") === archived);
   const results = useResults({});
   const numbers =
     results.data === undefined
@@ -72,16 +78,28 @@ function CampaignsScreen() {
         prompt={ct("prompt.draft")}
       />
     );
+  else if (shown.length === 0)
+    body = archived ? (
+      <NothingArchived />
+    ) : (
+      <EmptyState title={lw("list.allArchived")} text={lw("list.allArchivedText")} />
+    );
   else
     body = (
       <>
-        <CampaignList campaigns={campaigns.data.items} numbers={numbers} viewport={viewport} />
-        {viewport === "phone" ? <SendingRow campaigns={campaigns.data.items} /> : null}
+        <CampaignList
+          key={String(archived)}
+          campaigns={shown}
+          numbers={numbers}
+          viewport={viewport}
+        />
+        {viewport === "phone" ? <SendingRow campaigns={shown} /> : null}
       </>
     );
   return (
     <div className="ce-app-page ce-campaigns">
       <PageHeader title={lw("campaigns.title")} text={lw("campaigns.text")} actions={newCampaign} />
+      {all.length === 0 ? null : <ShowArchived archived={archived} onChange={setArchived} />}
       {body}
       <ul className="ce-sequence__list ui-small">
         <li>

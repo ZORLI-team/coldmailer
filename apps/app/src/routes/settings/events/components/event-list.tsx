@@ -8,6 +8,7 @@
 import { Button, EmptyState, Field, Input, Loading } from "@ce/ui";
 import { Combobox } from "@ce/ui/patterns";
 import { useState, type SyntheticEvent } from "react";
+import { NextPageButton } from "../../../../components/next-page-button.tsx";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { useEvents, type EventSearch } from "../queries.ts";
 import { EVENT_NAMES, EventRows } from "./event-rows.tsx";
@@ -28,22 +29,26 @@ export function EventList() {
   const [type, setType] = useState("");
   const [chain, setChain] = useState("");
   const [search, setSearch] = useState<EventSearch>({});
-  const events = useEvents(search, true);
+  const events = useEvents(search);
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
     setSearch(searchOf(type, chain));
   };
-  const next = events.data?.nextCursor ?? null;
   let body;
   if (events.isPending) body = <Loading shape="list" label={evw("events.loading")} />;
-  else if (events.isLoadingError) body = <ApiProblem area="events" error={events.error} />;
-  else if (events.data.items.length === 0)
+  else if (events.data === undefined) body = <ApiProblem area="events" error={events.error} />;
+  else if (events.items.length === 0)
     body = <EmptyState title={evw("events.list.emptyTitle")} text={evw("events.list.emptyText")} />;
   else
     body = (
       <EventRows
         caption={evw("events.list.caption")}
-        items={events.data.items}
+        items={events.items}
+        end={
+          <NextPageButton pages={events} area="events" auto={false}>
+            {evw("events.list.older")}
+          </NextPageButton>
+        }
         onChain={(each) => {
           setType("");
           setChain(each.correlationId);
@@ -102,26 +107,6 @@ export function EventList() {
         </div>
       </form>
       {body}
-      <div className="ce-app-form__actions">
-        {search.cursor === undefined ? null : (
-          <Button
-            onClick={() => {
-              setSearch({ ...search, cursor: undefined });
-            }}
-          >
-            {evw("events.list.newest")}
-          </Button>
-        )}
-        {next === null ? null : (
-          <Button
-            onClick={() => {
-              setSearch({ ...search, cursor: next });
-            }}
-          >
-            {evw("events.list.older")}
-          </Button>
-        )}
-      </div>
     </section>
   );
 }

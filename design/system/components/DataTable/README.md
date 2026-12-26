@@ -22,7 +22,7 @@ A data table lists items to compare across a few columns, such as mailboxes or d
 - `ce-table-toolbar` above the table: search, FilterPills and a column picker (Menu with checkboxes).
 - Sortable headers: `<th aria-sort="ascending|descending|none"><button class="ce-sort">…</button></th>`, one sorted column at a time.
 - Row selection: a first `ce-table__check` column with checkboxes; selected rows get `aria-selected="true"`.
-- `ce-bulkbar` replaces the toolbar while rows are selected: the count, then actions as `ce-bulkbar__action`, destructive ones last.
-- Pagination below the table.
+- `ce-bulkbar` stands at the bottom of the list while rows are selected, so the rows do not move: the count, then actions as `ce-bulkbar__action`, destructive ones last.
+- The next page comes as the reader scrolls to the end, with "Show more" below the last row.
 
 In code these come from the dashboard's TanStack Table components, restyled with the tokens.

@@ -6,6 +6,7 @@
 import { RESEARCH_PROGRESS_REFRESH_SECONDS } from "@ce/core/constants";
 import { MS_PER_SECOND } from "@ce/core/time";
 import {
+  useApiClient,
   useApplyPersonaProposal,
   useApproveAngle,
   useApproveEmailGroup,
@@ -16,7 +17,6 @@ import {
   useGetProspectDirectory,
   useGetReviewItem,
   useListEmailGroups,
-  useListReviewQueue,
   useMarkCalibrationCompany,
   useRejectAngle,
   useUndoRejection,
@@ -31,7 +31,7 @@ import {
 } from "@ce/client";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
 import { useEveryCampaign } from "../../lib/every-page.ts";
-import { pageFrom } from "../../lib/next-pages.ts";
+import { pageFrom, useNextPages } from "../../lib/next-pages.ts";
 import { useRefresh } from "../../lib/refresh.ts";
 
 export type QueueItem = Schemas.ReviewQueueItem;
@@ -45,10 +45,15 @@ export type RejectReason = Schemas.RejectAngleInput["reason"];
 export type PersonaResearch = Schemas.PersonaResearch;
 export type ResearchBatch = NonNullable<PersonaResearch["batch"]>;
 
-export function useQueuePage(cursor: string | null, enabled = true) {
-  const chosen = useWorkspaceChosen();
-  return useListReviewQueue({ query: pageFrom(cursor) }, { enabled: chosen && enabled });
+/** The emails that wait for a decision, best fit first, page after page. */
+export function useQueue() {
+  const client = useApiClient();
+  return useNextPages<QueueItem>(["listReviewQueue"], (cursor) =>
+    client.call("listReviewQueue", { query: pageFrom(cursor) }),
+  );
 }
+
+export type Queue = ReturnType<typeof useQueue>;
 
 /** One contact's first email, worded by `campaignId`, or by the campaign an approval would use. */
 export function useReviewItem(
@@ -79,10 +84,19 @@ export function useEnrolChoices(enabled: boolean, companyId: string) {
 }
 
 /** What a decision on a first email changes. */
-const DECIDED = ["listReviewQueue", "getReviewItem", "getEmailGroup", "listEmailGroups"] as const;
+export const DECIDED = [
+  "listReviewQueue",
+  "getReviewItem",
+  "getEmailGroup",
+  "listEmailGroups",
+] as const;
 
 export function useDecisions() {
-  const refresh = useRefresh(...DECIDED);
+  const read = useRefresh(...DECIDED);
+  // Not awaited: the next email opens at once, while the lists are read again (CR-237).
+  const refresh = () => {
+    void read();
+  };
   return {
     approve: useApproveAngle({ onSuccess: refresh }),
     reject: useRejectAngle({ onSuccess: refresh }),

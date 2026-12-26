@@ -108,7 +108,8 @@ describe("the review queue", () => {
     await reject();
     await page.getByRole("button", { name: "Undo" }).click();
     await page.getByText("Copperleaf Digital is back in the queue").waitFor();
-    await prospect(page).getByRole("button", { name: "Reject" }).waitFor();
+    // The next email had opened (CR-237); the one brought back is in the list again.
+    await openProspect(page, "Ana Silva");
     await reject();
     await page.reload();
     await queue(page).getByRole("link").first().waitFor();
@@ -133,8 +134,11 @@ describe("the review queue", () => {
       "india",
       "Kolkata, India",
     );
-    await dialog.getByRole("button", { name: "Approve and enrol" }).click();
+    await dialog.getByRole("button", { name: "Approve and open next" }).click();
     await page.getByText("Enrolled Arjun Mehta").waitFor();
+    // The next email took its place (CR-237); Back returns to the decided one.
+    await prospect(page).getByRole("heading", { level: 2, name: "Copperleaf Digital" }).waitFor();
+    await page.goBack();
     await prospect(page).getByText("Approved with your edits and enrolled").waitFor();
     await page.close();
   });

@@ -46,7 +46,7 @@ export function PoolField({ mailboxes, pool, saved, disabled, onChange }: PoolFi
       );
   }
   return (
-    <fieldset className="ce-sequence__days-set">
+    <fieldset className="ce-campaign__pool">
       <legend className="ce-step__title">{lw("campaigns.rules.sendFrom")}</legend>
       {rows}
       {known.some((each) => pool.includes(each.id) && each.visibility !== "shared") ? (

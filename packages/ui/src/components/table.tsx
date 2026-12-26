@@ -27,9 +27,11 @@ function labelCells(table: HTMLTableElement): void {
 export interface TableProps extends ComponentProps<"table"> {
   /** On a phone, each row as label and value pairs (the default); false keeps columns and scrolls. */
   stack?: boolean;
+  /** Under the last row, scrolling with the rows: the way to the next page (CR-237). */
+  end?: ReactNode;
 }
 
-export function Table({ className, stack = true, ...props }: TableProps) {
+export function Table({ className, stack = true, end, ...props }: TableProps) {
   const ref = useRef<HTMLTableElement>(null);
   useEffect(() => {
     const table = ref.current;
@@ -52,6 +54,7 @@ export function Table({ className, stack = true, ...props }: TableProps) {
         className={cn("ce-table", className)}
         {...props}
       />
+      {end}
     </div>
   );
 }

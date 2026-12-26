@@ -21,6 +21,7 @@ import {
 import { dvw } from "./messages.ts";
 import { useDeliveries, type DeveloperChanges, type WebhookEndpoint } from "../queries.ts";
 import { DELIVERY_STATUS, when } from "./labels.ts";
+import { NextPageButton } from "../../../../components/next-page-button.tsx";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 
 export interface DeliveriesProps {
@@ -33,9 +34,9 @@ export function Deliveries({ endpoint, replay }: DeliveriesProps) {
   const heading = dvw("developers.deliveries.heading", { url: endpoint.url });
   let body;
   if (deliveries.isPending) body = <Loading shape="list" label={dvw("developers.loading")} />;
-  else if (deliveries.isLoadingError)
+  else if (deliveries.data === undefined)
     body = <ApiProblem area="developers" error={deliveries.error} />;
-  else if (deliveries.data.items.length === 0)
+  else if (deliveries.items.length === 0)
     body = (
       <EmptyState
         title={dvw("developers.deliveries.emptyTitle")}
@@ -44,7 +45,13 @@ export function Deliveries({ endpoint, replay }: DeliveriesProps) {
     );
   else
     body = (
-      <Table>
+      <Table
+        end={
+          <NextPageButton pages={deliveries} area="developers" auto={false}>
+            {dvw("developers.deliveries.more")}
+          </NextPageButton>
+        }
+      >
         <TableCaption>{heading}</TableCaption>
         <TableHeader>
           <TableRow>
@@ -54,7 +61,7 @@ export function Deliveries({ endpoint, replay }: DeliveriesProps) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {deliveries.data.items.map((delivery) => {
+          {deliveries.items.map((delivery) => {
             const status = DELIVERY_STATUS[delivery.status];
             const answer =
               delivery.responseStatus === null

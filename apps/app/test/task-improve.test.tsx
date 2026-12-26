@@ -98,7 +98,7 @@ describe("a suggested change", () => {
     renderAppAt(`/tasks?task=${REVIEW}`);
     const sheet = await openTask();
     expect(sheet.getByText("The type changed since")).toBeTruthy();
-    await userEvent.click(sheet.getByRole("button", { name: "Approve" }));
+    await userEvent.click(sheet.getByRole("button", { name: "Approve and open next" }));
     expect(await sheet.findByText(/Someone changed this task type/)).toBeTruthy();
   });
 });

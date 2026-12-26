@@ -12,7 +12,6 @@
 import {
   ActivityItem,
   ActivityLog,
-  Button,
   EmptyState,
   type IconName,
   Loading,
@@ -21,9 +20,9 @@ import {
 } from "@ce/ui";
 import { useSaaSAuth } from "@buildbase/sdk/react";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
 import { APP_ROUTES } from "@ce/core/app-routes";
 import { formatMoment } from "../../lib/format.ts";
+import { NextPageButton } from "../next-page-button.tsx";
 import { ApiProblem } from "../problem/api-problem.tsx";
 import { aw, type AccountWord } from "./messages.ts";
 import { meetingText } from "./meeting-entry.ts";
@@ -233,68 +232,40 @@ function Entry({ entry, me }: { entry: TimelineEntry; me: string | null }) {
   );
 }
 
-function Page({
-  companyId,
-  cursor,
-  last,
-  onOlder,
-}: {
-  companyId: string;
-  cursor: string | undefined;
-  last: boolean;
-  onOlder: (next: string) => void;
-}) {
-  const page = useTimeline(companyId, cursor);
+function Entries({ companyId }: { companyId: string }) {
+  const pages = useTimeline(companyId);
   const me = useSaaSAuth().user?.id ?? null;
-  if (page.isPending) return <Loading shape="list" label={aw("account.timeline.loading")} />;
-  if (page.isLoadingError) return <ApiProblem area="companies" error={page.error} />;
-  if (cursor === undefined && page.data.items.length === 0)
+  if (pages.isPending) return <Loading shape="list" label={aw("account.timeline.loading")} />;
+  if (pages.data === undefined) return <ApiProblem area="companies" error={pages.error} />;
+  if (pages.items.length === 0)
     return (
       <EmptyState
         title={aw("account.timeline.emptyTitle")}
         text={aw("account.timeline.emptyText")}
       />
     );
-  const next = page.data.nextCursor;
   return (
     <>
       <ActivityLog className="ce-account__timeline">
-        {page.data.items.map((entry) => (
+        {pages.items.map((entry) => (
           <Entry key={entry.key} entry={entry} me={me} />
         ))}
       </ActivityLog>
-      {last && next !== null ? (
-        <Button
-          onClick={() => {
-            onOlder(next);
-          }}
-        >
-          {aw("account.timeline.older")}
-        </Button>
-      ) : null}
+      <NextPageButton pages={pages} area="companies">
+        {aw("account.timeline.older")}
+      </NextPageButton>
     </>
   );
 }
 
 export function Timeline({ companyId }: { companyId: string }) {
-  const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
   return (
     <section className="ce-account ce-account__section" aria-labelledby="account-timeline">
       <h2 id="account-timeline" className="ui-heading">
         {aw("account.timeline.title")}
       </h2>
       <p className="ui-small ce-account__meta">{aw("account.timeline.text")}</p>
-      {cursors.map((cursor, at) => (
-        <Page
-          key={cursor ?? "newest"}
-          companyId={companyId}
-          cursor={cursor}
-          last={at === cursors.length - 1}
-          onOlder={(next) => {
-            setCursors((current) => [...current, next]);
-          }}
-        />
-      ))}
+      <Entries companyId={companyId} />
     </section>
   );
 }

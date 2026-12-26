@@ -6,12 +6,6 @@
   display: block;
   color: var(--ink-secondary);
 }
-.ce-companies__more {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  align-items: center;
-}
 .ce-import {
   display: flex;
   flex-direction: column;
