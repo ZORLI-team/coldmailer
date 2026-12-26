@@ -25,6 +25,7 @@ export {
   olderThanCursor,
   rowsAfter,
   emptyAs,
+  companyByName,
   type OrderColumn,
   hasSiteSignals,
   isLatestSiteSignal,

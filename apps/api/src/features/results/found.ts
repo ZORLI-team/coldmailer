@@ -5,6 +5,7 @@
 import { RESULTS_THREADS_PAGE_SIZE } from "@ce/core/constants";
 import {
   and,
+  coalesceOf,
   eq,
   gte,
   isNotNull,
@@ -120,10 +121,12 @@ const OUTCOMES = {
   replied: { ...REPLY, counted: eq(resultEnrollments.replied, true) },
   positive: { ...REPLY, counted: eq(resultEnrollments.positive, true) },
   unsubscribed: {
-    ...REPLY,
     counted: eq(resultEnrollments.unsubscribed, true),
     at: resultEnrollments.unsubscribedAt,
     time: "unsubscribedAt",
+    position: resultEnrollments.unsubscribePosition,
+    mailboxId: resultEnrollments.unsubscribeMailboxId,
+    mailbox: "unsubscribeMailboxId",
   },
   bounced: {
     counted: eq(resultEnrollments.bounced, true),
@@ -172,6 +175,8 @@ async function outcomes(
     where: all(
       counted,
       gte(at, query.since),
+      // An outcome counts on the day of the first email (CR-139), which is never after it.
+      gte(coalesceOf(resultEnrollments.firstSentAt, at), query.since),
       query.campaignId === null ? undefined : eq(resultEnrollments.campaignId, query.campaignId),
       column,
       read.where,

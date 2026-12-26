@@ -4,8 +4,6 @@
  * its people. Companies are the workspace's, seen by every member who
  * holds `resources.read`.
  */
-import { SEARCH_QUERY_MAX_CHARACTERS } from "@ce/core/constants";
-import { COMPANY_STAGES } from "@ce/core/places";
 import { RESOURCES_READ } from "@ce/core/permissions";
 import { jsonResponse, signInRefusals } from "../../../http/routes/platform/responses.ts";
 import { createRoute, z } from "@hono/zod-openapi";
@@ -26,21 +24,6 @@ import {
 
 const TAGS = ["companies"];
 
-/** `?q=`: only companies whose name or domain holds these words (CR-176). */
-const searchQuery = {
-  q: z.string().trim().min(1).max(SEARCH_QUERY_MAX_CHARACTERS).optional().openapi({
-    description: "Only companies whose name or domain contains this, in any case.",
-    example: "copperleaf",
-  }),
-};
-
-/** `?stage=`: only companies at this stage (CR-204). */
-const stageQuery = {
-  stage: z.enum(COMPANY_STAGES).optional().openapi({
-    description: "Only companies at this stage, such as `researching` or `not_a_fit`.",
-  }),
-};
-
 export const listCompaniesRoute = defineRoute({
   permission: RESOURCES_READ,
   route: createRoute({
@@ -53,8 +36,6 @@ export const listCompaniesRoute = defineRoute({
       query: z.object({
         ...listQuery(COMPANIES),
         ...signalQuery,
-        ...searchQuery,
-        ...stageQuery,
       }),
     },
     responses: {
@@ -73,11 +54,7 @@ export const listCompaniesRoute = defineRoute({
     const query = c.req.valid("query");
     const repository = db.forWorkspace(member.workspaceId);
     const signals = await withOwnVersions(repository, signalFilterFrom(query));
-    const { rows, ...next } = await companyPage(repository, listRead(COMPANIES, query), {
-      signals,
-      search: query.q,
-      stage: query.stage,
-    });
+    const { rows, ...next } = await companyPage(repository, listRead(COMPANIES, query), signals);
     const own = await ownSignalsOf(repository);
     return c.json({ items: rows.map((row) => companySummary(row, own)), ...next }, 200);
   },

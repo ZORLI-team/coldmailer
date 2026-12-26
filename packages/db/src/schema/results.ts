@@ -58,6 +58,9 @@ export const resultEnrollments = sqliteTable(
     replyMailboxId: text("reply_mailbox_id"),
     repliedAt: integer("replied_at"),
     unsubscribedAt: integer("unsubscribed_at"),
+    /** The step and mailbox the unsubscribe counts toward (CR-210). */
+    unsubscribePosition: integer("unsubscribe_position"),
+    unsubscribeMailboxId: text("unsubscribe_mailbox_id"),
     /** Whether an email to the address failed for good, the step and mailbox it was, and when. */
     bounced: integer("bounced", { mode: "boolean" }).notNull().default(false),
     bouncePosition: integer("bounce_position"),
@@ -105,6 +108,12 @@ export const resultSends = sqliteTable(
   },
   (table) => [
     index("result_sends_workspace_sent").on(table.workspaceId, table.sentAt),
+    index("result_sends_workspace_persona_sent").on(
+      table.workspaceId,
+      table.personaId,
+      table.sentAt,
+      table.messageId,
+    ),
     index("result_sends_workspace_enrollment").on(table.workspaceId, table.enrollmentId),
   ],
 );

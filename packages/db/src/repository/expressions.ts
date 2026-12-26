@@ -3,9 +3,10 @@
  * so no feature writes SQL of its own (AC-F004-2). Each one is worked out by
  * D1 inside the statement it is part of.
  */
-import { sql, type SQL } from "drizzle-orm";
+import { sql, SQL } from "drizzle-orm";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 import { MS_PER_DAY } from "@ce/core/time";
+import { companies } from "../schema/companies.ts";
 
 /** `column + delta`, for counters changed inside a batch's transaction. */
 export function increment(column: SQLiteColumn, delta: number): SQL<number> {
@@ -93,6 +94,9 @@ export function emptyAs(column: SQLiteColumn, value: number | ""): SQL {
   return sql`coalesce(${column}, ${sql.raw(value === "" ? "''" : String(value))})`;
 }
 
+/** A company's name, or its domain without one, in any case: how a list of companies by name stands. */
+export const companyByName: SQL = sql`coalesce(${companies.name}, ${companies.domain}) collate nocase`;
+
 /** One column a list is ordered by. Its values must never be null: a comparison with null matches no row. */
 export interface OrderColumn {
   readonly column: SQL | SQLiteColumn;
@@ -123,7 +127,11 @@ export function rowsAfter(
       parts.map(({ value }) => sql`${value}`),
       sql`, `,
     );
-    return sql`(${columns}) ${beyond(first.descending)} (${bounds})`;
+    const after = sql`(${columns}) ${beyond(first.descending)} (${bounds})`;
+    // SQLite finds a row value's place in an index only when its first part is a plain column.
+    return first.column instanceof SQL
+      ? sql`(${first.column} ${beyond(first.descending)}= ${first.value} and ${after})`
+      : after;
   }
   const after = parts.reduceRight<SQL>(
     (rest, { column, descending, value }) =>

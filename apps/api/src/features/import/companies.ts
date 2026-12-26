@@ -4,24 +4,21 @@
  * finding a person by address for the outreach filter, reply drafts and
  * enrolments.
  */
-import { COMPANIES_PAGE_SIZE } from "@ce/core/constants";
+import { COMPANIES_PAGE_SIZE, IMPORT_FIELD_MAX_CHARACTERS } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
-import type { CompanyStage } from "@ce/core/places";
+import { COMPANY_STAGES } from "@ce/core/places";
 import {
-  and,
   asc,
   companies,
+  companyByName,
   companyPlace,
   contacts,
   countAll,
   eq,
-  placeIsAt,
   type Row,
   type ScopedRepository,
   inJsonList,
-  containsAny,
-  or,
 } from "@ce/db";
 import {
   currentSignals,
@@ -31,11 +28,17 @@ import {
   type SiteSignalRow,
 } from "../site-signals/index.ts";
 import { placesOfCompanies } from "../places/counts.ts";
+import { atStage } from "../places/stage-filter.ts";
 import { IMPORT_ERRORS } from "./errors.ts";
 import {
   afterValue,
+  anyOf,
   byCreation,
+  containing,
   defineList,
+  readPage,
+  since,
+  until,
   type ListRead,
   type Page,
 } from "../../http/lists/index.ts";
@@ -48,9 +51,35 @@ export type ContactRow = Row<typeof contacts>;
 
 /** The workspace's companies, newest first. */
 export const COMPANIES = defineList({
-  sorts: byCreation(companies.id),
+  sorts: {
+    ...byCreation(companies.id),
+    name: [
+      { field: "name", elseField: "domain", column: companyByName },
+      { field: "id", column: companies.id },
+    ],
+  },
   defaultSort: "-createdAt",
-  filters: { archived: archivedFilter(companies.archivedAt) },
+  filters: {
+    archived: archivedFilter(companies.archivedAt),
+    q: containing(
+      [companies.name, companies.domain],
+      "Only companies whose name or domain contains this, in any case.",
+    ),
+    stage: atStage(companyPlace(), COMPANY_STAGES, "Only companies at this stage."),
+    industry: anyOf(
+      companies.industry,
+      z.string().trim().min(1).max(IMPORT_FIELD_MAX_CHARACTERS),
+      "Only companies of this industry, written as the company has it.",
+    ),
+    source: anyOf(
+      companies.source,
+      z.enum(companies.source.enumValues),
+      "Only companies that came in this way.",
+    ),
+    addedSince: since(companies.createdAt, "Added at this time (ms since the epoch) or later."),
+    addedUntil: until(companies.createdAt, "Added before this time (ms since the epoch)."),
+  },
+  countable: true,
   pageSize: COMPANIES_PAGE_SIZE,
   legacy: afterValue("before", z.string().regex(idPattern("co"))),
 });
@@ -72,31 +101,12 @@ async function peopleCounts(workspace: ScopedRepository, ids: readonly string[])
   return new Map(rows.map(({ companyId, people }) => [companyId, people]));
 }
 
-export interface CompanyFilter {
-  readonly signals?: SignalFilter | undefined;
-  /** Part of a name or domain, any case (CR-176). */
-  readonly search?: string | undefined;
-  /** Only companies at this stage (CR-204). */
-  readonly stage?: CompanyStage | undefined;
-}
-
 export async function companyPage(
   workspace: ScopedRepository,
   read: ListRead<string>,
-  { signals = NO_SIGNAL_FILTER, search, stage }: CompanyFilter = {},
+  signals: SignalFilter = NO_SIGNAL_FILTER,
 ): Promise<Page<ListedCompany, string>> {
-  const found = await workspace.select(companies, {
-    ...read,
-    where: and(
-      read.where,
-      signalFilterOf(signals),
-      stage === undefined ? undefined : placeIsAt(companyPlace(), stage),
-      search === undefined
-        ? undefined
-        : or(containsAny(companies.name, [search]), containsAny(companies.domain, [search])),
-    ),
-  });
-  const { rows, ...next } = read.pageOf(found);
+  const { rows, ...next } = await readPage(workspace, companies, read, signalFilterOf(signals));
   const ids = rows.map((row) => row.id);
   const [counts, seen, places] = await Promise.all([
     peopleCounts(workspace, ids),

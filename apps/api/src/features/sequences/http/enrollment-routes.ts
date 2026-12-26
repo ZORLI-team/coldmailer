@@ -13,7 +13,7 @@ import {
   NOT_SIGNED_IN,
   signInRefusals,
 } from "../../../http/routes/platform/responses.ts";
-import type { Database } from "@ce/db";
+import { enrollments, eq, type Database } from "@ce/db";
 import { createRoute } from "@hono/zod-openapi";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
@@ -126,7 +126,12 @@ export const listEnrollmentsRoute = defineRoute({
     if ((await findSequence(runtime.db, workspaceId, id)) === null)
       throw new AppError(SEQUENCE_ERRORS.notFound);
     const read = listRead(ENROLLMENTS, c.req.valid("query"));
-    const { rows, ...next } = await enrollmentPage(runtime.db, workspaceId, id, read);
+    const { rows, ...next } = await enrollmentPage(
+      runtime.db,
+      workspaceId,
+      eq(enrollments.sequenceId, id),
+      read,
+    );
     const viewOf = await enrollmentsWithLook(runtime, workspaceId, rows);
     return c.json({ items: rows.map(viewOf), ...next }, 200);
   },

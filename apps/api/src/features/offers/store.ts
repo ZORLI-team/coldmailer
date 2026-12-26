@@ -73,6 +73,7 @@ export const OFFERS = defineList({
   sorts: byCreation(offers.id),
   defaultSort: "-createdAt",
   filters: { archived: archivedFilter(offers.archivedAt) },
+  countable: true,
   pageSize: OFFERS_PAGE_SIZE,
   legacy: afterValue("before", z.string().regex(idPattern("ofr"))),
 });

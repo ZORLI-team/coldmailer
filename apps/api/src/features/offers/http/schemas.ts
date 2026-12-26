@@ -140,4 +140,6 @@ export const offerSummarySchema = z
   })
   .openapi("OfferSummary");
 
-export const offerPageSchema = listAnswer("OfferPage", offerSummarySchema, z.string());
+export const offerPageSchema = listAnswer("OfferPage", offerSummarySchema, z.string(), {
+  countable: true,
+});

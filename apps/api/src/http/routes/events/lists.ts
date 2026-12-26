@@ -1,18 +1,9 @@
 /** What the event explorer's two lists offer (F-006): their orders, filters and older `before`. */
 import { EVENTS_PAGE_SIZE } from "@ce/core/constants";
 import { EVENT_TYPE_PATTERN } from "@ce/core/events";
-import {
-  deadLetters,
-  eq,
-  gte,
-  isNotNull,
-  isNull,
-  lt,
-  outboxEvents,
-  type SQLiteColumn,
-} from "@ce/db";
+import { deadLetters, gte, isNotNull, isNull, lt, outboxEvents } from "@ce/db";
 import { z } from "@hono/zod-openapi";
-import { afterText, defineList, type ListFilter } from "../../lists/index.ts";
+import { afterText, defineList, equals, type ListFilter } from "../../lists/index.ts";
 import { decodeCursor, encodeCursor } from "./cursor.ts";
 
 /** Ids and correlation ids as they appear in the outbox: letters, digits, `_` and `-`. */
@@ -20,10 +11,6 @@ const ID_TEXT = /^[A-Za-z0-9_-]{1,64}$/;
 /** The separator of a dead letter's id: handler names never contain it. */
 export const DEAD_LETTER_ID_SEPARATOR = ":";
 
-const equals = (column: SQLiteColumn, schema: z.ZodType<string | undefined>) => ({
-  schema,
-  where: (value: string) => eq(column, value),
-});
 const idText = (description: string) =>
   z.string().regex(ID_TEXT).optional().openapi({ description });
 const isoTime = (description: string) =>

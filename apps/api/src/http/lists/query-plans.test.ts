@@ -1,0 +1,174 @@
+// CR-210: an index answers every order and filter the lists offer, starting
+// with the workspace, so a page costs about the rows on it. A new list, order
+// or filter is added here.
+import { env } from "cloudflare:workers";
+import { newId } from "@ce/core/ids";
+import {
+  and,
+  campaigns,
+  companies,
+  createDatabase,
+  deadLetters,
+  dncDomains,
+  drafts,
+  draftVersions,
+  enrollments,
+  eq,
+  fitScores,
+  offers,
+  outboxEvents,
+  sequences,
+  webhookDeliveries,
+  type ScopedTable,
+  type SQL,
+} from "@ce/db";
+import { z } from "@hono/zod-openapi";
+import { beforeAll, describe, expect, it } from "vitest";
+import { migrate } from "../../events/fixtures/database.ts";
+import { DRAFT_VERSIONS, WAITING_DRAFTS } from "../../features/approval/read.ts";
+import { CAMPAIGNS, DNC_DOMAINS } from "../../features/campaigns/store.ts";
+import { REJECTED } from "../../features/fit/store.ts";
+import { COMPANIES } from "../../features/import/companies.ts";
+import { OFFERS } from "../../features/offers/store.ts";
+import { REVIEW } from "../../features/review/store.ts";
+import { ENROLLMENTS, SEQUENCES } from "../../features/sequences/store.ts";
+import { DELIVERIES } from "../../features/webhooks-out/list.ts";
+import { DEAD_LETTERS, EVENTS } from "../routes/events/lists.ts";
+import { listQuery, listRead, type ListDefinition, type ListQuery } from "./index.ts";
+
+const workspace = createDatabase(env.DB).forWorkspace(newId("ws"));
+beforeAll(async () => {
+  await migrate(env.DB);
+});
+
+interface Case {
+  readonly list: ListDefinition;
+  readonly table: ScopedTable;
+  /** What the route always asks for. */
+  readonly always?: SQL;
+  /** One value for each filter. */
+  readonly filters?: Readonly<Record<string, string | number | readonly string[]>>;
+}
+
+const time = "2026-01-01T00:00:00Z";
+const CASES: Readonly<Record<string, Case>> = {
+  offers: { list: OFFERS, table: offers, filters: { archived: "true" } },
+  sequences: { list: SEQUENCES, table: sequences, filters: { archived: "true" } },
+  campaigns: {
+    list: CAMPAIGNS,
+    table: campaigns,
+    filters: { status: ["active", "paused"], personaId: newId("prs"), offerId: newId("ofr") },
+  },
+  "do-not-contact domains": { list: DNC_DOMAINS, table: dncDomains },
+  companies: {
+    list: COMPANIES,
+    table: companies,
+    filters: {
+      archived: "true",
+      q: "copperleaf",
+      stage: ["researching", "not_a_fit"],
+      industry: "Logistics",
+      source: "csv",
+      addedSince: 1,
+      addedUntil: 2,
+    },
+  },
+  enrolments: {
+    list: ENROLLMENTS,
+    table: enrollments,
+    always: eq(enrollments.sequenceId, "seq_1"),
+    filters: { status: "active", mailboxId: newId("mbx") },
+  },
+  "rejected companies": {
+    list: REJECTED,
+    table: fitScores,
+    always: eq(fitScores.status, "rejected"),
+    filters: { personaId: newId("prs") },
+  },
+  "review queue": {
+    list: REVIEW,
+    table: fitScores,
+    always: eq(fitScores.status, "accepted"),
+    filters: { personaId: newId("prs") },
+  },
+  "waiting drafts": {
+    list: WAITING_DRAFTS,
+    table: drafts,
+    always: eq(drafts.status, "needs_approval"),
+    filters: { mailboxId: newId("mbx") },
+  },
+  "draft versions": {
+    list: DRAFT_VERSIONS,
+    table: draftVersions,
+    always: eq(draftVersions.draftId, "drf_1"),
+  },
+  "webhook deliveries": {
+    list: DELIVERIES,
+    table: webhookDeliveries,
+    always: eq(webhookDeliveries.endpointId, "whk_1"),
+    filters: { status: "failed", eventType: "message.received" },
+  },
+  events: {
+    list: EVENTS,
+    table: outboxEvents,
+    filters: {
+      correlationId: "cor_1",
+      subject: "thr_1",
+      type: "message.received",
+      since: time,
+      until: time,
+    },
+  },
+  "dead letters": { list: DEAD_LETTERS, table: deadLetters, filters: { status: "all" } },
+};
+
+async function plan({ list, table, always }: Case, given: Record<string, unknown>) {
+  const query = z.object(listQuery(list)).parse(given) as ListQuery;
+  const read = listRead(list, query);
+  const { sql, params } = workspace
+    .select(table, { ...read, where: and(always, read.where) })
+    .toSQL();
+  const { results } = await env.DB.prepare(`explain query plan ${sql}`)
+    .bind(...params)
+    .all<{ detail: string; parent: number }>();
+  // Only the list's own steps, not those of a filter's subqueries.
+  return results.filter(({ parent }) => parent === 0).map(({ detail }) => detail);
+}
+
+describe("query plans (CR-210)", () => {
+  it.each(Object.entries(CASES))("%s are read in order from an index", async (_name, given) => {
+    const { list, filters = {} } = given;
+    // A filter without a value here is one nobody has checked.
+    expect(Object.keys(filters)).toEqual(Object.keys(list.filters));
+    const asked = Object.entries(filters).map(([name, value]) => ({ [name]: value }));
+    for (const sort of Object.keys(list.sorts).flatMap((name) => [name, `-${name}`]))
+      for (const filter of [{}, ...asked]) {
+        const [first = "", ...rest] = await plan(given, { ...filter, sort });
+        const which = JSON.stringify({ sort, ...filter });
+        expect(first, which).toMatch(/^SEARCH \w+ USING (COVERING )?INDEX \w+ \(workspace_id=\?/);
+        // Rows of one time may still be put in order by their id.
+        expect(
+          rest.filter((line) => line.endsWith("USE TEMP B-TREE FOR ORDER BY")),
+          which,
+        ).toEqual([]);
+      }
+  });
+
+  it("companies by name go straight to the cursor's place", async () => {
+    const read = listRead(
+      COMPANIES,
+      z.object(listQuery(COMPANIES)).parse({ sort: "name", limit: 1 }),
+    );
+    const { nextCursor } = read.pageOf([
+      { id: "co_1", name: null, domain: "acme.example" },
+      { id: "co_2", name: "Birch", domain: "birch.example" },
+    ]);
+    const lines = await plan(
+      { list: COMPANIES, table: companies },
+      { sort: "name", cursor: nextCursor },
+    );
+    expect(lines[0]).toBe(
+      "SEARCH companies USING INDEX companies_workspace_name (workspace_id=? AND <expr>>?)",
+    );
+  });
+});

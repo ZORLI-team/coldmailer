@@ -77,6 +77,9 @@ Every list of the API is described once with `defineList` (`apps/api/src/http/li
 - `limit` (LIST_PAGE_SIZE, at most LIST_PAGE_SIZE_MAX) and `cursor`; the answer is `{ items, nextCursor }`, and `nextCursor` is null on the last page. Pages follow the last row's values, never a count of rows to skip, so a row added or removed meanwhile moves nothing.
 - `sort` names an order; a leading `-` reverses it. Offer an order only when an index answers it, and end it in a unique column. Its columns are never null.
 - Each filter is a field of its own. A repeated field means any of its values; different fields must all match. Times are `<field>Since` (this or later) and `<field>Until` (before this).
+- An index leads each list with `workspace_id`, what the route always asks for, and the order, ending in the unique column. `query-plans.test.ts` reads the plan of every order with every filter; add a new list, order or filter there. Words in a text (`q`) and a person's or company's stage are the exceptions: they are worked out row by row, in the order of the index.
+- `countable` lists take `include=total` and answer `total`, the matching rows of all pages. Leave it off where a count would tell of rows the caller may not see.
+- `readPage` reads the page (and the total) with what the caller may see.
 - The fields lists paged with before (`before`, `after`, `offset`, `page`, and `next` in the answer) keep working through `legacy` (CR-209). A new list has none.
 - A list that reads more than one table offers no `sort`: it takes `pagingQuery` only.
 - The list adds its own access filters: a cursor or filter never widens what a caller sees.

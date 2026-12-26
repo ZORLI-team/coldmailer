@@ -138,6 +138,8 @@ async function derive(
     replyMailboxId: null,
     repliedAt: null,
     unsubscribedAt: null,
+    unsubscribePosition: null,
+    unsubscribeMailboxId: null,
     bounced: false,
     bouncePosition: null,
     bounceMailboxId: null,

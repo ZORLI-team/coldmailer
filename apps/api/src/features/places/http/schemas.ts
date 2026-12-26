@@ -2,12 +2,16 @@
 import { SEARCH_QUERY_MAX_CHARACTERS } from "@ce/core/constants";
 import { COMPANY_STAGES, PERSON_STAGES } from "@ce/core/places";
 import { idPattern } from "@ce/core/ids";
+import { personPlace } from "@ce/db";
 import { z } from "@hono/zod-openapi";
 import { listAnswer, pagingQuery } from "../../../http/lists/index.ts";
 import { PEOPLE } from "../people-page.ts";
+import { atStage } from "../stage-filter.ts";
+
+const PERSON_STAGE = atStage(personPlace(), PERSON_STAGES, "Only people at this stage.");
 
 export const peopleQuerySchema = z.object({
-  stage: z.enum(PERSON_STAGES).optional().openapi({ description: "Only people at this stage." }),
+  stage: PERSON_STAGE.schema,
   companyId: z.string().regex(idPattern("co")).optional(),
   q: z.string().trim().min(1).max(SEARCH_QUERY_MAX_CHARACTERS).optional().openapi({
     description: "Only people whose name, address or company contains this, in any case.",

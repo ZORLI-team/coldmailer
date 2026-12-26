@@ -22,7 +22,7 @@ import {
   versionQuerySchema,
 } from "./schemas.ts";
 import { offerSummary, offerView } from "./views.ts";
-import { listRead } from "../../../http/lists/index.ts";
+import { listRead, readPage } from "../../../http/lists/index.ts";
 import { offers } from "@ce/db";
 
 const TAGS = ["offers"];
@@ -47,11 +47,10 @@ export const listOffersRoute = defineRoute({
   handler: async (c) => {
     const context = await offersOf(c);
     const read = listRead(OFFERS, c.req.valid("query"));
-    const [found, used] = await Promise.all([
-      context.workspace.select(offers, read),
+    const [{ rows, ...next }, used] = await Promise.all([
+      readPage(context.workspace, offers, read),
       context.draftsOfferId(),
     ]);
-    const { rows, ...next } = read.pageOf(found);
     return c.json({ items: rows.map((row) => offerSummary(row, row.id === used)), ...next }, 200);
   },
 });

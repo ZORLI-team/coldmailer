@@ -8,7 +8,7 @@
  */
 import { INBOX_PAGE_SIZE } from "@ce/core/constants";
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
-import type { Id } from "@ce/core/ids";
+import { idPattern, type Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
 import {
   and,
@@ -33,7 +33,14 @@ import {
   type DraftRow,
   type VersionRow,
 } from "./store.ts";
-import { afterValue, defineList, type ListRead, type Page } from "../../http/lists/index.ts";
+import {
+  afterValue,
+  anyOf,
+  defineList,
+  readPage,
+  type ListRead,
+  type Page,
+} from "../../http/lists/index.ts";
 import { z } from "@hono/zod-openapi";
 
 export interface ReadContext {
@@ -123,7 +130,14 @@ export const WAITING_DRAFTS = defineList({
     ],
   },
   defaultSort: "-updatedAt",
-  filters: {},
+  filters: {
+    mailboxId: anyOf(
+      drafts.mailboxId,
+      z.string().regex(idPattern("mbx")),
+      "Only drafts that would leave from this mailbox.",
+    ),
+  },
+  countable: true,
   pageSize: INBOX_PAGE_SIZE,
   legacy: afterValue("before", z.coerce.number().int().nonnegative()),
 });
@@ -139,11 +153,12 @@ export async function readWaitingShared(
     resourceScopes.resourceId,
     and(eq(resourceScopes.resourceType, "mailbox"), eq(resourceScopes.scope, "shared")),
   );
-  const rows = await repository.select(drafts, {
-    ...read,
-    where: and(eq(drafts.status, "needs_approval"), inArray(drafts.mailboxId, shared), read.where),
-  });
-  return read.pageOf(rows);
+  return await readPage(
+    repository,
+    drafts,
+    read,
+    and(eq(drafts.status, "needs_approval"), inArray(drafts.mailboxId, shared)),
+  );
 }
 
 /** A draft's versions, newest first. */
@@ -163,9 +178,5 @@ export async function readVersions(
   const repository = context.db.forWorkspace(context.approver.viewer.workspaceId);
   const draft = await findDraft(repository, draftId);
   await authorizeMailbox(context, draft.mailboxId, draft.threadId);
-  const rows = await repository.select(draftVersions, {
-    ...read,
-    where: and(eq(draftVersions.draftId, draft.id), read.where),
-  });
-  return read.pageOf(rows);
+  return await readPage(repository, draftVersions, read, eq(draftVersions.draftId, draft.id));
 }

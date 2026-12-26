@@ -11,6 +11,7 @@
  * - `imports`: one CSV, domain list or discovery import: who ran it, how many
  *   rows it read, what it added, and every row it skipped with the reason.
  */
+import { sql } from "drizzle-orm";
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { scopeColumns } from "./columns.ts";
 
@@ -54,6 +55,12 @@ export const companies = sqliteTable(
   (table) => [
     uniqueIndex("companies_workspace_domain").on(table.workspaceId, table.domain),
     index("companies_workspace_id").on(table.workspaceId, table.id),
+    // The list by name (CR-210); `companyByName` is the same expression.
+    index("companies_workspace_name").on(
+      table.workspaceId,
+      sql`coalesce(${table.name}, ${table.domain}) collate nocase`,
+      table.id,
+    ),
   ],
 );
 
@@ -83,6 +90,7 @@ export const contacts = sqliteTable(
   (table) => [
     uniqueIndex("contacts_workspace_email").on(table.workspaceId, table.email),
     index("contacts_workspace_company").on(table.workspaceId, table.companyId),
+    index("contacts_workspace_id").on(table.workspaceId, table.id),
   ],
 );
 

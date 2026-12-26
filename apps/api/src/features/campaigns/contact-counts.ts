@@ -9,12 +9,13 @@ import {
   asc,
   countAll,
   enrollments,
-  eq,
   nextEmailStuckSince,
   type Database,
   type EnrollmentStatus,
 } from "@ce/db";
 import type { Id } from "@ce/core/ids";
+import type { CampaignRow } from "../sequences/campaign.ts";
+import { madeByCampaign } from "../sequences/campaign-window.ts";
 import { MS_PER_MINUTE } from "@ce/core/time";
 
 export interface ContactCounts {
@@ -26,7 +27,7 @@ export interface ContactCounts {
 export async function contactCounts(
   db: Database,
   workspaceId: Id<"ws">,
-  sequenceId: string,
+  campaign: CampaignRow,
   now: number,
 ): Promise<ContactCounts> {
   const workspace = db.forWorkspace(workspaceId);
@@ -35,14 +36,14 @@ export async function contactCounts(
       enrollments,
       { status: enrollments.status, stepsSent: enrollments.stepsSent, count: countAll },
       {
-        where: eq(enrollments.sequenceId, sequenceId),
+        where: madeByCampaign(campaign),
         groupBy: [enrollments.status, enrollments.stepsSent],
         orderBy: [asc(enrollments.stepsSent)],
       },
     ),
     workspace.select(enrollments, {
       where: and(
-        eq(enrollments.sequenceId, sequenceId),
+        madeByCampaign(campaign),
         nextEmailStuckSince(now - SEND_STUCK_MINUTES * MS_PER_MINUTE),
       ),
       limit: CAMPAIGNS_PAGE_SIZE,

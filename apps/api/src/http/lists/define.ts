@@ -15,7 +15,9 @@ import type { SQL, SQLiteColumn } from "@ce/db";
 /** One column of an order; `field` is its name in the rows the list reads. */
 export interface OrderKey {
   readonly field: string;
-  readonly column: SQLiteColumn;
+  /** The row's field that stands in where `field` is null, when `column` says so too. */
+  readonly elseField?: string;
+  readonly column: SQLiteColumn | SQL;
   readonly descending?: boolean;
   /** Where a row without a value stands: needed for a column that can be null. */
   readonly emptyAs?: number | "";
@@ -38,6 +40,8 @@ export interface ListDefinition<
   readonly sorts: Readonly<Record<Name, readonly OrderKey[]>>;
   readonly defaultSort: NoInfer<SortOf<Name>>;
   readonly filters: Filters;
+  /** Whether a caller can ask how many rows match, with `include=total`. */
+  readonly countable?: boolean;
   /** Rows a page holds when the caller does not say; LIST_PAGE_SIZE by default. */
   readonly pageSize?: number;
   /** Most rows a caller can ask for; LIST_PAGE_SIZE_MAX by default. */
@@ -93,6 +97,10 @@ export function pagingQuery({
   };
 }
 
+const include = z.enum(["total"]).optional().openapi({
+  description: "`total` also answers how many rows match, on all pages together.",
+});
+
 /** The query fields of a list: `request: { query: z.object(listQuery(OFFERS)) }`. */
 export function listQuery<
   Name extends string,
@@ -104,6 +112,7 @@ export function listQuery<
   ) as FilterShape<Filters>;
   return {
     ...pagingQuery(definition),
+    ...(definition.countable === true && { include }),
     sort: sortField(Object.keys(definition.sorts) as Name[], definition.defaultSort),
     ...filters,
   };

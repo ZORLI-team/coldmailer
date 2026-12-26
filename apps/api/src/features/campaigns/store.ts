@@ -24,7 +24,7 @@ import {
   type ScopedRepository,
 } from "@ce/db";
 import { dncCovered } from "../sequences/dnc-match.ts";
-import { afterValue, byCreation, defineList } from "../../http/lists/index.ts";
+import { afterValue, anyOf, byCreation, defineList } from "../../http/lists/index.ts";
 import { idPattern } from "@ce/core/ids";
 import { z } from "@hono/zod-openapi";
 
@@ -49,7 +49,24 @@ export async function findCampaign(
 export const CAMPAIGNS = defineList({
   sorts: byCreation(campaigns.id),
   defaultSort: "-createdAt",
-  filters: {},
+  filters: {
+    status: anyOf(
+      campaigns.status,
+      z.enum(campaigns.status.enumValues),
+      "Only campaigns in this state.",
+    ),
+    personaId: anyOf(
+      campaigns.personaId,
+      z.string().regex(idPattern("prs")),
+      "Only campaigns to this persona.",
+    ),
+    offerId: anyOf(
+      campaigns.offerId,
+      z.string().regex(idPattern("ofr")),
+      "Only campaigns with this offer.",
+    ),
+  },
+  countable: true,
   pageSize: CAMPAIGNS_PAGE_SIZE,
   legacy: afterValue("before", z.string().regex(idPattern("cmp"))),
 });
@@ -58,6 +75,7 @@ export const CAMPAIGNS = defineList({
 export const DNC_DOMAINS = defineList({
   sorts: { domain: [{ field: "domain", column: dncDomains.domain }] },
   defaultSort: "domain",
+  countable: true,
   filters: {},
   pageSize: CAMPAIGNS_PAGE_SIZE,
   legacy: afterValue("after", z.string().max(CAMPAIGN_TEXT_MAX_CHARACTERS)),

@@ -96,7 +96,12 @@ export const drafts = sqliteTable(
       table.isNudge,
     ),
     index("drafts_workspace_thread").on(table.workspaceId, table.threadId, table.status),
-    index("drafts_workspace_status").on(table.workspaceId, table.status, table.updatedAt),
+    index("drafts_workspace_status_updated").on(
+      table.workspaceId,
+      table.status,
+      table.updatedAt,
+      table.id,
+    ),
   ],
 );
 

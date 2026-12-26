@@ -117,7 +117,9 @@ export const deliverySchema = z
   })
   .openapi("WebhookDelivery");
 
-export const deliveryListSchema = listAnswer("WebhookDeliveryList", deliverySchema, z.string());
+export const deliveryListSchema = listAnswer("WebhookDeliveryList", deliverySchema, z.string(), {
+  countable: true,
+});
 
 export const deliveryAnswerSchema = z
   .object({ delivery: deliverySchema })

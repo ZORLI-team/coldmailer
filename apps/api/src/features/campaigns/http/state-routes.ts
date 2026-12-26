@@ -1,7 +1,7 @@
 /**
  * A campaign's life and its enrolments (AC-F042-1, AC-F042-4): launch a
  * draft once its checks pass, pause a running one (every enrolment waits
- * where it is) and resume it; list its enrolments (its sequence's).
+ * where it is) and resume it; list the enrolments it made.
  * Changing the state needs `campaigns.launch`; reading `resources.read`.
  */
 import { AppError } from "@ce/core/errors";
@@ -13,6 +13,7 @@ import { defineRoute } from "../../../http/registry.ts";
 import type { AppEnv } from "../../../http/types.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { enrollmentPageSchema, enrollmentsQuerySchema } from "../../sequences/http/schemas.ts";
+import { madeByCampaign } from "../../sequences/campaign-window.ts";
 import { enrollmentsWithLook } from "../../sequences/http/views.ts";
 import { ENROLLMENTS, enrollmentPage } from "../../sequences/store.ts";
 import { CAMPAIGN_ERRORS } from "../errors.ts";
@@ -76,7 +77,7 @@ export const listCampaignEnrollmentsRoute = defineRoute({
     path: "/{id}/enrollments",
     operationId: "listCampaignEnrollments",
     tags: TAGS,
-    summary: "The campaign's enrolments (its sequence's), newest first",
+    summary: "The campaign's enrolments, newest first",
     request: { params: campaignParamsSchema, query: enrollmentsQuerySchema },
     responses: {
       200: jsonResponse("A page of enrolments.", enrollmentPageSchema),
@@ -91,7 +92,7 @@ export const listCampaignEnrollmentsRoute = defineRoute({
     const { rows, ...next } = await enrollmentPage(
       runtime.db,
       member.workspaceId,
-      campaign.sequenceId,
+      madeByCampaign(campaign),
       listRead(ENROLLMENTS, c.req.valid("query")),
     );
     const viewOf = await enrollmentsWithLook(runtime, member.workspaceId, rows);
@@ -118,9 +119,8 @@ export const countCampaignEnrollmentsRoute = defineRoute({
     const { runtime, member } = await campaignContextOf(c);
     const campaign = await findCampaign(runtime.db, member.workspaceId, c.req.valid("param").id);
     if (campaign === null) throw new AppError(CAMPAIGN_ERRORS.notFound);
-    const { sequenceId } = campaign;
     return c.json(
-      await contactCounts(runtime.db, member.workspaceId, sequenceId, runtime.now()),
+      await contactCounts(runtime.db, member.workspaceId, campaign, runtime.now()),
       200,
     );
   },

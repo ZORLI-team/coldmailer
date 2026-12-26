@@ -145,7 +145,9 @@ export const sequenceSummarySchema = z
   })
   .openapi("SequenceSummary");
 
-export const sequencePageSchema = listAnswer("SequencePage", sequenceSummarySchema, z.string());
+export const sequencePageSchema = listAnswer("SequencePage", sequenceSummarySchema, z.string(), {
+  countable: true,
+});
 
 export const enrollmentSchema = z
   .object({
@@ -175,4 +177,6 @@ export const enrollmentSchema = z
   })
   .openapi("Enrolment");
 
-export const enrollmentPageSchema = listAnswer("EnrolmentPage", enrollmentSchema, z.string());
+export const enrollmentPageSchema = listAnswer("EnrolmentPage", enrollmentSchema, z.string(), {
+  countable: true,
+});
