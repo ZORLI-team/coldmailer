@@ -27,7 +27,7 @@ import {
 import type { ResearchFacts, ResearchPage } from "@ce/db";
 import { snippetOf, type KeptEvidence, type SourcePage } from "./extract/evidence.ts";
 import type { Extraction } from "./extract/pages.ts";
-import { sha256Hex } from "./fetch/cache.ts";
+import { sha256Hex } from "../../platform/digest.ts";
 
 /** Who wrote the brief, as its row keeps it: an agent, and the version of the task type it followed. */
 export const AGENT_PROVIDER = "agent";

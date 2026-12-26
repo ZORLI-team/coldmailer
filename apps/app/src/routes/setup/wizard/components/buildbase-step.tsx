@@ -21,7 +21,7 @@ import {
 } from "../../components/access.ts";
 import { OriginsStep } from "../../components/origins-step.tsx";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
-import { CopyValue } from "./copy-value.tsx";
+import { CopyValue } from "../../../../components/copy-value.tsx";
 import { Check, StepBody, StuckPanel } from "./frame.tsx";
 import { wt, type WizardKey } from "./messages.ts";
 
@@ -151,7 +151,7 @@ export function RedirectUrl({ refused }: { refused: boolean }) {
     <>
       <CopyValue
         value={redirectUrl()}
-        name={wt("buildbase.redirect")}
+        label={wt("buildbase.redirect")}
         {...(refused ? { attention: REDIRECT_REFUSED_ID } : {})}
       />
       {refused ? (

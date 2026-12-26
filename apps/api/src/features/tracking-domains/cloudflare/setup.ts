@@ -8,7 +8,7 @@
  * answered back (only masked); the rest goes to the `tracking_domains`
  * section.
  */
-import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import { AppError, CORE_ERRORS, hasCode } from "@ce/core/errors";
 import type { WorkerEnv } from "../../../config/index.ts";
 import type { Actor, TrackingContext } from "../context.ts";
 import { TRACKING_DOMAIN_ERRORS } from "../errors.ts";
@@ -29,14 +29,11 @@ export interface SaasConnection {
   masked: string | null;
 }
 
-const isNotFound = (error: unknown) =>
-  error instanceof AppError && error.code === CORE_ERRORS.notFound.code;
-
 async function maskedToken(context: TrackingContext): Promise<string | null> {
   try {
     return (await context.vault.forInstance().describe(SAAS_TOKEN)).masked;
   } catch (error) {
-    if (isNotFound(error)) return null;
+    if (hasCode(error, CORE_ERRORS.notFound)) return null;
     throw error;
   }
 }
@@ -115,7 +112,7 @@ export async function disconnectSaas(
       correlationId: actor.correlationId,
     });
   } catch (error) {
-    if (!isNotFound(error)) throw error;
+    if (!hasCode(error, CORE_ERRORS.notFound)) throw error;
   }
   await writeSetup(context, { zoneId: null, zoneName: null, cnameTarget: null }, actor);
   return saasConnection(context);
@@ -131,7 +128,7 @@ export async function saasClient(
   try {
     token = (await context.vault.forInstance().get(SAAS_TOKEN)).reveal();
   } catch (error) {
-    if (isNotFound(error))
+    if (hasCode(error, CORE_ERRORS.notFound))
       throw new AppError(TRACKING_DOMAIN_ERRORS.notConfigured, { cause: error });
     throw error;
   }

@@ -128,9 +128,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ce-app-switcher__menu {
-  min-width: var(--nav-width);
-}
 
 .ce-app-skip {
   position: absolute;
@@ -149,24 +146,15 @@
 }
 
 /* A page's column; its padding is in shell.css, by the shell's shape. */
-.ce-app-page,
-.ce-app-setup {
+.ce-app-page {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
 .ce-app-page h1,
 .ce-app-page h2,
-.ce-app-page p,
-.ce-app-setup h1,
-.ce-app-setup h2,
-.ce-app-setup p {
+.ce-app-page p {
   margin: 0;
-}
-.ce-app-setup {
-  max-width: var(--measure);
-  margin: 0 auto;
-  padding: var(--space-8) var(--space-6);
 }
 
 .ce-app-public {

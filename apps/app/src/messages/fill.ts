@@ -31,3 +31,12 @@ export function fillMessage(template: string, values: MessageValues = {}): strin
     return value === undefined ? placeholder : String(value);
   });
 }
+
+/**
+ * The function that reads one words file (CR-228): it takes that file's
+ * keys only and fills their placeholders. Every `messages.ts` is made of it.
+ */
+export function wordsOf<Words extends Readonly<Record<string, string>>>(words: Words) {
+  return (key: keyof Words & string, values: MessageValues = {}): string =>
+    fillMessage(words[key] ?? "", values);
+}

@@ -22,9 +22,10 @@ import {
 } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
+import { useSendingDomains } from "../../../../lib/mailboxes.ts";
 import { t } from "../../../../messages/index.ts";
 import { mxw, type MailboxScreensWord } from "../../components/messages.ts";
-import { useSendingDomains, type SendingDomain } from "../queries.ts";
+import type { SendingDomain } from "../queries.ts";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 
 const KINDS = ["mx", "spf", "dkim", "dmarc"] as const;

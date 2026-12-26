@@ -16,8 +16,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ce/ui";
+import { useMailboxes } from "../../../lib/mailboxes.ts";
 import { iw } from "./messages.ts";
-import { useMailboxes, useThreadCounts, type InboxFilter, type ViewFilters } from "../queries.ts";
+import { useThreadCounts, type InboxFilter, type ViewFilters } from "../queries.ts";
 import { filterKey, INTENTS, LEADING_FILTERS, VIEWS, viewKey } from "./labels.ts";
 
 const ALL_MAILBOXES = "all";
@@ -32,7 +33,11 @@ export interface ScopeFiltersProps extends ListFiltersProps {
   mailbox?: boolean;
 }
 
-function pillsFor(counts: Readonly<Record<string, number>>, open: InboxFilter): InboxFilter[] {
+/** The filters worth showing: the fixed ones, and each intent that has mail or is open. */
+export function pillsFor(
+  counts: Readonly<Record<string, number>>,
+  open: InboxFilter,
+): InboxFilter[] {
   const intents = INTENTS.filter((intent) => (counts[intent] ?? 0) > 0 || intent === open);
   return [...LEADING_FILTERS, ...intents, "all"];
 }

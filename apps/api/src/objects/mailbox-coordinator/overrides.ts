@@ -6,6 +6,7 @@
  * the defaults: Date.now, the Worker's queues, its MASTER_KEY and crypto.
  */
 import type { EventRuntimeOverrides } from "../../events/runtime.ts";
+import { replaceable } from "../../platform/replaceable.ts";
 
 export interface CoordinatorOverrides {
   readonly now?: () => number;
@@ -15,15 +16,11 @@ export interface CoordinatorOverrides {
   readonly random?: () => number;
 }
 
-let current: CoordinatorOverrides = {};
+const current = replaceable<CoordinatorOverrides>({});
 
 export function coordinatorOverrides(): CoordinatorOverrides {
-  return current;
+  return current.get();
 }
 
 /** Replaces the overrides; answers the previous ones, to restore after the tests. */
-export function setCoordinatorOverrides(next: CoordinatorOverrides): CoordinatorOverrides {
-  const previous = current;
-  current = next;
-  return previous;
-}
+export const setCoordinatorOverrides = current.replace;

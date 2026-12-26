@@ -5,10 +5,8 @@
  * CR-107, CR-114). `st` fills `{name}` placeholders as `t` does.
  */
 import words from "./messages.json";
-import { fillMessage } from "../../messages/fill.ts";
+import { wordsOf } from "../../messages/fill.ts";
 
 export type ShellKey = keyof typeof words;
 
-export function st(key: ShellKey, values: Readonly<Record<string, string | number>> = {}): string {
-  return fillMessage(words[key], values);
-}
+export const st = wordsOf(words);

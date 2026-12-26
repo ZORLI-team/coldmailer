@@ -4,15 +4,13 @@
  * own. The Workers tests put a fake site in its place, so no test reaches a
  * real host.
  */
+import { replaceable } from "../../platform/replaceable.ts";
+
 export type PageFetch = (input: string, init: RequestInit) => Promise<Response>;
 
-let current: PageFetch = (input, init) => fetch(input, init);
+const current = replaceable<PageFetch>((input, init) => fetch(input, init));
 
-export const offerPageFetch: PageFetch = (input, init) => current(input, init);
+export const offerPageFetch: PageFetch = (input, init) => current.get()(input, init);
 
 /** Replaces that `fetch`; answers the previous one. Tests only. */
-export function setOfferPageFetch(next: PageFetch): PageFetch {
-  const previous = current;
-  current = next;
-  return previous;
-}
+export const setOfferPageFetch = current.replace;

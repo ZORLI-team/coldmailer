@@ -4,7 +4,7 @@
  * (`buildbase.webhook_secret`, saved by an instance admin through
  * `PUT /v1/webhooks/buildbase/secret`), and that save.
  */
-import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import { CORE_ERRORS, hasCode } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
 import { BUILDBASE_WEBHOOK_SECRET } from "../setup/secrets.ts";
@@ -13,27 +13,20 @@ import { workerSecretsOf } from "../../config/index.ts";
 import { createEventRuntime } from "../../events/runtime.ts";
 import { createVault, type SecretMetadata } from "../vault/index.ts";
 import { receiveBuildBaseWebhook, type Receipt, type WebhookRequest } from "./receiver.ts";
+import { replaceableClock } from "../replaceable.ts";
 
 export { BUILDBASE_WEBHOOK_SECRET };
 
-let clock: () => number = Date.now;
+const clock = replaceableClock();
 
 /** Replaces provisioning's clock; answers the previous one. Tests only. */
-export function setProvisioningClock(next: () => number): () => number {
-  const previous = clock;
-  clock = next;
-  return previous;
-}
+export const setProvisioningClock = clock.replace;
 
 function instanceVaultOf(env: WorkerBindings) {
-  const runtime = createEventRuntime(env, { now: () => clock() });
+  const runtime = createEventRuntime(env, { now: clock.now });
   const { MASTER_KEY } = workerSecretsOf(env);
   const vault = createVault({ db: runtime.db, env: { MASTER_KEY }, now: runtime.now });
   return { runtime, vault: vault.forInstance() };
-}
-
-function isNotFound(error: unknown): boolean {
-  return error instanceof AppError && error.code === CORE_ERRORS.notFound.code;
 }
 
 export interface WebhookCall extends WebhookRequest {
@@ -52,7 +45,7 @@ export function receiveOnWorker(env: WorkerBindings, call: WebhookCall): Promise
         try {
           return (await vault.get(BUILDBASE_WEBHOOK_SECRET)).reveal();
         } catch (error) {
-          if (isNotFound(error)) return null;
+          if (hasCode(error, CORE_ERRORS.notFound)) return null;
           throw error;
         }
       },

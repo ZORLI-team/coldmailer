@@ -7,11 +7,11 @@
  */
 import { SEND_WINDOW_DAYS, SEND_WINDOW_END, SEND_WINDOW_START } from "@ce/core/constants";
 import {
-  MINUTES_PER_HOUR,
   MS_PER_DAY,
   MS_PER_HOUR,
   MS_PER_MINUTE,
   DAYS_PER_WEEK,
+  minutesOfClock,
 } from "@ce/core/time";
 
 const DAY_NAMES = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
@@ -30,11 +30,6 @@ export const WORKING_DAY: WorkingDay = Object.freeze({
   end: SEND_WINDOW_END,
 });
 
-function minutesOf(time: string): number {
-  const [hours = "0", minutes = "0"] = time.split(":");
-  return Number(hours) * MINUTES_PER_HOUR + Number(minutes);
-}
-
 /** The time `hours` working hours after `from`. */
 export function addWorkingHours(
   from: number,
@@ -42,8 +37,8 @@ export function addWorkingHours(
   day: WorkingDay = WORKING_DAY,
 ): number {
   let remaining = hours * MS_PER_HOUR;
-  const opens = minutesOf(day.start) * MS_PER_MINUTE;
-  const closes = minutesOf(day.end) * MS_PER_MINUTE;
+  const opens = minutesOfClock(day.start) * MS_PER_MINUTE;
+  const closes = minutesOfClock(day.end) * MS_PER_MINUTE;
   if (closes <= opens || !DAY_NAMES.some((name) => day.days.includes(name)))
     return from + remaining;
   let at = from;

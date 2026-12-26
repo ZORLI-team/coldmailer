@@ -13,7 +13,7 @@
 import { TRACKING_DOMAINS_MAX } from "@ce/core/constants";
 import { AppError, isConflict, toAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
-import { auditLog, eq, trackingDomains, trackingHostnames, type ScopedRepository } from "@ce/db";
+import { eq, trackingDomains, trackingHostnames } from "@ce/db";
 import { PLAN_LIMITS, workerBilling } from "../../platform/billing/index.ts";
 import { applyState } from "./check.ts";
 import { saasClient } from "./cloudflare/setup.ts";
@@ -29,24 +29,7 @@ import {
   scheduleCheck,
   type TrackingDomainRow,
 } from "./store.ts";
-
-function audit(
-  repository: ScopedRepository,
-  change: Change,
-  action: string,
-  id: string,
-  before: object | null,
-  after: object | null,
-) {
-  return repository.insert(auditLog, {
-    actor: change.actor,
-    action,
-    subject: subjectOf(id),
-    before,
-    after,
-    correlationId: change.correlationId,
-  });
-}
+import { recordChange } from "../../platform/audit.ts";
 
 function websiteOf(input: string | null | undefined, hostname: string): string {
   const website =
@@ -131,7 +114,10 @@ export async function addTrackingDomain(
         websiteUrl,
         dueAt: now,
       }),
-      audit(repository, change, "tracking_domain.added", id, null, { hostname, websiteUrl }),
+      recordChange(repository, change, "tracking_domain.added", subjectOf(id), null, {
+        hostname,
+        websiteUrl,
+      }),
     ]);
   } catch (error) {
     // A picked-up custom hostname stays: its entry, and the links it serves, are unchanged.
@@ -170,11 +156,11 @@ export async function setWebsite(
   await db.batch([
     repository.update(trackingDomains, { websiteUrl }, eq(trackingDomains.id, row.id)),
     scheduleCheck(db, row.hostname, hostname?.dueAt ?? context.runtime.now(), websiteUrl),
-    audit(
+    recordChange(
       repository,
       change,
       "tracking_domain.website_changed",
-      row.id,
+      subjectOf(row.id),
       { websiteUrl: row.websiteUrl },
       { websiteUrl },
     ),
@@ -203,11 +189,11 @@ export async function removeTrackingDomain(
   await db.batch([
     repository.delete(trackingDomains, eq(trackingDomains.id, row.id)),
     keep ? keepRemovedHostname(db, row, context.runtime.now()) : removeHostname(db, row),
-    audit(
+    recordChange(
       repository,
       change,
       "tracking_domain.removed",
-      row.id,
+      subjectOf(row.id),
       { hostname: row.hostname },
       keep ? { keptForUnsubscribe: true } : null,
     ),

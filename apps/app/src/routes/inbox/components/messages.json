@@ -1,5 +1,4 @@
 {
-  "search.open": "Search conversations",
   "search.button": "Search mail",
   "filters.open": "Filters",
   "filters.openCount": "Filters, {count} on",
@@ -153,7 +152,6 @@
   "inbox.newer.text": "Your text is still here. Choose which one to go on with.",
   "inbox.newer.use": "Use the new one",
   "inbox.newer.keep": "Keep mine",
-  "inbox.thread.noSubject": "No subject",
   "inbox.sources.summary": "What this draft relies on",
   "inbox.sources.noClaims": "It makes no claim about the prospect or your product.",
   "inbox.sources.claim": "“{text}”, from {source}",

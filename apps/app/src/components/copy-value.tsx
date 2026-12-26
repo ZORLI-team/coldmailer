@@ -6,29 +6,15 @@
  * and Copy puts the whole value on the clipboard. The design system has no
  * copy icon, so Copy is a short button named for what it copies.
  */
-import { Button, toast } from "@ce/ui";
+import { Button } from "@ce/ui";
 import { useId } from "react";
 import { fillMessage } from "../messages/fill.ts";
 import words from "./copy-value.json";
+import "../styles/screens/copy-value.css";
+import { copyText } from "../lib/copy-text.ts";
 
 /** How many characters of the end stay visible, so "/mcp" and the host's end show. */
 const TAIL_LENGTH = 16;
-
-export function copyText(text: string, copied: string, failed: string): void {
-  const clipboard = typeof navigator === "undefined" ? undefined : navigator.clipboard;
-  if (clipboard === undefined) {
-    toast(failed);
-    return;
-  }
-  void clipboard.writeText(text).then(
-    () => {
-      toast(copied);
-    },
-    () => {
-      toast(failed);
-    },
-  );
-}
 
 export interface CopyValueProps {
   value: string;
@@ -39,6 +25,8 @@ export interface CopyValueProps {
   copyName?: string;
   copied?: string;
   copyFailed?: string;
+  /** Marks it as the one to act on, described by the element with this id. */
+  attention?: string;
 }
 
 export function CopyValue({
@@ -48,11 +36,12 @@ export function CopyValue({
   copyName = fillMessage(words.named, { label }),
   copied = words.copied,
   copyFailed = words.failed,
+  attention,
 }: CopyValueProps) {
   const labelId = useId();
   const cut = Math.max(0, value.length - TAIL_LENGTH);
   return (
-    <div className="ce-copy">
+    <div className={attention === undefined ? "ce-copy" : "ce-copy ce-copy--attention"}>
       <span id={labelId} className="ui-label">
         {label}
       </span>
@@ -70,6 +59,7 @@ export function CopyValue({
           variant="secondary"
           className="ce-copy__button"
           aria-label={copyName}
+          {...(attention === undefined ? {} : { "aria-describedby": attention })}
           onClick={() => {
             copyText(value, copied, copyFailed);
           }}

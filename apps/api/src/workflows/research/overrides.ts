@@ -9,6 +9,7 @@ import type { LogSink } from "@ce/core/logger";
 import type { EventRuntimeOverrides } from "../../events/runtime.ts";
 import type { BrowserQuickActions } from "./fetch/browser.ts";
 import type { PageFetch } from "../../features/offers/index.ts";
+import { replaceable } from "../../platform/replaceable.ts";
 
 export interface ResearchOverrides {
   readonly now?: () => number;
@@ -18,15 +19,11 @@ export interface ResearchOverrides {
   readonly browser?: BrowserQuickActions | null;
 }
 
-let current: ResearchOverrides = {};
+const current = replaceable<ResearchOverrides>({});
 
 export function researchOverrides(): ResearchOverrides {
-  return current;
+  return current.get();
 }
 
 /** Replaces the overrides; answers the previous ones, to restore after the tests. */
-export function setResearchOverrides(next: ResearchOverrides): ResearchOverrides {
-  const previous = current;
-  current = next;
-  return previous;
-}
+export const setResearchOverrides = current.replace;

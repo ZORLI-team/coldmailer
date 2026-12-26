@@ -15,8 +15,8 @@ import {
 import { MS_PER_SECOND } from "@ce/core/time";
 import type { PageFetch } from "../../../features/offers/index.ts";
 import { isReadableAddress } from "../../../features/offers/page/address.ts";
-import { RESEARCH_USER_AGENT, type Robots } from "./robots.ts";
-import { onSite, pageAddress, robotsPath } from "./site.ts";
+import { RESEARCH_USER_AGENT, robotsFromStatus, UNREACHABLE, type Robots } from "./robots.ts";
+import { homeOf, onSite, pageAddress, robotsPath } from "./site.ts";
 
 const NOT_FOUND = 404;
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
@@ -136,5 +136,17 @@ export async function fetchPage(
     };
   } catch {
     return { kind: "failed", reason: "network" };
+  }
+}
+
+/** A site's robots rules; one that cannot be reached disallows everything (RFC 9309). */
+export async function siteRobots(fetchPage: PageFetch, domain: string): Promise<Robots> {
+  try {
+    const response = await getRobotsTxt(fetchPage, new URL("/robots.txt", homeOf(domain)));
+    const text = response.ok ? await readCapped(response, RESEARCH_PAGE_MAX_BYTES) : "";
+    if (!response.ok) await response.body?.cancel();
+    return robotsFromStatus(response.status, text);
+  } catch {
+    return UNREACHABLE;
   }
 }

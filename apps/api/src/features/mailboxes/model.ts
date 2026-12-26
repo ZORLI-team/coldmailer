@@ -15,9 +15,7 @@ export const MAILBOX_RESOURCE = "mailbox";
 export type { MailboxProvider };
 
 /** Addresses are stored and compared in lower case, without surrounding space. */
-export function normalizeAddress(address: string): string {
-  return address.trim().toLowerCase();
-}
+export { normalizeAddress } from "../suppression/address.ts";
 
 /** The vault entry of an SMTP and IMAP mailbox's password. */
 export function passwordNameOf(mailboxId: Id<"mbx">): string {

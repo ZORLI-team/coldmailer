@@ -6,17 +6,12 @@
 import { EmptyState, Loading, toast } from "@ce/ui";
 import { useState } from "react";
 import { CAMPAIGNS_LAUNCH } from "@ce/core/permissions";
+import { useMailboxes } from "../../../lib/mailboxes.ts";
 import { useHolds } from "../../../lib/access.ts";
 import { StuckSends } from "../../campaigns/components/stuck-send.tsx";
 import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
 import { sqw } from "./messages.ts";
-import {
-  useEnrolments,
-  useSendingMailboxes,
-  type Enrolment,
-  type Sequence,
-  type SequenceChanges,
-} from "../queries.ts";
+import { useEnrolments, type Enrolment, type Sequence, type SequenceChanges } from "../queries.ts";
 import { EnrolForm } from "./enrol-form.tsx";
 import { EnrollmentsTable } from "./enrollments-table.tsx";
 import { NextPageButton } from "../../../components/next-page-button.tsx";
@@ -29,7 +24,7 @@ export interface EnrolmentsProps {
 
 export function Enrolments({ sequence, changes }: EnrolmentsProps) {
   const enrolments = useEnrolments(sequence.id);
-  const mailboxes = useSendingMailboxes();
+  const mailboxes = useMailboxes();
   const [stopping, setStopping] = useState<Enrolment | null>(null);
   const known = mailboxes.data?.items ?? [];
   const may = useHolds(CAMPAIGNS_LAUNCH) !== false;

@@ -3,13 +3,8 @@
  * instead of messages/en.json. `drw` fills `{name}` placeholders as `t` does.
  */
 import words from "./messages.json";
-import { fillMessage } from "../../../../messages/fill.ts";
+import { wordsOf } from "../../../../messages/fill.ts";
 
 export type RightsWord = keyof typeof words;
 
-export function drw(
-  key: RightsWord,
-  values: Readonly<Record<string, string | number>> = {},
-): string {
-  return fillMessage(words[key], values);
-}
+export const drw = wordsOf(words);

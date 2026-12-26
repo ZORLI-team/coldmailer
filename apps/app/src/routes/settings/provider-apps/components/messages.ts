@@ -4,13 +4,8 @@
  * `paw` fills `{name}` placeholders as `t` does.
  */
 import words from "./messages.json";
-import { fillMessage } from "../../../../messages/fill.ts";
+import { wordsOf } from "../../../../messages/fill.ts";
 
 export type ProviderAppsWord = keyof typeof words;
 
-export function paw(
-  key: ProviderAppsWord,
-  values: Readonly<Record<string, string | number>> = {},
-): string {
-  return fillMessage(words[key], values);
-}
+export const paw = wordsOf(words);

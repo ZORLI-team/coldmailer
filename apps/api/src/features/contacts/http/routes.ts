@@ -18,17 +18,14 @@ import { contactFindingSection } from "../section.ts";
 import { emailsOfCompany, peopleOfCompany } from "../store.ts";
 import { contactEmailListSchema, emailsQuerySchema } from "./schemas.ts";
 import { emailView } from "./views.ts";
+import { replaceableClock } from "../../../platform/replaceable.ts";
 
 const TAGS = ["contacts"];
 
-let clock: () => number = Date.now;
+const clock = replaceableClock();
 
 /** Replaces the routes' clock; answers the previous one. Tests only. */
-export function setContactsClock(next: () => number): () => number {
-  const previous = clock;
-  clock = next;
-  return previous;
-}
+export const setContactsClock = clock.replace;
 
 export const listEmailsRoute = defineRoute({
   chooses: itemsOf(contactEmailListSchema, "address"),
@@ -48,7 +45,7 @@ export const listEmailsRoute = defineRoute({
   }),
   handler: async (c) => {
     const member = await signedInUser(c);
-    const runtime = createEventRuntime(c.env, { now: () => clock() });
+    const runtime = createEventRuntime(c.env, { now: clock.now });
     const { companyId } = c.req.valid("query");
     const workspace = runtime.db.forWorkspace(member.workspaceId);
     const [company] = await workspace.select(companies, {

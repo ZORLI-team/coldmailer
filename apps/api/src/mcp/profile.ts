@@ -15,7 +15,7 @@
  * sessions of its own to forget (each token carries its session, which
  * BuildBase ends), so a revocation is logged and audited.
  */
-import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import { CORE_ERRORS, hasCode } from "@ce/core/errors";
 import { createRoute } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { rateLimiterOf, workerSecretsOf } from "../config/index.ts";
@@ -29,7 +29,7 @@ import { agentRequestSecret } from "./agent-client.ts";
 import { agentEndpoints } from "./connection.ts";
 import { limitPerPerson } from "./rate-limit.ts";
 import { agentTokenSecret } from "./secret.ts";
-import { apiOrigin } from "./stack.ts";
+import { apiBaseOf } from "../http/api-base.ts";
 
 const OK = 200;
 const UNAUTHORIZED = 401;
@@ -54,11 +54,8 @@ function refused(metadata: string): Response {
   );
 }
 
-const isSignedOut = (error: unknown) =>
-  error instanceof AppError && error.code === CORE_ERRORS.signedOut.code;
-
 async function profile(c: Context<AppEnv>): Promise<Response> {
-  const where = agentEndpoints(apiOrigin(c));
+  const where = agentEndpoints(apiBaseOf(c));
   const secret = await agentTokenSecret(workerSecretsOf(c.env).MASTER_KEY);
   const auth = await verifyAgentAccess({
     authorization: c.req.header("Authorization"),
@@ -81,7 +78,7 @@ async function profile(c: Context<AppEnv>): Promise<Response> {
     user = (await (await facadeFor(c).sessions()).validate(auth.sessionId)).user;
   } catch (error) {
     // BuildBase ended the session inside the token: the token no longer acts for anyone.
-    if (isSignedOut(error)) return refused(where.metadata);
+    if (hasCode(error, CORE_ERRORS.signedOut)) return refused(where.metadata);
     throw error;
   }
   const body = {

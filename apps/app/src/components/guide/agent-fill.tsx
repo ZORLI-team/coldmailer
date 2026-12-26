@@ -11,7 +11,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useAgentConnection } from "../../routes/home/queries.ts";
 import { AGENT_PATH } from "../layout/app-nav.tsx";
-import { copyText } from "./agent-prompt.tsx";
+import { copyText } from "../../lib/copy-text.ts";
 import { gt } from "./messages.ts";
 import "../../styles/screens/guide.css";
 

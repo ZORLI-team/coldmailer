@@ -23,6 +23,7 @@ import { coordinatorFor } from "../../objects/mailbox-coordinator/client.ts";
 import { coordinatorOverrides } from "../../objects/mailbox-coordinator/overrides.ts";
 import { problemOf } from "./problem.ts";
 import { keepProblem } from "./store.ts";
+import { eventWorkspace } from "../../events/workspace.ts";
 
 export const DELIVERABILITY_HANDLERS = Object.freeze({
   problemRecorded: "deliverability.problem_recorded",
@@ -43,10 +44,6 @@ function causeOf(event: EventEnvelope) {
     ? event.correlationId
     : newId("cor");
   return { correlationId, causationId: event.id };
-}
-
-function workspaceOf(event: EventEnvelope): Id<"ws"> {
-  return parseWith(idSchema("ws"), event.workspaceId, { source: "event workspace" });
 }
 
 async function runtimeOf() {
@@ -74,7 +71,7 @@ async function countOnMailbox(
   kind: "refusal" | "complaint",
 ) {
   if (message.idempotencyKey === null) return;
-  const workspaceId = workspaceOf(event);
+  const workspaceId = eventWorkspace(event);
   // Loaded on first use: the send feature imports the event runtime, which
   // imports this registry, so a static import would be circular.
   const { sendingPolicy } = await import("../send/index.ts");
@@ -127,7 +124,7 @@ export function complaintHandler(): EventHandler {
       await suppress(
         { runtime, logger: context.logger },
         {
-          workspaceId: workspaceOf(event),
+          workspaceId: eventWorkspace(event),
           addressHash: parseWith(addressHashSchema, payload.recipientHash, {
             source: "complaint.received recipient",
           }),

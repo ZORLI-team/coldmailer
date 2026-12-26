@@ -23,7 +23,8 @@ import type { AppEnv } from "../../http/types.ts";
 import { isWorkspaceActive } from "../../platform/provisioning/index.ts";
 import { webhookNow } from "../webhooks-out/network.ts";
 import { API_KEY_ERRORS } from "./errors.ts";
-import { hashOf, looksLikeKey, parseKey, sameHash } from "./token.ts";
+import { looksLikeKey, parseKey } from "./token.ts";
+import { sameDigest, sha256Hex } from "../../platform/digest.ts";
 
 const BEARER = /^Bearer\s+(\S+)$/i;
 const INSTANCE_PREFIX = "instance_";
@@ -53,7 +54,7 @@ export async function verifyKey(db: Database, token: string, now: number): Promi
   if (parsed === null) throw refused("malformed");
   const repository = db.forWorkspace(parsed.workspaceId);
   const [row] = await repository.select(apiKeys, { where: eq(apiKeys.id, parsed.keyId) });
-  if (row === undefined || !sameHash(await hashOf(parsed.secret), row.secretHash))
+  if (row === undefined || !sameDigest(await sha256Hex(parsed.secret), row.secretHash))
     throw refused("unknown");
   if (row.revokedAt !== null) throw refused("revoked");
   if (!(await isWorkspaceActive(db, parsed.workspaceId))) throw refused("workspace_inactive");

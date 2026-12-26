@@ -8,6 +8,7 @@ export interface ChoiceProps<Value extends string> {
   value: Value;
   options: readonly { value: Value; label: string }[];
   onChange: (value: Value) => void;
+  disabled?: boolean;
 }
 
 export function Choice<Value extends string>({
@@ -16,6 +17,7 @@ export function Choice<Value extends string>({
   value,
   options,
   onChange,
+  disabled = false,
 }: ChoiceProps<Value>) {
   const id = useId();
   return (
@@ -25,6 +27,7 @@ export function Choice<Value extends string>({
       <RadioGroup
         aria-labelledby={id}
         value={value}
+        disabled={disabled}
         onValueChange={(next) => {
           const option = options.find((each) => each.value === next);
           if (option !== undefined) onChange(option.value);

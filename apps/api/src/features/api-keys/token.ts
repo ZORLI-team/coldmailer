@@ -7,6 +7,7 @@
 import { toBase64Url } from "@ce/core/base64";
 import { idSchema, type Id } from "@ce/core/ids";
 import { API_KEY_SHOWN_CHARACTERS } from "@ce/core/constants";
+import { sha256Hex } from "../../platform/digest.ts";
 
 export const KEY_PREFIX = "cmk";
 const SECRET_BYTES = 32;
@@ -18,17 +19,12 @@ export interface ParsedKey {
   secret: string;
 }
 
-export async function hashOf(secret: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret));
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
 /** A new key for `keyId` in `workspaceId`, its secret's hash and the characters shown later. */
 export async function newKey(workspaceId: Id<"ws">, keyId: Id<"key">) {
   const secret = toBase64Url(crypto.getRandomValues(new Uint8Array(SECRET_BYTES)));
   return {
     token: [KEY_PREFIX, workspaceId, keyId, secret].join("."),
-    secretHash: await hashOf(secret),
+    secretHash: await sha256Hex(secret),
     prefix: secret.slice(0, API_KEY_SHOWN_CHARACTERS),
   };
 }
@@ -43,14 +39,6 @@ export function parseKey(token: string): ParsedKey | null {
   if (!workspaceId.success || !keyId.success || secret === undefined || !SECRET.test(secret))
     return null;
   return { workspaceId: workspaceId.data, keyId: keyId.data, secret };
-}
-
-/** Whether two hex hashes are equal, in constant time. */
-export function sameHash(left: string, right: string): boolean {
-  const encoder = new TextEncoder();
-  const a = encoder.encode(left);
-  const b = encoder.encode(right);
-  return a.byteLength === b.byteLength && crypto.subtle.timingSafeEqual(a, b);
 }
 
 /** Whether `value` looks like an API key (so the request is not a session's). */

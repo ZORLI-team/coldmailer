@@ -13,6 +13,8 @@ import type { AppEnv } from "../../../http/types.ts";
 import { createVault } from "../../../platform/vault/index.ts";
 import type { Change, ProviderAppsContext } from "../context.ts";
 import { providerAppMailboxes } from "../usage.ts";
+import { replaceableClock } from "../../../platform/replaceable.ts";
+import { apiBaseOf } from "../../../http/api-base.ts";
 
 /**
  * Where Google sends people back after they sign in to connect
@@ -20,27 +22,17 @@ import { providerAppMailboxes } from "../usage.ts";
  */
 export const PROVIDER_APP_REDIRECT_PATH = "/v1/mailboxes/oauth/callback";
 
-let clock: () => number = Date.now;
+const clock = replaceableClock();
 
 /** Replaces the provider apps' clock; answers the previous one. Tests only. */
-export function setProviderAppsClock(next: () => number): () => number {
-  const previous = clock;
-  clock = next;
-  return previous;
-}
-
-/** This API's address: the runtime config's, else the request's own origin. */
-function apiBaseOf(c: Context<AppEnv>): string {
-  const config = c.get("runtimeConfig");
-  return config.ok ? config.config.apiBaseUrl : new URL(c.req.url).origin;
-}
+export const setProviderAppsClock = clock.replace;
 
 export function redirectUriOf(c: Context<AppEnv>): string {
   return `${apiBaseOf(c)}${PROVIDER_APP_REDIRECT_PATH}`;
 }
 
 export function providerAppsOf(c: Context<AppEnv>): ProviderAppsContext {
-  const runtime = createEventRuntime(c.env, { now: () => clock() });
+  const runtime = createEventRuntime(c.env, { now: clock.now });
   const { MASTER_KEY } = workerSecretsOf(c.env);
   return Object.freeze({
     runtime,

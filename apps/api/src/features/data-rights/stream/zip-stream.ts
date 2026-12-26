@@ -6,13 +6,13 @@
  * known before a file is written, so each entry sets bit 3 and is followed by
  * a data descriptor (PKWARE APPNOTE 4.3.9); the central directory carries the
  * same values, so any zip reader opens it. No ZIP64: past 4 GiB or 65,535
- * files the archive is refused, as `zip.ts` does. The central directory may
+ * files the archive is refused. The central directory may
  * list an entry first that was written last (the manifest, whose counts are
  * known only at the end), so readers list files in the same order as before.
  */
 import { AppError } from "@ce/core/errors";
 import { DATA_RIGHTS_ERRORS } from "../errors.ts";
-import { crc32Update } from "../zip.ts";
+import { crc32Update } from "./crc32.ts";
 
 // The zip format's own numbers (APPNOTE 4.3), not policy.
 const LOCAL_SIGNATURE = 0x04034b50;

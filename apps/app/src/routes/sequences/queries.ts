@@ -10,16 +10,15 @@ import {
   useEnrolContact,
   useGetSequence,
   useGetSetting,
-  useListMailboxes,
   useSaveSequenceVersion,
   useStopEnrollment,
-  useUpdateSetting,
   type Schemas,
 } from "@ce/client";
-import { useQueryClient } from "@tanstack/react-query";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
 import { pageFrom, useNextPages } from "../../lib/next-pages.ts";
 import { useEverySequence } from "../../lib/every-page.ts";
+import { useRefresher } from "../../lib/refresh.ts";
+import { useSaveSetting } from "../../lib/settings.ts";
 
 export type Sequence = Schemas.Sequence;
 export type SequenceSummary = Schemas.SequenceSummary;
@@ -51,10 +50,6 @@ export function useEnrolments(id: string) {
   );
 }
 
-export function useSendingMailboxes() {
-  return useListMailboxes({}, { enabled: useWorkspaceChosen() });
-}
-
 export function useSendWindow() {
   return useGetSetting(
     { path: { section: SEND_WINDOW_SECTION } },
@@ -63,18 +58,14 @@ export function useSendWindow() {
 }
 
 export function useSequenceChanges() {
-  const queryClient = useQueryClient();
-  const refresh =
-    (...keys: string[]) =>
-    () =>
-      Promise.all(keys.map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
+  const refresh = useRefresher();
   return {
     create: useCreateSequence({ onSuccess: refresh("listSequences") }),
     save: useSaveSequenceVersion({ onSuccess: refresh("listSequences", "getSequence") }),
     enrol: useEnrolContact({ onSuccess: refresh("listEnrollments") }),
     stop: useStopEnrollment({ onSuccess: refresh("listEnrollments") }),
-    saveWindow: useUpdateSetting({ onSuccess: refresh("getSetting") }),
-    saveSetting: useUpdateSetting({ onSuccess: refresh("getSetting") }),
+    saveWindow: useSaveSetting(),
+    saveSetting: useSaveSetting(),
   };
 }
 

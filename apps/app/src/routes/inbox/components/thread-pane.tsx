@@ -6,6 +6,7 @@
  * desktop breakpoint the context pane opens as a drawer from here; on
  * phones a link goes back to the list.
  */
+import { useMailboxes } from "../../../lib/mailboxes.ts";
 import { PaneHeading } from "../../../components/layout/pane-heading.tsx";
 import { Button, Icon, Loading, Sheet, SheetContent, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
@@ -13,7 +14,7 @@ import { useState } from "react";
 import { APP_ROUTES } from "@ce/core/app-routes";
 import { t } from "../../../messages/index.ts";
 import { iw } from "./messages.ts";
-import { useMailboxes, useThread, type InboxSearch } from "../queries.ts";
+import { useThread, type InboxSearch } from "../queries.ts";
 import { StuckSends } from "../../campaigns/components/stuck-send.tsx";
 import { AssigneeControl } from "./assignee.tsx";
 import { Composer } from "./composer.tsx";

@@ -51,12 +51,6 @@
 .ce-home-next__facts dd {
   margin: 0;
 }
-.ce-home-next__agent {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 var(--space-3);
-}
 .ce-home-next__then {
   display: flex;
   flex-direction: column;

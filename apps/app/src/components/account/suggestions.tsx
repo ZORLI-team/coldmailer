@@ -7,6 +7,7 @@
  * CR-133), Dismiss forgets it for good.
  * Shown only while some wait.
  */
+import { COMMITMENT_KINDS } from "@ce/core/kinds";
 import { COMMITMENT_TEXT_MAX_CHARACTERS } from "@ce/core/constants";
 import {
   Button,
@@ -33,7 +34,7 @@ import { ConfirmDialog } from "../confirm-dialog.tsx";
 import { ApiProblem } from "../problem/api-problem.tsx";
 import { figureDraftOf, readFigure, type FigureErrors } from "./figure.ts";
 import { FigureFields } from "./figure-fields.tsx";
-import { aw, type AccountWord } from "./messages.ts";
+import { aw, kindWord } from "./messages.ts";
 import {
   nameOf,
   peopleById,
@@ -43,9 +44,6 @@ import {
   type CommitmentInput,
   type Suggestion,
 } from "./queries.ts";
-
-const KINDS = ["price", "discount", "term", "promise", "next_step"] as const;
-const kindWord = (kind: string): AccountWord => `account.kind.${kind}` as AccountWord;
 
 interface KeepProps {
   account: Account;
@@ -110,7 +108,7 @@ function KeepDialog({ account, changes, suggestion, onClose }: KeepProps) {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {KINDS.map((each) => (
+                    {COMMITMENT_KINDS.map((each) => (
                       <SelectItem key={each} value={each}>
                         {aw(kindWord(each))}
                       </SelectItem>

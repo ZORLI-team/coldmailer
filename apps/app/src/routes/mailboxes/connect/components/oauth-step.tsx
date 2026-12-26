@@ -12,16 +12,16 @@
  */
 import { Button, Field, Input, toast } from "@ce/ui";
 import { useEffect, useRef, useState } from "react";
+import { useMailboxes } from "../../../../lib/mailboxes.ts";
 import type { WizardStep } from "../../../../components/wizard/steps.ts";
 import { WizardFooter, WizardQuestion } from "../../../../components/wizard/wizard-frame.tsx";
 import {
-  useMailboxes,
   useStartOAuth,
   type ConnectOptions,
   type OAuthProvider,
   type Visibility,
 } from "../queries.ts";
-import { Choice } from "./choice.tsx";
+import { Choice } from "../../../../components/choice.tsx";
 import { mt } from "./messages.ts";
 import { openSignIn } from "./open-sign-in.ts";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";

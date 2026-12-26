@@ -40,3 +40,10 @@ export function callerOf(c: Context<AppEnv>): Promise<Caller> {
   callers.set(c.req.raw, { resolver, caller });
   return caller;
 }
+
+/** The member (or API key) acting, in the workspace the request names, as changes record them. */
+export async function changeOf(c: Context<AppEnv>) {
+  const { workspaceId, userId } = await callerOf(c);
+  if (userId === null) throw new AppError(CORE_ERRORS.signedOut);
+  return { actor: userId, workspaceId, correlationId: c.get("correlationId") };
+}

@@ -5,7 +5,7 @@
  * settings). Pure functions over epoch milliseconds; time zones are IANA
  * names, read with the runtime's Intl data.
  */
-import { MINUTES_PER_HOUR, MS_PER_MINUTE } from "@ce/core/time";
+import { MS_PER_MINUTE, minutesOfClock } from "@ce/core/time";
 
 const DAY_NAMES = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 /** A week holds every day once, and one more for a window that closed today. */
@@ -86,11 +86,6 @@ function offsetAt(time: number, timeZone: string): number {
   return wall - (time - (time % 1000));
 }
 
-function minutesOf(time: string): number {
-  const [hours = "0", minutes = "0"] = time.split(":");
-  return Number(hours) * MINUTES_PER_HOUR + Number(minutes);
-}
-
 /** The epoch time of a local date's wall-clock minute in the zone. */
 function zonedTime(year: number, month: number, day: number, minutes: number, timeZone: string) {
   const guess = Date.UTC(year, month - 1, day) + minutes * MS_PER_MINUTE;
@@ -114,8 +109,8 @@ export function nextWindowOpening(
   timeZone: string,
   window: SendWindow,
 ): number | null {
-  const opens = minutesOf(window.start);
-  const closes = minutesOf(window.end);
+  const opens = minutesOfClock(window.start);
+  const closes = minutesOfClock(window.end);
   if (closes <= opens) return null;
   const today = localTimeOf(from, timeZone);
   for (let offset = 0; offset < DAYS_SEARCHED; offset += 1) {

@@ -367,12 +367,6 @@
   }
 }
 
-@media (max-width: 833.98px) {
-  .ce-app-setup {
-    padding: var(--space-6) var(--space-4);
-  }
-}
-
 /* CR-150: the work waiting, at the corner of a phone tab's icon. */
 .ce-app-tabs__tab {
   position: relative;

@@ -126,6 +126,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Fixed
 
+- A mailbox now has the same status words on every screen, and copy buttons look and work the same everywhere (CR-228). Behind the scenes, repeated and unused code is gone. Self-hosters: nothing to do.
 - Clearer on phones, with a keyboard and for screen readers (CR-227).
   - A phone no longer zooms in when you tap a field, and messages no longer cover its buttons.
   - Fields you cannot change now look it. Every field with a mistake has a marked border.

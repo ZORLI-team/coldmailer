@@ -11,8 +11,8 @@
 import { Button, EmptyState, List, ListRow, Loading, StatusChip } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
+import { useMailboxes } from "../../../lib/mailboxes.ts";
 import {
-  useMailboxes,
   useProspects,
   useThreadPages,
   type InboxSearch,

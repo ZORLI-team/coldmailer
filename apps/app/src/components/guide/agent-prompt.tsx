@@ -6,10 +6,11 @@
  * clicks those here. Every prompt asks only for what the MCP tools do
  * (docs/self-hosting/connect-an-agent.md).
  */
-import { Button, cn, toast } from "@ce/ui";
+import { Button, cn } from "@ce/ui";
 import { useId } from "react";
 import { gt } from "./messages.ts";
 import "../../styles/screens/guide.css";
+import { copyText } from "../../lib/copy-text.ts";
 
 export interface AgentPromptProps {
   prompt: string;
@@ -20,23 +21,6 @@ export interface AgentPromptProps {
   /** The heading level that fits the page outline, for the full look. */
   headingLevel?: 2 | 3;
   className?: string;
-}
-
-/** Copies a text and says whether it was copied. */
-export function copyText(text: string, copied: string, failed: string): void {
-  const clipboard = typeof navigator === "undefined" ? undefined : navigator.clipboard;
-  if (clipboard === undefined) {
-    toast(failed);
-    return;
-  }
-  void clipboard.writeText(text).then(
-    () => {
-      toast(copied);
-    },
-    () => {
-      toast(failed);
-    },
-  );
 }
 
 export function copyPrompt(prompt: string): void {

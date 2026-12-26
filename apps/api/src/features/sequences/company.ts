@@ -7,15 +7,11 @@
  * (T-053); until then the domain is the company.
  */
 import { PERSONAL_DOMAINS } from "./personal-domains.ts";
-
-/** The address trimmed and lower case, as enrolments keep it. */
-export function normalizedAddress(address: string): string {
-  return address.trim().toLowerCase();
-}
+import { normalizeAddress } from "../suppression/address.ts";
 
 /** The company domain of an address, or null for a personal mail domain. */
 export function companyDomainOf(address: string): string | null {
-  const normalized = normalizedAddress(address);
+  const normalized = normalizeAddress(address);
   const domain = normalized.slice(normalized.lastIndexOf("@") + 1);
   if (domain === "" || domain === normalized) return null;
   return PERSONAL_DOMAINS.has(domain) ? null : domain;

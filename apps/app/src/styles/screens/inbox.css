@@ -71,11 +71,6 @@
 .ce-inbox__muted {
   color: var(--ink-secondary);
 }
-.ce-inbox__filters {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
 
 .ce-inbox__thread {
   display: flex;

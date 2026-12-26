@@ -162,7 +162,7 @@ describe("the setup wizard", () => {
     expect(screen.queryByText(message)).toBeNull();
     const described = copy.getAttribute("aria-describedby");
     expect(described === null ? null : document.getElementById(described)?.textContent).toBe(hint);
-    expect(copy.closest(".ce-wizard__copy--attention")).not.toBeNull();
+    expect(copy.closest(".ce-copy--attention")).not.toBeNull();
   });
 
   it("T-091 the webhook step saves the secret, sets up BuildBase's workspaces and says when BuildBase last reached us", async () => {

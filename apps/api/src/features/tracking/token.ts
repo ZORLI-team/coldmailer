@@ -16,6 +16,7 @@ import { AppError } from "@ce/core/errors";
 import { idSchema, type Id } from "@ce/core/ids";
 import { fromBase64, KEY_BYTES } from "../../platform/vault/crypto.ts";
 import { VAULT_ERRORS } from "../../platform/vault/index.ts";
+import { sameDigest } from "../../platform/digest.ts";
 
 // An identifier, not the brand: it must not follow a rebrand (CR-120).
 const KEY_INFO = "coldmailer:tracking-token:1";
@@ -70,14 +71,6 @@ async function signature(masterKey: string | undefined, fields: readonly string[
   return toBase64Url(new Uint8Array(mac).slice(0, TOKEN_SIGNATURE_BYTES));
 }
 
-/** Compares two signatures in constant time (both are the same length when well formed). */
-function same(left: string, right: string): boolean {
-  const encoder = new TextEncoder();
-  const a = encoder.encode(left);
-  const b = encoder.encode(right);
-  return a.byteLength === b.byteLength && crypto.subtle.timingSafeEqual(a, b);
-}
-
 export async function clickToken(
   masterKey: string | undefined,
   workspaceId: Id<"ws">,
@@ -108,7 +101,9 @@ export async function readClickToken(
   const messageId = idSchema("msg").safeParse(message);
   if (!messageId.success || !POSITION.test(position) || !SIGNATURE.test(mac)) return null;
   const expected = await signature(masterKey, ["c", workspaceId, messageId.data, position]);
-  return same(expected, mac) ? { messageId: messageId.data, position: Number(position) } : null;
+  return sameDigest(expected, mac)
+    ? { messageId: messageId.data, position: Number(position) }
+    : null;
 }
 
 /** The open token's message when it is ours for this workspace; else null. */
@@ -122,5 +117,5 @@ export async function readOpenToken(
   const messageId = idSchema("msg").safeParse(message);
   if (!messageId.success || !SIGNATURE.test(mac)) return null;
   const expected = await signature(masterKey, ["o", workspaceId, messageId.data]);
-  return same(expected, mac) ? messageId.data : null;
+  return sameDigest(expected, mac) ? messageId.data : null;
 }

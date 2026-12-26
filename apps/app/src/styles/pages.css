@@ -19,10 +19,6 @@
 .ce-app-form p {
   margin: 0;
 }
-.ce-app-setup .ce-app-form {
-  padding-top: var(--space-6);
-  border-top: var(--border-width) solid var(--line);
-}
 .ce-app-form__actions {
   display: flex;
   flex-wrap: wrap;

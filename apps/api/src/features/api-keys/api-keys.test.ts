@@ -17,7 +17,8 @@ import {
   type As,
 } from "../webhooks-out/fixtures/webhooks-api.ts";
 import { roleMaps } from "./roles.ts";
-import { hashOf, parseKey } from "./token.ts";
+import { sha256Hex } from "../../platform/digest.ts";
+import { parseKey } from "./token.ts";
 
 useWebhooksApi();
 
@@ -62,7 +63,7 @@ describe("API keys", () => {
       revokedAt: null,
     });
     const [row] = await db().forWorkspace(workspaceId).select(apiKeys);
-    expect(row?.secretHash).toBe(await hashOf(parsed?.secret ?? ""));
+    expect(row?.secretHash).toBe(await sha256Hex(parsed?.secret ?? ""));
     const list = await call("/v1/api-keys", as);
     const text = await list.text();
     expect(text).not.toContain(parsed?.secret ?? "missing");

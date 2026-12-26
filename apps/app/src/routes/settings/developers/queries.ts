@@ -17,8 +17,8 @@ import {
   useUpdateWebhookEndpoint,
   type Schemas,
 } from "@ce/client";
-import { useQueryClient } from "@tanstack/react-query";
 import { useWorkspaceChosen } from "../../../lib/workspace-chosen.ts";
+import { useRefresher } from "../../../lib/refresh.ts";
 
 export type WebhookEndpoint = Schemas.WebhookEndpoint;
 export type WebhookDelivery = Schemas.WebhookDelivery;
@@ -40,11 +40,7 @@ export function useKeys() {
 }
 
 export function useDeveloperChanges() {
-  const queryClient = useQueryClient();
-  const refresh =
-    (...keys: string[]) =>
-    () =>
-      Promise.all(keys.map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
+  const refresh = useRefresher();
   const endpoints = refresh("listWebhookEndpoints", "listWebhookDeliveries");
   const keys = refresh("listApiKeys");
   return {

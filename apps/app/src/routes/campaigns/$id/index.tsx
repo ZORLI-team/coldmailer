@@ -16,6 +16,7 @@ import { Button, EmptyState, Loading, Notice, StatusChip } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
 import { CAMPAIGNS_LAUNCH } from "@ce/core/permissions";
+import { useMailboxes } from "../../../lib/mailboxes.ts";
 import { useHolds } from "../../../lib/access.ts";
 import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
 import {
@@ -30,7 +31,7 @@ import { sqw } from "../../sequences/components/messages.ts";
 import { dateOf } from "../../sequences/components/labels.ts";
 import { StepsView } from "../../sequences/components/steps-view.tsx";
 import { useSequencesStyles } from "../../../styles/screens/sequences.ts";
-import { useSendingMailboxes, useSequence } from "../../sequences/queries.ts";
+import { useSequence } from "../../sequences/queries.ts";
 import { AddContacts } from "../components/add-contacts.tsx";
 import { CampaignEnrolments, CampaignStuck } from "../components/campaign-enrolments.tsx";
 import { CampaignProgress } from "../components/campaign-progress.tsx";
@@ -133,7 +134,7 @@ function CampaignScreen() {
   const { id } = Route.useParams();
   const campaign = useCampaign(id);
   const changes = useCampaignChanges();
-  const mailboxes = useSendingMailboxes();
+  const mailboxes = useMailboxes();
   const may = useHolds(CAMPAIGNS_LAUNCH) !== false;
   const addressOf = (mailboxId: string) =>
     mailboxes.data?.items.find((each) => each.id === mailboxId)?.address ??

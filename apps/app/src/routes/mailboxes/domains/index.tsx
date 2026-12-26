@@ -9,6 +9,7 @@ import { EmptyState, Loading, toast } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { APP_ROUTES } from "@ce/core/app-routes";
+import { useSendingDomains } from "../../../lib/mailboxes.ts";
 import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
 import { AgentFill } from "../../../components/guide/agent-fill.tsx";
 import { gt } from "../../../components/guide/messages.ts";
@@ -22,14 +23,14 @@ import { DomainsTable } from "./components/domains-table.tsx";
 import { MainDomain } from "./components/main-domain.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { RecordFixes, RecordImprovements } from "./components/record-fixes.tsx";
-import { useDomainChanges, useDomains, type SendingDomain } from "./queries.ts";
+import { useDomainChanges, type SendingDomain } from "./queries.ts";
 
 export const Route = createFileRoute("/mailboxes/domains/")({
   component: SendingDomainsScreen,
 });
 
 function SendingDomainsScreen() {
-  const domains = useDomains();
+  const domains = useSendingDomains();
   const changes = useDomainChanges();
   const [removing, setRemoving] = useState<SendingDomain | null>(null);
 

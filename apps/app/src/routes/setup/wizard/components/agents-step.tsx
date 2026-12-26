@@ -7,7 +7,7 @@
 import { AgentClientForm } from "../../../settings/deployment/components/agent-client-form.tsx";
 import "../../../../styles/screens/deployment.css";
 import type { Deployment } from "../../../settings/deployment/queries.ts";
-import { CopyValue } from "./copy-value.tsx";
+import { CopyValue } from "../../../../components/copy-value.tsx";
 import { Check, StepBody, StuckPanel } from "./frame.tsx";
 import { wt } from "./messages.ts";
 
@@ -33,7 +33,7 @@ export function AgentsStep({ apiBaseUrl, saved, onChanged }: AgentsStepProps) {
     >
       <div className="ce-wizard__section">
         <strong className="ui-label">{wt("agents.endpoint")}</strong>
-        <CopyValue value={`${apiBaseUrl}/mcp`} name={wt("agents.endpointName")} />
+        <CopyValue value={`${apiBaseUrl}/mcp`} label={wt("agents.endpointName")} />
       </div>
       <div className="ce-wizard__panel">
         <AgentClientForm

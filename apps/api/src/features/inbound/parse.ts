@@ -12,6 +12,7 @@ import PostalMime, { type Address, type Email } from "postal-mime";
 import { readComplaintReport, type ComplaintReport } from "./arf.ts";
 import { readDeliveryReport, type DeliveryReport } from "./dsn.ts";
 import { firstMessageId, messageIdsIn, subjectKeyOf } from "./subject.ts";
+import { sha256Hex } from "../../platform/digest.ts";
 
 export interface ParsedMail {
   readonly rfcMessageId: string;
@@ -34,11 +35,6 @@ export interface ParsedMail {
 
 /** Made-up Message-IDs live under a reserved domain (RFC 2606), so they never meet a real one. */
 const NO_ID_DOMAIN = "no-message-id.invalid";
-
-async function hashOf(raw: Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", raw);
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-}
 
 function addressesOf(list: readonly Address[] | Address | undefined): string[] {
   if (list === undefined) return [];
@@ -73,7 +69,7 @@ export async function parseMail(raw: Uint8Array, logger: Logger): Promise<Parsed
   const subject = (email.subject ?? "").replace(/[\r\n]+/gu, " ").trim();
   const [from = null] = addressesOf(email.from);
   return {
-    rfcMessageId: firstMessageId(email.messageId) ?? `<${await hashOf(raw)}@${NO_ID_DOMAIN}>`,
+    rfcMessageId: firstMessageId(email.messageId) ?? `<${await sha256Hex(raw)}@${NO_ID_DOMAIN}>`,
     inReplyTo: firstMessageId(email.inReplyTo),
     references: messageIdsIn(email.references),
     subject,

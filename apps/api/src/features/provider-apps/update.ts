@@ -7,7 +7,7 @@
  * written, the vault is put back as it was (CR-139), so a new secret never
  * sits beside the old client id.
  */
-import { AppError, CORE_ERRORS, toAppError } from "@ce/core/errors";
+import { AppError, CORE_ERRORS, hasCode, toAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import { eq, providerApps } from "@ce/db";
 import type { AccountVault, SecretMetadata } from "../../platform/vault/index.ts";
@@ -58,7 +58,7 @@ async function assertNameFree(
 /** The secret's masked metadata, or null when the vault has none. */
 function describeSecret(vault: AccountVault, name: string): Promise<SecretMetadata | null> {
   return vault.describe(name).catch((error: unknown) => {
-    if (error instanceof AppError && error.code === CORE_ERRORS.notFound.code) return null;
+    if (hasCode(error, CORE_ERRORS.notFound)) return null;
     throw error;
   });
 }

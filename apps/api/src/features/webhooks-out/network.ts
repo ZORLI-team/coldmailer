@@ -4,23 +4,16 @@
  * test reaches a real host.
  */
 import type { Fetcher } from "../domains/dns/doh.ts";
+import { replaceable, replaceableClock } from "../../platform/replaceable.ts";
 
-let current: Fetcher = (input, init) => fetch(input, init);
-let clock: () => number = Date.now;
+const current = replaceable<Fetcher>((input, init) => fetch(input, init));
+const clock = replaceableClock();
 
-export const webhookFetch: Fetcher = (input, init) => current(input, init);
-export const webhookNow = (): number => clock();
+export const webhookFetch: Fetcher = (input, init) => current.get()(input, init);
+export const webhookNow = (): number => clock.now();
 
 /** Replaces the deliveries' `fetch`; answers the previous one. Tests only. */
-export function setWebhookFetch(next: Fetcher): Fetcher {
-  const previous = current;
-  current = next;
-  return previous;
-}
+export const setWebhookFetch = current.replace;
 
 /** Replaces the webhooks' and API keys' clock; answers the previous one. Tests only. */
-export function setWebhookClock(next: () => number): () => number {
-  const previous = clock;
-  clock = next;
-  return previous;
-}
+export const setWebhookClock = clock.replace;

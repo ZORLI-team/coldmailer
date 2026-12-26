@@ -28,7 +28,6 @@ import {
 } from "@ce/client";
 import { RESEARCH_PROGRESS_REFRESH_SECONDS } from "@ce/core/constants";
 import { MS_PER_SECOND } from "@ce/core/time";
-import { useQueryClient } from "@tanstack/react-query";
 import { pageFrom, useNextPages } from "../../lib/next-pages.ts";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
 import {
@@ -37,6 +36,7 @@ import {
   useEveryPersona,
   useEverySequence,
 } from "../../lib/every-page.ts";
+import { useRefresh } from "../../lib/refresh.ts";
 
 export type Campaign = Schemas.Campaign;
 export type CampaignSummary = Schemas.CampaignSummary;
@@ -45,11 +45,6 @@ export type CampaignEnrolment = Schemas.Enrolment;
 export type LaunchCheck = Schemas.CampaignLaunchCheck;
 export type StuckSend = Schemas.StuckSend;
 export type NewPerson = Schemas.NewPeople["items"][number];
-
-function useRefresh(...keys: string[]) {
-  const queryClient = useQueryClient();
-  return () => Promise.all(keys.map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
-}
 
 export function useCampaigns() {
   return useEveryCampaign();

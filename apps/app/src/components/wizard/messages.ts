@@ -5,13 +5,8 @@
  * `zt` fills `{name}` placeholders as `t` does.
  */
 import words from "./messages.json";
-import { fillMessage } from "../../messages/fill.ts";
+import { wordsOf } from "../../messages/fill.ts";
 
 export type WizardWord = keyof typeof words;
 
-export function zt(
-  key: WizardWord,
-  values: Readonly<Record<string, string | number>> = {},
-): string {
-  return fillMessage(words[key], values);
-}
+export const zt = wordsOf(words);

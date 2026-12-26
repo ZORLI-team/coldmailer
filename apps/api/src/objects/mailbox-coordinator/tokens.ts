@@ -5,7 +5,7 @@
  * the access token on each refresh, and the refresh token when the provider
  * rotates it. Both are written with the vault's audit entry, never logged.
  */
-import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import { CORE_ERRORS, hasCode } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import type { AccountVault, ChangeContext, SecretValue } from "../../platform/vault/index.ts";
 
@@ -26,16 +26,12 @@ export interface MailboxTokens {
   readonly refreshToken: string | null;
 }
 
-function isNotFound(error: unknown): boolean {
-  return error instanceof AppError && error.code === CORE_ERRORS.notFound.code;
-}
-
 /** Stores the secret, or replaces it when it exists. */
 async function upsert(vault: AccountVault, name: string, value: string, change: ChangeContext) {
   try {
     await vault.replace(name, value, change);
   } catch (error) {
-    if (!isNotFound(error)) throw error;
+    if (!hasCode(error, CORE_ERRORS.notFound)) throw error;
     await vault.put(name, value, change);
   }
 }
@@ -62,7 +58,7 @@ export async function readMailboxToken(
   try {
     return await vault.get(mailboxTokenNames(mailboxId)[which]);
   } catch (error) {
-    if (isNotFound(error)) return null;
+    if (hasCode(error, CORE_ERRORS.notFound)) return null;
     throw error;
   }
 }

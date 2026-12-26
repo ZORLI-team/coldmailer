@@ -4,13 +4,8 @@
  * `cow` fills `{name}` placeholders as `t` does.
  */
 import words from "./messages.json";
-import { fillMessage } from "../../../messages/fill.ts";
+import { wordsOf } from "../../../messages/fill.ts";
 
 export type CompaniesWord = keyof typeof words;
 
-export function cow(
-  key: CompaniesWord,
-  values: Readonly<Record<string, string | number>> = {},
-): string {
-  return fillMessage(words[key], values);
-}
+export const cow = wordsOf(words);

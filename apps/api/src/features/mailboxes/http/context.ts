@@ -18,18 +18,15 @@ import { MAILBOX_ERRORS } from "../errors.ts";
 import type { Actor } from "../model.ts";
 import { oauthConnectors } from "../oauth/connector.ts";
 import { mailServerTesters } from "../smtp/tester.ts";
+import { replaceableClock } from "../../../platform/replaceable.ts";
 
-let clock: () => number = Date.now;
+const clock = replaceableClock();
 
 /** Replaces the mailboxes' clock; answers the previous one. Tests only. */
-export function setMailboxesClock(next: () => number): () => number {
-  const previous = clock;
-  clock = next;
-  return previous;
-}
+export const setMailboxesClock = clock.replace;
 
 export async function mailboxesOf(c: Context<AppEnv>): Promise<MailboxesContext> {
-  const runtime = createEventRuntime(c.env, { now: () => clock() });
+  const runtime = createEventRuntime(c.env, { now: clock.now });
   const { MASTER_KEY } = workerSecretsOf(c.env);
   return Object.freeze({
     runtime,

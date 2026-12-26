@@ -16,7 +16,7 @@
  * stays with Needs a look until it is settled (CR-220).
  */
 import type { EventEnvelope } from "@ce/core/events";
-import { idSchema, type Id } from "@ce/core/ids";
+import { idSchema } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
 import { eq, messages } from "@ce/db";
 import { z } from "zod";
@@ -33,6 +33,7 @@ import { isSuppressed } from "../suppression/index.ts";
 import { waitingAgain } from "./reminders.ts";
 import { giveBackReply, replyWent, sendReleased, type FinishDeps } from "./send-reply.ts";
 import { findApproval, findDraft, releasedFor, replyKeyOf } from "./store.ts";
+import { eventWorkspace } from "../../events/workspace.ts";
 
 export const APPROVAL_HANDLERS = Object.freeze({
   held: "approval.reply_held",
@@ -65,10 +66,6 @@ const approvedPayload = z.object({ ...ids, sendAt: z.number().int() });
 const releasedPayload = z.object({ ...ids, approvalId: idSchema("evt") });
 const createdPayload = z.object({ ...ids, status: z.enum(["needs_approval", "needs_input"]) });
 
-function workspaceOf(event: EventEnvelope): Id<"ws"> {
-  return parseWith(idSchema("ws"), event.workspaceId, { source: "event workspace" });
-}
-
 /** The code of an approval whose reply did not go after every try, or was marked not sent. */
 const NOT_SENT = "approval.reply_not_sent";
 
@@ -97,7 +94,7 @@ export function replyHolder(): EventHandler {
       if (approval?.state !== "pending") return;
       const env = await workerEnv();
       await coordinatorFor(env.MAILBOX_COORDINATOR, payload.mailboxId).holdReply({
-        workspaceId: workspaceOf(event),
+        workspaceId: eventWorkspace(event),
         mailboxId: payload.mailboxId,
         draftId: payload.draftId,
         approvalId: event.id,
@@ -133,7 +130,7 @@ export function replySender(): EventHandler {
       const runtime = await runtimeOf(env);
       await sendReleased(
         {
-          workspaceId: workspaceOf(event),
+          workspaceId: eventWorkspace(event),
           correlationId: event.correlationId,
           repository: context.repository,
           add: (query) => {
@@ -169,7 +166,7 @@ export function replySender(): EventHandler {
       const { findByKey } = await import("../send/store.ts");
       const { db } = await runtimeOf(await workerEnv());
       const key = replyKeyOf(draft.id, approval.version);
-      const message = await findByKey(db, workspaceOf(event), key);
+      const message = await findByKey(db, eventWorkspace(event), key);
       // It may have left: only its settling says how it ended.
       if (message?.status === "sending") return true;
       if (message?.status === "sent") {
@@ -225,7 +222,7 @@ export function reminderStarter(): EventHandler {
       });
       if (payload.status !== "needs_approval") return;
       const runtime = await runtimeOf(await workerEnv());
-      const draft = { id: payload.draftId, workspaceId: workspaceOf(event) };
+      const draft = { id: payload.draftId, workspaceId: eventWorkspace(event) };
       await runtime.db.batch(await waitingAgain(runtime, context.logger, draft, event.occurredAt));
     },
   } satisfies EventHandler);

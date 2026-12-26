@@ -3,6 +3,7 @@
  * promise and next step, to whom and when, newest first, with a dialog to
  * add or correct one and a confirmation to remove it.
  */
+import { COMMITMENT_KINDS } from "@ce/core/kinds";
 import { COMMITMENT_TEXT_MAX_CHARACTERS } from "@ce/core/constants";
 import {
   Button,
@@ -28,7 +29,7 @@ import { formatDate } from "../../lib/format.ts";
 import { t } from "../../messages/index.ts";
 import { ConfirmDialog } from "../confirm-dialog.tsx";
 import { ApiProblem } from "../problem/api-problem.tsx";
-import { aw, type AccountWord } from "./messages.ts";
+import { aw, kindWord } from "./messages.ts";
 import {
   nameOf,
   peopleById,
@@ -39,9 +40,7 @@ import {
   type CommitmentInput,
 } from "./queries.ts";
 
-const KINDS = ["price", "discount", "term", "promise", "next_step"] as const;
 const NOBODY = "nobody";
-const kindWord = (kind: string): AccountWord => `account.kind.${kind}` as AccountWord;
 
 interface DialogProps {
   account: Account;
@@ -103,7 +102,7 @@ function CommitmentDialog({ account, changes, editing, open, onOpenChange }: Dia
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {KINDS.map((each) => (
+                    {COMMITMENT_KINDS.map((each) => (
                       <SelectItem key={each} value={each}>
                         {aw(kindWord(each))}
                       </SelectItem>

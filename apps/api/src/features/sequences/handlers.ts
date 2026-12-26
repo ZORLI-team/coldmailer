@@ -28,7 +28,7 @@ import { z } from "zod";
 import type { EventHandler, HandlerContext } from "../../events/registry.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 import { findMessage } from "../send/store.ts";
-import { companyDomainOf, normalizedAddress } from "./company.ts";
+import { companyDomainOf } from "./company.ts";
 import { workerDeps, type SequenceDeps } from "./deps.ts";
 import type { StopReason } from "./events.ts";
 import { outOfOfficeResumeAt, settledThrough } from "./replies.ts";
@@ -41,6 +41,7 @@ import {
   type ChangeContext,
 } from "./transitions.ts";
 import { changeEach } from "./change-each.ts";
+import { normalizeAddress } from "../suppression/address.ts";
 
 type SQL = NonNullable<SelectOptions["where"]>;
 
@@ -103,7 +104,7 @@ async function partiesOf(
           where: eq(enrollments.firstMessageId, thread.originMessageId),
           limit: 1,
         });
-  const sender = normalizedAddress(message.fromAddress);
+  const sender = normalizeAddress(message.fromAddress);
   const addresses = new Set([sender, ...(written === undefined ? [] : [written.address])]);
   const companies = new Set(
     [companyDomainOf(sender), written?.companyDomain ?? null].filter((domain) => domain !== null),

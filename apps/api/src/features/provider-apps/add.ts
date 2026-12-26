@@ -6,7 +6,7 @@
  * again, so nothing is left half-added.
  */
 import { PROVIDER_APPS_MAX } from "@ce/core/constants";
-import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import { AppError, CORE_ERRORS, hasCode } from "@ce/core/errors";
 import { createEvent, getEvent } from "@ce/core/events";
 import type { Id } from "@ce/core/ids";
 import { providerApps } from "@ce/db";
@@ -31,7 +31,7 @@ export const PROVIDER_APP_ADDED = "provider_app.added";
 
 /** A unique-name failure from D1 becomes `provider_app.name_taken`. */
 export function nameTakenOr(error: unknown, name: string): unknown {
-  if (error instanceof AppError && error.code === CORE_ERRORS.conflict.code)
+  if (hasCode(error, CORE_ERRORS.conflict))
     return new AppError(PROVIDER_APP_ERRORS.nameTaken, { details: { name }, cause: error });
   return error;
 }

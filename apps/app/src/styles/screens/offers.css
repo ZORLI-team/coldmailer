@@ -28,18 +28,11 @@
   gap: var(--space-5);
   min-width: 0;
 }
-.ce-offer__agent,
 .ce-offer__answers,
 .ce-offer__answer-form {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-}
-.ce-offer__agent {
-  padding: var(--space-4);
-  border: var(--border-width) solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--surface-sunken);
 }
 .ce-offer__list {
   display: flex;

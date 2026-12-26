@@ -11,7 +11,6 @@
 import {
   useChangeResourceScope,
   useGetMailboxHealth,
-  useListSendingDomains,
   useListSignatures,
   usePauseMailboxSends,
   useResumeMailboxSends,
@@ -24,6 +23,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { useEverySequence } from "../../../lib/every-page.ts";
 import { useWorkspaceChosen } from "../../../lib/workspace-chosen.ts";
+import { useRefresh } from "../../../lib/refresh.ts";
 
 export type MailboxHealth = Schemas.MailboxHealth;
 export type SendingDomain = Schemas.SendingDomain;
@@ -32,20 +32,8 @@ export function useMailboxHealth() {
   return useGetMailboxHealth({}, { enabled: useWorkspaceChosen() });
 }
 
-export function useSendingDomains() {
-  return useListSendingDomains({}, { enabled: useWorkspaceChosen() });
-}
-
 /** A pause changes the mailbox's health and what its waiting emails wait for (CR-202). */
-function useSendingRefresh() {
-  const queryClient = useQueryClient();
-  return () =>
-    Promise.all(
-      ["getMailboxHealth", "listWaitingEmails"].map((key) =>
-        queryClient.invalidateQueries({ queryKey: [key] }),
-      ),
-    );
-}
+const useSendingRefresh = () => useRefresh("getMailboxHealth", "listWaitingEmails");
 
 /** Pauses a mailbox's sends (CR-168). */
 export function usePause() {

@@ -9,7 +9,7 @@ import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../../messages/index.ts";
 import { paw } from "./messages.ts";
 import { useAddApp, useUpdateApp, type ProviderApp } from "../queries.ts";
-import { Choice } from "./choice.tsx";
+import { Choice } from "../../../../components/choice.tsx";
 import { changesOf, emptyForm, formOf, isComplete, newAppOf, type AppForm } from "./form-state.ts";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { GoogleFields, TextField } from "./provider-fields.tsx";

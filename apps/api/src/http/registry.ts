@@ -16,7 +16,7 @@
  * (`securitySchemes`, and `security` on every non-public operation).
  */
 import { OpenAPIHono, z, type RouteConfig, type RouteHandler } from "@hono/zod-openapi";
-import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import { AppError, CORE_ERRORS, hasCode } from "@ce/core/errors";
 import { describeIssues } from "@ce/core/validation";
 import type { Context, MiddlewareHandler } from "hono";
 import { HTTP_ERRORS } from "./errors.ts";
@@ -79,7 +79,7 @@ export async function holdsPermission(
     await permissionGuard(c, permission);
     return true;
   } catch (error) {
-    if (error instanceof AppError && error.code === CORE_ERRORS.forbidden.code) return false;
+    if (hasCode(error, CORE_ERRORS.forbidden)) return false;
     throw error;
   }
 }

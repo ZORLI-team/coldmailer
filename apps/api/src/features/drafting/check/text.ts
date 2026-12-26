@@ -96,8 +96,3 @@ export function linkAllowed(
 export function flat(text: string): string {
   return text.replace(/\s+/g, " ").trim().toLowerCase();
 }
-
-/** The base language of a tag: `en` for `en-GB`. */
-export function baseLanguage(tag: string): string {
-  return tag.toLowerCase().split("-")[0] ?? "";
-}

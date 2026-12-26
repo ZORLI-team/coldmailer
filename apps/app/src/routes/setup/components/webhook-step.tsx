@@ -3,10 +3,9 @@
  * reach this instance (F-012, CR-027). Only an instance admin with a recent
  * sign-in may save it; it goes to the vault and only its masked form returns.
  */
-import { useSaveBuildBaseWebhookSecret } from "@ce/client";
 import { Button, Field, Input, Notice } from "@ce/ui";
-import { useState, type SyntheticEvent } from "react";
 import { suw } from "./messages.ts";
+import { useWebhookSecretForm, WEBHOOK_PATH } from "./webhook-secret.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
 export interface WebhookStepProps {
@@ -15,23 +14,7 @@ export interface WebhookStepProps {
 }
 
 export function WebhookStep({ apiBaseUrl, onSaved }: WebhookStepProps) {
-  const save = useSaveBuildBaseWebhookSecret();
-  const [secret, setSecret] = useState("");
-
-  const onSubmit = (event: SyntheticEvent) => {
-    event.preventDefault();
-    const value = secret.trim();
-    if (value === "") return;
-    save.mutate(
-      { body: { secret: value } },
-      {
-        onSuccess: () => {
-          setSecret("");
-          onSaved();
-        },
-      },
-    );
-  };
+  const { save, secret, setSecret, onSubmit, ready } = useWebhookSecretForm(onSaved);
 
   return (
     <form className="ce-app-form" onSubmit={onSubmit} aria-labelledby="setup-webhook-title">
@@ -39,7 +22,7 @@ export function WebhookStep({ apiBaseUrl, onSaved }: WebhookStepProps) {
         {suw("setup.webhook.title")}
       </h2>
       <p className="ui-body">
-        {suw("setup.webhook.text", { url: `${apiBaseUrl}/v1/webhooks/buildbase` })}
+        {suw("setup.webhook.text", { url: `${apiBaseUrl}${WEBHOOK_PATH}` })}
       </p>
       <Field label={suw("setup.webhook.label")} hint={suw("setup.webhook.hint")}>
         <Input
@@ -58,12 +41,7 @@ export function WebhookStep({ apiBaseUrl, onSaved }: WebhookStepProps) {
       )}
       <ApiProblem area="setup" error={save.error} />
       <div className="ce-app-form__actions">
-        <Button
-          busy={save.isPending}
-          type="submit"
-          variant="primary"
-          disabled={save.isPending || secret.trim() === ""}
-        >
+        <Button busy={save.isPending} type="submit" variant="primary" disabled={!ready}>
           {save.isPending ? suw("setup.webhook.busy") : suw("setup.webhook.action")}
         </Button>
       </div>

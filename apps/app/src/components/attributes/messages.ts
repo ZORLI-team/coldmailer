@@ -5,10 +5,8 @@
  * `t` does.
  */
 import words from "./messages.json";
-import { fillMessage } from "../../messages/fill.ts";
+import { wordsOf } from "../../messages/fill.ts";
 
 export type AttributeWord = keyof typeof words;
 
-export function atw(key: AttributeWord, values: Readonly<Record<string, string | number>> = {}) {
-  return fillMessage(words[key], values);
-}
+export const atw = wordsOf(words);

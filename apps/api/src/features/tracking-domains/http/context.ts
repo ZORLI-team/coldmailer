@@ -11,20 +11,17 @@ import { callerOf } from "../../../http/routes/events/caller.ts";
 import type { AppEnv } from "../../../http/types.ts";
 import { kvSettingsCache } from "../../../platform/settings/index.ts";
 import { createVault } from "../../../platform/vault/index.ts";
-import type { Actor, Change, TrackingContext } from "../context.ts";
+import type { Actor, TrackingContext } from "../context.ts";
 import { trackingFetch } from "../network.ts";
+import { replaceableClock } from "../../../platform/replaceable.ts";
 
-let clock: () => number = Date.now;
+const clock = replaceableClock();
 
 /** Replaces the tracking domains' clock; answers the previous one. Tests only. */
-export function setTrackingClock(next: () => number): () => number {
-  const previous = clock;
-  clock = next;
-  return previous;
-}
+export const setTrackingClock = clock.replace;
 
 export function trackingOf(c: Context<AppEnv>): TrackingContext {
-  const runtime = createEventRuntime(c.env, { now: () => clock() });
+  const runtime = createEventRuntime(c.env, { now: clock.now });
   const { MASTER_KEY } = workerSecretsOf(c.env);
   return Object.freeze({
     runtime,
@@ -42,9 +39,4 @@ export async function actorOf(c: Context<AppEnv>): Promise<Actor> {
   return { actor: userId, correlationId: c.get("correlationId") };
 }
 
-/** The signed-in member acting, in the workspace the request names. */
-export async function changeOf(c: Context<AppEnv>): Promise<Change> {
-  const { workspaceId, userId } = await callerOf(c);
-  if (userId === null) throw new AppError(CORE_ERRORS.signedOut);
-  return { actor: userId, workspaceId, correlationId: c.get("correlationId") };
-}
+export { changeOf } from "../../../http/routes/events/caller.ts";

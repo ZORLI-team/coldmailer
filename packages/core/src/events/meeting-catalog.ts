@@ -5,13 +5,14 @@
  * Ids and the start time only, never the attendee's address or name.
  * Subject: `meeting:<id>`. Topic: `send`.
  */
+import { SCHEDULING_PROVIDERS } from "../kinds/index.ts";
 import { z } from "zod";
 import { idSchema } from "../ids/index.ts";
 import { defineEvent } from "./define.ts";
 
 const meeting = {
   meetingId: idSchema("mtg"),
-  provider: z.enum(["calcom", "calendly"]),
+  provider: z.enum(SCHEDULING_PROVIDERS),
   contactId: idSchema("ct").nullable(),
   companyId: idSchema("co").nullable(),
   /** When the meeting starts (ms); null when the scheduling tool did not say. */

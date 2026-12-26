@@ -3,7 +3,7 @@
  * with the coordinator's `saveMailboxTokens`) or an SMTP and IMAP password.
  * Reconnecting replaces them, never adds; removing wipes every one.
  */
-import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import { CORE_ERRORS, hasCode } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import { mailboxTokenNames, saveMailboxTokens } from "../../objects/mailbox-coordinator/tokens.ts";
 import type { AccountVault, ChangeContext } from "../../platform/vault/index.ts";
@@ -13,16 +13,12 @@ export type MailboxSecrets =
   | { readonly kind: "oauth"; readonly accessToken: string; readonly refreshToken: string }
   | { readonly kind: "password"; readonly password: string };
 
-function isNotFound(error: unknown): boolean {
-  return error instanceof AppError && error.code === CORE_ERRORS.notFound.code;
-}
-
 /** Deletes the entry; one that is not there is already gone. */
 async function forget(vault: AccountVault, name: string, change: ChangeContext): Promise<void> {
   try {
     await vault.delete(name, change);
   } catch (error) {
-    if (!isNotFound(error)) throw error;
+    if (!hasCode(error, CORE_ERRORS.notFound)) throw error;
   }
 }
 
@@ -64,7 +60,7 @@ export async function saveSecrets(
     try {
       await vault.replace(name, secrets.password, change);
     } catch (error) {
-      if (!isNotFound(error)) throw error;
+      if (!hasCode(error, CORE_ERRORS.notFound)) throw error;
       await vault.put(name, secrets.password, change);
     }
   }

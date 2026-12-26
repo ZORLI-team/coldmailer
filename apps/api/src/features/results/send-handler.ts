@@ -31,7 +31,8 @@ import { domainSendQueries } from "./domains.ts";
 import { enrollmentFacts, firstSubject } from "./enrollment-facts.ts";
 import { RESULT_HANDLERS } from "./enrollment-handlers.ts";
 import { groupsOf } from "./groups.ts";
-import { dayOf, domainOf, draftOf, modelKeyOf, stepOf } from "./keys.ts";
+import { dayOf, draftOf, modelKeyOf, stepOf } from "./keys.ts";
+import { domainOfAddress } from "../domains/model.ts";
 
 const sentSchema = z.object({
   messageId: idSchema("msg"),
@@ -179,7 +180,7 @@ export function sendCounter(): EventHandler {
       const sent = message[0];
       if (sent === undefined) return;
       const at = sent.sentAt ?? event.occurredAt;
-      const domain = domainOf(mailbox[0]?.address ?? sent.fromAddress);
+      const domain = domainOfAddress(mailbox[0]?.address ?? sent.fromAddress);
       const queries = [
         ...(await domainSendQueries(workspace, { domain, day: dayOf(at), logger: context.logger })),
         ...(payload.purpose === "cold"

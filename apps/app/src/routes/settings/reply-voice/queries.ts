@@ -1,7 +1,7 @@
 /** The reply voice setting's data (CR-139): read and save the `reply_voice` workspace section. */
-import { useGetSetting, useUpdateSetting } from "@ce/client";
-import { useQueryClient } from "@tanstack/react-query";
+import { useGetSetting } from "@ce/client";
 import { useWorkspaceChosen } from "../../../lib/workspace-chosen.ts";
+import { useSaveSetting } from "../../../lib/settings.ts";
 
 /** The workspace settings section (`apps/api/src/features/drafting/voice.ts`). */
 export const REPLY_VOICE_SECTION = "reply_voice";
@@ -30,8 +30,5 @@ export function useReplyVoice() {
 }
 
 export function useSaveReplyVoice() {
-  const queryClient = useQueryClient();
-  return useUpdateSetting({
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["getSetting"] }),
-  });
+  return useSaveSetting();
 }

@@ -12,21 +12,14 @@ import { Notice, toast } from "@ce/ui";
 import { useEffect, useRef, useState } from "react";
 import { onReauth } from "../../../../lib/reauth.ts";
 import { dt } from "./messages.ts";
+import { sessionStore } from "../../../../lib/session-store.ts";
 
 const KEY = "ce-deployment-reauth-section";
 const SECTION = "[data-section]";
 
-function storage(): Storage | null {
-  try {
-    return window.sessionStorage;
-  } catch {
-    return null;
-  }
-}
-
 /** The section the screen left for a fresh sign-in, once: read and forgotten. */
 function takeSection(): string | null {
-  const store = storage();
+  const store = sessionStore();
   const value = store?.getItem(KEY) ?? null;
   store?.removeItem(KEY);
   return value;
@@ -53,7 +46,7 @@ export function useReauthReturn(): string | null {
     document.addEventListener("click", note, true);
     document.addEventListener("submit", note, true);
     const stop = onReauth(() => {
-      if (last.current !== null) storage()?.setItem(KEY, last.current);
+      if (last.current !== null) sessionStore()?.setItem(KEY, last.current);
       toast(dt("reauth.leaving"));
     });
     return () => {

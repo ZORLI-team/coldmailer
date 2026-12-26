@@ -16,7 +16,6 @@ import {
   useGetProspectDirectory,
   useGetThread,
   useGetThreadDraft,
-  useListMailboxes,
   useListSavedViews,
   useListDraftVersions,
   useListWaitingSharedDrafts,
@@ -136,10 +135,6 @@ export function useThreadDraft(threadId: string | undefined) {
       },
     },
   );
-}
-
-export function useMailboxes() {
-  return useListMailboxes({}, { enabled: useWorkspaceChosen() });
 }
 
 export function useSavedViews() {

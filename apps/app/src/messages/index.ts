@@ -4,10 +4,8 @@
  * filled from `values`.
  */
 import en from "./en.json";
-import { fillMessage } from "./fill.ts";
+import { wordsOf } from "./fill.ts";
 
 export type MessageKey = keyof typeof en;
 
-export function t(key: MessageKey, values: Readonly<Record<string, string | number>> = {}): string {
-  return fillMessage(en[key], values);
-}
+export const t = wordsOf(en);

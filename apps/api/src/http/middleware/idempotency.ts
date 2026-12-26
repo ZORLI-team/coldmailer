@@ -26,6 +26,7 @@ import { createEventRuntime } from "../../events/runtime.ts";
 import { HTTP_ERRORS } from "../errors.ts";
 import { callerOf } from "../routes/events/caller.ts";
 import type { AppEnv } from "../types.ts";
+import { sha256Hex } from "../../platform/digest.ts";
 
 export const IDEMPOTENCY_HEADER = "Idempotency-Key";
 export const REPLAYED_HEADER = "Idempotent-Replayed";
@@ -43,11 +44,6 @@ interface Store {
   readonly db: Database;
   readonly now: () => number;
   readonly workspace: ScopedRepository;
-}
-
-async function sha256Hex(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 function keyOf(c: Context<AppEnv>): string | null {
