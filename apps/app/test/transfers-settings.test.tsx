@@ -41,7 +41,7 @@ describe("the members who left settings", () => {
     const network = installNetwork({
       ...readyRoutes(),
       [ACCESS]: access(["ownership.manage"]),
-      [LIST]: () => json(200, { items: WAITING, next: null }),
+      [LIST]: () => json(200, { items: WAITING, next: null, nextCursor: null }),
       [GIVE]: () => json(200, { fromUserId: LEAVER, toUserId: SAM, items: WAITING }),
     });
     renderAppAt("/settings");
@@ -71,7 +71,7 @@ describe("the members who left settings", () => {
     installNetwork({
       ...readyRoutes(),
       [ACCESS]: access(["ownership.manage"]),
-      [LIST]: () => json(200, { items: WAITING, next: null }),
+      [LIST]: () => json(200, { items: WAITING, next: null, nextCursor: null }),
       [GIVE]: () => apiError(404, "ownership.not_awaiting_transfer"),
     });
     renderAppAt("/settings");
@@ -94,7 +94,7 @@ describe("the members who left settings", () => {
     const network = installNetwork({
       ...readyRoutes(),
       [ACCESS]: access(["settings.update"]),
-      [LIST]: () => json(200, { items: WAITING, next: null }),
+      [LIST]: () => json(200, { items: WAITING, next: null, nextCursor: null }),
     });
     renderAppAt("/settings");
     await screen.findByRole("region", { name: "Sending" });

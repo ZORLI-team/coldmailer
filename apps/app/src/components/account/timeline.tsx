@@ -255,7 +255,7 @@ function Page({
         text={aw("account.timeline.emptyText")}
       />
     );
-  const next = page.data.next;
+  const next = page.data.nextCursor;
   return (
     <>
       <ActivityLog className="ce-account__timeline">

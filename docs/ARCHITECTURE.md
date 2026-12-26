@@ -81,6 +81,7 @@ Every list of the API is described once with `defineList` (`apps/api/src/http/li
 - `countable` lists take `include=total` and answer `total`, the matching rows of all pages. Leave it off where a count would tell of rows the caller may not see.
 - `fields` chooses the fields of the items (CR-211). `itemFields` says which columns each field of the item's schema is made of, `needs` the ones its view always uses. `read.wants("field")` tells the handler whether to look something up, and `read.trim` cuts the items. A short list without paging declares `chooses: itemsOf(answerSchema)` on its route and is trimmed for it. Add a new list to `every-list.test.ts`.
 - `readPage` reads the page (and the total) with what the caller may see.
+- Callers go the same way: the app reads further pages with `useNextPages` or `useEveryPage` (`apps/app/src/lib`), and a hand-written MCP list tool takes `...pageFields` and passes `pageQuery(input)` on (`mcp/tools/page.ts`, CR-212). Describe a query field with `.meta()`, so that the API document and the generated tools both say it; a tool leaves out fields marked `deprecated`.
 - The fields lists paged with before (`before`, `after`, `offset`, `page`, and `next` in the answer) keep working through `legacy` (CR-209). A new list has none.
 - A list that reads more than one table offers no `sort`: it takes `pagingQuery` only.
 - The list adds its own access filters: a cursor or filter never widens what a caller sees.

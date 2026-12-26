@@ -156,7 +156,7 @@ describe("the versions of a type", () => {
   });
   const routes = (extra: Routes = {}) =>
     taskRoutes({
-      [TYPES]: () => json(200, { items: [taskType({ version: 2 })], next: null }),
+      [TYPES]: () => json(200, { items: [taskType({ version: 2 })], next: null, nextCursor: null }),
       [versionsOf(LOOK_UP)]: () =>
         json(200, {
           items: [
@@ -164,6 +164,7 @@ describe("the versions of a type", () => {
             version({ finished: 40, changed: 10, turnedDown: 4, wentWrong: 2 }),
           ],
           next: null,
+          nextCursor: null,
         }),
       ...extra,
     });
@@ -187,7 +188,7 @@ describe("the versions of a type", () => {
     let now = taskType({ version: 2, guide: "New guide" });
     const network = installNetwork(
       routes({
-        [TYPES]: () => json(200, { items: [now], next: null }),
+        [TYPES]: () => json(200, { items: [now], next: null, nextCursor: null }),
         [CHANGE]: () => {
           now = taskType({ version: 3, guide: "Old guide" });
           return json(200, now);

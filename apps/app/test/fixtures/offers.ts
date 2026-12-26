@@ -62,7 +62,7 @@ export function summary(overrides: Record<string, unknown> = {}) {
 export function offerRoutes(extra: Routes = {}): Routes {
   return {
     ...readyRoutes(),
-    [LIST]: () => json(200, { items: [summary()], next: null }),
+    [LIST]: () => json(200, { items: [summary()], next: null, nextCursor: null }),
     [OFFER]: () => json(200, offer()),
     [VERSION_1]: () =>
       json(

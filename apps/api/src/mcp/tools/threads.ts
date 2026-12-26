@@ -8,6 +8,7 @@ import { idPattern } from "@ce/core/ids";
 import { z } from "zod";
 import { INBOX_FILTERS, INBOX_VIEWS } from "../../features/inbox/index.ts";
 import { defineOutreachTool, workspaceField } from "./define.ts";
+import { pageFields, pageQuery } from "./page.ts";
 
 const THREAD_ID = idPattern("thr");
 const MAILBOX_ID = idPattern("mbx");
@@ -23,7 +24,7 @@ const listFields = {
     .optional()
     .describe("all (the default), needs_reply, needs_review or one reply intent."),
   mailboxId: z.string().regex(MAILBOX_ID).optional().describe("Only this mailbox."),
-  before: z.string().optional().describe("The `next` of the previous page."),
+  ...pageFields,
 };
 
 /** The inbox's own query parameters of a tool's input (the workspace travels as a header). */
@@ -31,10 +32,12 @@ function inboxQuery(input: {
   view?: string;
   filter?: string;
   mailboxId?: string;
-  before?: string;
+  cursor?: string;
+  limit?: number;
+  fields?: string;
 }) {
-  const { view, filter, mailboxId, before } = input;
-  return { view, filter, mailboxId, before };
+  const { view, filter, mailboxId } = input;
+  return { view, filter, mailboxId, ...pageQuery(input) };
 }
 
 export const listThreadsTool = defineOutreachTool({

@@ -72,7 +72,7 @@ const sortsOf = <Name extends string>(names: readonly Name[]): SortOf<Name>[] =>
 /** Zod can't follow an enum whose values are a type parameter, so its type is named here. */
 function sortField<Name extends string>(names: readonly Name[], defaultSort: SortOf<Name>) {
   const values: readonly string[] = sortsOf(names);
-  return z.enum(values).default(defaultSort).openapi({
+  return z.enum(values).default(defaultSort).meta({
     description: "The order; a leading `-` reverses it, so `-createdAt` is newest first.",
   }) as unknown as z.ZodDefault<z.ZodType<SortOf<Name>, SortOf<Name>>>;
 }
@@ -85,7 +85,7 @@ export function pagingQuery({
 }: Pick<ListDefinition, "pageSize" | "pageSizeMax" | "legacy">) {
   return {
     ...(legacy !== undefined && { [legacy.field]: legacy.schema }),
-    cursor: z.string().min(1).max(LIST_CURSOR_MAX_CHARACTERS).optional().openapi({
+    cursor: z.string().min(1).max(LIST_CURSOR_MAX_CHARACTERS).optional().meta({
       description: "The `nextCursor` of the previous page. Keep the other fields as they were.",
     }),
     limit: z.coerce
@@ -94,11 +94,11 @@ export function pagingQuery({
       .min(1)
       .max(pageSizeMax)
       .default(pageSize)
-      .openapi({ description: "Rows on the page." }),
+      .meta({ description: "Rows on the page." }),
   };
 }
 
-const include = z.enum(["total"]).optional().openapi({
+const include = z.enum(["total"]).optional().meta({
   description: "`total` also answers how many rows match, on all pages together.",
 });
 

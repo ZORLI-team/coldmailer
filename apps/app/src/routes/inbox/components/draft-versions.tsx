@@ -15,16 +15,16 @@ import { iw } from "./messages.ts";
 
 export function DraftVersions({ draftId }: { draftId: string }) {
   const [open, setOpen] = useState(false);
-  const [before, setBefore] = useState<number | undefined>(undefined);
-  const versions = useDraftVersions(draftId, before, open);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const versions = useDraftVersions(draftId, cursor, open);
   let body;
   if (!open) body = null;
   else if (versions.isPending) body = <Loading shape="row" label={iw("inbox.versions.loading")} />;
   else if (versions.isError) body = <ApiProblem area="inbox" error={versions.error} />;
-  else if (versions.data.items.length <= 1 && before === undefined)
+  else if (versions.data.items.length <= 1 && cursor === null)
     body = <p>{iw("inbox.versions.none")}</p>;
   else {
-    const next = versions.data.next;
+    const next = versions.data.nextCursor;
     body = (
       <>
         <ol className="ce-inbox__claims">
@@ -57,7 +57,7 @@ export function DraftVersions({ draftId }: { draftId: string }) {
           <Button
             size="sm"
             onClick={() => {
-              setBefore(next);
+              setCursor(next);
             }}
           >
             {iw("inbox.versions.more")}

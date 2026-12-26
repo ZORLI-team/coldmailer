@@ -47,7 +47,7 @@ export async function part<T>(read: Promise<T>): Promise<T | null> {
 export async function pageOf(api: WorkspaceApi, path: string): Promise<Page> {
   const answer = await api.get(path);
   const items = Array.isArray(answer["items"]) ? (answer["items"] as Row[]) : [];
-  return { items, more: (answer["next"] ?? null) !== null };
+  return { items, more: (answer["nextCursor"] ?? null) !== null };
 }
 
 const SENDS: ReadonlySet<unknown> = new Set(["connected", "degraded"]);

@@ -14,7 +14,7 @@ export type DeadLetterStatus = "unresolved" | "replayed" | "all";
 export interface EventSearch {
   readonly type?: string;
   readonly correlationId?: string;
-  readonly before?: string;
+  readonly cursor?: string;
 }
 
 export function useEvents(search: EventSearch, enabled: boolean) {

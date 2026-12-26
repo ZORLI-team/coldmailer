@@ -21,11 +21,12 @@ describe("every page", () => {
   it("CR-139 lists personas past the first page of 50", async () => {
     installNetwork(
       personaRoutes({
-        [LIST]: () => json(200, { items: [summary()], next: "prs_page2" }),
-        [`${LIST}?after=prs_page2`]: () =>
+        [LIST]: () => json(200, { items: [summary()], next: "prs_page2", nextCursor: "prs_page2" }),
+        [`${LIST}?cursor=prs_page2`]: () =>
           json(200, {
             items: [summary({ id: "prs_01JD0000000000000000000009", name: "Studio owners" })],
             next: null,
+            nextCursor: null,
           }),
       }),
     );

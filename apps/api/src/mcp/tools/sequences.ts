@@ -12,6 +12,7 @@ import { startSequenceSchema } from "../../features/templates-library/http/schem
 import { defineOutreachTool, workspaceField } from "./define.ts";
 import { APP_PATHS, linked } from "./links.ts";
 import { idOf } from "./offers.ts";
+import { pageFields, pageQuery } from "./page.ts";
 import { templateId } from "./personas.ts";
 
 const SEQUENCE_ID = idPattern("seq");
@@ -27,9 +28,9 @@ export const listSequencesTool = defineOutreachTool({
   access: "read",
   input: z.object({
     workspaceId: workspaceField,
-    before: z.string().optional().describe("The `next` of the previous page."),
+    ...pageFields,
   }),
-  run: ({ before }, api) => api.get("/v1/sequences", { before }),
+  run: (input, api) => api.get("/v1/sequences", pageQuery(input)),
 });
 
 export const getSequenceTool = defineOutreachTool({

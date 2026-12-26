@@ -65,7 +65,9 @@ describe("campaigns", () => {
   });
 
   it("CL-UI-04 shows the empty and problem states", async () => {
-    installNetwork(campaignRoutes({ [CAMPAIGNS]: () => json(200, { items: [], next: null }) }));
+    installNetwork(
+      campaignRoutes({ [CAMPAIGNS]: () => json(200, { items: [], next: null, nextCursor: null }) }),
+    );
     renderAppAt("/campaigns");
     expect(await screen.findByText("No campaigns yet")).toBeTruthy();
     installNetwork(campaignRoutes({ [CAMPAIGN]: () => apiError(500, "internal.error") }));
@@ -147,7 +149,9 @@ describe("campaigns", () => {
 
   it("CR-118 a campaign with nobody enrolled points to Review", async () => {
     installNetwork(
-      campaignRoutes({ [CAMPAIGN_ENROLMENTS]: () => json(200, { items: [], next: null }) }),
+      campaignRoutes({
+        [CAMPAIGN_ENROLMENTS]: () => json(200, { items: [], next: null, nextCursor: null }),
+      }),
     );
     renderAppAt(`/campaigns/${CAMPAIGN_ID}`);
     await openTab("Contacts");

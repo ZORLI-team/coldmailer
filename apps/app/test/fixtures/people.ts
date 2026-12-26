@@ -69,7 +69,7 @@ export function peopleRoutes(
 ): Routes {
   return {
     ...readyRoutes(),
-    [PEOPLE]: () => json(200, { items, next: null }),
+    [PEOPLE]: () => json(200, { items, next: null, nextCursor: null }),
     [PLACE_COUNTS]: () => json(200, counts),
     ...extra,
   };

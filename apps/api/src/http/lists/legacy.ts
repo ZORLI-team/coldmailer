@@ -22,7 +22,7 @@ export interface LegacyPaging<Value extends LegacyValue = LegacyValue> {
 }
 
 const replaced = <Value extends LegacyValue>(schema: z.ZodType<Value>) =>
-  schema.optional().openapi({
+  schema.optional().meta({
     description: "The `next` of the previous page. `cursor` replaces it.",
     deprecated: true,
   });

@@ -8,10 +8,10 @@ import { z } from "zod";
 import { offerInputSchema } from "../../features/offers/http/schemas.ts";
 import { defineOutreachTool, workspaceField } from "./define.ts";
 import { APP_PATHS, linked } from "./links.ts";
+import { pageFields, pageQuery } from "./page.ts";
 
 const OFFER_ID = idPattern("ofr");
 const offerId = z.string().regex(OFFER_ID).describe("The offer's id, from list_offers.");
-const before = z.string().optional().describe("The `next` of the previous page.");
 
 /** The id an answer names, for its link. */
 export function idOf(answer: Record<string, unknown>): string {
@@ -23,8 +23,8 @@ export const listOffersTool = defineOutreachTool({
   title: "List offers",
   description: "Lists the workspace's offers (what it sells), newest first, a page at a time.",
   access: "read",
-  input: z.object({ workspaceId: workspaceField, before }),
-  run: ({ before: page }, api) => api.get("/v1/offers", { before: page }),
+  input: z.object({ workspaceId: workspaceField, ...pageFields }),
+  run: (input, api) => api.get("/v1/offers", pageQuery(input)),
 });
 
 export const getOfferTool = defineOutreachTool({

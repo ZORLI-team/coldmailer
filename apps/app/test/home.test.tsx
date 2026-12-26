@@ -129,6 +129,7 @@ describe("Home", () => {
               }),
             ],
             next: null,
+            nextCursor: null,
           }),
       }),
     );
@@ -164,7 +165,8 @@ describe("Home", () => {
   it("CR-118 once a campaign has launched with a step still open, Home says to finish setting up", async () => {
     installNetwork(
       emptyWorkspace({
-        [HOME.campaigns]: () => json(200, { items: [campaignSummary()], next: null }),
+        [HOME.campaigns]: () =>
+          json(200, { items: [campaignSummary()], next: null, nextCursor: null }),
       }),
     );
     renderAppAt("/");
@@ -216,9 +218,10 @@ describe("Home", () => {
           json(200, {
             items: [campaignSummary({ id: "cmp_new", status: "paused" })],
             next: "cmp_new",
+            nextCursor: "cmp_new",
           }),
-        [`${HOME.campaigns}?before=cmp_new`]: () =>
-          json(200, { items: [campaignSummary()], next: null }),
+        [`${HOME.campaigns}?cursor=cmp_new`]: () =>
+          json(200, { items: [campaignSummary()], next: null, nextCursor: null }),
       }),
     );
     renderAppAt("/");
@@ -239,14 +242,18 @@ describe("Home", () => {
     await userEvent.click(unfold);
     expect(within(setup).getAllByRole("listitem")).toHaveLength(9);
     expect(within(setup).getByRole("button", { name: "Hide the done steps" })).toBeTruthy();
-    expect(network.sent(`${HOME.campaigns}?before=cmp_new`)).toHaveLength(1);
+    expect(network.sent(`${HOME.campaigns}?cursor=cmp_new`)).toHaveLength(1);
   });
 
   it("T-092 no Pause all sending on Home while nothing sends", async () => {
     installNetwork(
       readyWorkspace({
         [HOME.campaigns]: () =>
-          json(200, { items: [campaignSummary({ status: "paused" })], next: null }),
+          json(200, {
+            items: [campaignSummary({ status: "paused" })],
+            next: null,
+            nextCursor: null,
+          }),
       }),
     );
     renderAppAt("/");

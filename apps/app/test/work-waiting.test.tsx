@@ -38,7 +38,7 @@ const HEALTH = `GET ${API}/v1/mailboxes/health`;
 
 const waiting: Routes = {
   [COUNT]: () => json(200, { counts: { all: 9, needs_reply: 4 } }),
-  [QUEUE]: () => json(200, { items: [queueItem()], next: null }),
+  [QUEUE]: () => json(200, { items: [queueItem()], next: null, nextCursor: null }),
   [HEALTH]: () => json(200, { items: [health(), health({ id: "mbx_2", status: "stopped" })] }),
   [RESULTS]: () => json(200, results()),
 };
@@ -148,7 +148,8 @@ describe("a running campaign", () => {
     });
     installNetwork(
       campaignRoutes({
-        [CAMPAIGNS]: () => json(200, { items: [draft, campaignSummary()], next: null }),
+        [CAMPAIGNS]: () =>
+          json(200, { items: [draft, campaignSummary()], next: null, nextCursor: null }),
         [RESULTS]: () =>
           json(
             200,

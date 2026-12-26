@@ -132,7 +132,8 @@ describe("the email in Review", () => {
             ...item,
             sentBy: { ...item.sentBy, otherSubjects: ["Payment reminders at Northwind"] },
           }),
-        [CAMPAIGNS]: () => json(200, { items: [campaignSummary(), other], next: null }),
+        [CAMPAIGNS]: () =>
+          json(200, { items: [campaignSummary(), other], next: null, nextCursor: null }),
         [`${ITEM}?campaignId=${OTHER_CAMPAIGN}`]: () =>
           json(200, {
             ...item,

@@ -17,6 +17,7 @@ import { z } from "zod";
 import type { WorkspaceApi } from "../workspace-api.ts";
 import { defineOutreachTool, workspaceField } from "./define.ts";
 import { APP_PATHS, linked } from "./links.ts";
+import { pageFields, pageQuery } from "./page.ts";
 
 /** The only autonomy level a workspace has today; see the note above. */
 export const WORKSPACE_AUTONOMY = "assisted";
@@ -61,9 +62,9 @@ export const listWaitingDraftsTool = defineOutreachTool({
   access: "read",
   input: z.object({
     workspaceId: workspaceField,
-    before: z.number().int().nonnegative().optional().describe("The `next` of the previous page."),
+    ...pageFields,
   }),
-  run: ({ before }, api) => api.get("/v1/drafts/waiting", { before }),
+  run: (input, api) => api.get("/v1/drafts/waiting", pageQuery(input)),
 });
 
 export const rewriteDraftTool = defineOutreachTool({

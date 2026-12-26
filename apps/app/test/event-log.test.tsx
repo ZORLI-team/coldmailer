@@ -64,7 +64,7 @@ const access =
   () =>
     json(200, { access: { role, isOwner: false, permissions } });
 
-const page = () => json(200, { items: [event()], next: null });
+const page = () => json(200, { items: [event()], next: null, nextCursor: null });
 
 function routes(extra: Routes = {}): Routes {
   return {
@@ -73,7 +73,7 @@ function routes(extra: Routes = {}): Routes {
     [EVENTS]: page,
     [`${EVENTS}?type=message.received`]: page,
     [`${EVENTS}?correlationId=cor_chain_one`]: page,
-    [DEAD]: () => json(200, { items: [letter()], next: null }),
+    [DEAD]: () => json(200, { items: [letter()], next: null, nextCursor: null }),
     ...extra,
   };
 }
@@ -107,7 +107,7 @@ describe("Settings: event log", () => {
     const row = await within(failed).findByRole("row", { name: /inbox\.thread_updater/ });
     expect(within(row).getByText("The database was busy.")).toBeTruthy();
     expect(await violations()).toEqual([]);
-    network.routes[DEAD] = () => json(200, { items: [], next: null });
+    network.routes[DEAD] = () => json(200, { items: [], next: null, nextCursor: null });
     await userEvent.click(
       within(row).getByRole("button", {
         name: "Send message.received to inbox.thread_updater again",

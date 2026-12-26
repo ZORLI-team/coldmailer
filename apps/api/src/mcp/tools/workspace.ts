@@ -8,7 +8,9 @@ import { idPattern } from "@ce/core/ids";
 import { z } from "zod";
 import { INBOX_VIEWS } from "../../features/inbox/index.ts";
 import { defineOutreachTool, workspaceField } from "./define.ts";
+import { pageFields, pageQuery } from "./page.ts";
 
+const PERSONA_ID = idPattern("prs");
 const MAILBOX_ID = idPattern("mbx");
 
 export const listMailboxesTool = defineOutreachTool({
@@ -46,7 +48,8 @@ export const listReviewQueueTool = defineOutreachTool({
   access: "read",
   input: z.object({
     workspaceId: workspaceField,
-    offset: z.number().int().nonnegative().optional().describe("The `next` of the previous page."),
+    personaId: z.string().regex(PERSONA_ID).optional().describe("Only this persona's contacts."),
+    ...pageFields,
   }),
-  run: ({ offset }, api) => api.get("/v1/review", { offset }),
+  run: ({ personaId, ...page }, api) => api.get("/v1/review", { personaId, ...pageQuery(page) }),
 });

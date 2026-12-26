@@ -71,6 +71,7 @@ describe("the companies list", () => {
               }),
             ],
             next: NEXT_CURSOR,
+            nextCursor: NEXT_CURSOR,
           }),
         [NEXT]: () =>
           json(200, {
@@ -78,6 +79,7 @@ describe("the companies list", () => {
               company({ id: NEXT_CURSOR, name: "Lumen Works", domain: "lumenworks.example" }),
             ],
             next: null,
+            nextCursor: null,
           }),
       }),
     );
@@ -101,7 +103,7 @@ describe("the companies list", () => {
 
   it("CL-UI-04 shows an empty state that leads to the import, and the API's problem", async () => {
     const network = installNetwork(
-      companyRoutes({ [LIST]: () => json(200, { items: [], next: null }) }),
+      companyRoutes({ [LIST]: () => json(200, { items: [], next: null, nextCursor: null }) }),
     );
     renderAppAt("/companies");
     await screen.findByRole("heading", { name: "No companies yet" });

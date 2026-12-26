@@ -92,7 +92,7 @@ describe("a shared thread's assignee", () => {
       inboxRoutes({
         [ACCESS]: access(MEMBER),
         [`GET ${API}/v1/threads?view=all&filter=needs_reply&assigned=me`]: () =>
-          json(200, { items: [thread({ assignedTo: "u1" })], next: null }),
+          json(200, { items: [thread({ assignedTo: "u1" })], next: null, nextCursor: null }),
       }),
     );
     renderAppAt("/inbox");

@@ -54,8 +54,8 @@ export const quietRule = rule({
 
 export const ruleRoutes = (extra: Routes = {}): Routes =>
   taskRoutes({
-    [RULES]: () => json(200, { items: [rule(), quietRule], next: null }),
-    [PERSONAS]: () => json(200, { items: [summary()], next: null }),
-    [CAMPAIGNS]: () => json(200, { items: [campaignSummary()], next: null }),
+    [RULES]: () => json(200, { items: [rule(), quietRule], next: null, nextCursor: null }),
+    [PERSONAS]: () => json(200, { items: [summary()], next: null, nextCursor: null }),
+    [CAMPAIGNS]: () => json(200, { items: [campaignSummary()], next: null, nextCursor: null }),
     ...extra,
   });

@@ -6,6 +6,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- Agents page through every list the same way (CR-212): list tools take `cursor` (the `nextCursor` of the page before), `limit` and `fields`, in place of `before`, `after` or `offset`. `list_campaigns` filters by `status` and `list_review_queue` by `personaId`. If your agent's app remembers a server's tools, reconnect it once after this upgrade. The guide to the API's lists is in docs/permissions.md. Self-hosters: nothing else to do.
 - API: choose the fields of a list (CR-211). `?fields=id,name` answers items with only those fields, on every list, and reads less to do so. A few lists always add the field that identifies an item. The typed client has `client.pick("listCompanies", ["id", "name"])`. Leave `fields` out and the answers are as before. Self-hosters: nothing to do.
 - API: filter, sort and count the lists (CR-210). Repeat a field for any of several values, such as `?status=active&status=paused`.
   - Companies: `sort=name`, `industry`, `source`, `addedSince`, `addedUntil`, and more than one `stage`. People: more than one `stage`. Campaigns: `status`, `personaId`, `offerId`. Enrolments: `status`, `mailboxId`. The review queue and the rejected companies: `personaId`. Waiting drafts: `mailboxId`. Webhook deliveries: `status`, `eventType`.

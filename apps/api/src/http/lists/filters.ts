@@ -17,7 +17,7 @@ export function anyWhere<Value extends string>(
     schema: z
       .union([value, z.array(value).min(1).max(LIST_FILTER_VALUES_MAX)])
       .optional()
-      .openapi({ description: `${description} Repeat it for any of several.` }),
+      .meta({ description: `${description} Repeat it for any of several.` }),
     where: (given) => where(Array.isArray(given) ? given : [given]),
   };
 }
@@ -51,7 +51,7 @@ export const containing = (
     .min(1)
     .max(SEARCH_QUERY_MAX_CHARACTERS)
     .optional()
-    .openapi({ description, example: "copperleaf" }),
+    .meta({ description, example: "copperleaf" }),
   where: (words) => or(...columns.map((column) => containsAny(column, [words]))),
 });
 
@@ -59,12 +59,12 @@ const time = z.coerce.number().int().nonnegative().optional();
 
 /** `<field>Since`: rows whose time is this one (ms since the epoch) or later. */
 export const since = (column: SQLiteColumn, description: string): ListFilter<number> => ({
-  schema: time.openapi({ description }),
+  schema: time.meta({ description }),
   where: (from) => gte(column, from),
 });
 
 /** `<field>Until`: rows whose time is before this one (ms since the epoch). */
 export const until = (column: SQLiteColumn, description: string): ListFilter<number> => ({
-  schema: time.openapi({ description }),
+  schema: time.meta({ description }),
   where: (to) => lt(column, to),
 });

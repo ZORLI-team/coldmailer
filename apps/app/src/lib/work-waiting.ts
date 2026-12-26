@@ -31,7 +31,9 @@ export function useWorkWaiting(): WorkWaiting {
     pending: threads.isPending || queue.isPending,
     replies: threads.data?.counts.needs_reply ?? null,
     firstEmails:
-      queue.data === undefined ? null : { items: queue.data.items, more: queue.data.next !== null },
+      queue.data === undefined
+        ? null
+        : { items: queue.data.items, more: queue.data.nextCursor !== null },
     tasks: tasks.data?.needsYou ?? null,
   };
 }

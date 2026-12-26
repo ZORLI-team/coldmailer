@@ -114,13 +114,19 @@ describe("the People screen (CR-204)", () => {
     installNetwork(
       peopleRoutes([person()], placeCounts({ in_review: 1, queued: 2 }), {
         [`${PEOPLE}?stage=queued`]: () =>
-          json(200, { items: [person({ id: next, name: "Tom Becker", stage: "queued" })], next }),
-        [`${PEOPLE}?stage=queued&before=${next}`]: () =>
+          json(200, {
+            items: [person({ id: next, name: "Tom Becker", stage: "queued" })],
+            next,
+            nextCursor: next,
+          }),
+        [`${PEOPLE}?stage=queued&cursor=${next}`]: () =>
           json(200, {
             items: [person({ id: contactId(3), name: "Lena Fischer", stage: "queued" })],
             next: null,
+            nextCursor: null,
           }),
-        [`${PEOPLE}?stage=queued&q=nobody`]: () => json(200, { items: [], next: null }),
+        [`${PEOPLE}?stage=queued&q=nobody`]: () =>
+          json(200, { items: [], next: null, nextCursor: null }),
       }),
     );
     renderAppAt("/people");
@@ -144,7 +150,7 @@ describe("the People screen (CR-204)", () => {
   it("CR-204 says so when nobody is there, or the list does not come", async () => {
     installNetwork(
       peopleRoutes([], placeCounts(), {
-        [`${PEOPLE}?stage=paused`]: () => json(200, { items: [], next: null }),
+        [`${PEOPLE}?stage=paused`]: () => json(200, { items: [], next: null, nextCursor: null }),
         [`${PEOPLE}?stage=stopped`]: () => apiError(403, "auth.forbidden"),
       }),
     );
@@ -170,8 +176,9 @@ describe("where companies and their people stand (CR-204)", () => {
               company({ name: "Lumen Works", place: { stage: "failed", reason: "no_credits" } }),
             ],
             next: null,
+            nextCursor: null,
           }),
-        [`${LIST}?stage=fits`]: () => json(200, { items: [], next: null }),
+        [`${LIST}?stage=fits`]: () => json(200, { items: [], next: null, nextCursor: null }),
       }),
     );
     renderAppAt("/companies");
@@ -189,7 +196,11 @@ describe("where companies and their people stand (CR-204)", () => {
     installNetwork(
       companyRoutes({
         [`${PEOPLE}?companyId=${COMPANY_ID}`]: () =>
-          json(200, { items: [person({ stage: "stopped", reason: "bounced" })], next: null }),
+          json(200, {
+            items: [person({ stage: "stopped", reason: "bounced" })],
+            next: null,
+            nextCursor: null,
+          }),
       }),
     );
     renderAppAt(`/companies/${COMPANY_ID}`);

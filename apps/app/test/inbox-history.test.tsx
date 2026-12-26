@@ -114,6 +114,7 @@ describe("a thread's history", () => {
               version(1, { status: "failed", failedChecks: ["unsupported_claim"] }),
             ],
             next: null,
+            nextCursor: null,
           }),
       }),
     );

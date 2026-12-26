@@ -64,7 +64,7 @@ export function campaign(overrides: Record<string, unknown> = {}) {
 export function campaignRoutes(extra: Routes = {}): Routes {
   return {
     ...sequenceRoutes(),
-    [CAMPAIGNS]: () => json(200, { items: [campaignSummary()], next: null }),
+    [CAMPAIGNS]: () => json(200, { items: [campaignSummary()], next: null, nextCursor: null }),
     [CAMPAIGN]: () => json(200, campaign()),
     [CAMPAIGN_ENROLMENTS]: () =>
       json(200, {
@@ -78,6 +78,7 @@ export function campaignRoutes(extra: Routes = {}): Routes {
           }),
         ],
         next: null,
+        nextCursor: null,
       }),
     [CONTACT_COUNTS]: () =>
       json(200, {
@@ -107,6 +108,7 @@ export function campaignRoutes(extra: Routes = {}): Routes {
           { domain: "orbitalpr.example", source: "crm", addedAt: NOW - MS_PER_DAY },
         ],
         next: null,
+        nextCursor: null,
       }),
     [`GET ${API}/v1/campaigns/directory?companyIds=co_01JD0000000000000000000001`]: () =>
       json(200, { contacts: [], companies: [] }),

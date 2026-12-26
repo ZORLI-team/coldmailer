@@ -29,7 +29,7 @@ import {
 import { RESEARCH_PROGRESS_REFRESH_SECONDS } from "@ce/core/constants";
 import { MS_PER_SECOND } from "@ce/core/time";
 import { useQueryClient } from "@tanstack/react-query";
-import { useNextPages } from "../../lib/next-pages.ts";
+import { pageFrom, useNextPages } from "../../lib/next-pages.ts";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
 import {
   useEveryCampaign,
@@ -61,10 +61,10 @@ export function useCampaign(id: string) {
 
 export function useCampaignEnrolments(id: string) {
   const client = useApiClient();
-  return useNextPages<CampaignEnrolment>(["listCampaignEnrollments", id], (before) =>
+  return useNextPages<CampaignEnrolment>(["listCampaignEnrollments", id], (cursor) =>
     client.call("listCampaignEnrollments", {
       path: { id },
-      query: before === undefined ? {} : { before },
+      query: pageFrom(cursor),
     }),
   );
 }

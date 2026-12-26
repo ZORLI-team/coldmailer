@@ -59,7 +59,8 @@ describe("own site signals", () => {
     let calls = 0;
     const network = installNetwork(
       personaRoutes({
-        [`GET ${SIGNALS}`]: () => json(200, { items: made ? [IMPLANTS] : [], next: null }),
+        [`GET ${SIGNALS}`]: () =>
+          json(200, { items: made ? [IMPLANTS] : [], next: null, nextCursor: null }),
         [`POST ${SIGNALS}/try`]: () =>
           json(200, {
             checked: 4,
@@ -81,7 +82,7 @@ describe("own site signals", () => {
             200,
             (calls += 1) === 1
               ? { checked: 9, found: 3, notKept: 1, next: "co_next" }
-              : { checked: 2, found: 1, notKept: 0, next: null },
+              : { checked: 2, found: 1, notKept: 0, next: null, nextCursor: null },
           ),
         [SAVE]: () => json(200, persona({ version: 4, contentVersion: 4 })),
       }),
@@ -140,7 +141,7 @@ describe("own site signals", () => {
             200,
             persona({ siteSignals: { required: [gone], excluded: [], boosted: [], why: null } }),
           ),
-        [`GET ${SIGNALS}`]: () => json(200, { items: [IMPLANTS], next: null }),
+        [`GET ${SIGNALS}`]: () => json(200, { items: [IMPLANTS], next: null, nextCursor: null }),
         [`POST ${SIGNALS}/${ID}/archive`]: () => apiError(409, "site_signal.in_use"),
         [SAVE]: () => json(200, persona({ version: 4, contentVersion: 4 })),
       }),
@@ -162,13 +163,14 @@ describe("own site signals", () => {
   it("CR-180 the companies list names and filters by an own signal", async () => {
     const network = installNetwork(
       companyRoutes({
-        [`GET ${SIGNALS}`]: () => json(200, { items: [IMPLANTS], next: null }),
+        [`GET ${SIGNALS}`]: () => json(200, { items: [IMPLANTS], next: null, nextCursor: null }),
         [LIST]: () =>
           json(200, {
             items: [company({ ownSignals: [{ id: ID, name: "Offers implants" }] })],
             next: null,
+            nextCursor: null,
           }),
-        [`${LIST}?signal=${ID}`]: () => json(200, { items: [], next: null }),
+        [`${LIST}?signal=${ID}`]: () => json(200, { items: [], next: null, nextCursor: null }),
       }),
     );
     renderAppAt("/companies");

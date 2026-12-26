@@ -107,7 +107,11 @@ describe("sharing a connected mailbox", () => {
         [SCOPE]: () =>
           apiError(409, "ownership.in_use", { usedBy: [`campaigns:${CAMPAIGN_ID}`] }, "In use."),
         [`GET ${API}/v1/campaigns`]: () =>
-          json(200, { items: [{ id: CAMPAIGN_ID, name: "Agency finance leads" }], next: null }),
+          json(200, {
+            items: [{ id: CAMPAIGN_ID, name: "Agency finance leads" }],
+            next: null,
+            nextCursor: null,
+          }),
       }),
     );
     renderAppAt("/mailboxes");

@@ -15,6 +15,7 @@ import {
   DANIEL,
   ITEM,
   NEXT,
+  NEXT_CURSOR,
   QUEUE,
   REJECT,
   UNDO_REJECT,
@@ -82,7 +83,9 @@ describe("the review queue", () => {
   });
 
   it("CL-UI-04 CR-118 an empty queue says what fills it and links to both ways of filling it", async () => {
-    installNetwork(reviewRoutes({ [QUEUE]: () => json(200, { items: [], next: null }) }));
+    installNetwork(
+      reviewRoutes({ [QUEUE]: () => json(200, { items: [], next: null, nextCursor: null }) }),
+    );
     renderAppAt("/review");
     await screen.findByText("Nothing to review");
     expect(screen.getByRole("link", { name: "Import companies" }).getAttribute("href")).toBe(
@@ -101,7 +104,7 @@ describe("the review queue", () => {
     const body = (await page.json()) as Record<string, unknown>;
     installNetwork(
       reviewRoutes({
-        [QUEUE]: () => json(200, { ...body, next: 50 }),
+        [QUEUE]: () => json(200, { ...body, next: 50, nextCursor: NEXT_CURSOR }),
         [NEXT]: () => apiError(503, "service.unavailable"),
       }),
     );

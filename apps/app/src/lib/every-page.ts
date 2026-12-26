@@ -1,5 +1,5 @@
 /**
- * Every page of a list the API answers 50 rows at a time (`next` names the
+ * Every page of a list the API answers a page at a time (`nextCursor` names the
  * following page), for lists and pickers that show the workspace's whole
  * set: personas, offers, sequences and campaigns (CR-139). The answer has
  * the one page's shape, `{ items }`, so screens read it as before. The
@@ -8,11 +8,12 @@
  */
 import { useApiClient, type ApiError, type Schemas } from "@ce/client";
 import { useQuery } from "@tanstack/react-query";
+import { pageFrom } from "./next-pages.ts";
 import { useWorkspaceChosen } from "./workspace-chosen.ts";
 
 interface Page<Item> {
   readonly items: readonly Item[];
-  readonly next: string | null;
+  readonly nextCursor: string | null;
 }
 
 export function useEveryPage<Item>(
@@ -31,7 +32,7 @@ export function useEveryPage<Item>(
       do {
         const answer: Page<Item> = await page(cursor);
         items.push(...answer.items);
-        cursor = answer.next;
+        cursor = answer.nextCursor;
       } while (cursor !== null);
       return { items };
     },
@@ -42,34 +43,34 @@ const archivedQuery = (archived: boolean) => (archived ? { archived: "true" as c
 
 export function useEveryPersona(archived = false, enabled = true) {
   const client = useApiClient();
-  return useEveryPage<Schemas.PersonaSummary>(["listPersonas", archived], enabled, (after) =>
+  return useEveryPage<Schemas.PersonaSummary>(["listPersonas", archived], enabled, (cursor) =>
     client.call("listPersonas", {
-      query: { ...archivedQuery(archived), ...(after === null ? {} : { after }) },
+      query: { ...archivedQuery(archived), ...pageFrom(cursor) },
     }),
   );
 }
 
 export function useEveryOffer(archived = false, enabled = true) {
   const client = useApiClient();
-  return useEveryPage<Schemas.OfferSummary>(["listOffers", archived], enabled, (before) =>
+  return useEveryPage<Schemas.OfferSummary>(["listOffers", archived], enabled, (cursor) =>
     client.call("listOffers", {
-      query: { ...archivedQuery(archived), ...(before === null ? {} : { before }) },
+      query: { ...archivedQuery(archived), ...pageFrom(cursor) },
     }),
   );
 }
 
 export function useEverySequence(archived = false, enabled = true) {
   const client = useApiClient();
-  return useEveryPage<Schemas.SequenceSummary>(["listSequences", archived], enabled, (before) =>
+  return useEveryPage<Schemas.SequenceSummary>(["listSequences", archived], enabled, (cursor) =>
     client.call("listSequences", {
-      query: { ...archivedQuery(archived), ...(before === null ? {} : { before }) },
+      query: { ...archivedQuery(archived), ...pageFrom(cursor) },
     }),
   );
 }
 
 export function useEveryCampaign(enabled = true) {
   const client = useApiClient();
-  return useEveryPage<Schemas.CampaignSummary>(["listCampaigns"], enabled, (before) =>
-    client.call("listCampaigns", { query: before === null ? {} : { before } }),
+  return useEveryPage<Schemas.CampaignSummary>(["listCampaigns"], enabled, (cursor) =>
+    client.call("listCampaigns", { query: pageFrom(cursor) }),
   );
 }

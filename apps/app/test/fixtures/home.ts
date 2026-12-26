@@ -79,7 +79,7 @@ export function sendingDomain(overrides: Record<string, unknown> = {}) {
   };
 }
 
-const empty = { items: [], next: null };
+const empty = { items: [], next: null, nextCursor: null };
 
 /** Whether an agent ever asked for work, and how many tasks wait while none runs (CR-186). */
 export const taskAgents = (connected: boolean, waiting = 0) => ({
@@ -125,18 +125,31 @@ export function readyWorkspace(extra: Routes = {}): Routes {
         cloudflare: { connected: false },
       }),
     [HOME.offers]: () =>
-      json(200, { items: [{ id: "ofr_1", name: "InvoiceBot", version: 1 }], next: null }),
+      json(200, {
+        items: [{ id: "ofr_1", name: "InvoiceBot", version: 1 }],
+        next: null,
+        nextCursor: null,
+      }),
     [HOME.personas]: () =>
-      json(200, { items: [{ id: "per_1", name: "Agency finance lead", version: 1 }], next: null }),
+      json(200, {
+        items: [{ id: "per_1", name: "Agency finance lead", version: 1 }],
+        next: null,
+        nextCursor: null,
+      }),
     [HOME.sequences]: () =>
-      json(200, { items: [{ id: "seq_1", name: "Three steps", version: 1 }], next: null }),
+      json(200, {
+        items: [{ id: "seq_1", name: "Three steps", version: 1 }],
+        next: null,
+        nextCursor: null,
+      }),
     [HOME.companies]: () =>
       json(200, {
         items: [{ id: "co_1", name: "Northwind", domain: "northwind.example" }],
         next: null,
+        nextCursor: null,
       }),
     [HOME.calibration]: () => json(200, calibration(2)),
-    [HOME.campaigns]: () => json(200, { items: [campaignSummary()], next: null }),
+    [HOME.campaigns]: () => json(200, { items: [campaignSummary()], next: null, nextCursor: null }),
     ...extra,
   });
 }

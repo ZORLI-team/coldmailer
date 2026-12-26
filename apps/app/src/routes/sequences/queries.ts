@@ -18,7 +18,7 @@ import {
 } from "@ce/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
-import { useNextPages } from "../../lib/next-pages.ts";
+import { pageFrom, useNextPages } from "../../lib/next-pages.ts";
 import { useEverySequence } from "../../lib/every-page.ts";
 
 export type Sequence = Schemas.Sequence;
@@ -43,10 +43,10 @@ export function useSequence(id: string, version: number | undefined, enabled = t
 
 export function useEnrolments(id: string) {
   const client = useApiClient();
-  return useNextPages<Enrolment>(["listEnrollments", id], (before) =>
+  return useNextPages<Enrolment>(["listEnrollments", id], (cursor) =>
     client.call("listEnrollments", {
       path: { id },
-      query: before === undefined ? {} : { before },
+      query: pageFrom(cursor),
     }),
   );
 }

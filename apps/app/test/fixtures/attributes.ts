@@ -98,8 +98,8 @@ export function access(permissions: string[]) {
 export function settingsRoutes(items: unknown[], permissions: string[]) {
   return {
     ...readyRoutes(),
-    [LIST]: () => json(200, { items, next: null }),
-    [ARCHIVED]: () => json(200, { items: [], next: null }),
+    [LIST]: () => json(200, { items, next: null, nextCursor: null }),
+    [ARCHIVED]: () => json(200, { items: [], next: null, nextCursor: null }),
     [ACCESS]: access(permissions),
     [MINE]: () => json(200, { target: "member", entityId: "u1", items: [valueOf(calendar, null)] }),
   };

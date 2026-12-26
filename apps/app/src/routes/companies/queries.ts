@@ -15,6 +15,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import type { CompanyStage } from "../../components/places/stages.ts";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
+import { pageFrom } from "../../lib/next-pages.ts";
 
 export type CompanySummary = Schemas.CompanySummary;
 export type Company = Schemas.Company;
@@ -40,9 +41,9 @@ export interface SignalChoice {
 
 export const ANY_SIGNAL: SignalChoice = Object.freeze({ signal: null, withoutSignal: null });
 
-/** One page of companies: the first, or the one after `before`. */
+/** One page of companies: the first, or the one after `cursor`. */
 export function useCompanyPage(
-  before: string | null,
+  cursor: string | null,
   enabled = true,
   archived = false,
   signals: SignalChoice = ANY_SIGNAL,
@@ -53,7 +54,7 @@ export function useCompanyPage(
   return useListCompanies(
     {
       query: {
-        ...(before === null ? {} : { before }),
+        ...pageFrom(cursor),
         ...(archived ? { archived: "true" as const } : {}),
         ...(signals.signal === null ? {} : { signal: signals.signal }),
         ...(signals.withoutSignal === null ? {} : { withoutSignal: signals.withoutSignal }),

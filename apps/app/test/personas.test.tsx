@@ -66,6 +66,7 @@ describe("the personas list", () => {
               { ...persona(), updatedAt: 1 },
             ],
             next: null,
+            nextCursor: null,
           }),
       }),
     );
@@ -92,7 +93,7 @@ describe("the personas list", () => {
 
   it("CL-UI-04 shows the empty state, and a problem the API reports", async () => {
     const network = installNetwork(
-      personaRoutes({ [LIST]: () => json(200, { items: [], next: null }) }),
+      personaRoutes({ [LIST]: () => json(200, { items: [], next: null, nextCursor: null }) }),
     );
     renderAppAt("/personas");
     expect(await screen.findByRole("heading", { name: "No persona yet" })).toBeTruthy();

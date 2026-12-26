@@ -98,7 +98,7 @@ export function wizardRoutes(
   };
   const routes: Routes = {
     ...sequenceRoutes(),
-    [CAMPAIGNS]: () => json(200, { items: [], next: null }),
+    [CAMPAIGNS]: () => json(200, { items: [], next: null, nextCursor: null }),
     [RESEARCH]: () => json(200, personaResearch({ waiting: companies })),
     [OFFERS]: () =>
       json(200, {
@@ -106,6 +106,7 @@ export function wizardRoutes(
           { id: OFFER_ID, name: "InvoiceBot", version: 2, usedForDrafts: true, updatedAt: NOW },
         ],
         next: null,
+        nextCursor: null,
       }),
     [PERSONAS]: () =>
       json(200, {
@@ -126,6 +127,7 @@ export function wizardRoutes(
           }),
         ],
         next: null,
+        nextCursor: null,
       }),
     [COMPANIES]: () =>
       json(200, {
@@ -144,6 +146,7 @@ export function wizardRoutes(
           people: 0,
         })),
         next: null,
+        nextCursor: null,
       }),
     [CREATE]: () => {
       const body = sent();

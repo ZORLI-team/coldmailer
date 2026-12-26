@@ -48,9 +48,9 @@ describe("the inbox list", () => {
     const next = `1700000000000:${DANIEL}`;
     const network = installNetwork(
       inboxRoutes({
-        [LIST]: () => json(200, { items: [thread(), DANIEL_THREAD], next }),
-        [`${LIST}&before=${encodeURIComponent(next)}`]: () =>
-          json(200, { items: [older], next: null }),
+        [LIST]: () => json(200, { items: [thread(), DANIEL_THREAD], next, nextCursor: next }),
+        [`${LIST}&cursor=${encodeURIComponent(next)}`]: () =>
+          json(200, { items: [older], next: null, nextCursor: null }),
       }),
     );
     renderAppAt("/inbox");
@@ -66,7 +66,7 @@ describe("the inbox list", () => {
     expect(rows[0]?.getAttribute("href")).toBe(`/inbox?thread=${PRIYA}`);
     await userEvent.click(within(pane).getByRole("button", { name: "Show older conversations" }));
     await within(pane).findByText("An older thread");
-    expect(network.sent(`${LIST}&before=${encodeURIComponent(next)}`)).toHaveLength(1);
+    expect(network.sent(`${LIST}&cursor=${encodeURIComponent(next)}`)).toHaveLength(1);
     expect(within(pane).queryByRole("button", { name: "Show older conversations" })).toBeNull();
     expect(await violations()).toEqual([]);
   });
@@ -79,6 +79,7 @@ describe("the inbox list", () => {
           json(200, {
             items: [thread({ reply: "with_agent" }), { ...DANIEL_THREAD, reply: "needs_approval" }],
             next: null,
+            nextCursor: null,
           }),
       }),
     );
@@ -93,9 +94,9 @@ describe("the inbox list", () => {
     const network = installNetwork(
       inboxRoutes({
         [`GET ${API}/v1/threads?view=all&filter=interested`]: () =>
-          json(200, { items: [thread()], next: null }),
+          json(200, { items: [thread()], next: null, nextCursor: null }),
         [`GET ${API}/v1/threads?view=team&filter=interested`]: () =>
-          json(200, { items: [], next: null }),
+          json(200, { items: [], next: null, nextCursor: null }),
         [`GET ${API}/v1/threads/counts?view=team`]: () =>
           json(200, { counts: { all: 0, needs_reply: 0 } }),
       }),
@@ -125,7 +126,9 @@ describe("the inbox list", () => {
     const query = "pricing from:priya@copperleafdigital.example";
     const searched = `GET ${API}/v1/search?q=${encodeURIComponent(query).replace(/%20/g, "+")}&view=all&filter=all`;
     const network = installNetwork(
-      inboxRoutes({ [searched]: () => json(200, { items: [thread()], next: null }) }),
+      inboxRoutes({
+        [searched]: () => json(200, { items: [thread()], next: null, nextCursor: null }),
+      }),
     );
     renderAppAt("/inbox");
     const search = await screen.findByRole("search", { name: "Search conversations" });
@@ -139,7 +142,7 @@ describe("the inbox list", () => {
     expect(
       await within(await list()).findByText("Chasing 40+ retainer invoices each month"),
     ).toBeTruthy();
-    network.routes[searched] = () => json(200, { items: [], next: null });
+    network.routes[searched] = () => json(200, { items: [], next: null, nextCursor: null });
     cleanup();
     renderAppAt(`/inbox?q=${encodeURIComponent(query)}&filter=all`);
     expect(await screen.findByRole("heading", { name: `Nothing matches ${query}` })).toBeTruthy();
@@ -160,7 +163,11 @@ describe("the inbox list", () => {
     expect(sockets.opened[0]?.url).toBe("wss://api.test/v1/live?ticket=ticket-1");
     const before = network.sent(LIST).length;
     network.routes[LIST] = () =>
-      json(200, { items: [thread({ intent: "meeting_request" }), DANIEL_THREAD], next: null });
+      json(200, {
+        items: [thread({ intent: "meeting_request" }), DANIEL_THREAD],
+        next: null,
+        nextCursor: null,
+      });
     sockets.opened[0]?.receive({ type: "thread.changed", threadId: PRIYA, mailboxId: "mbx" });
     expect(await within(await list()).findByText("Meeting request")).toBeTruthy();
     expect(network.sent(LIST).length).toBeGreaterThan(before);
@@ -184,7 +191,7 @@ describe("the inbox list", () => {
       inboxRoutes({
         [`PUT ${API}/v1/saved-views/Hot%20leads`]: () => json(200, { view: saved }),
         [`GET ${API}/v1/threads?view=all&filter=interested`]: () =>
-          json(200, { items: [thread()], next: null }),
+          json(200, { items: [thread()], next: null, nextCursor: null }),
         [`DELETE ${API}/v1/saved-views/Hot%20leads`]: () => json(200, { removed: true }),
       }),
     );
@@ -218,8 +225,8 @@ describe("the inbox list", () => {
     installSockets();
     installNetwork(
       inboxRoutes({
-        [LIST]: () => json(200, { items: [], next: null }),
-        [`GET ${API}/v1/mailboxes`]: () => json(200, { items: [], next: null }),
+        [LIST]: () => json(200, { items: [], next: null, nextCursor: null }),
+        [`GET ${API}/v1/mailboxes`]: () => json(200, { items: [], next: null, nextCursor: null }),
       }),
     );
     renderAppAt("/inbox");
@@ -238,7 +245,7 @@ describe("the inbox list", () => {
   it("CL-UI-04 shows loading, the empty state, and a problem when the list cannot load", async () => {
     installSockets();
     const network = installNetwork(
-      inboxRoutes({ [LIST]: () => json(200, { items: [], next: null }) }),
+      inboxRoutes({ [LIST]: () => json(200, { items: [], next: null, nextCursor: null }) }),
     );
     renderAppAt("/inbox");
     expect(await screen.findByText("Loading conversations")).toBeTruthy();

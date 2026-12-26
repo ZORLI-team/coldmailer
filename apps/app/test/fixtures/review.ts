@@ -4,7 +4,8 @@ import { PERSONA_ID, personaRoutes } from "./personas.ts";
 import { CAMPAIGN_ID, campaignRoutes } from "./campaigns.ts";
 
 export const QUEUE = `GET ${API}/v1/review`;
-export const NEXT = `GET ${API}/v1/review?offset=50`;
+export const NEXT_CURSOR = "queue50";
+export const NEXT = `GET ${API}/v1/review?cursor=${NEXT_CURSOR}`;
 export const DANIEL = "ct_01JD0000000000000000000001";
 export const RHEA = "ct_01JD0000000000000000000002";
 export const RUN = "cor_01JD0000000000000000000001";
@@ -208,6 +209,7 @@ export function reviewRoutes(extra: Routes = {}): Routes {
           }),
         ],
         next: null,
+        nextCursor: null,
       }),
     [ITEM]: () => json(200, reviewItem()),
     [CALIBRATION]: () => json(200, calibration()),

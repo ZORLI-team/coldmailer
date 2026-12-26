@@ -102,7 +102,7 @@ export function EventList() {
     event.preventDefault();
     setSearch(searchOf(type, chain));
   };
-  const next = events.data?.next ?? null;
+  const next = events.data?.nextCursor ?? null;
   let body;
   if (events.isPending) body = <Loading shape="list" label={evw("events.loading")} />;
   else if (events.isError) body = <ApiProblem area="events" error={events.error} />;
@@ -171,10 +171,10 @@ export function EventList() {
       </form>
       {body}
       <div className="ce-app-form__actions">
-        {search.before === undefined ? null : (
+        {search.cursor === undefined ? null : (
           <Button
             onClick={() => {
-              setSearch({ ...search, before: undefined });
+              setSearch({ ...search, cursor: undefined });
             }}
           >
             {evw("events.list.newest")}
@@ -183,7 +183,7 @@ export function EventList() {
         {next === null ? null : (
           <Button
             onClick={() => {
-              setSearch({ ...search, before: next });
+              setSearch({ ...search, cursor: next });
             }}
           >
             {evw("events.list.older")}

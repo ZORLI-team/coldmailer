@@ -274,7 +274,8 @@ describe("the new campaign wizard", () => {
 
   it("T-093 with nothing to pick yet, a step offers both ways: the screen here and the agent's prompt", async () => {
     installNetwork(
-      wizardRoutes(null, { [OFFERS]: () => json(200, { items: [], next: null }) }).routes,
+      wizardRoutes(null, { [OFFERS]: () => json(200, { items: [], next: null, nextCursor: null }) })
+        .routes,
     );
     renderAppAt("/campaigns/new");
     await title("What are you selling?");

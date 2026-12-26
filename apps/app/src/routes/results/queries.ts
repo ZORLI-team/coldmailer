@@ -11,6 +11,7 @@ import {
 } from "@ce/client";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
 import { useEveryCampaign } from "../../lib/every-page.ts";
+import { pageFrom } from "../../lib/next-pages.ts";
 
 export type Results = Schemas.Results;
 export type ResultGroup = Schemas.ResultGroup;
@@ -43,7 +44,7 @@ export function useCampaignChoices() {
 export function useResultThreads(
   period: Period,
   group: { dimension: Dimension; key: string; measure: Measure },
-  offset: number,
+  cursor: string | null,
 ) {
   return useListResultThreads(
     {
@@ -52,7 +53,7 @@ export function useResultThreads(
         dimension: group.dimension,
         key: group.key,
         measure: group.measure,
-        offset,
+        ...pageFrom(cursor),
       },
     },
     { enabled: useWorkspaceChosen() },

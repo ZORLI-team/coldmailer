@@ -8,6 +8,7 @@
  */
 import { RESULTS_PERIOD_DAYS_MAX } from "@ce/core/constants";
 import { idPattern } from "@ce/core/ids";
+import { campaigns } from "@ce/db";
 import { z } from "zod";
 import {
   campaignChangesSchema,
@@ -16,6 +17,7 @@ import {
 import { defineOutreachTool, workspaceField } from "./define.ts";
 import { APP_PATHS, linked } from "./links.ts";
 import { idOf } from "./offers.ts";
+import { pageFields, pageQuery } from "./page.ts";
 
 export const CAMPAIGN_ID = idPattern("cmp");
 const campaignId = z
@@ -33,9 +35,13 @@ export const listCampaignsTool = defineOutreachTool({
   access: "read",
   input: z.object({
     workspaceId: workspaceField,
-    before: z.string().optional().describe("The `next` of the previous page."),
+    status: z
+      .enum(campaigns.status.enumValues)
+      .optional()
+      .describe("Only campaigns in this state."),
+    ...pageFields,
   }),
-  run: ({ before }, api) => api.get("/v1/campaigns", { before }),
+  run: ({ status, ...page }, api) => api.get("/v1/campaigns", { status, ...pageQuery(page) }),
 });
 
 export const getCampaignTool = defineOutreachTool({

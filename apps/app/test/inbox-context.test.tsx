@@ -50,7 +50,7 @@ const SETTLE = `POST ${API}/v1/sends/${MESSAGE}/settle`;
 function routes() {
   return inboxRoutes({
     ...accountRoutes(),
-    [LIST]: () => json(200, { items: [KNOWN, DANIEL_THREAD], next: null }),
+    [LIST]: () => json(200, { items: [KNOWN, DANIEL_THREAD], next: null, nextCursor: null }),
     [THREAD]: () => json(200, threadView({ thread: KNOWN })),
     [DIRECTORY]: () =>
       json(200, {

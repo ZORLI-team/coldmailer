@@ -115,7 +115,11 @@ describe("enrolments", () => {
   });
 
   it("CL-UI-04 shows no one enrolled yet", async () => {
-    installNetwork(sequenceRoutes({ [ENROLMENTS]: () => json(200, { items: [], next: null }) }));
+    installNetwork(
+      sequenceRoutes({
+        [ENROLMENTS]: () => json(200, { items: [], next: null, nextCursor: null }),
+      }),
+    );
     renderAppAt(PATH);
     expect(await screen.findByRole("heading", { name: "No one is enrolled yet" })).toBeTruthy();
     expect(await violations()).toEqual([]);

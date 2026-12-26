@@ -48,7 +48,9 @@ async function editor() {
 
 describe("the offers list", () => {
   it("AC-F015-5 the personas lead to the offers, which list each one's version and whether reply drafts use it", async () => {
-    installNetwork(offerRoutes({ [PERSONAS]: () => json(200, { items: [], next: null }) }));
+    installNetwork(
+      offerRoutes({ [PERSONAS]: () => json(200, { items: [], next: null, nextCursor: null }) }),
+    );
     renderAppAt("/personas");
     await userEvent.click(await screen.findByRole("link", { name: "Your offers" }));
     await screen.findByRole("heading", { level: 1, name: "Offers" });
@@ -64,7 +66,7 @@ describe("the offers list", () => {
 
   it("CL-UI-04 shows the empty state, and a problem the API reports", async () => {
     const network = installNetwork(
-      offerRoutes({ [LIST]: () => json(200, { items: [], next: null }) }),
+      offerRoutes({ [LIST]: () => json(200, { items: [], next: null, nextCursor: null }) }),
     );
     renderAppAt("/offers");
     expect(await screen.findByRole("heading", { name: "No offer yet" })).toBeTruthy();

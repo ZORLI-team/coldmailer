@@ -6,16 +6,14 @@
 import { useListRejectedCompanies, useMoveBackCompany, type Schemas } from "@ce/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useWorkspaceChosen } from "../../../lib/workspace-chosen.ts";
+import { pageFrom } from "../../../lib/next-pages.ts";
 
 export type RejectedCompany = Schemas.RejectedCompany;
 
-/** One page: the first, or the one after `before`. */
-export function useRejectedPage(before: string | null, enabled = true) {
+/** One page: the first, or the one after `cursor`. */
+export function useRejectedPage(cursor: string | null, enabled = true) {
   const chosen = useWorkspaceChosen();
-  return useListRejectedCompanies(
-    { query: before === null ? {} : { before } },
-    { enabled: chosen && enabled },
-  );
+  return useListRejectedCompanies({ query: pageFrom(cursor) }, { enabled: chosen && enabled });
 }
 
 export function useMoveBack() {

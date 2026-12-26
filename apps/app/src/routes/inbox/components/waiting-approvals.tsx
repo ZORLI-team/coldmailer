@@ -49,7 +49,7 @@ export function WaitingApprovals({ search }: { search: InboxSearch }) {
             </li>
           ))}
         </ul>
-        {waiting.data?.next === null ? null : (
+        {waiting.data?.nextCursor === null ? null : (
           <p className="ui-small">{iw("inbox.waiting.more")}</p>
         )}
       </WhyDisclosure>

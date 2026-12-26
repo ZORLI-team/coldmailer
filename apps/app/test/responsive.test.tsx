@@ -62,6 +62,7 @@ function twoCampaigns() {
       }),
     ],
     next: null,
+    nextCursor: null,
   });
 }
 
@@ -101,7 +102,7 @@ describe("the inbox on a phone and a tablet", () => {
     installNetwork(
       inboxRoutes({
         [`GET ${API}/v1/threads?view=all&filter=all&q=QuickBooks`]: () =>
-          json(200, { items: [], next: null }),
+          json(200, { items: [], next: null, nextCursor: null }),
         [`GET ${API}/v1/threads/counts?view=all&q=QuickBooks`]: () =>
           json(200, { counts: { all: 0 } }),
       }),
@@ -262,7 +263,9 @@ describe("the campaigns list in three shapes", () => {
 
   it("T-094 with no campaigns the page offers both ways: the wizard and the prompt for an agent", async () => {
     useWidth(375);
-    installNetwork(campaignRoutes({ [CAMPAIGNS]: () => json(200, { items: [], next: null }) }));
+    installNetwork(
+      campaignRoutes({ [CAMPAIGNS]: () => json(200, { items: [], next: null, nextCursor: null }) }),
+    );
     renderAppAt("/campaigns");
     await screen.findByRole("heading", { level: 2, name: "No campaigns yet" });
     const wizard = screen.getAllByRole("link", { name: "New campaign" });

@@ -28,6 +28,7 @@ const waiting = () =>
       },
     ],
     next: null,
+    nextCursor: null,
   });
 
 beforeEach(() => {
