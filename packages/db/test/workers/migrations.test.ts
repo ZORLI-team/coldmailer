@@ -123,6 +123,8 @@ const FULL_TEXT_TABLES = ["inbox_search", "companies_search", "contacts_search"]
   name,
   ...["config", "data", "docsize", "idx"].map((part) => `${name}_${part}`),
 ]);
+/** The words of the two search indexes, read from them (CR-235): they hold nothing themselves. */
+const TERM_TABLES = ["companies_terms", "contacts_terms"];
 
 async function tableNames(db: D1Database): Promise<string[]> {
   const { results } = await db
@@ -138,7 +140,7 @@ describe("migrations on local D1", () => {
     expect(await tableNames(env.EMPTY_DB)).toEqual([]);
     await applyD1Migrations(env.EMPTY_DB, env.TEST_MIGRATIONS);
     expect(await tableNames(env.EMPTY_DB)).toEqual(
-      ["d1_migrations", ...TABLES, ...FULL_TEXT_TABLES].sort(),
+      ["d1_migrations", ...TABLES, ...FULL_TEXT_TABLES, ...TERM_TABLES].sort(),
     );
     await applyD1Migrations(env.EMPTY_DB, env.TEST_MIGRATIONS);
     const applied = await env.EMPTY_DB.prepare("select name from d1_migrations").all<{
@@ -231,6 +233,7 @@ describe("migrations on local D1", () => {
       "0084_import_parts.sql",
       "0085_research_until_done.sql",
       "0086_export_files.sql",
+      "0087_search_terms.sql",
     ]);
   });
 

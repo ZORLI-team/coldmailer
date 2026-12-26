@@ -100,9 +100,29 @@ describe("searching by a part of a text (CR-230)", () => {
       const where = await companySearch(given.workspace, "copperleaf");
       expect(uses(given, where, "companies_search")).toBe(indexed);
     }
-    const short = database();
-    expect(uses(short, await companySearch(short.workspace, "co"), "companies_search")).toBe(false);
-    expect(short.ran).toEqual([]);
+    // A single letter, and two of another script, are compared row by row.
+    for (const text of ["c", "жу"]) {
+      const short = database();
+      const where = await companySearch(short.workspace, text);
+      expect(uses(short, where, "companies_search")).toBe(false);
+      expect(short.ran).toEqual([]);
+    }
+  });
+
+  it("CR-235 looks two letters up as the start of three, unless many have them", async () => {
+    const known = (rows: number, parts: string[]) => JSON.stringify({ rows, parts });
+    for (const [answer, indexed] of [
+      [known(few, ["cop", 'co"']), true],
+      [known(many, ["cop"]), false],
+      // Nothing starts with them: only what a domain ends with is left to look at.
+      [known(0, []), false],
+    ] as const) {
+      const given = database([{ companies: answer }]);
+      const where = await companySearch(given.workspace, "Co");
+      const { sql, params } = given.workspace.select(contacts, { where }).toSQL();
+      expect(sql.includes('"companies_search" match')).toBe(indexed);
+      expect(params.includes('"cop" OR "co"""')).toBe(indexed);
+    }
   });
 
   it("reads people through each index only when few have the text", async () => {

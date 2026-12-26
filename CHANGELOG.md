@@ -6,6 +6,8 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- Searching people or companies for two letters that few have, and deleting a person, no longer read every contact or message (CR-235). With 1 million contacts such a search takes 0.16 seconds instead of 1.1.
+  - Self-hosters: migration `0087_search_terms` adds two tables that only read the search indexes and take no space. If you load a database from an SQL export, leave them out like the other search tables (see `docs/operations/restore.md`).
 - A workspace export has no size limit any more (CR-234). A large workspace is exported as several zips, up to 250,000 rows each, and **Download** saves them one after another; unpack them into one folder. Before, an export above 1 GB failed.
   - **Changed for people who read the files with a script:** the manifest's `format` is 2, and a table names its `files` (each with its `zip` number) instead of one `file`. The manifest is in the last zip.
   - API: an export answers `files`, how many zips it has, and `GET /v1/exports/{id}/file?file=2` downloads the second. Without `file` it is the first, as before.

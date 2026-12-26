@@ -58,32 +58,9 @@ import {
 } from "@ce/db";
 import { reindexThread } from "../inbox/index.ts";
 import { eraseMentions } from "./erase-mentions.ts";
+import type { NamingRows } from "./erase-naming.ts";
 import { eraseTasks } from "./erase-tasks.ts";
 import type { Person } from "./person.ts";
-
-/** The ids that name the person anywhere: contacts, threads, messages, drafts and enrolments. */
-export function personIds(person: Person): string[] {
-  return [
-    ...person.contactIds,
-    ...person.threads.map((thread) => thread.id),
-    ...person.messages.map((message) => message.id),
-    ...person.draftIds,
-    ...person.enrollmentIds,
-  ];
-}
-
-/** The workspace's webhook deliveries whose body names the person, to delete with them. */
-export async function deliveriesNaming(
-  repository: ScopedRepository,
-  person: Person,
-): Promise<string[]> {
-  const terms = [...personIds(person), ...person.addresses];
-  if (terms.length === 0) return [];
-  const rows = await repository.select(webhookDeliveries, {
-    where: containsAny(webhookDeliveries.body, terms),
-  });
-  return rows.map((row) => row.id);
-}
 
 /** Their full names and first names as introductions by name keep them. */
 function nameKeysOf(names: readonly string[]): string[] {
@@ -107,7 +84,7 @@ export function eraseStatements(
   repository: ScopedRepository,
   instance: ScopedRepository,
   person: Person,
-  deliveryIds: readonly string[],
+  { deliveryIds, taskIds }: NamingRows,
 ): ScopedQuery<unknown>[] {
   const workspaceId = repository.workspaceId ?? "";
   const threadIds = person.threads.map((thread) => thread.id);
@@ -276,7 +253,7 @@ export function eraseStatements(
             ]),
       ),
     ),
-    ...eraseTasks(repository, { contactIds, threadIds, quotes }),
+    ...eraseTasks(repository, { contactIds, quotes }, taskIds),
     ...eraseMentions(repository, person),
     repository.delete(
       contactEmails,

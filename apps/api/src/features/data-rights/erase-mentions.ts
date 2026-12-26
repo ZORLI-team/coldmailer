@@ -12,6 +12,7 @@ import {
   and,
   angleReviews,
   angles,
+  containsAddress,
   containsAny,
   eq,
   evidence,
@@ -27,21 +28,16 @@ import {
 import type { Person } from "./person.ts";
 
 type Named = Pick<Person, "addresses" | "names" | "companyIds">;
-type Column = Parameters<typeof containsAny>[0];
+type Column = Parameters<typeof inJsonList>[0];
 
 /** Whether one of `columns` holds an address of theirs, or their name in a row of their company. */
 function naming(columns: readonly Column[], companyId: Column, person: Named) {
   const { addresses, names, companyIds } = person;
   return or(
-    ...(addresses.length === 0 ? [] : columns.map((column) => containsAny(column, addresses))),
-    ...(names.length === 0 || companyIds.length === 0
-      ? []
-      : [
-          and(
-            inJsonList(companyId, companyIds),
-            or(...columns.map((column) => containsAny(column, names))),
-          ),
-        ]),
+    addresses.length === 0 ? undefined : containsAddress(columns, addresses),
+    names.length === 0 || companyIds.length === 0
+      ? undefined
+      : and(inJsonList(companyId, companyIds), containsAny(columns, names)),
   );
 }
 
@@ -56,8 +52,9 @@ export function eraseMentions(repository: ScopedRepository, person: Named): Scop
   if (quotes.length === 0) return [];
   const inNote = naming([accountNotes.text], accountNotes.companyId, person);
   return [
-    ...[evidence.snippet, evidence.fact, evidence.pageTitle].map((column) =>
-      repository.delete(evidence, containsAny(column, quotes)),
+    repository.delete(
+      evidence,
+      containsAny([evidence.snippet, evidence.fact, evidence.pageTitle], quotes),
     ),
     repository.delete(siteSignals, containsAny(siteSignals.snippet, quotes)),
     repository.delete(
@@ -89,12 +86,10 @@ export function eraseMentions(repository: ScopedRepository, person: Named): Scop
         ),
       ),
     ),
-    ...[triageResults.summary, triageResults.details].map((column) =>
-      repository.update(
-        triageResults,
-        { summary: null, details: null },
-        containsAny(column, quotes),
-      ),
+    repository.update(
+      triageResults,
+      { summary: null, details: null },
+      containsAny([triageResults.summary, triageResults.details], quotes),
     ),
   ];
 }

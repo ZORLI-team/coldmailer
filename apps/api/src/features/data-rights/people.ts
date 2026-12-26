@@ -20,7 +20,8 @@ import { commitAndDispatch } from "../../events/publish.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 import { forgetPages } from "../../workflows/research/fetch/cache.ts";
 import { addressHashOf, suppressAddress } from "../suppression/index.ts";
-import { deliveriesNaming, eraseStatements, personIds } from "./erase.ts";
+import { eraseStatements } from "./erase.ts";
+import { personIds, rowsNaming } from "./erase-naming.ts";
 import { DATA_RIGHTS_ERRORS } from "./errors.ts";
 import { deleteExports } from "./retention.ts";
 import { findPerson, type Person } from "./person.ts";
@@ -122,10 +123,10 @@ async function erase(
 ): Promise<number> {
   const { runtime } = deps;
   const repository = runtime.db.forWorkspace(request.workspaceId);
-  const deliveryIds = await deliveriesNaming(repository, person);
+  const naming = await rowsNaming(repository, person);
   const addressHashes = await Promise.all(person.addresses.map((each) => addressHashOf(each)));
   const uow = repository.unitOfWork();
-  for (const query of eraseStatements(repository, runtime.db.forInstance(), person, deliveryIds))
+  for (const query of eraseStatements(repository, runtime.db.forInstance(), person, naming))
     uow.add(query);
   // Last: deleting their rows noted their ids as places to work out again (CR-230).
   uow.add(repository.delete(placeMarks, inJsonList(placeMarks.id, personIds(person))));
@@ -159,7 +160,7 @@ async function erase(
     { newId: runtime.newId, now: runtime.now },
   );
   await commitAndDispatch(runtime, uow, [event], deps.logger);
-  return deliveryIds.length;
+  return naming.deliveryIds.length;
 }
 
 async function countTrackingEvents(

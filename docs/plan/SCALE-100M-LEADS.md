@@ -39,7 +39,8 @@ About three quarters of a worked contact is event log rows. Message text in the 
 | Companies, search with no match (CR-230; 0.5 s before) | 1 ms | not measured (3.9 s before) | no |
 | People, search by exact address (CR-230; 1.9 s before) | 4 ms | not measured (24 s before) | no |
 | People, search for a name everyone has (CR-230) | 9 ms | not measured | no |
-| People, search for two letters nobody has | 1.1 s | not measured | with every person |
+| People, search for two letters nobody has (CR-235; 1.1 s before) | 0.16 s | not measured | slowly, with every person |
+| Deleting a person (CR-235; 0.6 s before) | 0.2 s | not measured | with every contact written to |
 | Import, preview of 1,000 rows | 92 ms | not measured | no |
 | Stage counts on **Home**, **Companies** and **People** (CR-230; 47 s before) | 0.1 s | not measured | slowly, with every person |
 | People at one stage (CR-230; 44 s before) | 3 ms | not measured | no |
@@ -51,6 +52,8 @@ D1 stops a query at 30 seconds and runs one at a time, so a slow one holds up ev
 **Fixed in CR-229:** queries that read every running enrolment for each person or company (People, the review queue, the stage counts), seven missing indexes, and the event log's daily delete, which ran as one statement for the whole backlog.
 
 **Fixed in CR-230:** SCALE-12, SCALE-13 and SCALE-14 below, and the processed marks of SCALE-2. Working out the stages of 1M imported contacts, once, took about a minute here at full speed; the every-minute job does at most 10,000 changes a minute for each workspace, so about 35 minutes after such an import. The new indexes add about 0.23 KB per contact.
+
+**Fixed in CR-231 to CR-235:** older events in file storage (SCALE-2), imports of 50,000 rows in the background (SCALE-5), research that goes on until none waits (SCALE-8), exports without a size limit (SCALE-10), and the last searches and deletions that read every row.
 
 ## Assumptions
 
