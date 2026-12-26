@@ -126,6 +126,24 @@ export interface Asking {
   readonly turn: Turn | null;
 }
 
+/**
+ * When a reply leaves: a gap after the last slot `ahead`, or in the first
+ * slot giving way when that is sooner. Without the second part, a reply that
+ * drew a long gap left behind a cold send that drew a short one (CR-236).
+ */
+function replyAt(
+  state: PacingState,
+  ahead: readonly Slot[],
+  spaced: number,
+  policy: PacingPolicy,
+): number {
+  const last = lastSlotAt({ slots: ahead });
+  if (last === null) return spaced;
+  const from = last + policy.spacingMinSeconds * MS_PER_SECOND;
+  const queued = state.slots.filter((slot) => !ahead.includes(slot) && slot.at >= from);
+  return Math.min(spaced, ...queued.map((slot) => slot.at));
+}
+
 const COLD: Asking = { priority: "cold", turn: null };
 
 /** Where the slot goes among those `ahead` of it, or why it must wait. */
@@ -143,10 +161,10 @@ function slotFor(
     return takeTurn({ ...state, slots: ahead }, key, asking.turn, policy, now, gap);
   const last = lastSlotAt({ slots: ahead });
   const at = last === null ? now : Math.max(now, last + gap);
-  const dailyCap = capAt(state, at, policy);
   // A reply counts toward the cap but never waits for it (CR-200).
-  if (asking.priority === "reply" || slotsInDayTo({ slots: ahead }, at) < dailyCap)
-    return { free: true, at };
+  if (asking.priority === "reply") return { free: true, at: replyAt(state, ahead, at, policy) };
+  const dailyCap = capAt(state, at, policy);
+  if (slotsInDayTo({ slots: ahead }, at) < dailyCap) return { free: true, at };
   return { free: false, reason: "daily_cap", retryAt: freeFrom(ahead, at, dailyCap) };
 }
 
