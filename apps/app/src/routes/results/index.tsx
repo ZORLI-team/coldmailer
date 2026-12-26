@@ -12,6 +12,7 @@ import { Button, EmptyState, Loading, Notice } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
 import { RESULTS_PERIOD_DAYS_DEFAULT, RESULTS_PERIOD_DAYS_MAX } from "@ce/core/constants";
+import { CountedDayNote } from "../../components/time-zone/own-time.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { Filters } from "./components/filters.tsx";
 import { Funnel } from "./components/funnel.tsx";
@@ -63,6 +64,7 @@ function Breakdown({ results, period }: { results: Results; period: Period }) {
         <>
           <Section id="results-trend" title={rsw("results.trend.title")}>
             <Trend days={results.byDay} />
+            <CountedDayNote />
           </Section>
           <div className="ce-results__pair">
             <Section id="results-funnel" title={rsw("results.funnel.title")}>

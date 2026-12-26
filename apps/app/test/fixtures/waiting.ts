@@ -11,6 +11,7 @@ export function waitingEmail(overrides: Record<string, unknown> = {}) {
     campaignName: "Studios in Texas",
     name: "Tom Becker",
     email: "tom@harborandpine.example",
+    timeZone: "UTC",
     mailboxId: "mbx_01JD0000000000000000000001",
     mailboxAddress: "founder@example.com",
     step: 1,

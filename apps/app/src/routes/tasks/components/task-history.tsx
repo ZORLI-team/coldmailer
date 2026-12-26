@@ -1,7 +1,7 @@
 /** Everything that happened to a task (CR-185), newest first: who, what and when, with the note they left. */
 import { ActivityItem, ActivityLog } from "@ce/ui";
 import type { IconName } from "@ce/ui/icons";
-import { formatMoment } from "../../../lib/format.ts";
+import { useAges } from "../../../lib/ages.ts";
 import type { TaskDetail, TaskHistoryLine } from "../queries.ts";
 import type { PersonName } from "./labels.ts";
 import { tkw, type TasksWord } from "./messages.ts";
@@ -46,6 +46,7 @@ function detailOf({ data }: TaskHistoryLine, task: TaskDetail): string | null {
 }
 
 export function TaskHistory({ task, nameOf }: { task: TaskDetail; nameOf: PersonName }) {
+  const { moment } = useAges();
   return (
     <ActivityLog aria-label={tkw("history")}>
       {task.history.toReversed().map((line) => {
@@ -62,7 +63,7 @@ export function TaskHistory({ task, nameOf }: { task: TaskDetail; nameOf: Person
             text={tkw(`history.${line.kind}`, { who })}
             meta={
               <>
-                {formatMoment(line.at)}
+                {moment(line.at)}
                 {detail === null ? null : <span className="ce-task__line">{detail}</span>}
                 {line.note === null ? null : <span className="ce-task__line">{line.note}</span>}
               </>

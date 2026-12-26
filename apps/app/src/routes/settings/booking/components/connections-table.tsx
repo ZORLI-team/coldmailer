@@ -11,7 +11,7 @@ import {
   TableRow,
   TableStack,
 } from "@ce/ui";
-import { formatMoment } from "../../../../lib/format.ts";
+import { useAges } from "../../../../lib/ages.ts";
 import type { BookingConnection } from "../queries.ts";
 import { bkw } from "./messages.ts";
 
@@ -21,6 +21,7 @@ export interface ConnectionsTableProps {
 }
 
 function State({ connection }: { connection: BookingConnection }) {
+  const { moment } = useAges();
   // Calendly made the subscription itself; Cal.com works once its webhook is added there.
   const heard = connection.lastReceivedAt;
   return (
@@ -35,7 +36,7 @@ function State({ connection }: { connection: BookingConnection }) {
       secondary={
         heard === null
           ? bkw("booking.waitingNote")
-          : bkw("booking.lastHeard", { when: formatMoment(heard) })
+          : bkw("booking.lastHeard", { when: moment(heard) })
       }
     />
   );

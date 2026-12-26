@@ -14,6 +14,7 @@ import {
   TextLink,
 } from "@ce/ui";
 import { APP_ROUTES } from "@ce/core/app-routes";
+import { Age } from "../../../components/time-zone/age.tsx";
 import { cow, type CompaniesWord } from "./messages.ts";
 import { SignalChips } from "./site-signals.tsx";
 import { signalLabel } from "../../../components/site-signals/labels.ts";
@@ -24,7 +25,6 @@ import { bulkAction, BulkBar } from "../../../components/bulk/bulk-bar.tsx";
 import { PickAllHead, PickCell } from "../../../components/bulk/pick.tsx";
 import { NextPageButton } from "../../../components/next-page-button.tsx";
 import { useSelection, type Selection } from "../../../lib/selection.ts";
-import { formatDate } from "../../../lib/format.ts";
 import { CompanyPlaceLine } from "../../../components/places/company-place.tsx";
 
 const nameOf = (company: CompanySummary) => company.name ?? company.domain;
@@ -70,7 +70,9 @@ function Rows({
           </TableCell>
           <TableCell>{company.people}</TableCell>
           <TableCell>{cow(SOURCES[company.source])}</TableCell>
-          <TableCell>{formatDate(company.addedAt)}</TableCell>
+          <TableCell>
+            <Age at={company.addedAt} />
+          </TableCell>
           <TableCell>
             <SignalChips
               labels={[

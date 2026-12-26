@@ -6,12 +6,13 @@
  */
 import { Button, WhyDisclosure } from "@ce/ui";
 import { useState } from "react";
+import { useAges } from "../../lib/ages.ts";
 import { ApiProblem } from "../problem/api-problem.tsx";
-import { formatMoment } from "../../lib/format.ts";
 import { tw } from "./messages.ts";
 import { useMessageActivity } from "./queries.ts";
 
 export function MessageActivity({ messageId }: { messageId: string }) {
+  const { moment } = useAges();
   const [open, setOpen] = useState(false);
   const [all, setAll] = useState(false);
   const activity = useMessageActivity(messageId, all, open);
@@ -37,7 +38,7 @@ export function MessageActivity({ messageId }: { messageId: string }) {
               const label = event.label === null ? null : tw(`tracking.label.${event.label}`);
               return (
                 <li key={event.id}>
-                  {[kind, formatMoment(event.occurredAt), label]
+                  {[kind, moment(event.occurredAt), label]
                     .filter((part) => part !== null)
                     .join(", ")}
                 </li>

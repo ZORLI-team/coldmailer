@@ -4,10 +4,10 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { APP_ROUTES } from "@ce/core/app-routes";
 import { OFFERS_UPDATE } from "@ce/core/permissions";
+import { useAges } from "../../../../lib/ages.ts";
 import { PageHeader } from "../../../../components/layout/page-header.tsx";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { useHolds } from "../../../../lib/access.ts";
-import { formatDate } from "../../../../lib/format.ts";
 import { useTaskTypesStyles } from "../../../../styles/screens/task-types.ts";
 import { useTaskTypes, type TaskType } from "../../../tasks/queries.ts";
 import { ruleDraftOf } from "../components/draft.ts";
@@ -21,6 +21,7 @@ export const Route = createFileRoute("/settings/task-rules/$id/")({
 });
 
 function EditRule({ rule, types }: { rule: TaskRule; types: readonly TaskType[] }) {
+  const { age } = useAges();
   const { change } = useRuleChanges();
   const navigate = useNavigate();
   const holds = useHolds(OFFERS_UPDATE);
@@ -38,7 +39,7 @@ function EditRule({ rule, types }: { rule: TaskRule; types: readonly TaskType[] 
       <PageHeader
         back={<Link to={APP_ROUTES.taskRules}>{trw("back")}</Link>}
         title={rule.name}
-        text={trw("edit.text", { date: formatDate(rule.changedAt) })}
+        text={trw("edit.text", { date: age(rule.changedAt) })}
         actions={
           holds === true ? (
             <RemoveRule

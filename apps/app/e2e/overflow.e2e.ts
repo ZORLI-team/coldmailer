@@ -85,7 +85,8 @@ afterAll(async () => {
  * API_RATE_LIMIT_REQUESTS a minute, so each width signs in for itself.
  */
 async function signedIn(): Promise<BrowserContext> {
-  const context = await browser.newContext();
+  // Hours from UTC and from the prospects, so every time that names whose it is shows (CR-238).
+  const context = await browser.newContext({ timezoneId: "Asia/Kolkata" });
   const page = await context.newPage();
   await page.goto(`${stack.appOrigin}/settings`);
   await page.getByRole("button", { name: "Continue to sign in" }).click();

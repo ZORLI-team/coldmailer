@@ -14,6 +14,7 @@ import { useState } from "react";
 import { ListPage, ListToolbar } from "../../components/layout/list-page.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { useViewport } from "../../components/layout/viewport.ts";
+import { OwnTimeNote } from "../../components/time-zone/own-time.tsx";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { formatCount } from "../../lib/format.ts";
 import { useScheduleStyles } from "../../styles/screens/schedule.ts";
@@ -144,7 +145,14 @@ function ScheduleScreen() {
   else body = <Shown schedule={schedule.data} search={search} />;
   return (
     <ListPage className="ce-schedule">
-      <PageHeader title={sdw("schedule.title")} text={sdw("schedule.text")} />
+      <PageHeader
+        title={sdw("schedule.title")}
+        text={
+          <>
+            {sdw("schedule.text")} <OwnTimeNote />
+          </>
+        }
+      />
       {body}
     </ListPage>
   );

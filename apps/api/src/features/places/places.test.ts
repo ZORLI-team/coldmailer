@@ -93,6 +93,8 @@ describe("where everyone stands (CR-204)", () => {
     const queued = await placeOf(as, contactId);
     expect(queued).toMatchObject({ stage: "queued", reason: null, campaignId: campaign.id });
     expect(queued.nextAt).not.toBeNull();
+    // CR-238: the zone their emails go out in.
+    expect(queued.timeZone).toEqual(expect.any(String));
 
     const workspace = db().forWorkspace(workspaceId);
     const change = async (changes: Partial<NewRow<typeof enrollments>>) => {

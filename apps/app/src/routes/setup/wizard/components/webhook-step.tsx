@@ -9,8 +9,8 @@
 import { useBackfillProvisioning, type ApiError } from "@ce/client";
 import { Button, Field, Icon, Input } from "@ce/ui";
 import { useEffect } from "react";
+import { useAges } from "../../../../lib/ages.ts";
 import { problemText, ApiProblem } from "../../../../components/problem/api-problem.tsx";
-import { formatStamp } from "../../../../lib/format.ts";
 import { useChecks, type CheckState } from "../../../settings/deployment/queries.ts";
 import { CopyValue } from "../../../../components/copy-value.tsx";
 import { useWebhookSecretForm, WEBHOOK_PATH } from "../../components/webhook-secret.ts";
@@ -28,6 +28,7 @@ function Line({ ok, children }: { ok: boolean; children: string }) {
 
 /** What the webhook check last said: the last delivery, waiting for one, or why it failed. */
 function Delivery({ state }: { state: CheckState | undefined }) {
+  const { moment } = useAges();
   if (state === undefined) return null;
   if (state.running) return <Line ok={false}>{wt("webhook.checkBusy")}</Line>;
   if (state.error !== null)
@@ -40,7 +41,7 @@ function Delivery({ state }: { state: CheckState | undefined }) {
     return <Line ok={false}>{`${wt("webhook.checkFailed")} ${result.problem.message}`}</Line>;
   const last = result.details["lastDeliveryAt"];
   if (typeof last !== "number") return <Line ok={false}>{wt("webhook.waiting")}</Line>;
-  return <Line ok>{wt("webhook.last", { time: formatStamp(last) })}</Line>;
+  return <Line ok>{wt("webhook.last", { time: moment(last) })}</Line>;
 }
 
 function Workspaces({

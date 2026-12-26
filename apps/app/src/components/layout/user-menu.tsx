@@ -21,6 +21,7 @@ import { SIGN_IN_PATH } from "../../config/public-paths.ts";
 import { THEME_CHOICES, useTheme, type ThemeChoice } from "../../lib/theme.tsx";
 import { initialsOf } from "../../lib/workspace.ts";
 import { t, type MessageKey } from "../../messages/index.ts";
+import { OwnTime } from "../time-zone/own-time.tsx";
 import { ConfirmDialog } from "../confirm-dialog.tsx";
 
 export const THEME_LABELS: Readonly<Record<ThemeChoice, MessageKey>> = {
@@ -75,6 +76,10 @@ export function UserMenu() {
             <Icon name="notifications" />
             {t("user.notifications")}
           </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel>
+            {t("user.time")} <OwnTime />
+          </DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuLabel>{t("theme.label")}</DropdownMenuLabel>
           <DropdownMenuRadioGroup

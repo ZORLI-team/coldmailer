@@ -364,7 +364,9 @@
   }
 }
 /* The emails sent day by day (CR-206), under the figures. */
-.ce-home-now__trend {
+.ce-home-now__trend,
+.ce-home-now + p,
+.ce-home-now__trend + p {
   padding: 0 var(--space-4) var(--space-3);
 }
 .ce-home-now__trend .ce-column-chart__plot {

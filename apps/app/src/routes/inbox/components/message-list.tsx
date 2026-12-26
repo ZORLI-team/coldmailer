@@ -4,9 +4,9 @@
  * newest part of each message (quotes and signatures cut by the API). Each
  * message we sent folds its opens and clicks under it (CR-145).
  */
+import { useAges } from "../../../lib/ages.ts";
 import { iw } from "./messages.ts";
 import type { InboxMessage } from "../queries.ts";
-import { messageTime } from "./format.ts";
 import { LetterText } from "./letter-text.tsx";
 import { MessageActivity } from "../../../components/tracking/message-activity.tsx";
 
@@ -15,11 +15,12 @@ function senderOf(message: InboxMessage): string {
 }
 
 function Meta({ message }: { message: InboxMessage }) {
+  const { moment } = useAges();
   return (
     <>
       <span className="ce-inbox__sender">{senderOf(message)}</span>
       <span className="ui-small ce-inbox__muted">
-        {message.sentAt === null ? iw("inbox.message.noDate") : messageTime(message.sentAt)}
+        {message.sentAt === null ? iw("inbox.message.noDate") : moment(message.sentAt)}
       </span>
     </>
   );

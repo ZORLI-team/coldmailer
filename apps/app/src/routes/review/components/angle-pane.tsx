@@ -7,12 +7,12 @@
  * angle says what was decided instead of offering the actions. An email
  * rewritten since research says so, and by whom (CR-163).
  */
+import { useAges } from "../../../lib/ages.ts";
 import { PaneHeading } from "../../../components/layout/pane-heading.tsx";
 import { Button, Icon, Loading, Notice, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { APP_ROUTES } from "@ce/core/app-routes";
-import { formatMoment } from "../../../lib/format.ts";
 import { rw } from "./messages.ts";
 import { useDecisions, useReviewItem, type EmailGroup, type ReviewItem } from "../queries.ts";
 import { ApproveDialog } from "./approve-dialog.tsx";
@@ -47,11 +47,10 @@ function Decided({ item }: { item: ReviewItem }) {
 
 /** An email someone, or an agent for them, rewrote before anyone approved it. */
 function Rewritten({ edit }: { edit: NonNullable<ReviewItem["edit"]> }) {
+  const { moment } = useAges();
   const title = edit.byAgent ? "review.rewritten.agent" : "review.rewritten.person";
   return (
-    <Notice title={rw(title, { when: formatMoment(edit.at) })}>
-      {rw("review.rewritten.text")}
-    </Notice>
+    <Notice title={rw(title, { when: moment(edit.at) })}>{rw("review.rewritten.text")}</Notice>
   );
 }
 

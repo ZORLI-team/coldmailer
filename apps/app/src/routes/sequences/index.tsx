@@ -20,6 +20,7 @@ import {
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
 import { CAMPAIGNS_LAUNCH } from "@ce/core/permissions";
+import { Age } from "../../components/time-zone/age.tsx";
 import { useHolds } from "../../lib/access.ts";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { useState } from "react";
@@ -32,7 +33,6 @@ import {
 import { PickAllHead, PickCell } from "../../components/bulk/pick.tsx";
 import { useSelection } from "../../lib/selection.ts";
 import { sqw } from "./components/messages.ts";
-import { dateOf } from "./components/labels.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { useSequencesStyles } from "../../styles/screens/sequences.ts";
 import { useSequences } from "./queries.ts";
@@ -80,7 +80,9 @@ function SequencesScreen() {
                 </TextLink>
               </TableCell>
               <TableCell>{sqw("sequences.versionNumber", { version: sequence.version })}</TableCell>
-              <TableCell>{dateOf(sequence.updatedAt)}</TableCell>
+              <TableCell>
+                <Age at={sequence.updatedAt} />
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>

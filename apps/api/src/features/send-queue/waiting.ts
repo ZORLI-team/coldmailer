@@ -43,6 +43,8 @@ export interface WaitingEmail {
   readonly campaignName: string | null;
   readonly name: string | null;
   readonly email: string;
+  /** The recipient's. */
+  readonly timeZone: string;
   readonly mailboxId: string;
   readonly mailboxAddress: string;
   /** Which email of the sequence, from 1. */
@@ -160,6 +162,7 @@ export async function waitingEmails(context: QueueContext, known?: Upcoming): Pr
             campaignName: campaign?.name ?? null,
             name: row.name,
             email: row.address,
+            timeZone: row.timeZone,
             mailboxId,
             mailboxAddress: addressOf.get(mailboxId) ?? "",
             step: row.stepsSent + 1,

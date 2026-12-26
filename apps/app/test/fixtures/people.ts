@@ -21,6 +21,7 @@ export function person(change: Partial<Schemas.PersonPlace> = {}): Schemas.Perso
     reason: "ready",
     detail: null,
     nextAt: null,
+    timeZone: null,
     enrollmentId: null,
     sequenceId: null,
     campaignId: null,

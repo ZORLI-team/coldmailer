@@ -22,6 +22,7 @@ export function stateText(
     return whenNext({
       first: enrolment.stepsSent === 0,
       nextAt: enrolment.nextAt,
+      timeZone: enrolment.timeZone,
       waits: waitingLine(enrolment.id),
     });
   if (reason === null) return undefined;

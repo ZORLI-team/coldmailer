@@ -1,5 +1,5 @@
 /** How a rule reads in the list (CR-185): when it runs, what it adds, and what came of it last. */
-import { formatMoment } from "../../../../lib/format.ts";
+import type { Ages } from "../../../../lib/ages.ts";
 import type { TaskRule } from "../queries.ts";
 import { trw } from "./messages.ts";
 
@@ -21,10 +21,10 @@ export function summaryOf(rule: TaskRule): string {
 }
 
 /** Null for a rule nothing has started yet. */
-export function activityOf({ on, today, perDay, last }: TaskRule): string | null {
+export function activityOf({ on, today, perDay, last }: TaskRule, { moment }: Ages): string | null {
   if (last === null) return null;
   return [
-    trw(`last.${last.outcome}`, { time: formatMoment(last.at) }),
+    trw(`last.${last.outcome}`, { time: moment(last.at) }),
     ...(on ? [trw("today", { count: today, limit: perDay })] : []),
   ].join(" ");
 }
