@@ -3974,6 +3974,10 @@ export type ResearchBatch = {
     | null;
   requestedAt: number;
   finishedAt: number | null;
+  /** Goes on until no company waits: `counts` and `items` are the companies at hand, `startedBefore` and `skippedBefore` those before them. */
+  untilDone: boolean;
+  startedBefore: number;
+  skippedBefore: number;
   counts: {
     queued: number;
     running: number;
@@ -3997,6 +4001,8 @@ export type ResearchBatch = {
 export type ResearchCompaniesInput = {
   /** The companies to research (at most 100). Left out: every company that still waits for research for the persona's current version, newest first, up to 100. */
   companyIds?: string[];
+  /** Go on with the next waiting companies until none is left (CR-233). Companies added later are not taken, and it does nothing with `companyIds`. */
+  untilDone?: boolean;
 };
 
 export type NewPeople = {

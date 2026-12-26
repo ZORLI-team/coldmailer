@@ -229,6 +229,7 @@ describe("migrations on local D1", () => {
       "0082_stored_stages.sql",
       "0083_event_archives.sql",
       "0084_import_parts.sql",
+      "0085_research_until_done.sql",
     ]);
   });
 

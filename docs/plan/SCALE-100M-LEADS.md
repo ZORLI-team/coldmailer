@@ -162,7 +162,9 @@ Severity: **Blocker** stops the product before 100M. **High** badly hurts users 
 - **Already held (CR-191):** a follow-up waits while its mailbox was last read more than `INBOX_UNREAD_HOLD_MINUTES` = 45 minutes ago, which is three missed catch-up syncs (`features/sequences/inbox-gate.ts`). This review first missed it. A first email has no reply to miss, so it is not held.
 - **Left:** give sync and ingest priority over bulk work, and alert on sync lag per mailbox. Both follow from a database per workspace (SCALE-1).
 
-### SCALE-8 · Medium · Research runs 3 at a time per persona
+### SCALE-8 · Partly fixed in CR-233 · Medium · Research runs 3 at a time per persona
+
+**Since CR-233** a request can go on until no company waits, so nobody has to ask again every 100. The pace is unchanged: three runs at a time for each persona. Since CR-186 a run only reads pages and hands the rest to the customer's agents, so their speed decides how long a list takes.
 
 - **What breaks:** each persona has one running batch of `RESEARCH_BATCH_MAX_COMPANIES` = 100, run `RESEARCH_BATCH_CONCURRENCY` = 3 at a time. If a run takes a minute, that is about 4,000 companies a day per persona, and someone must click "Research the rest" again every 100.
 - **Who feels it:** founders. A list of 1M companies takes most of a year.
@@ -239,7 +241,7 @@ Changed on 26 December 2026.
 2. Done in CR-231: events stay in D1 for 30 days, with the older ones in R2 (SCALE-2). One database then holds about three times as many worked contacts.
 3. Give each workspace its own database (SCALE-1), and split a workspace that outgrows one. This lifts the 10 GB wall and keeps one customer from slowing the others.
 4. Stop-on-reply already holds follow-ups while a mailbox's sync is stale (CR-191, SCALE-7).
-5. Bulk import through R2 and a queue is done in CR-232 (SCALE-5). Add batches that continue on their own, and exports in parts (SCALE-5, 8, 10, 14).
+5. Bulk import through R2 and a queue is done in CR-232 (SCALE-5). Batches that continue on their own are done in CR-233 (SCALE-8). Add exports in parts (SCALE-5, 8, 10, 14).
 6. Move search to an index per workspace (SCALE-4, 13), replace small per-minute sweeps with queued due items, and add the campaign forecast (SCALE-9, 11).
 
 Each step becomes a change request in `CHANGE-REQUESTS.md` and then tasks in `TASKS.md` when it is picked up. Step 1 also needs a decision in `DECISIONS.md` (database per workspace, and how migrations run across many databases).

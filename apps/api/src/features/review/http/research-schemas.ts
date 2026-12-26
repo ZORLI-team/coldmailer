@@ -14,6 +14,10 @@ export const researchInputSchema = z
       .openapi({
         description: `The companies to research (at most ${String(RESEARCH_BATCH_MAX_COMPANIES)}). Left out: every company that still waits for research for the persona's current version, newest first, up to ${String(RESEARCH_BATCH_MAX_COMPANIES)}.`,
       }),
+    untilDone: z.boolean().default(false).openapi({
+      description:
+        "Go on with the next waiting companies until none is left (CR-233). Companies added later are not taken, and it does nothing with `companyIds`.",
+    }),
   })
   .openapi("ResearchCompaniesInput");
 
@@ -30,6 +34,12 @@ export const researchBatchSchema = z
     stopReason: z.enum(BATCH_STOP_REASONS).nullable(),
     requestedAt: z.number().int(),
     finishedAt: z.number().int().nullable(),
+    untilDone: z.boolean().openapi({
+      description:
+        "Goes on until no company waits: `counts` and `items` are the companies at hand, `startedBefore` and `skippedBefore` those before them.",
+    }),
+    startedBefore: count,
+    skippedBefore: count,
     counts: z.object({
       queued: count,
       running: count,

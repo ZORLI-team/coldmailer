@@ -174,6 +174,11 @@ export const researchBatches = sqliteTable(
     /** BuildBase user id of who asked for it. */
     requestedBy: text("requested_by").notNull(),
     finishedAt: integer("finished_at"),
+    /** Goes on with the next companies until none waits (CR-233), its `items` being those at hand. */
+    untilDone: integer("until_done", { mode: "boolean" }).notNull().default(false),
+    /** How many companies it started and skipped before those in `items`. */
+    startedBefore: integer("started_before").notNull().default(0),
+    skippedBefore: integer("skipped_before").notNull().default(0),
   },
   (table) => [
     index("research_batches_workspace_persona_created").on(

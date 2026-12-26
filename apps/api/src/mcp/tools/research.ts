@@ -29,7 +29,7 @@ export const getPersonaResearchTool = defineOutreachTool({
 export const researchCompaniesTool = defineOutreachTool({
   name: "research_companies",
   title: "Research companies for a persona",
-  description: `Researches companies for a persona's current version: the ones named, or every company that still waits (newest first), at most ${String(RESEARCH_BATCH_MAX_COMPANIES)} a request. Companies on the do-not-contact list, with a run going or researched already are skipped with the reason. Runs start a few at a time; each costs credits in hosted mode, and the request stops when credits run out. Follow it with get_persona_research. Sends no email: what research finds waits in the review queue for a person.`,
+  description: `Researches companies for a persona's current version: the ones named, or every company that still waits (newest first), at most ${String(RESEARCH_BATCH_MAX_COMPANIES)} a request; with \`untilDone\` it goes on with the next ones until none waits. Companies on the do-not-contact list, with a run going or researched already are skipped with the reason. Runs start a few at a time; each costs credits in hosted mode, and the request stops when credits run out. Follow it with get_persona_research. Sends no email: what research finds waits in the review queue for a person.`,
   access: "write",
   input: z.object({
     workspaceId: workspaceField,
@@ -40,14 +40,17 @@ export const researchCompaniesTool = defineOutreachTool({
       .max(RESEARCH_BATCH_MAX_COMPANIES)
       .optional()
       .describe("The companies to research, from list_companies; every waiting one when left out."),
+    untilDone: z
+      .boolean()
+      .optional()
+      .describe("Go on until no company waits, without `companyIds`. Ask the person first."),
   }),
-  run: async ({ personaId: id, companyIds }, api) =>
+  run: async ({ personaId: id, companyIds, untilDone }, api) =>
     linked(
-      await api.send(
-        "POST",
-        `/v1/personas/${id}/research`,
-        companyIds === undefined ? {} : { companyIds },
-      ),
+      await api.send("POST", `/v1/personas/${id}/research`, {
+        ...(companyIds && { companyIds }),
+        ...(untilDone && { untilDone }),
+      }),
       api.appUrl(APP_PATHS.persona(id)),
     ),
 });
