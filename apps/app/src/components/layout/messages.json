@@ -5,8 +5,9 @@
   "pauseAll.title": "Pause all sending?",
   "pauseAll.text": "Nothing more is sent from this workspace, in a campaign or not, until you resume. Each contact waits where they are. Replies you approve still go.",
   "pauseAll.confirm": "Pause all",
-  "pauseAll.done": "All sending is paused. Nothing leaves until you resume.",
+  "pauseAll.done": "Sending is paused. Replies you approve still go.",
   "pauseAll.failed": "Sending could not be changed. Try again in a moment.",
+  "pauseAll.forbidden": "Sending was not changed. Only an Owner or Admin can do that.",
   "pauseAll.resume": "Resume sending",
   "pauseAll.resumeTitle": "Resume sending?",
   "pauseAll.resumeText": "Contacts pick up where they stopped, in each prospect's send window.",
@@ -32,5 +33,12 @@
   "settingsNav.deployment": "Deployment",
   "navCount.inbox": "{count} to answer",
   "navCount.review": "{count} to review",
-  "navCount.tasks": "{count} need you"
+  "navCount.tasks": "{count} need you",
+  "workspaces.failed.name": "Workspaces not loaded",
+  "workspaces.failed.title": "Your workspaces could not be loaded.",
+  "workspaces.failed.text": "BuildBase, which keeps them, did not answer. Your work is safe. Try again in a moment.",
+  "workspaces.failed.retry": "Try again",
+  "workspaces.none.title": "You have no workspace yet.",
+  "workspaces.none.text": "This page fills in once you have made one.",
+  "workspaces.none.action": "Go to Home"
 }

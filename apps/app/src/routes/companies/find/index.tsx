@@ -7,6 +7,9 @@
 import { Button, Loading, Notice } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { CAMPAIGNS_LAUNCH } from "@ce/core/permissions";
+import { useHolds } from "../../../lib/access.ts";
+import { t } from "../../../messages/index.ts";
 import { APP_ROUTES } from "@ce/core/app-routes";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
@@ -25,9 +28,11 @@ function FindCompaniesScreen() {
   useCompaniesStyles();
   const directory = useDirectory();
   const [search, setSearch] = useState<Search | null>(null);
+  const mayAdd = useHolds(CAMPAIGNS_LAUNCH);
   let body;
   if (directory.isPending) body = <Loading shape="list" label={fcw("find.loading")} />;
-  else if (directory.isError) body = <ApiProblem area="companies" error={directory.error} />;
+  else if (directory.isLoadingError) body = <ApiProblem area="companies" error={directory.error} />;
+  else if (mayAdd === false) body = <Notice>{t("companies.forbidden")}</Notice>;
   else if (!directory.data.ready)
     body = (
       <>

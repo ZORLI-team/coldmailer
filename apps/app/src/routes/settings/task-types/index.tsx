@@ -106,7 +106,7 @@ function TaskTypesScreen() {
 
   let body;
   if (types.isPending) body = <Loading shape="list" label={ttw("loading")} />;
-  else if (types.isError) body = <ApiProblem area="tasks" error={types.error} />;
+  else if (types.isLoadingError) body = <ApiProblem area="tasks" error={types.error} />;
   else if (types.data.items.length === 0)
     body = <EmptyState title={ttw("empty")} text={ttw("emptyText")} />;
   else

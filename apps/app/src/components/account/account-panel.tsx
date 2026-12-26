@@ -38,7 +38,7 @@ function Conversations({ account }: { account: Account }) {
             <li key={thread.threadId} className="ce-account__item">
               <TextLink asChild>
                 <Link to={APP_ROUTES.inbox} search={{ thread: thread.threadId }}>
-                  {thread.subject}
+                  {thread.subject.trim() === "" ? aw("account.threads.noSubject") : thread.subject}
                 </Link>
               </TextLink>
               <span className="ui-small ce-account__meta">
@@ -65,7 +65,7 @@ export function AccountPanel({ companyId, compact = false, contact }: AccountPan
   const account = useAccount(companyId);
   const changes = useAccountChanges();
   if (account.isPending) return <Loading shape="row" label={aw("account.loading")} />;
-  if (account.isError) return <ApiProblem area="companies" error={account.error} />;
+  if (account.isLoadingError) return <ApiProblem area="companies" error={account.error} />;
   return (
     <div className="ce-account" data-compact={compact ? "true" : undefined}>
       <Commitments account={account.data} changes={changes} />

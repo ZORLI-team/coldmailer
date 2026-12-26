@@ -7,10 +7,13 @@
  * saved (design/system/components/FileDrop). Importing then shows what was
  * added.
  */
-import { Button, Notice } from "@ce/ui";
+import { Button, Loading, Notice } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { APP_ROUTES } from "@ce/core/app-routes";
+import { CAMPAIGNS_LAUNCH } from "@ce/core/permissions";
+import { useHolds } from "../../../lib/access.ts";
+import { t } from "../../../messages/index.ts";
 import { AgentFill } from "../../../components/guide/agent-fill.tsx";
 import { gt } from "../../../components/guide/messages.ts";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
@@ -20,7 +23,12 @@ import { ImportSummary } from "../components/import-summary.tsx";
 import { MappingFields } from "../components/mapping-fields.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { SourceStep, type SourceKind } from "../components/source-step.tsx";
-import { useImportSteps, type ImportInput, type ImportMapping } from "../queries.ts";
+import {
+  useImportSteps,
+  type ImportInput,
+  type ImportMapping,
+  type ImportPreview,
+} from "../queries.ts";
 
 export const Route = createFileRoute("/companies/import/")({
   component: ImportScreen,
@@ -31,17 +39,20 @@ function ImportScreen() {
   const steps = useImportSteps();
   const [kind, setKind] = useState<SourceKind>("csv");
   const [input, setInput] = useState<ImportInput | null>(null);
-  const preview = steps.preview.data;
+  // The last check that answered stays on the page while the next one runs, or if it fails.
+  const [preview, setPreview] = useState<ImportPreview | null>(null);
+  const mayImport = useHolds(CAMPAIGNS_LAUNCH) !== false;
   const result = steps.run.data;
   const busy = steps.preview.isPending || steps.run.isPending;
 
   const check = (next: ImportInput) => {
     setInput(next);
     steps.run.reset();
-    steps.preview.mutate({ body: next });
+    steps.preview.mutate({ body: next }, { onSuccess: setPreview });
   };
   const restart = () => {
     setInput(null);
+    setPreview(null);
     steps.preview.reset();
     steps.run.reset();
   };
@@ -76,6 +87,14 @@ function ImportScreen() {
       </div>
     );
 
+  if (!mayImport)
+    return (
+      <div className="ce-app-page">
+        <PageHeader back={back} title={cow("companies.import.title")} />
+        <Notice>{t("companies.forbidden")}</Notice>
+      </div>
+    );
+
   return (
     <div className="ce-app-page">
       <PageHeader
@@ -93,9 +112,11 @@ function ImportScreen() {
           }}
           busy={busy}
           onFile={({ text, fileName }) => {
+            setPreview(null);
             check({ source: "csv", csv: text, fileName });
           }}
           onDomains={(domains) => {
+            setPreview(null);
             check({ source: "domains", domains });
           }}
         />
@@ -103,7 +124,7 @@ function ImportScreen() {
         {input?.source === "csv" && input.fileName !== null && input.fileName !== undefined ? (
           <p className="ui-small">{cow("companies.import.file", { name: input.fileName })}</p>
         ) : null}
-        {input?.source === "csv" && preview !== undefined && mapping !== null ? (
+        {input?.source === "csv" && preview !== null && mapping !== null ? (
           <MappingFields
             preview={preview}
             mapping={mapping}
@@ -113,7 +134,10 @@ function ImportScreen() {
             }}
           />
         ) : null}
-        {preview === undefined || input === null ? null : (
+        {steps.preview.isPending && preview === null ? (
+          <Loading shape="list" label={cow("companies.import.checking")} />
+        ) : null}
+        {preview === null || input === null ? null : (
           <>
             <ImportSummary done={false} counts={preview} />
             <div className="ce-app-form__actions">
@@ -130,7 +154,9 @@ function ImportScreen() {
                   });
                 }}
               >
-                {cow("companies.import.run", { count: preview.companies })}
+                {preview.companies === 0
+                  ? cow("companies.import.runPeople", { count: preview.contacts })
+                  : cow("companies.import.run", { count: preview.companies })}
               </Button>
             </div>
           </>

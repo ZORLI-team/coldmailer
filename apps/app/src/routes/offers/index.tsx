@@ -23,7 +23,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { useState } from "react";
-import { ShowArchived } from "../../components/archive-control.tsx";
+import { NothingArchived, ShowArchived } from "../../components/archive-control.tsx";
 import { ofw } from "./components/messages.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { useOffersStyles } from "../../styles/screens/offers.ts";
@@ -40,9 +40,13 @@ function OffersScreen() {
   const offers = useOffers(archived);
   let body;
   if (offers.isPending) body = <Loading shape="list" label={ofw("offers.loading")} />;
-  else if (offers.isError) body = <ApiProblem area="offers" error={offers.error} />;
+  else if (offers.isLoadingError) body = <ApiProblem area="offers" error={offers.error} />;
   else if (offers.data.items.length === 0)
-    body = <EmptyState title={ofw("offers.emptyTitle")} text={ofw("offers.emptyText")} />;
+    body = archived ? (
+      <NothingArchived />
+    ) : (
+      <EmptyState title={ofw("offers.emptyTitle")} text={ofw("offers.emptyText")} />
+    );
   else
     body = (
       <Table>

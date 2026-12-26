@@ -80,7 +80,7 @@ function SequenceScreen() {
   const back = <Link to={APP_ROUTES.sequences}>{sqw("sequences.back")}</Link>;
   let body;
   if (current.isPending) body = <Loading shape="page" label={sqw("sequences.loading")} />;
-  else if (current.isError) body = <ApiProblem area="sequences" error={current.error} />;
+  else if (current.isLoadingError) body = <ApiProblem area="sequences" error={current.error} />;
   else {
     const sequence = current.data;
     const shown = viewing === undefined ? sequence : older.data;
@@ -165,7 +165,7 @@ function SequenceScreen() {
             </Notice>
             {older.isPending ? (
               <Loading shape="row" label={sqw("sequences.loading")} />
-            ) : older.isError ? (
+            ) : older.isLoadingError ? (
               <ApiProblem area="sequences" error={older.error} />
             ) : (
               <StepsView steps={older.data.steps} />

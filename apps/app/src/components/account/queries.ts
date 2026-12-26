@@ -23,6 +23,8 @@ import {
 } from "@ce/client";
 import { useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
+import { THREADS_LABEL } from "@ce/core/permissions";
+import { useHolds } from "../../lib/access.ts";
 
 export type Account = Schemas.Account;
 export type Commitment = Schemas.AccountCommitment;
@@ -51,20 +53,23 @@ export function useTimeline(companyId: string, cursor: string | undefined) {
 /** The changes a person makes to the account; each refreshes it and the timeline. */
 export function useAccountChanges() {
   const queryClient = useQueryClient();
-  const refresh = {
-    onSuccess: () =>
-      Promise.all(
-        ["getAccount", "getCompanyTimeline"].map((key) =>
-          queryClient.invalidateQueries({ queryKey: [key] }),
-        ),
+  const reread = () =>
+    Promise.all(
+      ["getAccount", "getCompanyTimeline"].map((key) =>
+        queryClient.invalidateQueries({ queryKey: [key] }),
       ),
-  };
+    );
+  const refresh = { onSuccess: reread };
   return {
     addCommitment: useAddAccountCommitment(refresh),
     updateCommitment: useUpdateAccountCommitment(refresh),
     removeCommitment: useRemoveAccountCommitment(refresh),
     addNote: useAddAccountNote(refresh),
-    updateNote: useUpdateAccountNote(refresh),
+    updateNote: useUpdateAccountNote({
+      onSuccess: reread,
+      // A teammate may have saved it first: their version is read, to show it beside this one.
+      onError: () => void reread(),
+    }),
     removeNote: useRemoveAccountNote(refresh),
     addRelationship: useAddAccountRelationship(refresh),
     removeRelationship: useRemoveAccountRelationship(refresh),
@@ -74,6 +79,11 @@ export function useAccountChanges() {
   };
 }
 export type AccountChanges = ReturnType<typeof useAccountChanges>;
+
+/** Whether the person may change what the account holds; its buttons are not shown otherwise. */
+export function useMayChangeAccount(): boolean {
+  return useHolds(THREADS_LABEL) !== false;
+}
 
 /** Each person by id, from the account's groups. */
 export function peopleById(account: Account): Map<string, Person> {

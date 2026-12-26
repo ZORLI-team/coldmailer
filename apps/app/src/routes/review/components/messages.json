@@ -13,6 +13,7 @@
   "research.stop": "Stop research",
   "research.running": "Researching: {done} of {total} done, {running} running, {queued} waiting.",
   "research.finished": "Research finished: {researched} researched, {failed} could not be read.",
+  "research.handedOver": "{done} of {total} {total|company is|companies are} done.",
   "research.replaced": "{count} {count|was|were} researched again later.",
   "research.withAgents": "{count} {count|is a task|are tasks} for your agents.",
   "research.stopped.no_credits": "Research stopped: your workspace ran out of credits.",
@@ -232,6 +233,7 @@
   "calibration.noProposals": "No changes suggested yet. Mark the sample companies, or reject prospects in Review, and suggestions appear here.",
   "calibration.signals": "Based on {count} of your marks or rejections",
   "calibration.apply": "Apply",
+  "calibration.unsaved": "Save or discard your changes to this persona first, then apply a suggestion.",
   "calibration.dismiss": "Dismiss",
   "calibration.applied": "Saved version {version}",
   "review.proposal.raise_threshold": "Ask for a closer match: {value} of 100",
@@ -242,5 +244,7 @@
   "review.proposal.add_negative": "Skip companies that mention {value}",
   "review.proposal.remove_title": "Stop writing to {value}",
   "review.proposal.remove_disqualifier": "Stop skipping companies that mention {value}",
-  "review.approve.timeZoneOwn": "We do not know theirs, so this is your own. Change it if they work somewhere else: the first email goes out in its working hours."
+  "review.approve.timeZoneOwn": "We do not know theirs, so this is your own. Change it if they work somewhere else: the first email goes out in its working hours.",
+  "review.approve.campaignsLoading": "Loading campaigns",
+  "review.edit.pending": "Your changes are not saved yet. They go out with the approval."
 }

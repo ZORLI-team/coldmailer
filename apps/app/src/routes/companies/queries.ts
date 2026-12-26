@@ -78,6 +78,8 @@ export function usePersonSave() {
       Promise.all(
         [
           "getCompany",
+          "getAccount",
+          "getCompanyTimeline",
           "listPeople",
           "getReviewItem",
           "listReviewQueue",

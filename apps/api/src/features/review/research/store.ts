@@ -8,13 +8,12 @@
 import {
   and,
   companies,
+  companyOnDoNotContact,
   desc,
-  dncDomains,
   eq,
   inArray,
   isNull,
   not,
-  notInArray,
   or,
   researchBatches,
   researchBriefs,
@@ -155,7 +154,7 @@ export function waitingFilter(
   return and(
     isNull(companies.archivedAt),
     not(inArray(companies.id, workspace.values(researchBriefs, researchBriefs.companyId, done))),
-    notInArray(companies.domain, workspace.values(dncDomains, dncDomains.domain)),
+    not(companyOnDoNotContact()),
   );
 }
 

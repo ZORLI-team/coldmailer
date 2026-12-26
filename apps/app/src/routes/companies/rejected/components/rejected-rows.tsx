@@ -29,9 +29,12 @@ interface Page {
   readonly nextCursor: string | null;
 }
 
+const keyOf = (row: RejectedCompany) => `${row.companyId}~${row.personaId}`;
 const nameOf = (row: RejectedCompany) => row.companyName ?? row.companyDomain ?? row.companyId;
 
-function MoveBack({ row }: { row: RejectedCompany }) {
+type OnMoved = (row: RejectedCompany) => void;
+
+function MoveBack({ row, onMoved }: { row: RejectedCompany; onMoved: OnMoved }) {
   const move = useMoveBack();
   const name = nameOf(row);
   return (
@@ -41,14 +44,19 @@ function MoveBack({ row }: { row: RejectedCompany }) {
         busy={move.isPending}
         aria-label={rjw("rejected.moveBackLabel", { name })}
         onClick={() => {
-          move.mutate(
-            { path: { companyId: row.companyId }, query: { personaId: row.personaId } },
-            {
-              onSuccess: () => {
+          // The promise: the row leaves the table before a callback would run (CR-225).
+          move
+            .mutateAsync({
+              path: { companyId: row.companyId },
+              query: { personaId: row.personaId },
+            })
+            .then(
+              () => {
+                onMoved(row);
                 toast(rjw("rejected.moved", { name }));
               },
-            },
-          );
+              () => undefined,
+            );
         }}
       >
         {rjw("rejected.moveBack")}
@@ -58,11 +66,11 @@ function MoveBack({ row }: { row: RejectedCompany }) {
   );
 }
 
-function Rows(props: { items: readonly RejectedCompany[]; mayMove: boolean }) {
+function Rows(props: { items: readonly RejectedCompany[]; mayMove: boolean; onMoved: OnMoved }) {
   return (
     <>
       {props.items.map((row) => (
-        <TableRow key={`${row.companyId}~${row.personaId}`}>
+        <TableRow key={keyOf(row)}>
           <TableCell>
             <TextLink asChild size="label">
               <Link to={APP_ROUTES.company} params={{ id: row.companyId }}>
@@ -82,7 +90,7 @@ function Rows(props: { items: readonly RejectedCompany[]; mayMove: boolean }) {
           <TableCell>{row.reason}</TableCell>
           {props.mayMove ? (
             <TableCell>
-              <MoveBack row={row} />
+              <MoveBack row={row} onMoved={props.onMoved} />
             </TableCell>
           ) : null}
         </TableRow>
@@ -102,7 +110,16 @@ function useLaterPages() {
       loaded.some((page) => page.cursor === cursor) ? loaded : [...loaded, { ...data, cursor }],
     );
   }, [cursor, next.data]);
-  return { pages, loading: next.isFetching, error: next.error, load: setCursor };
+  /** The later pages are kept here, so a row moved back is taken out here. */
+  const drop = (moved: RejectedCompany) => {
+    setPages((loaded) =>
+      loaded.map((page) => ({
+        ...page,
+        items: page.items.filter((row) => keyOf(row) !== keyOf(moved)),
+      })),
+    );
+  };
+  return { pages, loading: next.isFetching, error: next.error, load: setCursor, drop };
 }
 
 export function RejectedRows({ first }: { first: Page }) {
@@ -124,9 +141,9 @@ export function RejectedRows({ first }: { first: Page }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          <Rows items={first.items} mayMove={mayMove} />
+          <Rows items={first.items} mayMove={mayMove} onMoved={later.drop} />
           {later.pages.map((page) => (
-            <Rows key={page.cursor} items={page.items} mayMove={mayMove} />
+            <Rows key={page.cursor} items={page.items} mayMove={mayMove} onMoved={later.drop} />
           ))}
         </TableBody>
       </Table>
@@ -134,7 +151,7 @@ export function RejectedRows({ first }: { first: Page }) {
       {next === null ? null : (
         <div className="ce-companies__more">
           <Button
-            disabled={later.loading}
+            busy={later.loading}
             onClick={() => {
               later.load(next);
             }}

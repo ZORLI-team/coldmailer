@@ -69,7 +69,7 @@ export function ConnectAgentScreen() {
 
   let chip = null;
   let body;
-  if (connection.isError)
+  if (connection.isLoadingError)
     body = (
       <Notice tone="caution" title={aw("problem.title")} role="alert">
         {aw("problem")}

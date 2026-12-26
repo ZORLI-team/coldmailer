@@ -40,7 +40,7 @@ export function ThreadPane({ search, threadId }: { search: InboxSearch; threadId
         <Loading shape="page" label={iw("inbox.thread.loading")} />
       </section>
     );
-  if (view.isError)
+  if (view.isLoadingError)
     return (
       <section className="ce-inbox__thread" aria-label={iw("inbox.thread.problem")}>
         {back}

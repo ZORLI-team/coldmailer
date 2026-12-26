@@ -68,7 +68,7 @@ function DoNotContactScreen() {
 
   let body;
   if (list.isPending) body = <Loading shape="list" label={lw("campaigns.dnc.loading")} />;
-  else if (list.isError) body = <ApiProblem area="campaigns" error={list.error} />;
+  else if (list.isLoadingError) body = <ApiProblem area="campaigns" error={list.error} />;
   else if (list.data.items.length === 0)
     body = (
       <EmptyState title={lw("campaigns.dnc.emptyTitle")} text={lw("campaigns.dnc.emptyText")} />

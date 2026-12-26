@@ -29,12 +29,15 @@ import {
 import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import { formatDate } from "../../lib/format.ts";
 import { t } from "../../messages/index.ts";
+import { ConfirmDialog } from "../confirm-dialog.tsx";
+import { ApiProblem } from "../problem/api-problem.tsx";
 import { figureDraftOf, readFigure, type FigureErrors } from "./figure.ts";
 import { FigureFields } from "./figure-fields.tsx";
 import { aw, type AccountWord } from "./messages.ts";
 import {
   nameOf,
   peopleById,
+  useMayChangeAccount,
   type Account,
   type AccountChanges,
   type CommitmentInput,
@@ -134,7 +137,7 @@ function KeepDialog({ account, changes, suggestion, onClose }: KeepProps) {
                 setFigure(next);
               }}
             />
-            {changes.keepSuggestion.isError ? <p role="alert">{aw("account.failed")}</p> : null}
+            <ApiProblem area="account" error={changes.keepSuggestion.error} />
           </DialogBody>
           <DialogFooter>
             <DialogClose asChild>
@@ -159,6 +162,9 @@ function KeepDialog({ account, changes, suggestion, onClose }: KeepProps) {
 
 export function Suggestions({ account, changes }: { account: Account; changes: AccountChanges }) {
   const [keeping, setKeeping] = useState<Suggestion | null>(null);
+  // Dismissing forgets it for good, so it asks first (CR-225).
+  const [dismissing, setDismissing] = useState<Suggestion | null>(null);
+  const mayChange = useMayChangeAccount();
   const people = peopleById(account);
   if (account.suggestions.length === 0) return null;
   return (
@@ -196,7 +202,7 @@ export function Suggestions({ account, changes }: { account: Account; changes: A
                 .filter((part) => part !== null)
                 .join(" · ")}
             </p>
-            <div className="ce-account__actions ce-account__actions--decide">
+            <div className="ce-account__actions ce-account__actions--decide" hidden={!mayChange}>
               <Button
                 size="sm"
                 aria-label={aw("account.suggested.keepOne", { text: item.text })}
@@ -211,11 +217,9 @@ export function Suggestions({ account, changes }: { account: Account; changes: A
                 size="sm"
                 variant="quiet"
                 aria-label={aw("account.suggested.dismissOne", { text: item.text })}
-                disabled={changes.dismissSuggestion.isPending}
                 onClick={() => {
-                  changes.dismissSuggestion.mutate({
-                    path: { id: account.companyId, suggestionId: item.id },
-                  });
+                  changes.dismissSuggestion.reset();
+                  setDismissing(item);
                 }}
               >
                 {aw("account.suggested.dismiss")}
@@ -224,6 +228,29 @@ export function Suggestions({ account, changes }: { account: Account; changes: A
           </li>
         ))}
       </ul>
+      <ConfirmDialog
+        open={dismissing !== null}
+        onOpenChange={(open) => {
+          if (!open) setDismissing(null);
+        }}
+        title={aw("account.suggested.dismissTitle")}
+        text={aw("account.suggested.dismissText")}
+        confirmLabel={aw("account.suggested.dismiss")}
+        caution
+        busy={changes.dismissSuggestion.isPending}
+        problem={<ApiProblem area="account" error={changes.dismissSuggestion.error} />}
+        onConfirm={() => {
+          if (dismissing === null) return;
+          changes.dismissSuggestion.mutate(
+            { path: { id: account.companyId, suggestionId: dismissing.id } },
+            {
+              onSuccess: () => {
+                setDismissing(null);
+              },
+            },
+          );
+        }}
+      />
       {keeping === null ? null : (
         <KeepDialog
           key={keeping.id}

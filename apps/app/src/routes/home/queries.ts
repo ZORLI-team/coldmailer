@@ -17,9 +17,7 @@ import {
   useListSendingDomains,
   useListSequences,
   useListTaskAgents,
-  type Schemas,
 } from "@ce/client";
-import { useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { MAILBOXES_CONNECT, SETTINGS_UPDATE } from "@ce/core/permissions";
 import { useEveryCampaign } from "../../lib/every-page.ts";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
@@ -43,24 +41,25 @@ export function useConnectsMailboxes(): boolean {
   return held === undefined || held.isOwner || held.permissions.includes(MAILBOXES_CONNECT);
 }
 
-/** Signed in, the workspaces listed, and none yet: the first one is still to make (CR-126). */
-export function useNoWorkspace(): boolean {
-  const { workspaces, loading } = useSaaSWorkspaces();
-  return !loading && workspaces.length === 0;
-}
-
 /**
  * The first persona's calibration (CR-126); answered as null at once when
- * there is no persona, so Home does not wait for a read it never makes.
+ * there is no persona, so Home does not wait for a read it never makes, and
+ * as failed when the personas could not be read (CR-225).
  */
-function useFirstCalibration(enabled: boolean, personas: Schemas.PersonaPage | undefined) {
-  const id = personas?.items[0]?.id;
+function useFirstCalibration(
+  enabled: boolean,
+  personas: Pick<ReturnType<typeof useListPersonas>, "data" | "error">,
+) {
+  const id = personas.data?.items[0]?.id;
   const read = useGetCalibration(
     { path: { id: id ?? "" } },
     { enabled: enabled && id !== undefined },
   );
-  if (personas !== undefined && id === undefined)
+  if (id !== undefined) return read;
+  if (personas.data !== undefined)
     return { isPending: false, isError: false, data: null, error: null };
+  if (personas.error !== null)
+    return { isPending: false, isError: true, data: undefined, error: personas.error };
   return read;
 }
 
@@ -75,7 +74,7 @@ export function useHomeReads() {
     personas,
     sequences: useListSequences({}, { enabled }),
     companies: useListCompanies({}, { enabled }),
-    calibration: useFirstCalibration(enabled, personas.data),
+    calibration: useFirstCalibration(enabled, personas),
     campaigns: useEveryCampaign(enabled),
   };
 }

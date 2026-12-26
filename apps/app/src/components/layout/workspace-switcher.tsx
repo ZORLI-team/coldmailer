@@ -9,14 +9,22 @@
 import { WorkspaceSwitcher as BuildBaseWorkspaceSwitcher } from "@buildbase/sdk/react";
 import { Avatar, Icon } from "@ce/ui";
 import { initialsOf } from "../../lib/workspace.ts";
+import { useWorkspacesFailed } from "../../lib/workspace-chosen.ts";
 import { t } from "../../messages/index.ts";
+import { st } from "./messages.ts";
 
 export function WorkspaceSwitcher() {
+  const failed = useWorkspacesFailed();
   return (
     <BuildBaseWorkspaceSwitcher
       trigger={(isLoading, currentWorkspace) => {
         const name =
-          currentWorkspace?.name ?? (isLoading ? t("workspace.loading") : t("workspace.none"));
+          currentWorkspace?.name ??
+          (isLoading
+            ? t("workspace.loading")
+            : failed
+              ? st("workspaces.failed.name")
+              : t("workspace.none"));
         return (
           <span className="ce-app-switcher">
             <Avatar kind="workspace" initials={initialsOf(currentWorkspace?.name ?? "")} />

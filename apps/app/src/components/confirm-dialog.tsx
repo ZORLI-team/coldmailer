@@ -26,6 +26,8 @@ export interface ConfirmDialogProps {
   /** For changes that stop or remove something. */
   caution?: boolean;
   busy?: boolean;
+  /** Why the last try did not work, said where the person pressed. */
+  problem?: ReactNode;
 }
 
 export function ConfirmDialog({
@@ -37,6 +39,7 @@ export function ConfirmDialog({
   onConfirm,
   caution = false,
   busy = false,
+  problem,
 }: ConfirmDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -44,6 +47,7 @@ export function ConfirmDialog({
         <DialogBody>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{text}</DialogDescription>
+          {problem}
         </DialogBody>
         <DialogFooter>
           <DialogClose asChild>

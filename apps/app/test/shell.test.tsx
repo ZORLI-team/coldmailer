@@ -201,7 +201,7 @@ describe("Pause all sending", () => {
     const dialog = await screen.findByRole("dialog", { name: "Pause all sending?" });
     expect(network.sent(SAVE_PAUSE)).toHaveLength(0);
     await userEvent.click(within(dialog).getByRole("button", { name: "Pause all" }));
-    await screen.findByText("All sending is paused. Nothing leaves until you resume.");
+    await screen.findByText("Sending is paused. Replies you approve still go.");
     expect(network.sent(SAVE_PAUSE).map((each) => each.body)).toEqual([
       { value: { paused: true }, version: 0 },
     ]);
@@ -233,7 +233,7 @@ describe("Pause all sending", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Pause all sending" }));
     const dialog = await screen.findByRole("dialog", { name: "Pause all sending?" });
     await userEvent.click(within(dialog).getByRole("button", { name: "Pause all" }));
-    await screen.findByText("Sending could not be changed. Try again in a moment.");
+    await screen.findByText("Sending was not changed. Only an Owner or Admin can do that.");
   });
 });
 

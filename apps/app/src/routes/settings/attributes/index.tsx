@@ -53,7 +53,7 @@ function AttributesScreen() {
 
   let body;
   if (active.isPending) body = <Loading shape="list" label={aaw("attributes.loading")} />;
-  else if (active.isError) body = <ApiProblem area="companies" error={active.error} />;
+  else if (active.isLoadingError) body = <ApiProblem area="companies" error={active.error} />;
   else if (active.data.items.length === 0 && (archived.data?.items.length ?? 0) === 0)
     body = (
       <EmptyState

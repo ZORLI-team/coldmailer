@@ -105,6 +105,10 @@ describe("suggested commitments", () => {
         name: "Dismiss: the usual discount applies to your first order",
       }),
     );
+    // It cannot be undone, so it asks first (CR-225).
+    expect(network.sent(DISMISS_SUGGESTION)).toHaveLength(0);
+    const dialog = await screen.findByRole("dialog", { name: "Dismiss this suggestion?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Dismiss" }));
     expect(network.sent(DISMISS_SUGGESTION)).toHaveLength(1);
     network.routes[ACCOUNT] = () => json(200, account());
     expect(await screen.findByRole("heading", { name: "What we have told them" })).toBeTruthy();

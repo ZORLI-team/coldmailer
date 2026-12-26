@@ -5,18 +5,22 @@
  * from the API to call BuildBase itself (docs/spikes/sdk-on-workers.md, gap 4).
  */
 import "@buildbase/sdk/css";
-import type { ApiClient } from "@ce/client";
+import { isApiError, type ApiClient } from "@ce/client";
 import { ApiVersion, SaaSOSProvider } from "@buildbase/sdk/react";
 import { lazy, Suspense, useEffect, useMemo, type ReactNode } from "react";
 import { installBuildBaseTheme } from "../../lib/buildbase-theme.ts";
 import type { BuildBasePublic } from "../../lib/deployment.ts";
+import { mayLeave } from "../../lib/leaving.ts";
+import { SIGNED_OUT_CODE } from "../../lib/reauth.ts";
 import type { SessionStore } from "../../lib/session.ts";
 import { signInFailure } from "../../lib/sign-in-failure.ts";
+import { signOutFailure } from "../../lib/sign-out-failure.ts";
 import { SIGN_IN_PATH } from "../../config/public-paths.ts";
 import { LoadingScreen } from "./loading-screen.tsx";
 import { WorkspaceSync } from "./workspace-sync.tsx";
 
-const ReauthOnRequest = lazy(() => import("./reauth.tsx"));
+/** Without its file the app still works: a sensitive action then says that it needs a new sign-in. */
+const ReauthOnRequest = lazy(() => import("./reauth.tsx").catch(() => ({ default: () => null })));
 
 export interface BuildBaseProviderProps {
   buildbase: BuildBasePublic;
@@ -49,8 +53,20 @@ export function BuildBaseProvider({ buildbase, api, session, children }: BuildBa
           return { sessionId: answer.session.sessionId };
         },
         onSignOut: async () => {
-          await api.call("signOut");
-          session.set(null);
+          signOutFailure.set(false);
+          try {
+            await api.call("signOut");
+          } catch (error) {
+            // Signed out already is what was asked; otherwise the sign-in page tells (CR-225).
+            signOutFailure.set(!isApiError(error, SIGNED_OUT_CODE));
+            throw error;
+          } finally {
+            session.set(null);
+          }
+        },
+        // Before a switch: a page with changes not saved asks, and a refusal stops it (CR-225).
+        onWorkspaceChange: async () => {
+          if (!(await mayLeave())) throw new Error("the workspace switch was cancelled");
         },
       },
     }),

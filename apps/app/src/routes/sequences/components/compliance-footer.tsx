@@ -24,7 +24,7 @@ export function ComplianceFooter({ save }: { save: SequenceChanges["saveSetting"
   const setting = useComplianceFooter();
   const [editing, setEditing] = useState<Footer | null>(null);
   if (setting.isPending) return <Loading shape="row" label={t("app.loading")} />;
-  if (setting.isError) return <ApiProblem area="sequences" error={setting.error} />;
+  if (setting.isLoadingError) return <ApiProblem area="sequences" error={setting.error} />;
   const current = footerOf(setting.data.setting.value);
   if (editing === null)
     return (

@@ -65,7 +65,7 @@ export const Route = createFileRoute("/campaigns/$id/")({
 function Steps({ campaign }: { campaign: Campaign }) {
   const sequence = useSequence(campaign.sequence.id, undefined);
   if (sequence.isPending) return <Loading shape="row" label={lw("campaigns.loading")} />;
-  if (sequence.isError) return <ApiProblem area="campaigns" error={sequence.error} />;
+  if (sequence.isLoadingError) return <ApiProblem area="campaigns" error={sequence.error} />;
   return (
     <>
       <StepsView steps={sequence.data.steps} />
@@ -143,7 +143,7 @@ function CampaignScreen() {
   const back = <Link to={APP_ROUTES.campaigns}>{lw("campaigns.back")}</Link>;
   let body;
   if (campaign.isPending) body = <Loading shape="page" label={lw("campaigns.loading")} />;
-  else if (campaign.isError) body = <ApiProblem area="campaigns" error={campaign.error} />;
+  else if (campaign.isLoadingError) body = <ApiProblem area="campaigns" error={campaign.error} />;
   else {
     const shown = campaign.data;
     const status = STATUS[shown.status];

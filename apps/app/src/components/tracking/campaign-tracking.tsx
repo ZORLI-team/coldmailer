@@ -27,7 +27,7 @@ export function CampaignTracking({
   const mayChange = useHolds(CAMPAIGNS_LAUNCH) !== false && !archived;
   let body;
   if (controls.isPending) body = <Loading shape="row" label={tw("tracking.loading")} />;
-  else if (controls.isError) body = <ApiProblem area="campaigns" error={controls.error} />;
+  else if (controls.isLoadingError) body = <ApiProblem area="campaigns" error={controls.error} />;
   else {
     const control =
       controls.data.controls.find(

@@ -84,4 +84,17 @@ describe("archiving an offer", () => {
     await screen.findByText("InvoiceBot restored.");
     expect(network.sent(RESTORE)).toHaveLength(1);
   });
+
+  it("CR-225 a refused Restore says why, in the app's words", async () => {
+    installNetwork(
+      offerRoutes({
+        [`GET ${API}/v1/offers/${OFFER_ID}`]: () => json(200, offer({ archivedAt: NOW })),
+        [RESTORE]: () => apiError(403, "auth.forbidden", {}, "The API's own English."),
+      }),
+    );
+    renderAppAt(`/offers/${OFFER_ID}`);
+    await userEvent.click(await screen.findByRole("button", { name: "Restore" }));
+    await screen.findByText("Not restored");
+    expect(screen.queryByText("The API's own English.")).toBeNull();
+  });
 });

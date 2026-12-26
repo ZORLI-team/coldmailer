@@ -25,7 +25,7 @@ export function CampaignProgress({ campaign }: { campaign: Campaign }) {
   const results = useResults(period);
   const { firstEmails } = useWorkWaiting();
   if (results.isPending) return <Loading shape="row" label={lw("progress.loading")} />;
-  if (results.isError) return <ApiProblem area="results" error={results.error} />;
+  if (results.isLoadingError) return <ApiProblem area="results" error={results.error} />;
   const { totals } = results.data;
   const reviews = (firstEmails?.items ?? []).filter(
     (item) => item.personaId === campaign.persona.id,

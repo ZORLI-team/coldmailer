@@ -16,6 +16,8 @@ import {
   type PersonaResearch,
   type ResearchBatch,
 } from "../../queries.ts";
+import { OFFERS_UPDATE } from "@ce/core/permissions";
+import { useHolds } from "../../../../lib/access.ts";
 import { rw, type ReviewWord } from "../messages.ts";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { ResearchItems } from "./research-items.tsx";
@@ -86,12 +88,19 @@ function Progress({ batch }: { batch: ResearchBatch }) {
         {withAgents}
       </p>
     );
+  // The batch hands its last companies over and ends; they are not researched yet.
+  if (batch.status === "finished" && counts.waiting > 0)
+    return (
+      <p className="ui-body" role="status">
+        {rw("research.handedOver", { done: counts.researched + counts.failed, total })}
+        {withAgents}
+      </p>
+    );
   if (batch.status === "finished")
     return (
       <p className="ui-body" role="status">
         {rw("research.finished", { researched: counts.researched, failed: counts.failed })}
         {counts.replaced > 0 ? ` ${rw("research.replaced", { count: counts.replaced })}` : null}
-        {withAgents}
       </p>
     );
   const notResearched = batch.items.filter(
@@ -111,8 +120,9 @@ function Progress({ batch }: { batch: ResearchBatch }) {
 export function ResearchBody({ personaId }: { personaId: string }) {
   const research = usePersonaResearch(personaId);
   const changes = useResearchChanges();
+  const mayStart = useHolds(OFFERS_UPDATE) !== false;
   if (research.isPending) return <Loading shape="row" label={rw("research.loading")} />;
-  if (research.isError) return <ApiProblem area="review" error={research.error} />;
+  if (research.isLoadingError) return <ApiProblem area="review" error={research.error} />;
   const { batch } = research.data;
   const running = batch?.status === "running";
   const count = research.data.waitingMore ? research.data.perRequest : research.data.waiting;
@@ -145,10 +155,11 @@ export function ResearchBody({ personaId }: { personaId: string }) {
         </>
       )}
       {running ? null : <p className="ui-body">{waitingText(research.data)}</p>}
-      {!running && count === 0 ? null : (
+      {!mayStart || (!running && count === 0) ? null : (
         <div className="ce-research__actions">
           {running ? (
             <Button
+              busy={changes.stop.isPending}
               disabled={changes.stop.isPending}
               onClick={() => {
                 changes.stop.mutate({ path: { id: personaId } });

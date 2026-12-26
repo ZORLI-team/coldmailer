@@ -6,6 +6,8 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, toast } from "@ce/ui";
 import { useState } from "react";
 import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
+import { THREADS_LABEL } from "@ce/core/permissions";
+import { useHolds } from "../../../lib/access.ts";
 import { iw } from "./messages.ts";
 import { useIntentPick, type Triage } from "../queries.ts";
 import { intentKey, isIntent, PICKABLE_INTENTS } from "./labels.ts";
@@ -18,6 +20,7 @@ const FINAL: ReadonlySet<Pickable> = new Set(["not_interested", "wrong_person", 
 
 export function IntentPicker({ threadId, triage }: { threadId: string; triage: Triage }) {
   const pick = useIntentPick();
+  const mayPick = useHolds(THREADS_LABEL) !== false;
   const [asking, setAsking] = useState<Pickable | null>(null);
   const current = isIntent(triage.intent) && triage.status === "completed" ? triage.intent : "";
   const apply = (intent: Pickable) => {
@@ -35,7 +38,7 @@ export function IntentPicker({ threadId, triage }: { threadId: string; triage: T
     <div className="ce-inbox__picker">
       <Select
         value={current}
-        disabled={pick.isPending}
+        disabled={pick.isPending || !mayPick}
         onValueChange={(value) => {
           const intent = PICKABLE_INTENTS.find((each) => each === value);
           if (intent === undefined) return;

@@ -33,7 +33,8 @@ export function Deliveries({ endpoint, replay }: DeliveriesProps) {
   const heading = dvw("developers.deliveries.heading", { url: endpoint.url });
   let body;
   if (deliveries.isPending) body = <Loading shape="list" label={dvw("developers.loading")} />;
-  else if (deliveries.isError) body = <ApiProblem area="developers" error={deliveries.error} />;
+  else if (deliveries.isLoadingError)
+    body = <ApiProblem area="developers" error={deliveries.error} />;
   else if (deliveries.data.items.length === 0)
     body = (
       <EmptyState

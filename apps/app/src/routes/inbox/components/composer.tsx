@@ -11,8 +11,8 @@ import { useMailboxes, useThreadDraft, type InboxMessage } from "../queries.ts";
 import { SaveAnswer } from "./composer-actions.tsx";
 import { StuckSends } from "../../campaigns/components/stuck-send.tsx";
 import { DraftDiff } from "./draft-diff.tsx";
-import { DraftEditor } from "./draft-editor.tsx";
 import { DraftHeld } from "./draft-held.tsx";
+import { DraftWriting } from "./draft-writing.tsx";
 import { clockTime, messageTime } from "./format.ts";
 import { LetterText } from "./letter-text.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
@@ -26,7 +26,7 @@ export function Composer({ threadId, messages }: ComposerProps) {
   const answer = useThreadDraft(threadId);
   const mailboxes = useMailboxes();
   if (answer.isPending) return <Loading shape="row" label={iw("inbox.composer.loading")} />;
-  if (answer.isError) return <ApiProblem area="inbox" error={answer.error} />;
+  if (answer.isLoadingError) return <ApiProblem area="inbox" error={answer.error} />;
   const { draft } = answer.data;
   if (draft === null) return <Notice>{iw("inbox.composer.none")}</Notice>;
   const from = mailboxes.data?.items.find((mailbox) => mailbox.id === draft.mailboxId)?.address;
@@ -40,14 +40,7 @@ export function Composer({ threadId, messages }: ComposerProps) {
       );
     case "needs_input":
     case "needs_approval":
-      return (
-        <DraftEditor
-          key={`${draft.id}:${String(draft.version)}`}
-          draft={draft}
-          from={address}
-          messages={messages}
-        />
-      );
+      return <DraftWriting key={draft.id} newest={draft} from={address} messages={messages} />;
     case "approved":
       return <DraftHeld key={draft.approval?.id ?? draft.id} draft={draft} from={address} />;
     case "sending":

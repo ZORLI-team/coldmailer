@@ -6,6 +6,7 @@
  * after a decision).
  */
 import { REVIEW_UNDO_SECONDS } from "@ce/core/constants";
+import { MS_PER_SECOND } from "@ce/core/time";
 import {
   Button,
   DropdownMenu,
@@ -29,24 +30,22 @@ export function RejectPicker({ item, reject, undo }: RejectPickerProps) {
   const company = item.company.name;
   const path = { contactId: item.contactId };
   const undoIt = () => {
-    undo.mutate(
-      { path, body: { runId: item.runId } },
-      {
-        onSuccess: () => toast(rw("review.reject.undone", { company })),
-        onError: () => toast(rw("review.reject.undoFailed", { company })),
-      },
+    undo.mutateAsync({ path, body: { runId: item.runId } }).then(
+      () => toast(rw("review.reject.undone", { company })),
+      () => toast(rw("review.reject.undoFailed", { company })),
     );
   };
   const choose = (reason: RejectReason) => {
-    reject.mutate(
-      { path, body: { runId: item.runId, reason } },
-      {
-        onSuccess: () =>
-          toast(rw("review.reject.done", { company }), {
-            duration: REVIEW_UNDO_SECONDS * 1000,
-            action: { label: rw("review.reject.undo"), onClick: undoIt },
-          }),
-      },
+    // The promise, not a callback of `mutate`: that one is dropped when the queue shows the
+    // next prospect in this pane's place, and with it the only Undo (CR-225).
+    reject.mutateAsync({ path, body: { runId: item.runId, reason } }).then(
+      () =>
+        toast(rw("review.reject.done", { company }), {
+          duration: REVIEW_UNDO_SECONDS * MS_PER_SECOND,
+          action: { label: rw("review.reject.undo"), onClick: undoIt },
+        }),
+      // Shown from the change's own error, in the pane.
+      () => undefined,
     );
   };
   return (

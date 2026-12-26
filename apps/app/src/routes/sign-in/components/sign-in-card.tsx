@@ -9,11 +9,12 @@ import { useSaaSAuth } from "@buildbase/sdk/react";
 import { Button, Icon, Notice } from "@ce/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useSyncExternalStore } from "react";
-import { pendingRedirect } from "../../../lib/pending-redirect.ts";
+import { pendingRedirect, safePath } from "../../../lib/pending-redirect.ts";
 import { signInFailure } from "../../../lib/sign-in-failure.ts";
 import { t } from "../../../messages/index.ts";
 import { st } from "./messages.ts";
 import { SignInFailed } from "./sign-in-failed.tsx";
+import { SignOutFailed } from "./sign-out-failed.tsx";
 import { usePageTitle } from "../../../lib/page-title.ts";
 
 export function SignInCard({ redirect }: { redirect?: string | undefined }) {
@@ -25,10 +26,12 @@ export function SignInCard({ redirect }: { redirect?: string | undefined }) {
   // Back from the hosted page: the provider has swapped the code, so go on.
   useEffect(() => {
     if (!isAuthenticated) return;
-    void navigate({ href: pendingRedirect.peek(), replace: true }).then(() => {
-      pendingRedirect.clear();
-    });
-  }, [isAuthenticated, navigate]);
+    void navigate({ href: safePath(redirect) ?? pendingRedirect.peek(), replace: true }).then(
+      () => {
+        pendingRedirect.clear();
+      },
+    );
+  }, [isAuthenticated, navigate, redirect]);
 
   const busy = failed === null && (isLoading || isRedirecting || isAuthenticated);
   return (
@@ -38,6 +41,7 @@ export function SignInCard({ redirect }: { redirect?: string | undefined }) {
       </h1>
       <p className="ui-body">{t("signIn.what")}</p>
       <p className="ui-body">{t("signIn.text")}</p>
+      <SignOutFailed />
       {failed === null ? null : <SignInFailed code={failed} />}
       {isSessionUnverified ? (
         <Notice tone="caution" title={t("signIn.unreachableTitle")}>

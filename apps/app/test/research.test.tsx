@@ -222,9 +222,7 @@ describe("research the rest on the persona screen", () => {
     );
     renderAppAt(`/personas/${PERSONA_ID}`);
     const section = await panel();
-    await section.findByText(
-      "Research finished: 1 researched, 0 could not be read. 2 are tasks for your agents.",
-    );
+    await section.findByText("1 of 3 companies are done. 2 are tasks for your agents.");
     await userEvent.click(section.getByText("Which companies?"));
     expect(section.getAllByText("With your agents")).toHaveLength(2);
     expect(await violations()).toEqual([]);

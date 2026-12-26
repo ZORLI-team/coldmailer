@@ -54,7 +54,7 @@ function Queue({ open }: { open: OpenEmail | undefined }) {
   const shown = open ?? first.data?.items[0];
   let list;
   if (first.isPending) list = <Loading shape="list" label={rw("review.loading")} />;
-  else if (first.isError) list = <ApiProblem area="review" error={first.error} />;
+  else if (first.isLoadingError) list = <ApiProblem area="review" error={first.error} />;
   else if (first.data.items.length === 0)
     list = (
       <EmptyState

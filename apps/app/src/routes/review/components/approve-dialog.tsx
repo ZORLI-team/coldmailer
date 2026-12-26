@@ -76,7 +76,7 @@ function Choice({
 function OtherWording({ item, campaignId }: { item: ReviewItem; campaignId: string }) {
   const other = useReviewItem(item.contactId, { runId: item.runId, campaignId });
   if (other.isPending) return <Loading label={rw("review.loadingOne")} />;
-  if (other.isError) return <ApiProblem area="review" error={other.error} />;
+  if (other.isLoadingError) return <ApiProblem area="review" error={other.error} />;
   const { email, followUps, sentBy } = withChanges(other.data, item.slots);
   if (email === null) return null;
   if (item.email !== null && textOf(email, followUps) === textOf(item.email, item.followUps))
@@ -104,15 +104,18 @@ export function ApproveDialog({ open, onOpenChange, item, slots, approve }: Appr
   const known = item.contact.timeZone;
   // Theirs when it is known; else the reader's own, which is right more often than none (CR-186).
   const [timeZone, setTimeZone] = useState(known ?? ownTimeZone());
-  const campaign = campaignId !== "" ? campaignId : (holder?.id ?? campaigns[0]?.id ?? "");
+  // The one that holds the company, when it is among those offered (CR-225).
+  const held = campaigns.find((each) => each.id === holder?.id);
+  const campaign = campaignId !== "" ? campaignId : (held?.id ?? campaigns[0]?.id ?? "");
   // Until its campaign is launched, nothing goes and no time would be true (CR-203).
   const running = campaigns.some((each) => each.id === campaign && each.status === "active");
   const name = item.contact.name ?? item.company.name;
 
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
-    approve.mutate(
-      {
+    // The promise: the pane may show the next prospect before a callback would run (CR-225).
+    approve
+      .mutateAsync({
         path: { contactId: item.contactId },
         body: {
           runId: item.runId,
@@ -123,14 +126,15 @@ export function ApproveDialog({ open, onOpenChange, item, slots, approve }: Appr
           timeZone,
           ...(slots === null ? {} : { slots }),
         },
-      },
-      {
-        onSuccess: () => {
+      })
+      .then(
+        () => {
           toast(rw("review.approve.done", { name }));
           onOpenChange(false);
         },
-      },
-    );
+        // Shown in the dialog, from the change's own error.
+        () => undefined,
+      );
   };
 
   return (
@@ -140,13 +144,19 @@ export function ApproveDialog({ open, onOpenChange, item, slots, approve }: Appr
           <DialogBody>
             <DialogTitle>{rw("review.approve.title", { name })}</DialogTitle>
             <DialogDescription>{rw("review.approve.text")}</DialogDescription>
-            <Choice
-              label={rw("review.approve.campaign")}
-              value={campaign}
-              onChange={setCampaignId}
-              options={campaigns}
-              empty={rw("review.approve.noCampaign")}
-            />
+            {choices.campaigns.isPending || choices.directory.isPending ? (
+              <Loading label={rw("review.approve.campaignsLoading")} />
+            ) : choices.campaigns.isLoadingError ? (
+              <ApiProblem area="review" error={choices.campaigns.error} />
+            ) : (
+              <Choice
+                label={rw("review.approve.campaign")}
+                value={campaign}
+                onChange={setCampaignId}
+                options={campaigns}
+                empty={rw("review.approve.noCampaign")}
+              />
+            )}
             {holder !== null && holder.id !== campaign ? (
               <Notice tone="caution" title={rw("review.approve.heldTitle")}>
                 {rw("review.approve.heldText", {
@@ -180,7 +190,7 @@ export function ApproveDialog({ open, onOpenChange, item, slots, approve }: Appr
               busy={approve.isPending}
               type="submit"
               variant="primary"
-              disabled={approve.isPending || campaign === ""}
+              disabled={campaign === "" || choices.directory.isPending}
             >
               {rw("review.approve.action")}
             </Button>

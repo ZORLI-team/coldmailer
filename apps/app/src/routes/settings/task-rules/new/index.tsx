@@ -24,7 +24,7 @@ function NewRuleScreen() {
   const [first] = useState(() => ruleDraftOf(null));
   let body;
   if (types.isPending) body = <Loading shape="list" label={trw("loading")} />;
-  else if (types.isError) body = <ApiProblem area="tasks" error={types.error} />;
+  else if (types.isLoadingError) body = <ApiProblem area="tasks" error={types.error} />;
   else
     body = (
       <RuleForm

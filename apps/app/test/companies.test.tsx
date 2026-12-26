@@ -207,7 +207,7 @@ describe("importing companies", () => {
     const summary = within(
       await screen.findByRole("region", { name: "What the import adds and skips" }),
     );
-    expect(summary.getByText("1 new companies")).toBeTruthy();
+    expect(summary.getByText("1 new company")).toBeTruthy();
     expect(summary.getByText("1 skipped")).toBeTruthy();
     const skipped = within(summary.getByRole("table", { name: "Rows that were skipped, and why" }));
     expect(skipped.getByText("The domain is not a public web address")).toBeTruthy();

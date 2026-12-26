@@ -9,7 +9,7 @@
  */
 import type { ApiError } from "@ce/client";
 import { Button, CheckboxField, Field, Input } from "@ce/ui";
-import { useState, type SyntheticEvent } from "react";
+import { useEffect, useState, type SyntheticEvent } from "react";
 import { pew } from "./messages.ts";
 import { CompaniesField } from "./companies-field.tsx";
 import { EMPTY_LINES, problemsOf, type LinePart, type PersonaDraft } from "./draft.ts";
@@ -33,6 +33,8 @@ export interface PersonaEditorProps {
   onSave: (draft: PersonaDraft, shared: boolean) => void;
   /** A new persona may be saved as it is and asks who sees it; an edit needs a change. */
   isNew?: boolean;
+  /** Told whether something here is not saved yet. */
+  onDirty?: (dirty: boolean) => void;
   /** The parts to show, for a screen that has them in tabs (CR-153); all of them without it. */
   section?: PersonaSection | undefined;
   /** Told which parts hold what a refused save has to fix. */
@@ -44,7 +46,7 @@ export type PersonaSection = "fits" | "signals";
 
 export function PersonaEditor(props: PersonaEditorProps) {
   const { initial, offer, saveLabel, saving, error, onSave, isNew = false } = props;
-  const { onDiscard, section, onProblemIn } = props;
+  const { onDiscard, onDirty, section, onProblemIn } = props;
   const [draft, setDraft] = useState(initial);
   const [shared, setShared] = useState(false);
   const [tried, setTried] = useState(false);
@@ -52,6 +54,11 @@ export function PersonaEditor(props: PersonaEditorProps) {
   const [submitted, setSubmitted] = useState(false);
   const problems = problemsOf(draft);
   const changed = JSON.stringify(draft) !== JSON.stringify(initial);
+  // A refused save saved nothing, so leaving asks again.
+  const dirty = changed && (error !== null || !submitted);
+  useEffect(() => {
+    onDirty?.(changed);
+  }, [changed, onDirty]);
   const problem = (key: string) => {
     const found = tried ? problems[key] : undefined;
     return found === undefined ? undefined : pew(found);
@@ -116,7 +123,7 @@ export function PersonaEditor(props: PersonaEditorProps) {
           }}
         />
       ) : null}
-      <UnsavedGuard dirty={changed && !submitted} />
+      <UnsavedGuard dirty={dirty} />
       <ApiProblem area="personas" error={error} />
       <div className="ce-app-form__actions">
         <Button

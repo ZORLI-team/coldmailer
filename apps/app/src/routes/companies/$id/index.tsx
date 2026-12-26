@@ -217,7 +217,7 @@ function CompanyScreen() {
   const back = <Link to={APP_ROUTES.companies}>{cow("companies.back")}</Link>;
   let body;
   if (company.isPending) body = <Loading shape="page" label={cow("companies.loadingOne")} />;
-  else if (company.isError) body = <ApiProblem area="companies" error={company.error} />;
+  else if (company.isLoadingError) body = <ApiProblem area="companies" error={company.error} />;
   else
     body = (
       <>

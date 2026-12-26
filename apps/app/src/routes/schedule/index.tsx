@@ -125,7 +125,7 @@ function ScheduleScreen() {
   const schedule = useSchedule();
   let body;
   if (schedule.isPending) body = <Loading shape="list" label={sdw("schedule.loading")} />;
-  else if (schedule.isError) body = <ApiProblem area="campaigns" error={schedule.error} />;
+  else if (schedule.isLoadingError) body = <ApiProblem area="campaigns" error={schedule.error} />;
   else if (schedule.data.items.length === 0)
     body = (
       <EmptyState

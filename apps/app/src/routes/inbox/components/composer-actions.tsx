@@ -30,6 +30,8 @@ import { useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../messages/index.ts";
+import { OFFERS_UPDATE } from "@ce/core/permissions";
+import { useHolds } from "../../../lib/access.ts";
 import { iw } from "./messages.ts";
 import { useThread, type Draft } from "../queries.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
@@ -48,13 +50,14 @@ export function SaveAnswer({ draft, threadId }: SaveAnswerProps) {
   const save = useAddApprovedAnswer({
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["getOffer"] }),
   });
+  const maySave = useHolds(OFFERS_UPDATE) !== false;
   const [open, setOpen] = useState(false);
   const items = offers.data?.items ?? [];
   const preferred = items.find((offer) => offer.usedForDrafts) ?? items[0];
   const [offerId, setOfferId] = useState<string | null>(null);
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
-  if (preferred === undefined) return null;
+  if (preferred === undefined || !maySave) return null;
   const target = items.find((offer) => offer.id === offerId) ?? preferred;
   const start = () => {
     setOfferId(preferred.id);

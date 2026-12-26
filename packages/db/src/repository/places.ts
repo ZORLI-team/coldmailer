@@ -38,11 +38,18 @@ const ENROLMENT = `case
     then 'replied:' || e.stop_reason
   else 'stopped:' || coalesce(e.stop_reason, '') end`;
 
-/** Whether a do-not-contact domain covers `domain`: itself or one of the two above it. */
+/** Whether a do-not-contact domain covers `domain`: itself or one of the three above it. */
 function onList(domain: string, workspace: string): string {
   const above = (inner: string) => `substr(${inner}, instr(${inner}, '.') + 1)`;
-  const names = [domain, above(domain), above(above(domain))].join(", ");
+  const names = [domain, above(domain), above(above(domain)), above(above(above(domain)))].join(
+    ", ",
+  );
   return `exists (select 1 ${rows("dnc_domains", "n", workspace)} and n.domain in (${names}))`;
+}
+
+/** Whether a do-not-contact domain covers a row of `companies`, for its scoped reads. */
+export function companyOnDoNotContact(): SQL {
+  return sql.raw(onList("companies.domain", "companies.workspace_id"));
 }
 
 /** The lines that place a company; `id` and `workspace` name the outer row's columns. */

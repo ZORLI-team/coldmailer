@@ -181,7 +181,7 @@ function List({ search, nameOf }: { search: TasksSearch; nameOf: PersonName }) {
   const tasks = useTaskPage(group, search.type, page);
   let body;
   if (tasks.isPending) body = <Loading shape="list" label={tkw("loading")} />;
-  else if (tasks.isError) body = <ApiProblem area="tasks" error={tasks.error} />;
+  else if (tasks.isLoadingError) body = <ApiProblem area="tasks" error={tasks.error} />;
   else if (tasks.data.items.length === 0)
     body = <EmptyState title={tkw(`empty.${group}`)} text={tkw(`empty.${group}Text`)} />;
   else body = <Rows tasks={tasks.data.items} search={search} nameOf={nameOf} />;

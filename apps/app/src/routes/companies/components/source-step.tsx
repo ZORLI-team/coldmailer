@@ -32,7 +32,7 @@ export function SourceStep({
   onDomains: (domains: string) => void;
 }) {
   const [domains, setDomains] = useState("");
-  const [tooLarge, setTooLarge] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
   return (
     <section className="ce-import__step" aria-label={cow("companies.source.label")}>
       <SegmentedControl
@@ -55,19 +55,25 @@ export function SourceStep({
             onFiles={(files) => {
               const [file] = files;
               if (file === undefined) return;
-              void readText(file).then((text) => {
-                if (text.length > IMPORT_CSV_MAX_CHARACTERS) {
-                  setTooLarge(file.name);
-                  return;
-                }
-                setTooLarge(null);
-                onFile({ text, fileName: file.name });
-              });
+              const { name } = file;
+              readText(file).then(
+                (text) => {
+                  if (text.length > IMPORT_CSV_MAX_CHARACTERS) {
+                    setProblem(cow("companies.source.tooLarge", { name }));
+                    return;
+                  }
+                  setProblem(null);
+                  onFile({ text, fileName: name });
+                },
+                () => {
+                  setProblem(cow("companies.source.unreadable", { name }));
+                },
+              );
             }}
           />
-          {tooLarge === null ? null : (
+          {problem === null ? null : (
             <Notice tone="caution" title={t("companies.problemTitle")} role="alert">
-              {cow("companies.source.tooLarge", { name: tooLarge })}
+              {problem}
             </Notice>
           )}
         </>

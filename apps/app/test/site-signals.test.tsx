@@ -122,7 +122,7 @@ describe("site signals", () => {
     await screen.findByRole("heading", { level: 2, name: "Signals on their site" });
     expect(screen.getByText("Has a Google Ads tag")).toBeTruthy();
     expect(screen.getByText(QUOTE)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Copperleaf Digital" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: /^Copperleaf Digital/ }).getAttribute("href")).toBe(
       "https://copperleafdigital.example/",
     );
     expect(

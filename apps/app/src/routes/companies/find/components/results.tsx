@@ -25,6 +25,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
+import { t } from "../../../../messages/index.ts";
 import { useImportSteps } from "../../queries.ts";
 import { useFoundPage, type Found, type Search } from "../queries.ts";
 import { fcw } from "./messages.ts";
@@ -51,7 +52,7 @@ function FoundRow(props: { found: Found; picked: boolean; onPick: (picked: boole
           </span>
         )}
         <span className="ce-companies__secondary ui-small">
-          <TextLink href={`https://${domain}`} target="_blank" rel="noreferrer">
+          <TextLink href={`https://${domain}`} external externalHint={t("link.newTab")}>
             {domain}
           </TextLink>
         </span>
@@ -125,8 +126,15 @@ export function Results({ search }: { search: Search }) {
     add.mutate(
       { body: { source: "discovery", companies } },
       {
-        onSuccess: () => {
-          setAdded(new Set([...added, ...picked.keys()]));
+        onSuccess: (done) => {
+          // One left out for another reason is not in the workspace, so it can be picked again.
+          const left = new Set(
+            done.skipped
+              .filter(({ reason }) => reason !== "already_in_workspace")
+              .map(({ row }) => companies[row - 1]?.domain),
+          );
+          const here = companies.map(({ domain }) => domain).filter((each) => !left.has(each));
+          setAdded(new Set([...added, ...here]));
           setPicked(new Map());
         },
       },

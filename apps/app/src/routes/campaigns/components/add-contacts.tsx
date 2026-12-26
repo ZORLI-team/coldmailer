@@ -62,7 +62,7 @@ function NewPeople({ campaign }: { campaign: Campaign }) {
 
   if (people.isPending) return <Loading shape="row" label={lw("campaigns.add.loading")} />;
   // A campaign may target a teammate's personal persona, whose people only they see.
-  if (people.isError)
+  if (people.isLoadingError)
     return people.error.code === "persona.not_found" ? null : (
       <ApiProblem area="review" error={people.error} />
     );

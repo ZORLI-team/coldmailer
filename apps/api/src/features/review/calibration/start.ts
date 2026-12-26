@@ -17,8 +17,8 @@ import {
   and,
   calibrations,
   companies,
+  companyOnDoNotContact,
   desc,
-  dncDomains,
   eq,
   inArray,
   isNull,
@@ -44,7 +44,7 @@ async function sampleOf(starter: ResearchStarter, workspaceId: Id<"ws">): Promis
   const idle = and(
     not(companyBeingEmailed(workspace)),
     isNull(companies.archivedAt),
-    notInArray(companies.domain, workspace.values(dncDomains, dncDomains.domain)),
+    not(companyOnDoNotContact()),
   );
   const fresh = await workspace.select(companies, {
     where: and(

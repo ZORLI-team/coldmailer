@@ -21,9 +21,14 @@ export function useMoveBack() {
   return useMoveBackCompany({
     onSuccess: () =>
       Promise.all(
-        ["listRejectedCompanies", "getReviewQueue"].map((key) =>
-          queryClient.invalidateQueries({ queryKey: [key] }),
-        ),
+        [
+          "listRejectedCompanies",
+          "listReviewQueue",
+          "listCompanies",
+          "countPlaces",
+          "getCompany",
+          "getCompanyFit",
+        ].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
       ),
   });
 }

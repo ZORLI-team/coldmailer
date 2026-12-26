@@ -79,7 +79,7 @@ function TaskRulesScreen() {
 
   let body;
   if (rules.isPending) body = <Loading shape="list" label={trw("loading")} />;
-  else if (rules.isError) body = <ApiProblem area="tasks" error={rules.error} />;
+  else if (rules.isLoadingError) body = <ApiProblem area="tasks" error={rules.error} />;
   else if (rules.data.items.length === 0)
     body = <EmptyState title={trw("empty")} text={trw("emptyText")} />;
   else

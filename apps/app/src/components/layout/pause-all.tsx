@@ -6,18 +6,21 @@
  * workspace, inside a campaign or not, and holds each enrolment where it is;
  * replies a person approves still go. While it is on, the same button
  * resumes sending, which wakes the held enrolments. Changing it needs
- * `settings.update` (Owners and Admins).
+ * `settings.update` (Owners and Admins); nobody else sees the button.
  */
 import { useGetSetting, useUpdateSetting } from "@ce/client";
 import { useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { Button, Icon, cn, toast } from "@ce/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { SETTINGS_UPDATE } from "@ce/core/permissions";
+import { useHolds } from "../../lib/access.ts";
 import { ConfirmDialog } from "../confirm-dialog.tsx";
 import { st } from "./messages.ts";
 
 /** The workspace settings section of the safety stop (`apps/api/src/features/sequences/settings.ts`). */
 const SECTION = "sending_pause";
+const FORBIDDEN = 403;
 
 function useSendingPause(enabled: boolean) {
   const queryClient = useQueryClient();
@@ -30,6 +33,10 @@ function useSendingPause(enabled: boolean) {
   return {
     paused: stored?.value["paused"] === true,
     ready: stored !== undefined,
+    /** It could not be read: the button then reads it again. */
+    unread: stored === undefined && setting.isError,
+    reading: setting.isFetching && stored === undefined,
+    read: () => void setting.refetch(),
     busy: save.isPending,
     set: (paused: boolean, onSettled: () => void) => {
       if (stored === undefined) return;
@@ -39,8 +46,8 @@ function useSendingPause(enabled: boolean) {
           onSuccess: () => {
             toast(st(paused ? "pauseAll.done" : "pauseAll.resumed"));
           },
-          onError: () => {
-            toast(st("pauseAll.failed"));
+          onError: (error) => {
+            toast(st(error.status === FORBIDDEN ? "pauseAll.forbidden" : "pauseAll.failed"));
           },
           onSettled,
         },
@@ -59,15 +66,20 @@ export function PauseAllButton({ className, inPage = false }: PauseAllButtonProp
   const [confirming, setConfirming] = useState(false);
   const workspace = useSaaSWorkspaces().currentWorkspace;
   const pause = useSendingPause(workspace !== null);
+  const holds = useHolds(SETTINGS_UPDATE);
   const resume = pause.paused;
+  // Only an Owner or Admin changes it, so nobody else is offered it (CR-225).
+  if (holds === false) return null;
   return (
     <>
       <Button
         variant={resume ? "secondary" : "caution"}
         className={cn(!inPage && "ce-app-pause", className)}
-        disabled={!pause.ready}
+        disabled={!pause.ready && !pause.unread}
+        busy={pause.unread && pause.reading}
         onClick={() => {
-          setConfirming(true);
+          if (pause.unread) pause.read();
+          else setConfirming(true);
         }}
       >
         <Icon name={resume ? "resume" : "pauseSending"} />

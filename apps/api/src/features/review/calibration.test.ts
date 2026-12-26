@@ -73,6 +73,9 @@ describe("calibration", () => {
     const workspace = db().forWorkspace(setUp.workspaceId);
     const [row] = await workspace.select(companies, { where: eq(companies.id, blocked ?? "") });
     await workspace.update(companies, { archivedAt: 1 }, eq(companies.id, gone ?? ""));
+    // The list holds the domain above the company's own, which covers it too (CR-225).
+    const own = `mail.eu.uk.${row?.domain ?? ""}`;
+    await workspace.update(companies, { domain: own }, eq(companies.id, blocked ?? ""));
     await workspace.insert(dncDomains, {
       ...{ domain: row?.domain ?? "", source: "manual", addedBy: "test" },
     });

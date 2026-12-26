@@ -7,6 +7,7 @@
  */
 import { Evidence, StatusChip, TextLink } from "@ce/ui";
 import { formatDate } from "../../../lib/format.ts";
+import { t } from "../../../messages/index.ts";
 import { cow } from "./messages.ts";
 import type { OwnSignalSeen, SiteSignal } from "../queries.ts";
 
@@ -41,7 +42,9 @@ export function SiteSignals({ signals }: { signals: readonly SiteSignal[] }) {
               source={
                 <>
                   {each.sourceUrl === null ? null : (
-                    <TextLink href={each.sourceUrl}>{each.pageTitle ?? each.sourceUrl}</TextLink>
+                    <TextLink href={each.sourceUrl} external externalHint={t("link.newTab")}>
+                      {each.pageTitle ?? each.sourceUrl}
+                    </TextLink>
                   )}{" "}
                   {cow("companies.signals.inCode", { date: formatDate(each.observedAt) })}
                 </>
@@ -85,7 +88,9 @@ export function OwnSignalsSeen({ signals }: { signals: readonly OwnSignalSeen[] 
               source={
                 <>
                   {each.sourceUrl === null ? null : (
-                    <TextLink href={each.sourceUrl}>{each.pageTitle ?? each.sourceUrl}</TextLink>
+                    <TextLink href={each.sourceUrl} external externalHint={t("link.newTab")}>
+                      {each.pageTitle ?? each.sourceUrl}
+                    </TextLink>
                   )}{" "}
                   {cow("companies.ownSignals.seen", { date: formatDate(each.observedAt ?? 0) })}
                 </>

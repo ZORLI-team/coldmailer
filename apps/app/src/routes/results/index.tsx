@@ -159,7 +159,7 @@ function ResultsScreen() {
   const results = useResults(period);
   let body;
   if (results.isPending) body = <Loading shape="list" label={rsw("results.loading")} />;
-  else if (results.isError) body = <ApiProblem area="results" error={results.error} />;
+  else if (results.isLoadingError) body = <ApiProblem area="results" error={results.error} />;
   else if (results.data.totals.sent === 0 && results.data.byModel.length === 0)
     body = (
       <EmptyState

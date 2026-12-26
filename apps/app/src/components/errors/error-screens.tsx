@@ -67,7 +67,11 @@ export function MaintenanceScreen() {
   );
 }
 
-/** A page that failed: the reference to quote when it came from the API, and a retry. */
+/**
+ * A page that failed: the reference to quote when it came from the API, and a
+ * retry. Anything else is often a file the browser could not load, which it
+ * keeps as failed until the page reloads (CR-225).
+ */
 export function GeneralErrorScreen({ error, reset }: Partial<ErrorComponentProps>) {
   const router = useRouter();
   const reference = isApiError(error) ? error.correlationId : null;
@@ -81,6 +85,7 @@ export function GeneralErrorScreen({ error, reset }: Partial<ErrorComponentProps
         <Button
           variant="primary"
           onClick={() => {
+            if (!isApiError(error)) window.location.reload();
             reset?.();
             void router.invalidate();
           }}

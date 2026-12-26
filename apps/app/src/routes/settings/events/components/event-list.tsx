@@ -105,7 +105,7 @@ export function EventList() {
   const next = events.data?.nextCursor ?? null;
   let body;
   if (events.isPending) body = <Loading shape="list" label={evw("events.loading")} />;
-  else if (events.isError) body = <ApiProblem area="events" error={events.error} />;
+  else if (events.isLoadingError) body = <ApiProblem area="events" error={events.error} />;
   else if (events.data.items.length === 0)
     body = <EmptyState title={evw("events.list.emptyTitle")} text={evw("events.list.emptyText")} />;
   else

@@ -3,8 +3,10 @@
  * retryable is retried, once; a refusal or a missing page is shown at once.
  */
 import { isApiError } from "@ce/client";
-import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
+import { toast } from "@ce/ui";
+import { MutationCache, QueryCache, QueryClient, type Query } from "@tanstack/react-query";
 import { isPublicPath } from "../config/public-paths.ts";
+import { t } from "../messages/index.ts";
 import { missingKeys, reportMissingKeys } from "./permission-keys.ts";
 import { RECENT_SIGN_IN_CODE, requestReauth, SIGNED_OUT_CODE } from "./reauth.ts";
 
@@ -21,9 +23,24 @@ function onError(error: unknown): void {
   if (missingKeys(error)) reportMissingKeys();
 }
 
+/** The person may no longer read it, or it is gone. */
+const NOT_THEIRS: ReadonlySet<number> = new Set([403, 404]);
+
+/**
+ * Reading again what a screen already shows can fail. The screen keeps what
+ * it has, with one toast that says it may be out of date (CR-225); what the
+ * person may no longer read leaves the screen, which then says why.
+ */
+function onQueryError(error: unknown, query: Query<unknown, unknown>): void {
+  onError(error);
+  if (query.state.data === undefined) return;
+  if (isApiError(error) && NOT_THEIRS.has(error.status)) query.setState({ data: undefined });
+  else toast(t("app.outOfDate"), { id: "out-of-date" });
+}
+
 export function createQueryClient(): QueryClient {
   return new QueryClient({
-    queryCache: new QueryCache({ onError }),
+    queryCache: new QueryCache({ onError: onQueryError }),
     mutationCache: new MutationCache({ onError }),
     defaultOptions: {
       queries: {

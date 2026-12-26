@@ -46,7 +46,7 @@ function Webhooks({ onRemove }: { onRemove: (endpoint: WebhookEndpoint) => void 
   const changes = useDeveloperChanges();
   const [shown, setShown] = useState<string | null>(null);
   if (endpoints.isPending) return <ListLoading />;
-  if (endpoints.isError) return <ApiProblem area="developers" error={endpoints.error} />;
+  if (endpoints.isLoadingError) return <ApiProblem area="developers" error={endpoints.error} />;
   const { items, events } = endpoints.data;
   const showing = items.find((each) => each.id === shown) ?? null;
   return (
@@ -103,7 +103,7 @@ function Keys({ onRevoke }: { onRevoke: (key: ApiKey) => void }) {
   const keys = useKeys();
   const changes = useDeveloperChanges();
   if (keys.isPending) return <ListLoading />;
-  if (keys.isError) return <ApiProblem area="developers" error={keys.error} />;
+  if (keys.isLoadingError) return <ApiProblem area="developers" error={keys.error} />;
   const { items, roles } = keys.data;
   return (
     <>

@@ -20,6 +20,7 @@ import { PermissionKeysNotice } from "./permission-keys-notice.tsx";
 import { PhoneTabBar, PhoneTopBar } from "./phone-bars.tsx";
 import { MAIN_ID, SkipToMain } from "./skip-to-main.tsx";
 import { useViewport } from "./viewport.ts";
+import { WorkspaceNotice } from "./workspace-notice.tsx";
 
 /** The setup bar (CR-151) loads only for a tab working through the steps. */
 const SetupPath = lazy(async () => ({
@@ -60,6 +61,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <PhoneTopBar onOpenMenu={openMenu} onOpenCommand={openCommand} tabs={tabs} />
         ) : null}
         <main id={MAIN_ID} tabIndex={-1} className="ce-app__main">
+          <WorkspaceNotice />
           <PermissionKeysNotice />
           {setup ? (
             <Suspense fallback={null}>

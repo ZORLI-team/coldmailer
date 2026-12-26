@@ -5,6 +5,7 @@
  */
 import type { Schemas } from "@ce/client";
 import type { TaskField } from "../queries.ts";
+import { numberOf } from "../../../lib/number-of.ts";
 import { tkw } from "./messages.ts";
 
 type Value = Schemas.TaskValue;
@@ -31,11 +32,6 @@ export function textOf(field: TaskField, value: Value | null | undefined): strin
         : (field.options ?? []).map((column) => String(item[column] ?? "")).join(` ${COLUMN} `),
     )
     .join("\n");
-}
-
-function numberOf(text: string): number | null {
-  const value = Number(text.replaceAll(",", ""));
-  return Number.isFinite(value) ? value : null;
 }
 
 /** An empty cell is null, and a plain number stays one ("012" is text). */

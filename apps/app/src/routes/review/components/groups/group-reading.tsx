@@ -97,7 +97,7 @@ export function GroupReading({ id, open }: { id: string; open: OpenEmail | undef
         </div>
         {group.isPending ? (
           <Loading shape="list" label={rw("group.loading")} />
-        ) : group.isError ? (
+        ) : group.isLoadingError ? (
           <ApiProblem area="review" error={group.error} />
         ) : (
           <>
