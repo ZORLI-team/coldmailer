@@ -13,3 +13,11 @@ export function scopeColumns() {
     updatedAt: integer("updated_at").notNull(),
   };
 }
+
+/**
+ * The stage a person or company was at when it was last worked out (CR-230),
+ * for counting and filtering by it. Triggers note in `place_marks` whose
+ * place may have changed and `refreshPlaces` works those out again: read
+ * `personPlace()` and `companyPlace()` for a row on screen.
+ */
+export const stageColumn = () => ({ stage: text("stage") });

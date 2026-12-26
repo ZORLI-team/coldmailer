@@ -568,6 +568,13 @@
       "when": 1798276122432,
       "tag": "0081_scale_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "6",
+      "when": 1798281836471,
+      "tag": "0082_stored_stages",
+      "breakpoints": true
     }
   ]
 }

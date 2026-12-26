@@ -4,7 +4,7 @@
  */
 import { z } from "@hono/zod-openapi";
 import { LIST_FILTER_VALUES_MAX, SEARCH_QUERY_MAX_CHARACTERS } from "@ce/core/constants";
-import { containsAny, eq, gte, inJsonList, lt, or, type SQL, type SQLiteColumn } from "@ce/db";
+import { eq, gte, inJsonList, lt, type SQL, type SQLiteColumn } from "@ce/db";
 import type { ListFilter } from "./define.ts";
 
 /** A field whose values `value` describes, given once or more; `where` keeps the rows of any of them. */
@@ -40,11 +40,8 @@ export const equals = (
   schema: z.ZodType<string | undefined>,
 ): ListFilter<string> => ({ schema, where: (value) => eq(column, value) });
 
-/** `q`: rows with the words in any of `columns`, in any case. It reads every row, so no index answers it. */
-export const containing = (
-  columns: readonly SQLiteColumn[],
-  description: string,
-): ListFilter<string> => ({
+/** `q`: text someone typed. Which rows have it is the feature's to say: an index may answer it. */
+export const searchText = (description: string): ListFilter<string> => ({
   schema: z
     .string()
     .trim()
@@ -52,7 +49,7 @@ export const containing = (
     .max(SEARCH_QUERY_MAX_CHARACTERS)
     .optional()
     .meta({ description, example: "copperleaf" }),
-  where: (words) => or(...columns.map((column) => containsAny(column, [words]))),
+  where: () => undefined,
 });
 
 const time = z.coerce.number().int().nonnegative().optional();

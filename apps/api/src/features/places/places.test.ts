@@ -74,6 +74,10 @@ async function personAt(workspaceId: Id<"ws">, companyId: string, over = {}): Pr
 async function placeOf(as: As, id: string): Promise<PersonPlace> {
   const found = (await people(as)).items.find((each) => each.id === id);
   if (found === undefined) throw new Error(`${id} is hidden`);
+  // CR-230: the stored stage, which the filter and the counts read, says the same.
+  const alike = (await people(as, `?stage=${found.stage}`)).items.map((each) => each.id);
+  expect(alike, found.stage).toContain(id);
+  expect((await counts(as)).people[found.stage]).toBe(alike.length);
   return found;
 }
 

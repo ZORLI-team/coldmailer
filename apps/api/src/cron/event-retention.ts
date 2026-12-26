@@ -5,13 +5,14 @@
  * place in the directory falls on that minute (so a large instance is spread
  * over the hour; the instance's own events go at minute 0) and deletes their
  * dispatched events and processed marks older than EVENT_RETENTION_DAYS, a
- * part at a time (CR-229).
+ * part at a time (CR-229). A workspace's marks go after EVENT_MARK_RETENTION_DAYS (CR-230).
  * An event a dead letter still waits on is kept, so it can be replayed.
  * Undispatched events are never deleted: the outbox sweep still owes them.
  * Expired idempotency keys of create requests go in the same pass.
  */
 import {
   ADDRESS_CHECK_SENDS_WINDOW_MINUTES,
+  EVENT_MARK_RETENTION_DAYS,
   EVENT_PURGE_HOUR_UTC,
   EVENT_PURGE_PARTS_MAX,
   EVENT_PURGE_ROWS,
@@ -25,6 +26,7 @@ import { MINUTES_PER_HOUR, MS_PER_DAY, MS_PER_MINUTE, MS_PER_SECOND } from "@ce/
 import {
   and,
   deadLetters,
+  eq,
   gte,
   addressChecks,
   idempotencyKeys,
@@ -85,9 +87,19 @@ async function purgeLog(
     lt(outboxEvents.createdAt, cutoff),
     kept.length === 0 ? undefined : not(inJsonList(outboxEvents.id, kept)),
   );
+  // The instance's own marks also say when BuildBase last called, so they stay as long as events.
+  const marksKept =
+    repository.workspaceId === null ? EVENT_RETENTION_DAYS : EVENT_MARK_RETENTION_DAYS;
   const oldMarks = and(
-    lt(processedEvents.createdAt, cutoff),
+    lt(processedEvents.createdAt, runtime.now() - marksKept * MS_PER_DAY),
     kept.length === 0 ? undefined : not(inJsonList(processedEvents.eventId, kept)),
+    // An event still owed is sent again: its marks say which handlers are done.
+    not(
+      repository.exists(
+        outboxEvents,
+        and(isNull(outboxEvents.dispatchedAt), eq(outboxEvents.id, processedEvents.eventId)),
+      ),
+    ),
   );
   let deleted = 0;
   for (let part = 0; part < EVENT_PURGE_PARTS_MAX; part += 1) {

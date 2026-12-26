@@ -174,6 +174,8 @@ describe("the alert check", () => {
       "approval_reminders",
       "follow_ups",
       "tasks",
+      "stored_stages",
+      "table_statistics",
       "unattended_tasks",
       "tracking_domains",
       "tracking_retention",

@@ -262,6 +262,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   DLQ_ALERT_MINUTES: policy(15, "minutes", "instance"),
   QUEUE_LAG_ALERT_MINUTES: policy(10, "minutes", "instance"),
   EVENT_RETENTION_DAYS: policy(365, "days", "fixed"),
+  EVENT_MARK_RETENTION_DAYS: policy(30, "days", "fixed"),
   EVENTS_PAGE_SIZE: policy(50, "rows", "fixed"),
   // Integrations
   WEBHOOK_REPLAY_WINDOW_SECONDS: policy(300, "seconds", "fixed"),

@@ -34,6 +34,7 @@ import {
   eq,
   mailboxAppLinks,
   ne,
+  placeMarks,
   sendingDomainRechecks,
   sequenceAddresses,
   settings,
@@ -95,6 +96,8 @@ async function purgeRows(runtime: EventRuntime, workspaceId: Id<"ws">) {
     ),
     instance.deleteSome(webhookRetries, limit, eq(webhookRetries.deliveryWorkspaceId, workspaceId)),
     instance.deleteSome(trackingExpiry, limit, eq(trackingExpiry.eventsWorkspaceId, workspaceId)),
+    // Deleting the rows above marked them again (CR-230).
+    workspace.deleteSome(placeMarks, limit),
     instance.deleteSome(webhookLogExpiry, limit, eq(webhookLogExpiry.logWorkspaceId, workspaceId)),
   );
   const results: unknown[][] = await runtime.db.batch(queries);

@@ -15,7 +15,7 @@ export {
 } from "./define.ts";
 export { ANY_COLUMN, EVERY_FIELD, itemFields, type Chosen, type ItemFields } from "./fields.ts";
 export { LIST_ERRORS } from "./errors.ts";
-export { anyOf, anyWhere, containing, equals, since, until } from "./filters.ts";
+export { anyOf, anyWhere, equals, searchText, since, until } from "./filters.ts";
 export { afterText, afterValue, BY_OFFSET, BY_PAGE } from "./legacy.ts";
 export { itemsOf } from "./short.ts";
 export { listRead, pageQuery, readPage, type ListQuery, type ListRead, type Page } from "./read.ts";

@@ -300,6 +300,7 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `DLQ_ALERT_MINUTES`       | `15`                             | minutes | instance  | Alert when a dead letter is older than this.                                                                                                        |
 | `QUEUE_LAG_ALERT_MINUTES` | `10`                             | minutes | instance  | Alert when a queue is this far behind.                                                                                                              |
 | `EVENT_RETENTION_DAYS`    | `365`                            | days    | fixed    | How long events are kept: dispatched events and processed marks older than this are deleted daily, except an event a dead letter waits on (CR-123). |
+| `EVENT_MARK_RETENTION_DAYS` | `30`                             | days    | fixed    | How long a workspace's processed marks are kept (which handler took which event), except those a dead letter waits on; the events stay EVENT_RETENTION_DAYS (CR-230). |
 | `EVENTS_PAGE_SIZE`        | `50`                             | rows    | fixed     | Most events or dead letters per page of the event explorer API.                                                                                     |
 
 ## Integrations
@@ -476,6 +477,17 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `TASK_RULE_ANSWER_WAIT_MAX_HOURS`      | `168`   | hours         | fixed | The most it may be set to (CR-185).                                                                                                                            |
 | `TASK_AGENT_RATE_LIMIT_REQUESTS`       | `60`    | requests      | fixed | Most calls about its tasks one agent may make in one TASK_AGENT_RATE_LIMIT_PERIOD_SECONDS; more answer `assistant.slow_down` (CR-185).                         |
 | `TASK_AGENT_RATE_LIMIT_PERIOD_SECONDS` | `60`    | seconds       | fixed | The window of one agent's limit (Cloudflare's rate limiting binding takes 10 or 60) (CR-185).                                                                  |
+
+## Stored stages, search and export
+
+| Name                           | Value  | Unit       | Scope | Meaning                                                    |
+| ------------------------------ | ------ | ---------- | ----- | ---------------------------------------------------------- |
+| `SEARCH_INDEX_MATCHES_MAX` | `20000` | rows | fixed | Most rows the search index may find for a text before the list compares its rows in order instead (CR-230). |
+| `EXPORT_ROW_IDS` | `50000` | rows | fixed | Most row numbers a workspace export looks up at a time, to read its pages by (CR-230). |
+| `PLACE_REFRESH_MARKS`          | `500`  | marks      | fixed | Most changes one part of working out stored stages again takes (CR-230). |
+| `PLACE_REFRESH_PARTS_PER_READ` | `4`    | parts      | fixed | Most parts a count or a filter by stage works out before it answers (CR-230). |
+| `PLACE_REFRESH_PARTS_PER_RUN`  | `20`   | parts      | fixed | Most parts the every-minute job works out for one workspace (CR-230). |
+| `PLACE_REFRESH_WORKSPACES`     | `10`   | workspaces | fixed | Most workspaces one run of that job works stages out for (CR-230). |
 
 ## Budgets
 

@@ -130,6 +130,13 @@ export const LATER_POLICY_CONSTANTS = Object.freeze({
   TASK_RULE_ANSWER_WAIT_MAX_HOURS: policy(168, "hours", "fixed"),
   TASK_AGENT_RATE_LIMIT_REQUESTS: policy(60, "requests", "fixed"),
   TASK_AGENT_RATE_LIMIT_PERIOD_SECONDS: policy(60, "seconds", "fixed"),
+  // Stored stages
+  SEARCH_INDEX_MATCHES_MAX: policy(20_000, "rows", "fixed"),
+  EXPORT_ROW_IDS: policy(50_000, "rows", "fixed"),
+  PLACE_REFRESH_MARKS: policy(500, "marks", "fixed"),
+  PLACE_REFRESH_PARTS_PER_READ: policy(4, "parts", "fixed"),
+  PLACE_REFRESH_PARTS_PER_RUN: policy(20, "parts", "fixed"),
+  PLACE_REFRESH_WORKSPACES: policy(10, "workspaces", "fixed"),
   // Budgets
   API_BUNDLE_MAX_KB: policy(3072, "KB compressed", "fixed"),
   APP_INITIAL_JS_MAX_KB: policy(250, "KB gzip", "fixed"),

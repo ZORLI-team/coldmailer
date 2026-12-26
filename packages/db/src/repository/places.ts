@@ -38,13 +38,25 @@ const ENROLMENT = `case
     then 'replied:' || e.stop_reason
   else 'stopped:' || coalesce(e.stop_reason, '') end`;
 
-/** Whether a do-not-contact domain covers `domain`: itself or one of the three above it. */
-function onList(domain: string, workspace: string): string {
+/** `domain` and the three above it: a do-not-contact domain covers those below it. */
+function domainAndAbove(domain: string): readonly string[] {
   const above = (inner: string) => `substr(${inner}, instr(${inner}, '.') + 1)`;
-  const names = [domain, above(domain), above(above(domain)), above(above(above(domain)))].join(
-    ", ",
-  );
+  return [domain, above(domain), above(above(domain)), above(above(above(domain)))];
+}
+
+/** Whether a do-not-contact domain covers `domain`. */
+function onList(domain: string, workspace: string): string {
+  const names = domainAndAbove(domain).join(", ");
   return `exists (select 1 ${rows("dnc_domains", "n", workspace)} and n.domain in (${names}))`;
+}
+
+/** Whether any of these domains covers a row of `companies`, or the address of a row of `contacts`. */
+export function onAnyDomain(whose: "company" | "person", domains: SQL): SQL {
+  const names = domainAndAbove(whose === "company" ? "companies.domain" : ADDRESS_DOMAIN);
+  return sql`(${sql.join(
+    names.map((name) => sql`${sql.raw(name)} in ${domains}`),
+    sql` or `,
+  )})`;
 }
 
 /** Whether a do-not-contact domain covers a row of `companies`, for its scoped reads. */
@@ -156,12 +168,6 @@ export function enrolledStranger(): SQL {
       and (c.id = enrollments.contact_id or c.email = enrollments.address))
     and not exists (select 1 ${rows("enrollments", "l", "enrollments.workspace_id")}
       and l.address = enrollments.address and l.id > enrollments.id)`);
-}
-
-/** Whether a place is at this stage. */
-export function placeIsAt(place: SQL<string>, stage: string): SQL {
-  const prefix = `${stage}:`;
-  return sql`substr(${place}, 1, ${prefix.length}) = ${prefix}`;
 }
 
 /** An enrolment whose next email has been `sending` since `before` or longer, by the email's key. */

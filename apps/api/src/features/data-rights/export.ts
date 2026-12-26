@@ -13,9 +13,16 @@
  * is in the zip. Other members' private mailbox content is left out
  * (`export-private.ts`).
  */
-import { EXPORT_READ_ROWS } from "@ce/core/constants";
+import { EXPORT_READ_ROWS, EXPORT_ROW_IDS } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
-import { rowOrder, workspaceTables, type ScopedRepository, type ScopedTable } from "@ce/db";
+import {
+  rowOrder,
+  writtenAfter,
+  writtenAt,
+  workspaceTables,
+  type ScopedRepository,
+  type ScopedTable,
+} from "@ce/db";
 import { PRIVATE_CONTENT_COLUMNS, type Redact } from "./export-private.ts";
 import { EXPORT_LIMITS, MultipartSink, type MultipartLimits } from "./stream/multipart.ts";
 import { StreamingZip } from "./stream/zip-stream.ts";
@@ -73,6 +80,25 @@ function withoutColumns(row: object, omitted: readonly string[]): Record<string,
   return Object.fromEntries(Object.entries(row).filter(([key]) => !omitted.includes(key)));
 }
 
+/**
+ * Which rows each page holds. They are looked up EXPORT_ROW_IDS at a time, so
+ * no page reads its way past the pages before it, however long the table is.
+ */
+async function* rowPages(repository: ScopedRepository, table: ScopedTable) {
+  for (let last = 0; ;) {
+    const found = await repository.aggregate(
+      table,
+      { row: rowOrder },
+      { where: writtenAfter(last), orderBy: [rowOrder], limit: EXPORT_ROW_IDS, groupBy: [] },
+    );
+    const rows = found.map(({ row }) => row);
+    for (let at = 0; at < rows.length; at += EXPORT_READ_ROWS)
+      yield rows.slice(at, at + EXPORT_READ_ROWS);
+    last = rows.at(-1) ?? last;
+    if (rows.length < EXPORT_ROW_IDS) return;
+  }
+}
+
 /** The table's rows as JSON Lines, one page of EXPORT_READ_ROWS per chunk; counts each row. */
 async function* tableLines(
   repository: ScopedRepository,
@@ -81,20 +107,15 @@ async function* tableLines(
 ): AsyncGenerator<Uint8Array> {
   const { name, table, omitted, redact } = source;
   const encoder = new TextEncoder();
-  for (let offset = 0; ; offset += EXPORT_READ_ROWS) {
+  for await (const rows of rowPages(repository, table)) {
     const page = await repository.select(table, {
+      where: writtenAt(rows),
       orderBy: [rowOrder],
-      limit: EXPORT_READ_ROWS,
-      offset,
     });
     counted(page.length);
-    if (page.length > 0)
-      yield encoder.encode(
-        page
-          .map((row) => `${JSON.stringify(redact(name, withoutColumns(row, omitted)))}\n`)
-          .join(""),
-      );
-    if (page.length < EXPORT_READ_ROWS) return;
+    yield encoder.encode(
+      page.map((row) => `${JSON.stringify(redact(name, withoutColumns(row, omitted)))}\n`).join(""),
+    );
   }
 }
 

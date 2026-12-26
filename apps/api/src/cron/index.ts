@@ -17,6 +17,7 @@ import {
 import { remindApprovers } from "../features/approval/index.ts";
 import { dueFollowUps } from "../features/contacts/outcomes/index.ts";
 import { exportExpirer } from "../features/data-rights/index.ts";
+import { refreshStalePlaces } from "../features/places/index.ts";
 import { recheckSendingDomains } from "../features/domains/index.ts";
 import { unattendedJob, wakeTasks } from "../features/tasks/index.ts";
 import { checkTrackingDomains } from "../features/tracking-domains/index.ts";
@@ -26,6 +27,7 @@ import { checkAlerts } from "../observability/alerts.ts";
 import { archivedWorkspacePurge } from "./archived-purge.ts";
 import { purgeOldEvents } from "./event-retention.ts";
 import { sweepOutbox } from "./outbox-sweep.ts";
+import { refreshStatistics } from "./table-statistics.ts";
 
 /** The cron expression that runs every `seconds` (a whole number of minutes). */
 export function cronEvery(seconds: number): string {
@@ -48,6 +50,10 @@ const JOBS: readonly { name: string; everySeconds: number; job: CronJob }[] = [
   { name: "follow_ups", everySeconds: SECONDS_PER_MINUTE, job: dueFollowUps },
   // Tasks (CR-185): holds that ended, waits that are over and Low tasks that move up, each minute.
   { name: "tasks", everySeconds: SECONDS_PER_MINUTE, job: wakeTasks },
+  // Stored stages (CR-230): what reads have not worked out again themselves, each minute.
+  { name: "stored_stages", everySeconds: SECONDS_PER_MINUTE, job: refreshStalePlaces },
+  // The statistics SQLite chooses indexes by (CR-230): at the top of each hour, when tables have grown.
+  { name: "table_statistics", everySeconds: SECONDS_PER_MINUTE, job: refreshStatistics },
   // Work that waits with no agent running (CR-186): the workspace's admins are told.
   { name: "unattended_tasks", everySeconds: SECONDS_PER_MINUTE, job: unattendedJob },
   // Tracking domains (AC-F045-3): pending ones until active, the others daily, the due ones each minute.

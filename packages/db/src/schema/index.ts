@@ -20,6 +20,7 @@ export * from "./offers.ts";
 export * from "./outbox-events.ts";
 export * from "./personas.ts";
 export * from "./ownership.ts";
+export * from "./place-marks.ts";
 export * from "./processed-events.ts";
 export * from "./provider-apps.ts";
 export * from "./research.ts";

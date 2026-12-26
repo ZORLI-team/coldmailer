@@ -9,7 +9,6 @@ import { ID_BODY_PATTERN } from "@ce/core/ids";
 import type { PersonStage } from "@ce/core/places";
 import {
   and,
-  companies,
   contacts,
   containsAny,
   desc,
@@ -17,12 +16,14 @@ import {
   enrolledStranger,
   enrollments,
   eq,
+  inJsonList,
+  isNotNull,
   lt,
   or,
   personPlace,
-  placeIsAt,
+  personSearch,
   type ScopedRepository,
-  type SQL,
+  type SQLiteColumn,
 } from "@ce/db";
 import { afterValue, byCreation, defineList, type ListRead } from "../../http/lists/index.ts";
 
@@ -56,8 +57,11 @@ export interface Placed {
 
 const STRANGER = "enr_";
 
-const atAnyOf = (place: SQL<string>, stages: readonly PersonStage[] | undefined) =>
-  stages === undefined ? undefined : or(...stages.map((stage) => placeIsAt(place, stage)));
+function atAnyOf(stage: SQLiteColumn, stages: readonly PersonStage[] | undefined) {
+  const [only, ...more] = stages ?? [];
+  if (only === undefined) return undefined;
+  return more.length === 0 ? eq(stage, only) : inJsonList(stage, [only, ...more]);
+}
 
 async function contactPage(
   workspace: ScopedRepository,
@@ -72,23 +76,8 @@ async function contactPage(
       where: and(
         before === undefined ? undefined : lt(contacts.id, before),
         companyId === undefined ? undefined : eq(contacts.companyId, companyId),
-        search === undefined
-          ? undefined
-          : or(
-              containsAny(contacts.name, [search]),
-              containsAny(contacts.email, [search]),
-              workspace.exists(
-                companies,
-                and(
-                  eq(companies.id, contacts.companyId),
-                  or(
-                    containsAny(companies.name, [search]),
-                    containsAny(companies.domain, [search]),
-                  ),
-                ),
-              ),
-            ),
-        atAnyOf(place, stages),
+        search === undefined ? undefined : await personSearch(workspace, search),
+        atAnyOf(contacts.stage, stages),
       ),
       groupBy: [contacts.id],
       orderBy: [desc(contacts.id)],
@@ -108,12 +97,14 @@ async function strangerPage(
     { id: enrollments.id, place },
     {
       where: and(
+        // Those last worked out to be in no list of people, and still are.
+        isNotNull(enrollments.stage),
         enrolledStranger(),
         before === undefined ? undefined : lt(enrollments.id, before),
         search === undefined
           ? undefined
           : or(containsAny(enrollments.name, [search]), containsAny(enrollments.address, [search])),
-        atAnyOf(place, stages),
+        atAnyOf(enrollments.stage, stages),
       ),
       groupBy: [enrollments.id],
       orderBy: [desc(enrollments.id)],

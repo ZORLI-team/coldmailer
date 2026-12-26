@@ -112,6 +112,18 @@ node scripts/restore-drill.mjs rebuild-search --database zorli
 
 This drops the index and its two triggers, makes them again exactly as migration `0011_inbox.sql` does, and indexes every message's subject, sender and recipients again. **Message bodies already cleared from the table cannot be indexed again**: after a rebuild, older messages are found by subject, sender and recipients, and new mail is indexed in full as usual. The command therefore does nothing while the index is whole; `--force` rebuilds anyway.
 
+## The search indexes of companies and people
+
+`companies_search` and `contacts_search` (migration `0082_stored_stages.sql`) find companies and people by a part of their name, address or domain. They hold nothing that is not in the tables `companies` and `contacts`, and Time Travel restores them with everything else. If search misses rows that are there, for example after loading an export, fill them again:
+
+```bash
+pnpm exec wrangler d1 execute zorli --remote --command "
+INSERT INTO companies_search(companies_search) VALUES ('delete-all');
+INSERT INTO companies_search(rowid, words) SELECT rowid, coalesce(name, '') || char(10) || coalesce(domain, '') FROM companies;
+INSERT INTO contacts_search(contacts_search) VALUES ('delete-all');
+INSERT INTO contacts_search(rowid, words) SELECT rowid, coalesce(name, '') || char(10) || coalesce(email, '') FROM contacts;"
+```
+
 ## Practise: the restore drill
 
 A drill proves the restore works and how long it takes. It overwrites the database it runs on, so run it on a database nobody is working in: every write made during the drill is rolled back. Never on your team's instance.
@@ -153,4 +165,4 @@ Time Travel reaches back 30 days. For a longer-lived copy, Wrangler can export t
 pnpm exec wrangler d1 export zorli --remote --compatibility sqlite3_cli_only --output zorli-backup.sql
 ```
 
-An export holds up other database requests while it runs, so take it at a quiet time. Such a file opens with the SQLite command-line tool but cannot be imported into D1 as it is. Loading one into a new D1 database means leaving out the virtual table `inbox_search` and FTS5's own tables beside it (`inbox_search_data`, `inbox_search_idx`, `inbox_search_docsize`, `inbox_search_config`; keep `inbox_search_documents`), importing the rest, and then running `rebuild-search` above, with the limit on message bodies it describes. The export holds every contact's address and message metadata: store it as carefully as the database itself. Restoring from such a file brings back everything deleted since it was made, so re-apply suppressions and deletions as in steps 3 and 5.
+An export holds up other database requests while it runs, so take it at a quiet time. Such a file opens with the SQLite command-line tool but cannot be imported into D1 as it is. Loading one into a new D1 database means leaving out the virtual tables `inbox_search`, `companies_search` and `contacts_search`, with FTS5's own tables beside each (`_data`, `_idx`, `_docsize`, `_config`; keep `inbox_search_documents`) and the triggers on `companies` and `contacts`, and importing the rest. Then run `rebuild-search` above, with the limit on message bodies it describes, make the two other tables and the triggers again with their statements from migration `0082_stored_stages.sql`, and fill the two as above. The export holds every contact's address and message metadata: store it as carefully as the database itself. Restoring from such a file brings back everything deleted since it was made, so re-apply suppressions and deletions as in steps 3 and 5.

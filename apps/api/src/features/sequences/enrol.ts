@@ -173,7 +173,13 @@ export async function enrol(
     enrolledBy: context.userId,
     endedAt: null,
   } satisfies NewRow<typeof enrollments>;
-  const row: EnrollmentRow = { ...fields, workspaceId, createdAt: now, updatedAt: now };
+  const row: EnrollmentRow = {
+    ...fields,
+    workspaceId,
+    createdAt: now,
+    updatedAt: now,
+    stage: null,
+  };
   const workspace = runtime.db.forWorkspace(workspaceId);
   const uow = workspace
     .unitOfWork()

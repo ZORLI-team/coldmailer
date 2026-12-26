@@ -21,6 +21,8 @@ export {
   minOf,
   notIndexed,
   rowOrder,
+  writtenAfter,
+  writtenAt,
   sumOf,
   coalesceOf,
   olderThanCursor,
@@ -40,8 +42,9 @@ export {
   enrolledStranger,
   nextEmailStuckSince,
   personPlace,
-  placeIsAt,
 } from "./places.ts";
+export type { RefreshLimits } from "./place-refresh.ts";
+export { companySearch, personSearch } from "./text-search.ts";
 export { outboxEventSchema, type OutboxEvent } from "./outbox-event.ts";
 export {
   createHealthReader,
