@@ -41,15 +41,12 @@ import { errorResponse } from "../platform/error-schema.ts";
 import { signInReturnUrl } from "../setup/buildbase.ts";
 import { adminOf, instanceSettingsOf } from "./overview.ts";
 import { checkParamsSchema, checkResultSchema } from "./schemas.ts";
+import { replaceableClock } from "../../../platform/replaceable.ts";
 
-let clock: () => number = Date.now;
+const clock = replaceableClock();
 
 /** Replaces the checks' clock; answers the previous one. Tests only. */
-export function setDeploymentClock(next: () => number): () => number {
-  const previous = clock;
-  clock = next;
-  return previous;
-}
+export const setDeploymentClock = clock.replace;
 
 /** The app address calling is one the API answers browsers on. */
 function checkAppOrigin(c: Context<AppEnv>): CheckDetails {
@@ -78,7 +75,7 @@ const probes: Record<DeploymentCheck, (c: Context<AppEnv>) => Promise<CheckDetai
     ),
   api_token: (c) => checkApiToken(c.env, c.get("logger")),
   app_origins: (c) => Promise.resolve().then(() => checkAppOrigin(c)),
-  webhook_secret: (c) => checkWebhookSecret(c.env, () => clock()),
+  webhook_secret: (c) => checkWebhookSecret(c.env, clock.now),
   tracking: (c) => checkSaasConnection(trackingOf(c)),
   billing: async (c) => ({ mode: (await instanceSettingsOf(c).value(billingSection)).mode }),
   mcp: checkAgent,
@@ -115,7 +112,7 @@ export const runDeploymentCheckRoute = defineRoute({
     const { check } = c.req.valid("param");
     const result = await runCheck(check, () => probes[check](c), {
       logger: c.get("logger"),
-      now: () => clock(),
+      now: clock.now,
       offCodes: [TRACKING_DOMAIN_ERRORS.notConfigured.code, AGENT_CLIENT_ERRORS.notConfigured.code],
     });
     c.header("Cache-Control", "no-store");

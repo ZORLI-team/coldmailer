@@ -6,6 +6,7 @@ import {
   FAILURE_KINDS,
   failureKindOf,
   findErrorCode,
+  hasCode,
   INVALID_ERROR_CODE,
   isAppError,
   isRetryable,
@@ -113,6 +114,13 @@ describe("error code registry", () => {
     expect(findErrorCode("resource.not_found")).toBe(CORE_ERRORS.notFound);
     expect(findErrorCode("test.provider_timeout")).toBe(TEST_RETRYABLE);
     expect(findErrorCode("nothing.here")).toBeUndefined();
+  });
+
+  it("CR-228 tells an error by its code, and nothing else by it", () => {
+    const missing = new AppError(CORE_ERRORS.notFound);
+    expect(hasCode(missing, CORE_ERRORS.notFound)).toBe(true);
+    expect(hasCode(missing, CORE_ERRORS.conflict)).toBe(false);
+    expect(hasCode(new Error("resource.not_found"), CORE_ERRORS.notFound)).toBe(false);
   });
 
   it("refuses a duplicate or malformed code", () => {

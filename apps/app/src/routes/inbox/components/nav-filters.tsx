@@ -9,20 +9,16 @@
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { useMailboxes, useThreadCounts, type ViewFilters } from "../queries.ts";
-import { filterKey, INTENTS, LEADING_FILTERS } from "./labels.ts";
+import { useMailboxes } from "../../../lib/mailboxes.ts";
+import { useThreadCounts, type ViewFilters } from "../queries.ts";
+import { filterKey } from "./labels.ts";
 import { iw } from "./messages.ts";
 import { SavedViews } from "./saved-views.tsx";
-import type { InboxFilter } from "./search-params.ts";
+import { pillsFor } from "./list-filters.tsx";
 
 export interface NavFiltersProps {
   filters: ViewFilters;
   show: (filters: ViewFilters) => void;
-}
-
-function pillsFor(counts: Readonly<Record<string, number>>, open: InboxFilter): InboxFilter[] {
-  const intents = INTENTS.filter((intent) => (counts[intent] ?? 0) > 0 || intent === open);
-  return [...LEADING_FILTERS, ...intents, "all"];
 }
 
 /**

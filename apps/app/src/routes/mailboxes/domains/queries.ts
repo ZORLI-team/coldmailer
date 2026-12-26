@@ -8,7 +8,6 @@ import {
   useCheckSendingDomain,
   useForgetCloudflareToken,
   useGetSetting,
-  useListSendingDomains,
   useRemoveSendingDomain,
   useSaveCloudflareToken,
   useUpdateSendingDomain,
@@ -16,8 +15,8 @@ import {
   useWriteSendingDomainRecords,
   type Schemas,
 } from "@ce/client";
-import { useQueryClient } from "@tanstack/react-query";
 import { useWorkspaceChosen } from "../../../lib/workspace-chosen.ts";
+import { useRefresh } from "../../../lib/refresh.ts";
 
 export type SendingDomain = Schemas.SendingDomain;
 export type DomainList = Schemas.SendingDomainList;
@@ -26,10 +25,6 @@ export type RecordCheck = SendingDomain["records"][number];
 /** The settings section holding the workspace's main domain. */
 export const MAIN_DOMAIN_SECTION = "sending_domains";
 
-export function useDomains() {
-  return useListSendingDomains({}, { enabled: useWorkspaceChosen() });
-}
-
 export function useMainDomainSetting() {
   return useGetSetting(
     { path: { section: MAIN_DOMAIN_SECTION } },
@@ -37,17 +32,8 @@ export function useMainDomainSetting() {
   );
 }
 
-function useRefresh() {
-  const queryClient = useQueryClient();
-  return () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["listSendingDomains"] }),
-      queryClient.invalidateQueries({ queryKey: ["getSetting"] }),
-    ]);
-}
-
 export function useDomainChanges() {
-  const onSuccess = useRefresh();
+  const onSuccess = useRefresh("listSendingDomains", "getSetting");
   return {
     add: useAddSendingDomain({ onSuccess }),
     check: useCheckSendingDomain({ onSuccess }),

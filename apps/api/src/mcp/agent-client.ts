@@ -16,7 +16,7 @@
  * secret is in the instance vault as `buildbase.agent_client_secret`, never
  * answered (only masked).
  */
-import { AppError, CORE_ERRORS, defineErrorCode } from "@ce/core/errors";
+import { AppError, CORE_ERRORS, defineErrorCode, hasCode } from "@ce/core/errors";
 import type { Logger } from "@ce/core/logger";
 import type { Context } from "hono";
 import type { WorkerBindings } from "../config/index.ts";
@@ -111,15 +111,12 @@ function contextOf({ env, logger }: AgentClientPlace) {
   return { settings, fresh, vault, logger };
 }
 
-const isNotFound = (error: unknown) =>
-  error instanceof AppError && error.code === CORE_ERRORS.notFound.code;
-
 async function maskedSecret(vault: ReturnType<typeof contextOf>["vault"]) {
   try {
     const described: SecretMetadata = await vault.forInstance().describe(AGENT_CLIENT_SECRET);
     return described.masked;
   } catch (error) {
-    if (isNotFound(error)) return null;
+    if (hasCode(error, CORE_ERRORS.notFound)) return null;
     throw error;
   }
 }
@@ -177,7 +174,7 @@ export async function removeAgentClient(place: AgentClientPlace, actor: string):
       .forInstance()
       .delete(AGENT_CLIENT_SECRET, { actor, correlationId: logger.correlationId });
   } catch (error) {
-    if (!isNotFound(error)) throw error;
+    if (!hasCode(error, CORE_ERRORS.notFound)) throw error;
   }
   await writeClientId(place, null, actor);
   logger.info("agent client removed", {});

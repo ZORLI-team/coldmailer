@@ -24,10 +24,10 @@ import {
   inJsonList,
 } from "@ce/db";
 import { dayAfter } from "../triage/intents.ts";
-import { normalizedAddress } from "./company.ts";
 import { relatedFirstMessages, workspaceOf, type EnrollmentRow } from "./store.ts";
 import { defaultResumeAt } from "./timing.ts";
 import { startOfLocalDay } from "./window.ts";
+import { normalizeAddress } from "../suppression/address.ts";
 
 export interface StoredReply {
   readonly messageId: Id<"msg">;
@@ -125,8 +125,7 @@ export async function settledThrough(
   for (const reply of others) {
     const result = decided.get(reply.id);
     if (result?.status !== "completed" || result.actions.includes(COMPANY_ACTION)) return null;
-    const own =
-      reply.threadId === ownThread || normalizedAddress(reply.fromAddress) === row.address;
+    const own = reply.threadId === ownThread || normalizeAddress(reply.fromAddress) === row.address;
     if (own && result.actions.includes(CONTACT_STOP)) return null;
     if (own && result.actions.includes(CONTACT_PAUSE)) {
       const returnDate = result.details?.returnDate ?? null;

@@ -12,7 +12,7 @@ import { jsonResponse, jsonBody, signInRefusals } from "../../../http/routes/pla
 import type { AppEnv } from "../../../http/types.ts";
 import { defineRoute, type Permission } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
-import { apiBaseOf } from "../../sequences/http/context.ts";
+import { apiBaseOf } from "../../../http/api-base.ts";
 import { approveRest, sendBack, stopGroup, undoGroup, visibleGroup } from "../groups/decide.ts";
 import { startGroup } from "../groups/start.ts";
 import { groupsView, groupView } from "../groups/view.ts";

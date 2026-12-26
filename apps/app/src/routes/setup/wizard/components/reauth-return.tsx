@@ -11,16 +11,9 @@ import { useEffect, useRef } from "react";
 import { onReauth } from "../../../../lib/reauth.ts";
 import { wt } from "./messages.ts";
 import { STEPS, type Place, type StepId } from "./steps.ts";
+import { sessionStore } from "../../../../lib/session-store.ts";
 
 const KEY = "ce-setup-reauth-step";
-
-function storage(): Storage | null {
-  try {
-    return window.sessionStorage;
-  } catch {
-    return null;
-  }
-}
 
 function isStep(value: string | null | undefined): value is StepId {
   return STEPS.some((step) => step === value);
@@ -28,7 +21,7 @@ function isStep(value: string | null | undefined): value is StepId {
 
 /** The step the wizard left for a fresh sign-in, once: read and forgotten. */
 export function takeReauthStep(): StepId | null {
-  const store = storage();
+  const store = sessionStore();
   const value = store?.getItem(KEY);
   store?.removeItem(KEY);
   return isStep(value) ? value : null;
@@ -45,7 +38,7 @@ export function useRememberStepOnReauth(place: Place): void {
       onReauth(() => {
         const step = current.current;
         if (step === "done") return;
-        storage()?.setItem(KEY, step);
+        sessionStore()?.setItem(KEY, step);
         toast(wt("reauth.leaving"));
       }),
     [],

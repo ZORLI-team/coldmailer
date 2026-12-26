@@ -8,6 +8,7 @@
  */
 import { toBase64Url } from "@ce/core/base64";
 import { MS_PER_SECOND } from "@ce/core/time";
+import { hexOf } from "../../platform/digest.ts";
 
 export const SECRET_PREFIX = "whsec_";
 const SECRET_BYTES = 32;
@@ -22,10 +23,6 @@ export const WEBHOOK_HEADERS = Object.freeze({
 });
 
 export const SIGNATURE_VERSION = "v1";
-
-function hex(bytes: ArrayBuffer): string {
-  return [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-}
 
 /** A new signing secret. */
 export function newSigningSecret(): string {
@@ -47,7 +44,7 @@ export async function signatureOf(secret: string, timestamp: number, body: strin
     key,
     encoder.encode(`${String(timestamp)}.${body}`),
   );
-  return hex(signed);
+  return hexOf(signed);
 }
 
 export interface Signed {

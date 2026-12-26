@@ -196,33 +196,10 @@
   font-family: var(--font-code);
 }
 
-/* A value to copy into another console. */
-.ce-wizard__copy {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
-  border: var(--border-width) solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface-sunken);
-}
-/* The value BuildBase refused: the one to add in its console (CR-117). */
-.ce-wizard__copy--attention {
-  border-color: var(--caution);
-  background: var(--caution-tint);
-}
 .ce-wizard__attention {
   margin: var(--space-1) 0 0;
   color: var(--caution);
 }
-.ce-wizard__copy code {
-  flex: 1 1 200px;
-  min-width: 0;
-  font: var(--type-ui-small);
-  font-family: var(--font-code);
-}
-
 /* Where a step stands: what passed, what it waits for. */
 .ce-wizard__status {
   display: flex;

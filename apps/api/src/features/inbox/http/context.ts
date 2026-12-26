@@ -11,17 +11,14 @@ import type { AppEnv } from "../../../http/types.ts";
 import { viewerOf } from "../../../platform/ownership/http/index.ts";
 import type { ReadContext } from "../list.ts";
 import { inView, visibleMailboxes, type InboxView, type VisibleMailbox } from "../visible.ts";
+import { replaceableClock } from "../../../platform/replaceable.ts";
 
-let clock: () => number = Date.now;
+const clock = replaceableClock();
 
 /** Replaces the inbox's clock in requests; answers the previous one. Tests only. */
-export function setInboxClock(next: () => number): () => number {
-  const previous = clock;
-  clock = next;
-  return previous;
-}
+export const setInboxClock = clock.replace;
 
-export const inboxNow = (): number => clock();
+export const inboxNow = (): number => clock.now();
 
 export interface InboxRequest extends ReadContext {
   readonly runtime: EventRuntime;
@@ -31,7 +28,7 @@ export interface InboxRequest extends ReadContext {
 
 export async function inboxOf(c: Context<AppEnv>): Promise<InboxRequest> {
   const viewer = await viewerOf(c);
-  const runtime = createEventRuntime(c.env, { now: () => clock() });
+  const runtime = createEventRuntime(c.env, { now: clock.now });
   return {
     db: runtime.db,
     runtime,

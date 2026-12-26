@@ -4,6 +4,7 @@
  * (the runtime config's, else the request's: D-024), and the enrolments'
  * Workflows. Tests replace the Workflows with `setSequenceRunsFactory`.
  */
+import { apiBaseOf } from "../../../http/api-base.ts";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
 import type { Context } from "hono";
@@ -21,11 +22,6 @@ export function setSequenceRunsFactory(next: RunsFactory): RunsFactory {
   const previous = runsFactory;
   runsFactory = next;
   return previous;
-}
-
-export function apiBaseOf(c: Context<AppEnv>): string {
-  const config = c.get("runtimeConfig");
-  return config.ok ? config.config.apiBaseUrl : new URL(c.req.url).origin;
 }
 
 export async function sequencesOf(c: Context<AppEnv>) {

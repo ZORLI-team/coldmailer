@@ -24,15 +24,12 @@ import { exchangeServiceToken } from "./service-exchange.ts";
 import { createServiceSessions, type ServiceSession } from "./service-session.ts";
 import { kvSessionCache } from "./session-cache.ts";
 import { createSessions, type Sessions } from "./sessions.ts";
+import { replaceableClock } from "../replaceable.ts";
 
-let clock: () => number = Date.now;
+const clock = replaceableClock();
 
 /** Replaces the facade's clock; answers the previous one. Tests only. */
-export function setBuildBaseClock(next: () => number): () => number {
-  const previous = clock;
-  clock = next;
-  return previous;
-}
+export const setBuildBaseClock = clock.replace;
 
 export interface BuildBaseFacade {
   setup: Setup;
@@ -51,7 +48,7 @@ export function buildBaseOf(
   logger: Logger,
   fetchImpl?: Fetch,
 ): BuildBaseFacade {
-  const now = () => clock();
+  const now = clock.now;
   const setup = setupOf(env, logger);
   const send = fetchImpl ?? correlatedFetch(logger.correlationId);
   const runtime = createEventRuntime(env);

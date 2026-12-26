@@ -44,6 +44,7 @@ import { matchThread, type MatchResult } from "./match.ts";
 import { parseMail, type ParsedMail } from "./parse.ts";
 import { planThread, type ThreadedMessage } from "./plan.ts";
 import { messagesByRfcIds } from "./thread-store.ts";
+import { sha256Hex } from "../../platform/digest.ts";
 
 export interface IngestContext extends EventScope {
   readonly logger: Logger;
@@ -55,14 +56,9 @@ export interface IngestContext extends EventScope {
 
 export type IngestOutcome = "stored" | "duplicate" | "skipped";
 
-async function sha256(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
 /** The stored row's key: one row per Message-ID per mailbox. */
 export async function syncKeyOf(mailboxId: Id<"mbx">, rfcMessageId: string): Promise<string> {
-  return `sync:${mailboxId}:${await sha256(rfcMessageId)}`;
+  return `sync:${mailboxId}:${await sha256Hex(rfcMessageId)}`;
 }
 
 function workspaceOf(context: IngestContext) {

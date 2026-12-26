@@ -9,7 +9,7 @@ import {
   RECENT_SIGNIN_FOR_SENSITIVE_MINUTES,
   SESSION_STALE_GRACE_SECONDS,
 } from "@ce/core/constants";
-import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import { CORE_ERRORS, hasCode } from "@ce/core/errors";
 import { MS_PER_MINUTE, MS_PER_SECOND } from "@ce/core/time";
 import type { BuildBaseHttp, BuildBaseProfile } from "./http.ts";
 import { memberAccess, type MemberAccess } from "./permissions.ts";
@@ -50,7 +50,7 @@ function userOf(profile: BuildBaseProfile): SessionUser {
 }
 
 function isUnavailable(error: unknown): boolean {
-  return error instanceof AppError && error.code === CORE_ERRORS.unavailable.code;
+  return hasCode(error, CORE_ERRORS.unavailable);
 }
 
 /**
@@ -68,10 +68,6 @@ function once<T>(inFlight: InFlight, key: string, read: () => Promise<T>): Promi
   const started = read().finally(() => inFlight.delete(key));
   inFlight.set(key, started);
   return started;
-}
-
-function isSignedOut(error: unknown): boolean {
-  return error instanceof AppError && error.code === CORE_ERRORS.signedOut.code;
 }
 
 export function createSessions(options: SessionsOptions): Sessions {
@@ -96,7 +92,7 @@ export function createSessions(options: SessionsOptions): Sessions {
     try {
       return await read();
     } catch (error) {
-      if (isSignedOut(error)) await cache.clear(sessionId);
+      if (hasCode(error, CORE_ERRORS.signedOut)) await cache.clear(sessionId);
       throw error;
     }
   }

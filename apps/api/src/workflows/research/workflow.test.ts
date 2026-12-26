@@ -9,7 +9,8 @@ import { newId } from "@ce/core/ids";
 import { introspectWorkflowInstance } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { r2PageCache, sha256Hex } from "./fetch/cache.ts";
+import { sha256Hex } from "../../platform/digest.ts";
+import { r2PageCache } from "./fetch/cache.ts";
 import { pageText } from "../../features/offers/page/text.ts";
 import { researched, useResearchTasks } from "../../features/tasks/fixtures/research.ts";
 import {

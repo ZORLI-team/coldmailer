@@ -28,6 +28,7 @@ import { rateLimiterOf } from "../../config/index.ts";
 import { SESSION_COOKIE } from "../routes/auth/cookie.ts";
 import { handleError } from "./error-handler.ts";
 import type { AppEnv } from "../types.ts";
+import { sha256Hex } from "../../platform/digest.ts";
 
 export const RATE_LIMIT_ERRORS = Object.freeze({
   rateLimited: defineErrorCode("http.rate_limited", {
@@ -58,17 +59,12 @@ function ipOf(c: Context<AppEnv>): string | null {
   return c.req.header("CF-Connecting-IP") ?? null;
 }
 
-async function hashOf(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
 /** Who is counted: the API key, the session, or the IP address. Nothing secret is kept. */
 export async function callerKeyOf(c: Context<AppEnv>): Promise<string | null> {
   const bearer = /^Bearer\s+(\S+)$/i.exec(c.req.header("Authorization") ?? "")?.[1];
-  if (bearer !== undefined) return `bearer:${await hashOf(bearer)}`;
+  if (bearer !== undefined) return `bearer:${await sha256Hex(bearer)}`;
   const session = getCookie(c, SESSION_COOKIE);
-  if (session !== undefined && session !== "") return `session:${await hashOf(session)}`;
+  if (session !== undefined && session !== "") return `session:${await sha256Hex(session)}`;
   const ip = ipOf(c);
   return ip === null ? null : `ip:${ip}`;
 }

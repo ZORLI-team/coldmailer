@@ -4,7 +4,7 @@
  */
 import { AppError } from "./app-error.ts";
 import { CORE_ERRORS } from "./core-codes.ts";
-import type { FailureKind } from "./types.ts";
+import type { ErrorCode, FailureKind } from "./types.ts";
 
 export { AppError, type AppErrorJson, type AppErrorOptions } from "./app-error.ts";
 export type { ErrorDetails, SafeDetail } from "./app-error.ts";
@@ -16,9 +16,14 @@ export function isAppError(error: unknown): error is AppError {
   return error instanceof AppError;
 }
 
+/** Whether the error is an AppError with this code, such as `CORE_ERRORS.notFound`. */
+export function hasCode(error: unknown, code: ErrorCode): boolean {
+  return isAppError(error) && error.code === code.code;
+}
+
 /** Whether the error is a `conflict`, such as a unique key another write took first. */
 export function isConflict(error: unknown): boolean {
-  return isAppError(error) && error.code === CORE_ERRORS.conflict.code;
+  return hasCode(error, CORE_ERRORS.conflict);
 }
 
 /**

@@ -6,8 +6,9 @@
  * an offer's approved answer (AC-F033-3, `composer-actions.tsx`).
  */
 import { Loading, Notice } from "@ce/ui";
+import { useMailboxes } from "../../../lib/mailboxes.ts";
 import { iw } from "./messages.ts";
-import { useMailboxes, useThreadDraft, type InboxMessage } from "../queries.ts";
+import { useThreadDraft, type InboxMessage } from "../queries.ts";
 import { SaveAnswer } from "./composer-actions.tsx";
 import { StuckSends } from "../../campaigns/components/stuck-send.tsx";
 import { DraftDiff } from "./draft-diff.tsx";

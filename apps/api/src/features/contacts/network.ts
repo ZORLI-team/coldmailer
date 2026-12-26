@@ -3,13 +3,11 @@
  * the MX check. It is this Worker's own; the Workers tests put a fake
  * resolver in its place, so no test reaches a real host.
  */
-let current: typeof fetch = (input, init) => fetch(input, init);
+import { replaceable } from "../../platform/replaceable.ts";
 
-export const contactsFetch: typeof fetch = (input, init) => current(input, init);
+const current = replaceable<typeof fetch>((input, init) => fetch(input, init));
+
+export const contactsFetch: typeof fetch = (input, init) => current.get()(input, init);
 
 /** Replaces the contacts `fetch`; answers the previous one. Tests only. */
-export function setContactsFetch(next: typeof fetch): typeof fetch {
-  const previous = current;
-  current = next;
-  return previous;
-}
+export const setContactsFetch = current.replace;

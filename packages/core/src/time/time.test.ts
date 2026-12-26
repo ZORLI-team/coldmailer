@@ -12,4 +12,8 @@ describe("@ce/core/time", () => {
       MS_PER_DAY: 86_400_000,
     });
   });
+
+  it("CR-228 reads a clock time as the minutes since midnight", () => {
+    expect(["00:00", "09:30", "23:59"].map(time.minutesOfClock)).toEqual([0, 570, 1439]);
+  });
 });

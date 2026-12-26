@@ -11,7 +11,7 @@ import { BRAND } from "@ce/brand";
 import { Button, TextLink } from "@ce/ui";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { GUIDES } from "../../../../components/guide/links.ts";
-import { copyText } from "../../../../components/copy-value.tsx";
+import { copyText } from "../../../../lib/copy-text.ts";
 import { aw, type AgentKey } from "./messages.ts";
 import { t } from "../../../../messages/index.ts";
 

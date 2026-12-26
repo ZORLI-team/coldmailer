@@ -10,7 +10,6 @@ import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import {
   asc,
-  auditLog,
   and,
   eq,
   inArray,
@@ -19,13 +18,13 @@ import {
   webhookRetries,
   type Database,
   type Row,
-  type ScopedRepository,
 } from "@ce/db";
 import type { Change, WebhookContext } from "./context.ts";
 import { isWebhookEventType, type WebhookEventType } from "./catalog.ts";
 import { WEBHOOK_ERRORS } from "./errors.ts";
 import { normalizeEndpointUrl, secretNameOf, subjectOf } from "./model.ts";
 import { newSigningSecret } from "./signing.ts";
+import { recordChange } from "../../platform/audit.ts";
 
 export type EndpointRow = Row<typeof webhookEndpoints>;
 
@@ -74,24 +73,6 @@ function snapshot(row: Pick<EndpointRow, "url" | "description" | "events" | "sta
   return { url: row.url, description: row.description, events: row.events, status: row.status };
 }
 
-function audit(
-  repository: ScopedRepository,
-  change: Change,
-  action: string,
-  id: string,
-  before: object | null,
-  after: object | null,
-) {
-  return repository.insert(auditLog, {
-    actor: change.actor,
-    action,
-    subject: subjectOf(id),
-    before,
-    after,
-    correlationId: change.correlationId,
-  });
-}
-
 export async function addEndpoint(
   context: WebhookContext,
   input: EndpointInput,
@@ -119,7 +100,7 @@ export async function addEndpoint(
   try {
     const [inserted] = await db.batch([
       repository.insert(webhookEndpoints, row),
-      audit(repository, change, "webhook.added", id, null, snapshot(row)),
+      recordChange(repository, change, "webhook.added", subjectOf(id), null, snapshot(row)),
     ]);
     const [endpoint] = inserted;
     if (endpoint === undefined) throw new AppError(WEBHOOK_ERRORS.notFound, { details: { id } });
@@ -155,7 +136,14 @@ export async function updateEndpoint(
   const repository = db.forWorkspace(change.workspaceId);
   const [updated] = await db.batch([
     repository.update(webhookEndpoints, { ...next, ...health }, eq(webhookEndpoints.id, id)),
-    audit(repository, change, "webhook.changed", id, snapshot(before), snapshot(next)),
+    recordChange(
+      repository,
+      change,
+      "webhook.changed",
+      subjectOf(id),
+      snapshot(before),
+      snapshot(next),
+    ),
   ]);
   const [row] = updated;
   if (row === undefined) throw new AppError(WEBHOOK_ERRORS.notFound, { details: { id } });
@@ -183,7 +171,7 @@ export async function removeEndpoint(context: WebhookContext, id: string, change
       ),
     repository.delete(webhookDeliveries, eq(webhookDeliveries.endpointId, id)),
     repository.delete(webhookEndpoints, eq(webhookEndpoints.id, id)),
-    audit(repository, change, "webhook.removed", id, snapshot(before), null),
+    recordChange(repository, change, "webhook.removed", subjectOf(id), snapshot(before), null),
   ]);
   await context.vault
     .forWorkspace(change.workspaceId)

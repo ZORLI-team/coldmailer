@@ -21,7 +21,8 @@ import type { Api, AppEnv } from "../http/types.ts";
 import { SETUP_ERRORS } from "../platform/setup/index.ts";
 import { placeOf, savedAgentClient } from "./agent-client.ts";
 import { WELL_KNOWN_PATH } from "./routes.ts";
-import { apiOrigin, MCP_PATH } from "./stack.ts";
+import { apiBaseOf } from "../http/api-base.ts";
+import { MCP_PATH } from "./stack.ts";
 
 export const MCP_ERRORS = Object.freeze({
   endpointUnavailable: defineErrorCode("mcp.endpoint_unavailable", {
@@ -86,7 +87,7 @@ export async function checkAgentEndpoint(
   c: Context<AppEnv>,
 ): Promise<{ endpoint: string; authorizationServer: string }> {
   if (selfApi === null) throw new AppError(MCP_ERRORS.endpointUnavailable);
-  const where = agentEndpoints(apiOrigin(c));
+  const where = agentEndpoints(apiBaseOf(c));
   await documentAt(c, selfApi, where.card);
   const metadata = metadataSchema.safeParse(await documentAt(c, selfApi, where.metadata));
   if (!metadata.success || metadata.data.resource !== where.endpoint)
@@ -131,7 +132,7 @@ export function mcpConnectionRoutes(api: Api): ApiRoute[] {
         },
       }),
       handler: async (c) => {
-        const endpoint = agentEndpoints(apiOrigin(c)).endpoint;
+        const endpoint = agentEndpoints(apiBaseOf(c)).endpoint;
         c.header("Cache-Control", "no-store");
         try {
           await checkAgentEndpoint(c);

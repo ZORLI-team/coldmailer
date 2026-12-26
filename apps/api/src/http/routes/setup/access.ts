@@ -10,7 +10,7 @@
  * already signed in when they enter the code (they signed in without it)
  * becomes the first admin right away.
  */
-import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import { AppError, CORE_ERRORS, hasCode } from "@ce/core/errors";
 import type { Context } from "hono";
 import {
   isSetUp,
@@ -37,7 +37,7 @@ async function signedInUser(c: Context<AppEnv>): Promise<string | null> {
   try {
     return (await callerOf(c)).userId;
   } catch (error) {
-    if (error instanceof AppError && error.code === CORE_ERRORS.signedOut.code) return null;
+    if (hasCode(error, CORE_ERRORS.signedOut)) return null;
     throw error;
   }
 }

@@ -6,7 +6,7 @@
  */
 import type { FitSiteSignals } from "@ce/core/fit";
 import type { companies } from "@ce/db";
-import { sha256Hex } from "../../workflows/research/fetch/cache.ts";
+import { sha256Hex } from "../../platform/digest.ts";
 
 type CompanyRow = typeof companies.$inferSelect;
 

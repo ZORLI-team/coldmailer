@@ -29,10 +29,10 @@ import {
   useUndoEmailGroup,
   type Schemas,
 } from "@ce/client";
-import { useQueryClient } from "@tanstack/react-query";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
 import { useEveryCampaign } from "../../lib/every-page.ts";
 import { pageFrom } from "../../lib/next-pages.ts";
+import { useRefresh } from "../../lib/refresh.ts";
 
 export type QueueItem = Schemas.ReviewQueueItem;
 export type ReviewItem = Schemas.ReviewItem;
@@ -76,11 +76,6 @@ export function useEnrolChoices(enabled: boolean, companyId: string) {
     campaigns: useEveryCampaign(chosen),
     directory: useGetProspectDirectory({ query: { companyIds: companyId } }, { enabled: chosen }),
   };
-}
-
-function useRefresh(...keys: string[]) {
-  const queryClient = useQueryClient();
-  return () => Promise.all(keys.map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
 }
 
 /** What a decision on a first email changes. */

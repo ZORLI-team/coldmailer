@@ -86,6 +86,12 @@ Every list of the API is described once with `defineList` (`apps/api/src/http/li
 - A list that reads more than one table offers no `sort`: it takes `pagingQuery` only.
 - The list adds its own access filters: a cursor or filter never widens what a caller sees.
 
+Shared logic has one place too (CR-228). Look here before writing a helper:
+
+- Core: `hasCode` and `isConflict` (`errors`), base64url (`base64`), `minutesOfClock` and the units of time (`time`).
+- API: `platform/replaceable.ts` (what tests put their own in place of: clocks, `fetch`, overrides), `platform/digest.ts` (SHA-256, comparing in constant time), `platform/audit.ts` (one audit entry), `http/api-base.ts` (this API's address), `events/workspace.ts` (the workspace of an event), `features/suppression/address.ts` (an email address as it is compared).
+- App: `messages/fill.ts` (`wordsOf`, for every `messages.ts`), `lib/refresh.ts` (reading again what a change made out of date), `lib/settings.ts` (saving a settings section), `lib/mailboxes.ts` (mailboxes and sending domains), `lib/session-store.ts`, `lib/copy-text.ts`, `components/copy-value.tsx` and `components/choice.tsx`.
+
 ## Data
 
 - **D1 through Drizzle.** One schema file per feature in `packages/db/src/schema/`. Every workspace table has `workspace_id`, `created_at`, `updated_at`.

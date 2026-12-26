@@ -9,9 +9,7 @@
  */
 import { PAGE_CACHE_DAYS, R2_DELETE_KEYS_MAX } from "@ce/core/constants";
 import { MS_PER_DAY } from "@ce/core/time";
-
-const HEX = 16;
-const HEX_WIDTH = 2;
+import { sha256Hex } from "../../../platform/digest.ts";
 
 export type ReadVia = "fetch" | "browser";
 
@@ -22,14 +20,6 @@ export interface StoredPage {
   readonly hash: string;
   readonly fetchedAt: number;
   readonly via: ReadVia;
-}
-
-/** SHA-256 of `text`, in lower-case hex. */
-export async function sha256Hex(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(digest)]
-    .map((byte) => byte.toString(HEX).padStart(HEX_WIDTH, "0"))
-    .join("");
 }
 
 /** The R2 key of the page at `url`: `pages/<domain>/<hash>.html`. */

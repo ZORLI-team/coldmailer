@@ -31,6 +31,7 @@ import { coordinatorOverrides } from "../../objects/mailbox-coordinator/override
 import { knownParty } from "./directory.ts";
 import { matchThread, type ThreadMatch } from "./match.ts";
 import { planThread } from "./plan.ts";
+import { eventWorkspace } from "../../events/workspace.ts";
 
 export const INBOUND_HANDLERS = Object.freeze({
   pushRead: "inbound.push_read",
@@ -62,10 +63,6 @@ function causeOf(event: EventEnvelope) {
   return { correlationId, causationId: event.id };
 }
 
-function workspaceOf(event: EventEnvelope): Id<"ws"> {
-  return parseWith(idSchema("ws"), event.workspaceId, { source: "event workspace" });
-}
-
 export function pushReader(): EventHandler {
   return Object.freeze({
     name: INBOUND_HANDLERS.pushRead,
@@ -88,7 +85,7 @@ export function syncStarter(): EventHandler {
       });
       const env = await workerEnv();
       const stub = coordinatorFor(env.MAILBOX_COORDINATOR, mailboxId);
-      await stub.startSync({ mailboxId, workspaceId: workspaceOf(event) });
+      await stub.startSync({ mailboxId, workspaceId: eventWorkspace(event) });
       await stub.syncNow(causeOf(event));
     },
   } satisfies EventHandler);
@@ -194,7 +191,7 @@ export function bounceRecorder(): EventHandler {
         source: "bounce.detected payload",
       });
       if (payload.kind !== "hard") return;
-      const workspaceId = workspaceOf(event);
+      const workspaceId = eventWorkspace(event);
       // Loaded on first use: these features import the event runtime, which
       // imports this registry, so static imports would be circular.
       const { addressHashSchema, suppress } = await import("../suppression/index.ts");

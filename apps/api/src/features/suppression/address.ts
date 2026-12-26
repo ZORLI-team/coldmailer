@@ -4,6 +4,7 @@
  * workspace, and the hash is all the suppression list keeps (AC-F023-4).
  */
 import { z } from "zod";
+import { hexOf, sha256Hex } from "../../platform/digest.ts";
 
 export type AddressHash = string & { readonly __brand: "AddressHash" };
 
@@ -17,14 +18,9 @@ export function normalizeAddress(address: string): string {
   return address.trim().toLowerCase();
 }
 
-function hex(bytes: Uint8Array): string {
-  return [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
 /** The SHA-256 hash the suppression list keeps for `address`. */
 export async function addressHashOf(address: string): Promise<AddressHash> {
-  const bytes = new TextEncoder().encode(normalizeAddress(address));
-  return hex(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))) as AddressHash;
+  return (await sha256Hex(normalizeAddress(address))) as AddressHash;
 }
 
 /** The hash as 32 bytes, for the compact form in unsubscribe tokens. */
@@ -37,6 +33,6 @@ export function hashBytes(hash: AddressHash): Uint8Array<ArrayBuffer> {
 
 /** The hash from its 32 bytes, or null when they are not 32. */
 export function hashFromBytes(bytes: Uint8Array): AddressHash | null {
-  const parsed = addressHashSchema.safeParse(hex(bytes));
+  const parsed = addressHashSchema.safeParse(hexOf(bytes));
   return parsed.success ? parsed.data : null;
 }

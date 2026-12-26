@@ -4,14 +4,11 @@
  * and a fake Cloudflare API in its place, so no test reaches a real host.
  */
 import type { Fetcher } from "./dns/doh.ts";
+import { replaceable } from "../../platform/replaceable.ts";
 
-let current: Fetcher = (input, init) => fetch(input, init);
+const current = replaceable<Fetcher>((input, init) => fetch(input, init));
 
-export const domainsFetch: Fetcher = (input, init) => current(input, init);
+export const domainsFetch: Fetcher = (input, init) => current.get()(input, init);
 
 /** Replaces the domains' `fetch`; answers the previous one. Tests only. */
-export function setDomainsFetch(next: Fetcher): Fetcher {
-  const previous = current;
-  current = next;
-  return previous;
-}
+export const setDomainsFetch = current.replace;

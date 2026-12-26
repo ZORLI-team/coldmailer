@@ -16,7 +16,7 @@
  *   (T-091, CR-114).
  */
 import { WEBHOOK_REPLAY_WINDOW_SECONDS } from "@ce/core/constants";
-import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import { AppError, CORE_ERRORS, hasCode } from "@ce/core/errors";
 import type { Logger } from "@ce/core/logger";
 import { MS_PER_SECOND } from "@ce/core/time";
 import { BUILDBASE_WEBHOOK_SECRET } from "../setup/secrets.ts";
@@ -68,9 +68,6 @@ function hex(bytes: ArrayBuffer): string {
     .join("");
 }
 
-const isNotFound = (error: unknown) =>
-  error instanceof AppError && error.code === CORE_ERRORS.notFound.code;
-
 export async function checkWebhookSecret(
   env: WorkerBindings,
   now: () => number,
@@ -82,7 +79,8 @@ export async function checkWebhookSecret(
   try {
     secret = (await vault.get(BUILDBASE_WEBHOOK_SECRET)).reveal();
   } catch (error) {
-    if (isNotFound(error)) throw new AppError(DEPLOYMENT_ERRORS.webhookSecretMissing);
+    if (hasCode(error, CORE_ERRORS.notFound))
+      throw new AppError(DEPLOYMENT_ERRORS.webhookSecretMissing);
     throw error;
   }
   const at = now();

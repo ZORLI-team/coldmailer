@@ -3,7 +3,7 @@
  * them (`buildbase.client_secret`, `buildbase.api_token`), and the two ways
  * setup writes and reads a secret there. Values are never logged.
  */
-import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import { CORE_ERRORS, hasCode } from "@ce/core/errors";
 import type { SettingChange } from "../settings/index.ts";
 import type { Vault } from "../vault/index.ts";
 
@@ -26,15 +26,12 @@ export async function storeSecret(
   else await account.put(name, value, who);
 }
 
-const isNotFound = (error: unknown) =>
-  error instanceof AppError && error.code === CORE_ERRORS.notFound.code;
-
 /** A saved secret's value, or null when none is saved. */
 export async function savedSecret(vault: Vault, name: string): Promise<string | null> {
   try {
     return (await vault.forInstance().get(name)).reveal();
   } catch (error) {
-    if (isNotFound(error)) return null;
+    if (hasCode(error, CORE_ERRORS.notFound)) return null;
     throw error;
   }
 }

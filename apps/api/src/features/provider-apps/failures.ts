@@ -11,7 +11,7 @@
  *   `processed_events` mark keyed by the app's credentials version makes a second report
  *   of the same break a no-op, even when two arrive at once).
  */
-import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import { AppError, CORE_ERRORS, hasCode } from "@ce/core/errors";
 import { createEvent, getEvent } from "@ce/core/events";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
@@ -101,7 +101,7 @@ export async function markProviderAppBroken(
     await commitAndDispatch(runtime, uow, [event], logger);
     return true;
   } catch (error) {
-    if (error instanceof AppError && error.code === CORE_ERRORS.conflict.code) return false;
+    if (hasCode(error, CORE_ERRORS.conflict)) return false;
     throw error;
   }
 }

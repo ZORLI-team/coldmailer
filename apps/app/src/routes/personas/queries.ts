@@ -11,9 +11,9 @@ import {
   useSavePersonaVersion,
   type Schemas,
 } from "@ce/client";
-import { useQueryClient } from "@tanstack/react-query";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
 import { useEveryOffer, useEveryPersona } from "../../lib/every-page.ts";
+import { useRefresher } from "../../lib/refresh.ts";
 
 export type Persona = Schemas.Persona;
 export type PersonaSummary = Schemas.PersonaSummary;
@@ -38,11 +38,7 @@ export function useOfferChoices() {
 }
 
 export function usePersonaChanges() {
-  const queryClient = useQueryClient();
-  const refresh =
-    (...keys: string[]) =>
-    () =>
-      Promise.all(keys.map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
+  const refresh = useRefresher();
   return {
     create: useCreatePersona({ onSuccess: refresh("listPersonas") }),
     save: useSavePersonaVersion({ onSuccess: refresh("listPersonas", "getPersona") }),

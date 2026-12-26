@@ -74,11 +74,6 @@ export function modelKeyOf(provider: string, model: string): string {
   return `${provider}/${model}`;
 }
 
-/** The sending domain of a mailbox address, lower case. */
-export function domainOf(address: string): string {
-  return address.slice(address.lastIndexOf("@") + 1).toLowerCase();
-}
-
 const STEP_KEY = new RegExp(`^(enr_${ID_BODY_PATTERN}):(\\d+)$`);
 const DRAFT_KEY = new RegExp(`^(drf_${ID_BODY_PATTERN}):(\\d+)$`);
 

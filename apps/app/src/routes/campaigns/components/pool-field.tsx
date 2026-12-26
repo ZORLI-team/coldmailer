@@ -5,11 +5,11 @@
  */
 import { CheckboxField, Loading } from "@ce/ui";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
-import type { useSendingMailboxes } from "../../sequences/queries.ts";
+import type { useMailboxes } from "../../../lib/mailboxes.ts";
 import { lw } from "./messages.ts";
 
 export interface PoolFieldProps {
-  mailboxes: ReturnType<typeof useSendingMailboxes>;
+  mailboxes: ReturnType<typeof useMailboxes>;
   pool: readonly string[];
   /** The pool as saved: a mailbox unticked here keeps its row until it is saved. */
   saved: readonly string[];

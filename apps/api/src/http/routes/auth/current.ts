@@ -3,7 +3,7 @@
  * worked out once per request, however many guards and handlers ask, and a
  * session BuildBase no longer knows clears the cookie (AC-F011-2).
  */
-import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import { AppError, CORE_ERRORS, hasCode } from "@ce/core/errors";
 import type { Context } from "hono";
 import {
   buildBaseOf,
@@ -24,17 +24,13 @@ export function facadeFor(c: Context<AppEnv>): BuildBaseFacade {
   return facade;
 }
 
-function isSignedOut(error: unknown): boolean {
-  return error instanceof AppError && error.code === CORE_ERRORS.signedOut.code;
-}
-
 async function validate(c: Context<AppEnv>): Promise<Session> {
   const sessionId = readSessionCookie(c);
   if (sessionId === undefined) throw new AppError(CORE_ERRORS.signedOut);
   try {
     return await (await facadeFor(c).sessions()).validate(sessionId);
   } catch (error) {
-    if (isSignedOut(error)) clearSessionCookie(c);
+    if (hasCode(error, CORE_ERRORS.signedOut)) clearSessionCookie(c);
     throw error;
   }
 }

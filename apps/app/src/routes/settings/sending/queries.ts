@@ -3,10 +3,10 @@
  * section (`apps/api/src/features/send/settings.ts`): how fast each mailbox
  * sends, the bounces that pause it, and how long a first email may be.
  */
-import { useGetSetting, useUpdateSetting } from "@ce/client";
+import { useGetSetting } from "@ce/client";
 import { DAILY_CAP_WARMED, RAMP_START_PER_DAY, RAMP_STEP_PER_DAY } from "@ce/core/constants";
-import { useQueryClient } from "@tanstack/react-query";
 import { useWorkspaceChosen } from "../../../lib/workspace-chosen.ts";
+import { useSaveSetting } from "../../../lib/settings.ts";
 
 export const SENDING_SECTION = "sending";
 
@@ -73,8 +73,5 @@ export function useSendingLimits(): SendingLimits | undefined {
 }
 
 export function useSaveSendingRules() {
-  const queryClient = useQueryClient();
-  return useUpdateSetting({
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["getSetting"] }),
-  });
+  return useSaveSetting();
 }

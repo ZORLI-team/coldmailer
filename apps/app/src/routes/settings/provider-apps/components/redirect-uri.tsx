@@ -6,7 +6,7 @@
 import { Button, Field, Input, TextLink } from "@ce/ui";
 import { GUIDES } from "../../../../components/guide/links.ts";
 import { t } from "../../../../messages/index.ts";
-import { copyText } from "../../../../components/copy-value.tsx";
+import { copyText } from "../../../../lib/copy-text.ts";
 import { paw } from "./messages.ts";
 
 export function RedirectUri({ value }: { value: string }) {

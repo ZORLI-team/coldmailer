@@ -23,6 +23,7 @@ import type { EventHandler, HandlerContext } from "../../events/registry.ts";
 import { agentsDo } from "../tasks/replies/setting.ts";
 import { arrivedAt, landReply, outdateDrafts, type ReplyWriter } from "./draft.ts";
 import type { BatchSink } from "./store.ts";
+import { eventWorkspace } from "../../events/workspace.ts";
 
 export const DRAFTING_HANDLERS = Object.freeze({
   drafted: "drafting.reply_drafted",
@@ -58,10 +59,6 @@ export function sinkOf(context: HandlerContext): BatchSink {
   };
 }
 
-function workspaceOf(event: EventEnvelope) {
-  return parseWith(idSchema("ws"), event.workspaceId, { source: "event workspace" });
-}
-
 /** Leaves the text to the workspace's agents (CR-185): it lands when their task is done. */
 const askAgent =
   (event: EventEnvelope, context: HandlerContext): ReplyWriter =>
@@ -87,7 +84,7 @@ export function drafter(): EventHandler {
       const payload = parseWith(triagedPayload, event.payload, {
         source: "triage.completed payload",
       });
-      const workspaceId = workspaceOf(event);
+      const workspaceId = eventWorkspace(event);
       const triaged = { ...payload, workspaceId, correlationId: event.correlationId };
       const write = (await agentsDo(context.repository, ANSWER_REPLY))
         ? askAgent(event, context)

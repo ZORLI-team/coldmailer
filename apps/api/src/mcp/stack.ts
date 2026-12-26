@@ -29,6 +29,7 @@ import { SKILL_FILES } from "./skills/methods.ts";
 import { agentToolsOf, TASK_WORK_TOOLS, TASKS_ONLY } from "./tools/index.ts";
 import { appOriginOf } from "./tools/links.ts";
 import type { OutreachContext } from "./workspace-api.ts";
+import { apiBaseOf } from "../http/api-base.ts";
 
 /** Where the MCP endpoint is served, on the API's origin (F-049). */
 export const MCP_PATH = "/mcp";
@@ -56,12 +57,6 @@ export function kvDiscoveryCache(kv: KVNamespace): AgentDiscoveryCache {
         })
         .catch(() => undefined),
   };
-}
-
-/** The API's own origin: the runtime config's, else the request's. */
-export function apiOrigin(c: Context<AppEnv>): string {
-  const config = c.get("runtimeConfig");
-  return config.ok ? config.config.apiBaseUrl : new URL(c.req.url).origin;
 }
 
 function executionOf(c: Context<AppEnv>): Context<AppEnv>["executionCtx"] | undefined {
@@ -101,7 +96,7 @@ export async function agentStackFor(
     facadeFor(c).server(),
     agentTokenSecret(workerSecretsOf(c.env).MASTER_KEY),
   ]);
-  const origin = apiOrigin(c);
+  const origin = apiBaseOf(c);
   const logger = c.get("logger");
   const custom: OutreachContext = {
     dispatch: async (request) => api.request(request, undefined, c.env, executionOf(c)),

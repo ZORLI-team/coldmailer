@@ -4,13 +4,8 @@
  * `suw` fills `{name}` placeholders as `t` does.
  */
 import words from "./messages.json";
-import { fillMessage } from "../../../messages/fill.ts";
+import { wordsOf } from "../../../messages/fill.ts";
 
 export type SetupWord = keyof typeof words;
 
-export function suw(
-  key: SetupWord,
-  values: Readonly<Record<string, string | number>> = {},
-): string {
-  return fillMessage(words[key], values);
-}
+export const suw = wordsOf(words);

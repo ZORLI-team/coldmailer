@@ -12,9 +12,9 @@ import {
   useSaveOfferVersion,
   type Schemas,
 } from "@ce/client";
-import { useQueryClient } from "@tanstack/react-query";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
 import { useEveryOffer } from "../../lib/every-page.ts";
+import { useRefresher } from "../../lib/refresh.ts";
 
 export type Offer = Schemas.Offer;
 export type OfferSummary = Schemas.OfferSummary;
@@ -34,11 +34,7 @@ export function useOffer(id: string, version: number | undefined, enabled = true
 }
 
 export function useOfferChanges() {
-  const queryClient = useQueryClient();
-  const refresh =
-    (...keys: string[]) =>
-    () =>
-      Promise.all(keys.map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
+  const refresh = useRefresher();
   return {
     create: useCreateOffer({ onSuccess: refresh("listOffers") }),
     save: useSaveOfferVersion({ onSuccess: refresh("listOffers", "getOffer") }),

@@ -4,26 +4,21 @@
  * instance's `dns_resolver` setting names (read on the first lookup), the
  * domains' `fetch`, and who is changing what, in which workspace.
  */
-import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import type { Context } from "hono";
 import { workerSecretsOf } from "../../../config/index.ts";
 import { createEventRuntime } from "../../../events/runtime.ts";
-import { callerOf } from "../../../http/routes/events/caller.ts";
 import type { AppEnv } from "../../../http/types.ts";
 import { createVault } from "../../../platform/vault/index.ts";
-import type { Change, DomainsContext } from "../context.ts";
+import type { DomainsContext } from "../context.ts";
 import type { DnsResolver } from "../dns/resolver.ts";
 import { domainsFetch } from "../network.ts";
 import { instanceResolver } from "../recheck.ts";
+import { replaceableClock } from "../../../platform/replaceable.ts";
 
-let clock: () => number = Date.now;
+const clock = replaceableClock();
 
 /** Replaces the domains' clock; answers the previous one. Tests only. */
-export function setDomainsClock(next: () => number): () => number {
-  const previous = clock;
-  clock = next;
-  return previous;
-}
+export const setDomainsClock = clock.replace;
 
 /** A resolver that reads which endpoint to ask only when a lookup is made. */
 function lazyResolver(load: () => Promise<DnsResolver>): DnsResolver {
@@ -37,7 +32,7 @@ function lazyResolver(load: () => Promise<DnsResolver>): DnsResolver {
 }
 
 export function domainsOf(c: Context<AppEnv>): DomainsContext {
-  const runtime = createEventRuntime(c.env, { now: () => clock() });
+  const runtime = createEventRuntime(c.env, { now: clock.now });
   const { MASTER_KEY } = workerSecretsOf(c.env);
   const logger = c.get("logger");
   return Object.freeze({
@@ -49,9 +44,4 @@ export function domainsOf(c: Context<AppEnv>): DomainsContext {
   });
 }
 
-/** The signed-in member acting, in the workspace the request names. */
-export async function changeOf(c: Context<AppEnv>): Promise<Change> {
-  const { workspaceId, userId } = await callerOf(c);
-  if (userId === null) throw new AppError(CORE_ERRORS.signedOut);
-  return { actor: userId, workspaceId, correlationId: c.get("correlationId") };
-}
+export { changeOf } from "../../../http/routes/events/caller.ts";

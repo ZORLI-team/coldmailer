@@ -33,7 +33,7 @@ import type { EventRuntime } from "../../events/runtime.ts";
 import { findResource } from "../../platform/ownership/index.ts";
 import { usableMailbox } from "../mailboxes/index.ts";
 import { addressHashOf, isSuppressed } from "../suppression/index.ts";
-import { companyDomainOf, normalizedAddress } from "./company.ts";
+import { companyDomainOf } from "./company.ts";
 import { SEQUENCE_ERRORS } from "./errors.ts";
 import { enrollmentStarted, type Cause } from "./events.ts";
 import { enrollmentGuards } from "./guards.ts";
@@ -45,6 +45,7 @@ import {
   type EnrollmentRow,
 } from "./store.ts";
 import { stopEnrollment } from "./transitions.ts";
+import { normalizeAddress } from "../suppression/address.ts";
 
 export interface EnrolRequest {
   readonly sequenceId: string;
@@ -122,7 +123,7 @@ export async function enrol(
   await assertMayUse(context, workspaceId, request);
   const sequence = await findSequence(runtime.db, workspaceId, request.sequenceId);
   if (sequence === null) throw new AppError(SEQUENCE_ERRORS.notFound);
-  const address = normalizedAddress(request.address);
+  const address = normalizeAddress(request.address);
   if (await isSuppressed(runtime.db, address)) throw new AppError(SEQUENCE_ERRORS.suppressed);
   const running = await liveEnrollmentOf(runtime.db, workspaceId, address);
   if (running !== null)

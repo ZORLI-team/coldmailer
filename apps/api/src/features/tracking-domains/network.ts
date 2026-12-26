@@ -4,14 +4,11 @@
  * a real host.
  */
 import type { Fetcher } from "../domains/dns/doh.ts";
+import { replaceable } from "../../platform/replaceable.ts";
 
-let current: Fetcher = (input, init) => fetch(input, init);
+const current = replaceable<Fetcher>((input, init) => fetch(input, init));
 
-export const trackingFetch: Fetcher = (input, init) => current(input, init);
+export const trackingFetch: Fetcher = (input, init) => current.get()(input, init);
 
 /** Replaces the tracking domains' `fetch`; answers the previous one. Tests only. */
-export function setTrackingFetch(next: Fetcher): Fetcher {
-  const previous = current;
-  current = next;
-  return previous;
-}
+export const setTrackingFetch = current.replace;

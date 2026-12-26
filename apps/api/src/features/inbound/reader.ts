@@ -13,7 +13,7 @@ import {
   type TcpConnect,
 } from "@ce/adapters";
 import { SMTP_STARTTLS_PORT } from "@ce/core/constants";
-import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import { AppError, CORE_ERRORS, hasCode } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import { eq, mailboxCredentials, providerApps, type Database } from "@ce/db";
 import type { CatchUpAccessToken } from "../../objects/mailbox-coordinator/pacing/catch-up.ts";
@@ -88,7 +88,7 @@ async function passwordCredentials(
     const vault = context.vault.forWorkspace(mailbox.workspaceId);
     password = (await vault.get(passwordNameOf(mailbox.id))).reveal();
   } catch (error) {
-    if (!(error instanceof AppError && error.code === CORE_ERRORS.notFound.code)) throw error;
+    if (!hasCode(error, CORE_ERRORS.notFound)) throw error;
     throw new AppError(INBOUND_ERRORS.credentialsMissing, { details: { mailboxId: mailbox.id } });
   }
   const security = (port: number): "starttls" | "tls" =>

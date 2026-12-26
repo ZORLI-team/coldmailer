@@ -5,23 +5,12 @@
  */
 import { Button, Loading, Notice, StatusChip } from "@ce/ui";
 import { useState } from "react";
+import { useMailboxes } from "../../../../lib/mailboxes.ts";
 import { t } from "../../../../messages/index.ts";
 import { RemoveMailbox } from "../../components/remove-mailbox.tsx";
+import { MAILBOX_STATUS } from "./mailbox-status.ts";
 import { mt, type ConnectWord } from "./messages.ts";
-import { useMailboxes, type Mailbox } from "../queries.ts";
-
-const STATUS: Readonly<
-  Record<
-    Mailbox["status"],
-    { label: ConnectWord; tone: "positive" | "caution" | "waiting" | "neutral" }
-  >
-> = {
-  connected: { label: "mailboxConnect.status.connected", tone: "positive" },
-  degraded: { label: "mailboxConnect.status.degraded", tone: "caution" },
-  reconnect_needed: { label: "mailboxConnect.status.reconnect_needed", tone: "caution" },
-  awaiting_transfer: { label: "mailboxConnect.status.awaiting_transfer", tone: "waiting" },
-  stopped: { label: "mailboxConnect.status.stopped", tone: "neutral" },
-};
+import type { Mailbox } from "../queries.ts";
 
 const PROVIDER: Readonly<Record<Mailbox["provider"], ConnectWord>> = {
   google: "mailboxConnect.provider.google",
@@ -57,14 +46,14 @@ export function MailboxList() {
     body = (
       <ul className="ce-app-settings__list">
         {mailboxes.data.items.map((mailbox) => {
-          const status = STATUS[mailbox.status];
+          const status = MAILBOX_STATUS[mailbox.status];
           return (
             <li key={mailbox.id} className="ce-app-settings__row">
               <div className="ce-app-settings__text">
                 <span className="ce-app-settings__title">{mailbox.address}</span>
                 <span className="ui-small">{subOf(mailbox)}</span>
               </div>
-              <StatusChip tone={status.tone}>{mt(status.label)}</StatusChip>
+              <StatusChip tone={status.tone}>{status.label}</StatusChip>
               {mailbox.mine ? (
                 <Button
                   aria-label={mt("mailboxConnect.removeNamed", { address: mailbox.address })}

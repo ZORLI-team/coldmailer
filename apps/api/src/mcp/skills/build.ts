@@ -13,6 +13,7 @@ import { readProfile } from "./profile.ts";
 import { WORKSPACE_SKILLS } from "./registry.ts";
 import { frontmatterOf, frontmatterText } from "./text.ts";
 import type { SkillFile, WorkspaceSkill } from "./types.ts";
+import { sha256Hex } from "../../platform/digest.ts";
 
 const SKILL_FILE = "SKILL.md";
 /** The end of a BuildBase id, which counts up, so two workspaces differ in it. */
@@ -121,8 +122,7 @@ export async function readSkillFile(ctx: OutreachToolContext, uri: string): Prom
 }
 
 async function digestOf(bytes: Uint8Array): Promise<string> {
-  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
-  return `sha256:${Array.from(hash, (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
+  return `sha256:${await sha256Hex(bytes)}`;
 }
 
 /** The skill as a list entry: each file with the digest and size of its bytes. */

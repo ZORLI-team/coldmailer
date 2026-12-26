@@ -5,9 +5,9 @@
  * run, the domain stays pending and the recheck job checks it next.
  */
 import { SENDING_DOMAINS_MAX } from "@ce/core/constants";
-import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import { AppError, CORE_ERRORS, hasCode } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
-import { auditLog, eq, sendingDomains, type ScopedRepository } from "@ce/db";
+import { eq, sendingDomains } from "@ce/db";
 import type { Change, DomainsContext } from "./context.ts";
 import { DOMAIN_ERRORS } from "./errors.ts";
 import { normalizeDomain, normalizeSelector, subjectOf } from "./model.ts";
@@ -19,24 +19,7 @@ import {
   unscheduleRecheck,
   type DomainRow,
 } from "./store.ts";
-
-function audit(
-  repository: ScopedRepository,
-  change: Change,
-  action: string,
-  id: string,
-  before: object | null,
-  after: object | null,
-) {
-  return repository.insert(auditLog, {
-    actor: change.actor,
-    action,
-    subject: subjectOf(id),
-    before,
-    after,
-    correlationId: change.correlationId,
-  });
-}
+import { recordChange } from "../../platform/audit.ts";
 
 function selectorOf(input: string | null | undefined): string | null {
   if (input === undefined || input === null || input.trim() === "") return null;
@@ -78,11 +61,13 @@ export async function addDomain(
   const now = context.runtime.now();
   for (const query of scheduleRecheck(db, { id, workspaceId: change.workspaceId }, now))
     uow.add(query);
-  uow.add(audit(repository, change, "domain.added", id, null, { domain, dkimSelector }));
+  uow.add(
+    recordChange(repository, change, "domain.added", subjectOf(id), null, { domain, dkimSelector }),
+  );
   try {
     await uow.commit();
   } catch (error) {
-    if (error instanceof AppError && error.code === CORE_ERRORS.conflict.code)
+    if (hasCode(error, CORE_ERRORS.conflict))
       throw new AppError(DOMAIN_ERRORS.alreadyAdded, { details: { domain }, cause: error });
     throw error;
   }
@@ -103,11 +88,11 @@ export async function setSelector(
   const uow = repository.unitOfWork();
   uow.add(repository.update(sendingDomains, { dkimSelector }, eq(sendingDomains.id, row.id)));
   uow.add(
-    audit(
+    recordChange(
       repository,
       change,
       "domain.selector_changed",
-      row.id,
+      subjectOf(row.id),
       { dkimSelector: row.dkimSelector },
       { dkimSelector },
     ),
@@ -127,6 +112,15 @@ export async function removeDomain(
   const uow = repository.unitOfWork();
   uow.add(repository.delete(sendingDomains, eq(sendingDomains.id, row.id)));
   uow.add(unscheduleRecheck(db, row.id));
-  uow.add(audit(repository, change, "domain.removed", row.id, { domain: row.domain }, null));
+  uow.add(
+    recordChange(
+      repository,
+      change,
+      "domain.removed",
+      subjectOf(row.id),
+      { domain: row.domain },
+      null,
+    ),
+  );
   await uow.commit();
 }

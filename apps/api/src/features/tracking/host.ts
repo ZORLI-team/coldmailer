@@ -30,6 +30,7 @@ import type { TrackingHost } from "../tracking-domains/index.ts";
 import { CLICK_PATH, OPEN_PATH } from "./paths.ts";
 import { recordHit, requesterOf, type Hit } from "./record.ts";
 import { readClickToken, readOpenToken } from "./token.ts";
+import { replaceableClock } from "../../platform/replaceable.ts";
 
 const HTTP_FOUND = 302;
 const HTTP_NOT_FOUND = 404;
@@ -48,14 +49,10 @@ const PIXEL = Uint8Array.from(
   (char) => char.charCodeAt(0),
 );
 
-let clock: () => number = Date.now;
+const clock = replaceableClock();
 
 /** Replaces the tracking hosts' clock; answers the previous one. Tests only. */
-export function setTrackingHostClock(next: () => number): () => number {
-  const previous = clock;
-  clock = next;
-  return previous;
-}
+export const setTrackingHostClock = clock.replace;
 
 function text(body: string, status: number, headers: Record<string, string> = {}): Response {
   return new Response(body, {
@@ -79,7 +76,7 @@ function tokenOf(request: Request, prefix: string): string | null {
 }
 
 function contextOf(env: WorkerEnv) {
-  const runtime = createEventRuntime(env, { now: () => clock() });
+  const runtime = createEventRuntime(env, { now: clock.now });
   const logger = createLogger({ correlationId: newId("cor"), fields: { feature: "tracking" } });
   return { runtime, logger, masterKey: workerSecretsOf(env).MASTER_KEY };
 }

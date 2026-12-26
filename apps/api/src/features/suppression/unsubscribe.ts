@@ -9,6 +9,7 @@ import type { Logger } from "@ce/core/logger";
 import type { EventRuntime } from "../../events/runtime.ts";
 import { suppress, type SuppressOutcome } from "./suppress.ts";
 import { readUnsubscribeToken } from "./token.ts";
+import { replaceableClock } from "../../platform/replaceable.ts";
 
 export interface UnsubscribeContext {
   runtime: EventRuntime;
@@ -19,17 +20,13 @@ export interface UnsubscribeContext {
 
 export type UnsubscribeOutcome = SuppressOutcome | "invalid_token";
 
-let clock: () => number = Date.now;
+const clock = replaceableClock();
 
 /** Replaces the unsubscribe routes' clock; answers the previous one. Tests only. */
-export function setUnsubscribeClock(next: () => number): () => number {
-  const previous = clock;
-  clock = next;
-  return previous;
-}
+export const setUnsubscribeClock = clock.replace;
 
 export function unsubscribeNow(): number {
-  return clock();
+  return clock.now();
 }
 
 /** Whether the token is one of ours, without changing anything. */

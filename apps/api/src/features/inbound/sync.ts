@@ -19,7 +19,7 @@
  *    more changes wait.
  */
 import { SYNC_READS_PER_RUN } from "@ce/core/constants";
-import { isAppError, toAppError } from "@ce/core/errors";
+import { hasCode, isAppError, toAppError } from "@ce/core/errors";
 import { parseWith } from "@ce/core/validation";
 import { MS_PER_SECOND } from "@ce/core/time";
 import { changeBatchSchema, MAIL_ERRORS, resyncResultSchema, type FetchedMail } from "@ce/adapters";
@@ -152,10 +152,6 @@ async function read(
   return true;
 }
 
-function isUnauthorized(error: unknown): boolean {
-  return isAppError(error) && error.code === MAIL_ERRORS.unauthorized.code;
-}
-
 /** Reads the mailbox once; a token Gmail refuses is refreshed and the read tried once more. */
 export async function syncMailbox(
   request: CatchUpRequest,
@@ -205,7 +201,7 @@ export async function syncMailbox(
     try {
       more = await read(request, opened, context, counts);
     } catch (error) {
-      if (!isUnauthorized(error) || opened.tokenRefused === null) throw error;
+      if (!hasCode(error, MAIL_ERRORS.unauthorized) || opened.tokenRefused === null) throw error;
       opened.tokenRefused();
       more = await read(request, opened, context, counts);
     }
@@ -220,7 +216,8 @@ export async function syncMailbox(
   } catch (error) {
     const { code } = toAppError(error);
     const again = await syncFailed(runtime.db, workspaceId, mailboxId, code, runtime.now());
-    if (again && isUnauthorized(error)) await passwordHealth(request, row, "reconnect_needed");
+    if (again && hasCode(error, MAIL_ERRORS.unauthorized))
+      await passwordHealth(request, row, "reconnect_needed");
     throw error;
   } finally {
     await opened.adapter.close();

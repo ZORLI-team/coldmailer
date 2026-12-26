@@ -14,7 +14,7 @@ import type { WizardStep } from "../../../../components/wizard/steps.ts";
 import { WizardFooter, WizardQuestion } from "../../../../components/wizard/wizard-frame.tsx";
 import { mt, type ConnectWord } from "./messages.ts";
 import { useConnectSmtp, type ConnectOptions, type Visibility } from "../queries.ts";
-import { Choice } from "./choice.tsx";
+import { Choice } from "../../../../components/choice.tsx";
 import { OTHER_SERVICE } from "./mail-services.ts";
 import { ServiceField } from "./service-field.tsx";
 import { checkSentBy, SmtpCode, type CheckSent } from "./smtp-code.tsx";

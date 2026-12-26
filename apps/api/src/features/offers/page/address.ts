@@ -5,8 +5,6 @@
  * dot, and names reserved for private networks are refused before anything
  * is fetched, and so is each redirect that leads to one.
  */
-import { AppError } from "@ce/core/errors";
-import { OFFER_ERRORS } from "../errors.ts";
 
 const PRIVATE_SUFFIXES = [
   ".localhost",
@@ -32,17 +30,4 @@ export function isReadableAddress(url: URL): boolean {
   const tld = host.slice(host.lastIndexOf(".") + 1);
   if (!LETTER.test(tld)) return false;
   return !PRIVATE_SUFFIXES.some((suffix) => host.endsWith(suffix));
-}
-
-/** `text` as an address the agent may read; 400 `offer.address_refused` for any other. */
-export function readableAddress(text: string): URL {
-  let url: URL;
-  try {
-    url = new URL(text);
-  } catch (error) {
-    throw new AppError(OFFER_ERRORS.addressRefused, { cause: error });
-  }
-  if (!isReadableAddress(url)) throw new AppError(OFFER_ERRORS.addressRefused);
-  url.hash = "";
-  return url;
 }

@@ -4,6 +4,7 @@
  * page is kept in this tab's sessionStorage across the round trip. Only paths
  * on this app are kept, never another site.
  */
+import { sessionStore } from "./session-store.ts";
 const KEY = "ce-sign-in-redirect";
 const HOME = "/";
 
@@ -13,26 +14,18 @@ export function safePath(value: string | null | undefined): string | null {
   return value.startsWith("/") && !value.startsWith("//") && !value.includes("\\") ? value : null;
 }
 
-function storage(): Storage | null {
-  try {
-    return window.sessionStorage;
-  } catch {
-    return null;
-  }
-}
-
 export const pendingRedirect = {
   save(path: string | undefined): void {
     const safe = safePath(path);
     // None asked for: a page kept by a sign-in that was given up is not where to go.
-    if (safe === null) storage()?.removeItem(KEY);
-    else storage()?.setItem(KEY, safe);
+    if (safe === null) sessionStore()?.removeItem(KEY);
+    else sessionStore()?.setItem(KEY, safe);
   },
   /** Read without clearing: React's strict mode runs effects twice in development. */
   peek(): string {
-    return safePath(storage()?.getItem(KEY)) ?? HOME;
+    return safePath(sessionStore()?.getItem(KEY)) ?? HOME;
   },
   clear(): void {
-    storage()?.removeItem(KEY);
+    sessionStore()?.removeItem(KEY);
   },
 };

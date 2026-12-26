@@ -29,7 +29,6 @@ import {
   threads,
 } from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
-import { sha256Hex } from "../../workflows/research/fetch/cache.ts";
 import { findTask, historyRow, isConflict, taskEvent } from "./change.ts";
 import { type TaskContext, type TaskRow, type TaskViewer } from "./context.ts";
 import { TASK_ERRORS } from "./errors.ts";
@@ -37,6 +36,7 @@ import { hurryAwaited, linkRows, mailboxWith, type WaitsFor } from "./links.ts";
 import { dueOrderOf, raiseAt, ready, waitsForTasks, waitsUntil } from "./states.ts";
 import { typeOf, type TaskType } from "./types/store.ts";
 import { wakeNew } from "./work/wake.ts";
+import { sha256Hex } from "../../platform/digest.ts";
 
 export interface NewTask {
   /** A type's id, or a starter type's key. */

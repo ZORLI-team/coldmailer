@@ -6,21 +6,10 @@
  * not or cannot read is no fault of the agent: the answer is kept, marked
  * as not checked.
  */
-import { RESEARCH_PAGE_MAX_BYTES, RESEARCH_PAGE_REDIRECTS_MAX } from "@ce/core/constants";
+import { RESEARCH_PAGE_REDIRECTS_MAX } from "@ce/core/constants";
 import { quoteIsOn } from "@ce/core/tasks";
 import type { PageCache } from "../../../workflows/research/fetch/cache.ts";
-import {
-  fetchPage,
-  getOnce,
-  getRobotsTxt,
-  readCapped,
-} from "../../../workflows/research/fetch/read.ts";
-import {
-  robotsFromStatus,
-  UNREACHABLE,
-  type Robots,
-} from "../../../workflows/research/fetch/robots.ts";
-import { homeOf } from "../../../workflows/research/fetch/site.ts";
+import { fetchPage, getOnce, siteRobots } from "../../../workflows/research/fetch/read.ts";
 import type { PageFetch } from "../../offers/index.ts";
 import { isReadableAddress } from "../../offers/page/address.ts";
 import { visibleText } from "../../offers/page/text.ts";
@@ -34,17 +23,6 @@ export type Looked = "yes" | "no" | "unknown";
 export interface PageLooker {
   quoteOnPage(address: string, quote: string): Promise<Looked>;
   linkOpens(address: string): Promise<Looked>;
-}
-
-async function robotsOf(fetcher: PageFetch, host: string): Promise<Robots> {
-  try {
-    const response = await getRobotsTxt(fetcher, new URL("/robots.txt", homeOf(host)));
-    const text = response.ok ? await readCapped(response, RESEARCH_PAGE_MAX_BYTES) : "";
-    if (!response.ok) await response.body?.cancel();
-    return robotsFromStatus(response.status, text);
-  } catch {
-    return UNREACHABLE;
-  }
 }
 
 async function opens(fetcher: PageFetch, start: URL): Promise<Looked> {
@@ -68,7 +46,7 @@ export function pageLooker(fetcher: PageFetch, cache: PageCache): PageLooker {
 
   async function wordsOf(url: URL): Promise<string | null> {
     if (!isReadableAddress(url)) return null;
-    const robots = await robotsOf(fetcher, url.hostname);
+    const robots = await siteRobots(fetcher, url.hostname);
     const page = await fetchPage(fetcher, url, url.hostname, robots);
     return page.kind === "page" ? visibleText(page.html) : null;
   }

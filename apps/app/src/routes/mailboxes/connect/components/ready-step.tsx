@@ -8,11 +8,12 @@ import { Button, Loading, StatusChip } from "@ce/ui";
 import { ActionCard, ActionCardGrid } from "@ce/ui/patterns";
 import { Link } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
+import { useMailboxes } from "../../../../lib/mailboxes.ts";
 import type { WizardStep } from "../../../../components/wizard/steps.ts";
 import { WizardFooter, WizardQuestion } from "../../../../components/wizard/wizard-frame.tsx";
 import { t } from "../../../../messages/index.ts";
 import { useSendingLimits } from "../../../settings/sending/queries.ts";
-import { useMailboxes } from "../queries.ts";
+import { MAILBOX_STATUS } from "./mailbox-status.ts";
 import { mt } from "./messages.ts";
 import type { StepId } from "./steps.ts";
 
@@ -52,8 +53,8 @@ export function ReadyStep({ steps, current, mailboxId, reconnected, onAnother }:
       ) : mailbox === undefined ? null : (
         <p className="ce-wz__row">
           <span className="ui-heading">{mailbox.address}</span>
-          <StatusChip tone={mailbox.status === "connected" ? "positive" : "caution"}>
-            {mt(`mailboxConnect.status.${mailbox.status}`)}
+          <StatusChip tone={MAILBOX_STATUS[mailbox.status].tone}>
+            {MAILBOX_STATUS[mailbox.status].label}
           </StatusChip>
         </p>
       )}

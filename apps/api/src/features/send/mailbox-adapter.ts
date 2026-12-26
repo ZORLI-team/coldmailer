@@ -8,7 +8,7 @@
  */
 import { adapterRegistry, type MailboxAdapter, type MailCredentials } from "@ce/adapters";
 import { SMTP_STARTTLS_PORT } from "@ce/core/constants";
-import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import { AppError, CORE_ERRORS, hasCode } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import { eq, mailboxCredentials, type Database } from "@ce/db";
 import type { MailboxCoordinator } from "../../objects/mailbox-coordinator/index.ts";
@@ -52,10 +52,6 @@ export function adapterIdFor(provider: string): string {
   return manifest.id;
 }
 
-function isNotFound(error: unknown): boolean {
-  return error instanceof AppError && error.code === CORE_ERRORS.notFound.code;
-}
-
 async function passwordCredentials(
   context: AdapterContext,
   mailbox: MailboxIdentity,
@@ -73,7 +69,7 @@ async function passwordCredentials(
       await context.vault.forWorkspace(mailbox.workspaceId).get(passwordNameOf(mailbox.id))
     ).reveal();
   } catch (error) {
-    if (!isNotFound(error)) throw error;
+    if (!hasCode(error, CORE_ERRORS.notFound)) throw error;
     throw new AppError(SEND_ERRORS.credentialsMissing, { details: { mailboxId: mailbox.id } });
   }
   const security = (port: number): "starttls" | "tls" =>

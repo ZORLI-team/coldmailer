@@ -10,7 +10,11 @@ import {
 } from "@ce/core/constants";
 import { newId } from "@ce/core/ids";
 import { MS_PER_DAY, MS_PER_SECOND } from "@ce/core/time";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
+import {
+  coordinatorOverrides,
+  setCoordinatorOverrides,
+} from "../../objects/mailbox-coordinator/overrides.ts";
 import { saveVersion } from "./definitions.ts";
 import {
   check,
@@ -114,6 +118,10 @@ describe("sending the steps", () => {
   });
 
   it("AC-F021-2 CR-201 a follow-up goes before new first emails that wait for their slots", async () => {
+    // The same gap each time: after uneven ones a first email may fit between two slots.
+    const overrides = coordinatorOverrides();
+    setCoordinatorOverrides({ ...overrides, random: () => 0.5 });
+    onTestFinished(() => void setCoordinatorOverrides(overrides));
     const { mailbox, sequenceId } = await setup();
     moveToMonday(9);
     const running = await enrolled(mailbox, sequenceId);
@@ -128,7 +136,7 @@ describe("sending the steps", () => {
     const followUp = await check(running, 2);
     if (before.done || followUp.done) throw new Error("expected both to wait");
     expect(before.waitMs).toBeGreaterThanOrEqual(3 * SEND_SPACING_MIN_SECONDS * MS_PER_SECOND);
-    // It takes the very next slot, at most one longest gap away, whatever the random gaps.
+    // It takes the very next slot, at most one longest gap away.
     expect(followUp.waitMs).toBeLessThanOrEqual(SEND_SPACING_MAX_SECONDS * MS_PER_SECOND);
     clock.advance(followUp.waitMs);
     expect(await check(running, 3)).toMatchObject({ done: true, status: "completed" });

@@ -16,7 +16,7 @@ import {
   type OutgoingMail,
   type SendReceipt,
 } from "@ce/adapters";
-import { isAppError, toAppError } from "@ce/core/errors";
+import { hasCode, toAppError } from "@ce/core/errors";
 import type { Logger } from "@ce/core/logger";
 import { parseWith } from "@ce/core/validation";
 import type { OpenedMailbox } from "./mailbox-adapter.ts";
@@ -30,10 +30,6 @@ function canSaveCopy(adapter: MailboxAdapter): adapter is MailboxAdapter & SentC
   return "saveSentCopy" in adapter && typeof adapter.saveSentCopy === "function";
 }
 
-function isUnauthorized(error: unknown): boolean {
-  return isAppError(error) && error.code === MAIL_ERRORS.unauthorized.code;
-}
-
 /** Sends through the adapter; throws the adapter's AppError when the provider did not take it. */
 export async function deliver(
   opened: OpenedMailbox,
@@ -44,7 +40,7 @@ export async function deliver(
   try {
     receipt = await opened.adapter.send(mail);
   } catch (error) {
-    if (opened.tokenRefused === null || !isUnauthorized(error)) throw error;
+    if (opened.tokenRefused === null || !hasCode(error, MAIL_ERRORS.unauthorized)) throw error;
     opened.tokenRefused();
     receipt = await opened.adapter.send(mail);
   }

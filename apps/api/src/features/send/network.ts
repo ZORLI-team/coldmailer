@@ -7,6 +7,7 @@
 import type { TcpConnect } from "@ce/adapters";
 import { connect } from "cloudflare:sockets";
 import { timedFetch } from "../../observability/outgoing.ts";
+import { replaceable } from "../../platform/replaceable.ts";
 
 export interface MailNetwork {
   readonly fetch: typeof fetch;
@@ -19,15 +20,11 @@ const WORKER_NETWORK: MailNetwork = Object.freeze({
   connect: ((address, options) => connect(address, options)) satisfies TcpConnect,
 });
 
-let current: MailNetwork = WORKER_NETWORK;
+const current = replaceable<MailNetwork>(WORKER_NETWORK);
 
 export function mailNetwork(): MailNetwork {
-  return current;
+  return current.get();
 }
 
 /** Replaces the network; answers the previous one. Tests only. */
-export function setMailNetwork(next: MailNetwork): MailNetwork {
-  const previous = current;
-  current = next;
-  return previous;
-}
+export const setMailNetwork = current.replace;

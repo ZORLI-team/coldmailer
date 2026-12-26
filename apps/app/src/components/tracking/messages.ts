@@ -5,10 +5,8 @@
  * as `t` does.
  */
 import words from "./messages.json";
-import { fillMessage } from "../../messages/fill.ts";
+import { wordsOf } from "../../messages/fill.ts";
 
 export type TrackingWord = keyof typeof words;
 
-export function tw(key: TrackingWord, values: Readonly<Record<string, string | number>> = {}) {
-  return fillMessage(words[key], values);
-}
+export const tw = wordsOf(words);

@@ -24,6 +24,7 @@ import {
   resultThreadsSchema,
   RESULT_THREAD_FIELDS,
 } from "./schemas.ts";
+import { replaceableClock } from "../../../platform/replaceable.ts";
 
 const TAGS = ["results"];
 const refusals = (permission: Permission) => ({
@@ -31,18 +32,14 @@ const refusals = (permission: Permission) => ({
   ...signInRefusals(permission),
 });
 
-let clock: () => number = Date.now;
+const clock = replaceableClock();
 
 /** Replaces the results' clock in requests; answers the previous one. Tests only. */
-export function setResultsClock(next: () => number): () => number {
-  const previous = clock;
-  clock = next;
-  return previous;
-}
+export const setResultsClock = clock.replace;
 
 async function workspaceOf(c: Context<AppEnv>) {
   const { workspaceId } = await signedInUser(c);
-  return createEventRuntime(c.env, { now: () => clock() }).db.forWorkspace(workspaceId);
+  return createEventRuntime(c.env, { now: clock.now }).db.forWorkspace(workspaceId);
 }
 
 /**
@@ -52,7 +49,7 @@ async function workspaceOf(c: Context<AppEnv>) {
  */
 async function readableMailboxes(c: Context<AppEnv>) {
   const { workspaceId, userId } = await signedInUser(c);
-  const db = createEventRuntime(c.env, { now: () => clock() }).db;
+  const db = createEventRuntime(c.env, { now: clock.now }).db;
   const viewer = { workspaceId, userId, isAdmin: false, adminsReadPrivateContent: false };
   return { db, workspaceId, mailboxes: await visibleMailboxes(db, c.env.CACHE, viewer) };
 }
@@ -75,7 +72,7 @@ export const getResultsRoute = defineRoute({
     const view = await resultsView(await workspaceOf(c), {
       campaignId: query.campaignId ?? null,
       days: query.days,
-      now: clock(),
+      now: clock.now(),
     });
     return c.json(view, 200);
   },
@@ -98,7 +95,7 @@ export const getResultThreadsRoute = defineRoute({
   handler: async (c) => {
     const query = c.req.valid("query");
     const readable = await readableMailboxes(c);
-    const since = Date.parse(`${periodStart(clock(), query.days)}T00:00:00Z`);
+    const since = Date.parse(`${periodStart(clock.now(), query.days)}T00:00:00Z`);
     const page = await resultThreads(
       readable.db.forWorkspace(readable.workspaceId),
       {

@@ -6,13 +6,8 @@
  * does.
  */
 import words from "./messages.json";
-import { fillMessage } from "../../../messages/fill.ts";
+import { wordsOf } from "../../../messages/fill.ts";
 
 export type CampaignListWord = keyof typeof words;
 
-export function lw(
-  key: CampaignListWord,
-  values: Readonly<Record<string, string | number>> = {},
-): string {
-  return fillMessage(words[key], values);
-}
+export const lw = wordsOf(words);

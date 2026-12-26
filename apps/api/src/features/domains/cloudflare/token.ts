@@ -3,7 +3,7 @@
  * vault as `domains.cloudflare_token` and never answered back (only its
  * masked form). It is tested against Cloudflare before it is saved.
  */
-import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import { AppError, CORE_ERRORS, hasCode } from "@ce/core/errors";
 import type { Change, DomainsContext } from "../context.ts";
 import { DOMAIN_ERRORS } from "../errors.ts";
 import { cloudflareDns, type CloudflareDns } from "./client.ts";
@@ -20,9 +20,6 @@ function vaultOf(context: DomainsContext, change: Pick<Change, "workspaceId">) {
   return context.vault.forWorkspace(change.workspaceId);
 }
 
-const isNotFound = (error: unknown) =>
-  error instanceof AppError && error.code === CORE_ERRORS.notFound.code;
-
 export async function cloudflareConnection(
   context: DomainsContext,
   change: Pick<Change, "workspaceId">,
@@ -31,7 +28,7 @@ export async function cloudflareConnection(
     const { masked } = await vaultOf(context, change).describe(CLOUDFLARE_TOKEN);
     return { connected: true, masked };
   } catch (error) {
-    if (isNotFound(error)) return { connected: false, masked: null };
+    if (hasCode(error, CORE_ERRORS.notFound)) return { connected: false, masked: null };
     throw error;
   }
 }
@@ -60,7 +57,7 @@ export async function forgetCloudflareToken(
       correlationId: change.correlationId,
     });
   } catch (error) {
-    if (!isNotFound(error)) throw error;
+    if (!hasCode(error, CORE_ERRORS.notFound)) throw error;
   }
   return { connected: false, masked: null };
 }
@@ -74,7 +71,7 @@ export async function workspaceCloudflare(
     const secret = await vaultOf(context, change).get(CLOUDFLARE_TOKEN);
     return cloudflareDns({ fetch: context.fetch, token: secret.reveal() });
   } catch (error) {
-    if (isNotFound(error))
+    if (hasCode(error, CORE_ERRORS.notFound))
       throw new AppError(DOMAIN_ERRORS.cloudflareNotConnected, { cause: error });
     throw error;
   }

@@ -10,15 +10,12 @@ import { readable, visibleMailboxes } from "../../inbox/visible.ts";
 import type { TaskViewer } from "../context.ts";
 import type { Rights } from "../improve/accept.ts";
 import type { WorkContext } from "../replies/material.ts";
+import { replaceableClock } from "../../../platform/replaceable.ts";
 
-let clock: () => number = Date.now;
+const clock = replaceableClock();
 
 /** Replaces the clock of the task routes; answers the previous one. Tests only. */
-export function setTasksClock(next: () => number): () => number {
-  const previous = clock;
-  clock = next;
-  return previous;
-}
+export const setTasksClock = clock.replace;
 
 export interface TaskRequest {
   readonly context: WorkContext;
@@ -34,7 +31,7 @@ export const rightsOf = (c: Context<AppEnv>): Rights => ({
 
 export async function requestOf(c: Context<AppEnv>): Promise<TaskRequest> {
   const viewer = await viewerOf(c);
-  const runtime = createEventRuntime(c.env, { now: () => clock() });
+  const runtime = createEventRuntime(c.env, { now: clock.now });
   const mailboxes = await visibleMailboxes(runtime.db, c.env.CACHE, viewer);
   return {
     context: {

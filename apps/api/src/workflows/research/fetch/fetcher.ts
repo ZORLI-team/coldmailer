@@ -10,19 +10,15 @@
  * page read is stored in the cache. When no page could be read, the answer
  * says why: robots.txt, a site that refuses us, or nothing reachable.
  */
-import {
-  RESEARCH_MAX_PAGES,
-  RESEARCH_PAGE_MAX_BYTES,
-  RESEARCH_PAGE_TEXT_MIN_CHARACTERS,
-} from "@ce/core/constants";
+import { RESEARCH_MAX_PAGES, RESEARCH_PAGE_TEXT_MIN_CHARACTERS } from "@ce/core/constants";
 import type { ResearchPage } from "@ce/db";
 import type { PageFetch } from "../../../features/offers/index.ts";
 import { pageText } from "../../../features/offers/page/text.ts";
 import { browserPage, type BrowserQuickActions } from "./browser.ts";
 import type { PageCache, StoredPage } from "./cache.ts";
 import { detailsOf, linksOf, pagesToRead } from "./pick.ts";
-import { fetchPage, getRobotsTxt, readCapped, type PageRead } from "./read.ts";
-import { robotsFromStatus, UNREACHABLE, type Robots } from "./robots.ts";
+import { fetchPage, siteRobots, type PageRead } from "./read.ts";
+import { UNREACHABLE, type Robots } from "./robots.ts";
 import { homeOf, robotsPath } from "./site.ts";
 
 export interface SiteReader {
@@ -38,18 +34,6 @@ export interface SiteRead {
   readonly pages: ResearchPage[];
   /** Why nothing could be read, or null when at least one page was. */
   readonly thinReason: SiteThinReason | null;
-}
-
-async function robotsOf(reader: SiteReader, domain: string): Promise<Robots> {
-  try {
-    const response = await getRobotsTxt(reader.fetchPage, new URL("/robots.txt", homeOf(domain)));
-    const text = response.ok ? await readCapped(response, RESEARCH_PAGE_MAX_BYTES) : "";
-    if (!response.ok) await response.body?.cancel();
-    return robotsFromStatus(response.status, text);
-  } catch {
-    // RFC 9309: a robots.txt that cannot be reached disallows everything; the site is unreachable.
-    return UNREACHABLE;
-  }
 }
 
 const enough = (html: string) => pageText(html).text.length >= RESEARCH_PAGE_TEXT_MIN_CHARACTERS;
@@ -122,7 +106,7 @@ export async function readSite(
 ): Promise<SiteRead> {
   const budget = Math.max(1, Math.min(maxPages, RESEARCH_MAX_PAGES));
   let rules: Promise<Robots> | null = null;
-  const robots = () => (rules ??= robotsOf(reader, domain));
+  const robots = () => (rules ??= siteRobots(reader.fetchPage, domain));
   const home = homeOf(domain).href;
   const first = await readOne(reader, domain, home, robots);
   const pages: ResearchPage[] = [first.record];

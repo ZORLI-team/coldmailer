@@ -1,7 +1,7 @@
 /** Google's own fields (AC-F017-2): user type, publishing status and the optional Pub/Sub topic. */
 import { Field, Input } from "@ce/ui";
 import { paw } from "./messages.ts";
-import { Choice } from "./choice.tsx";
+import { Choice } from "../../../../components/choice.tsx";
 import type { AppForm } from "./form-state.ts";
 
 export interface FieldsProps {

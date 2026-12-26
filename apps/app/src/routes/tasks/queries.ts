@@ -24,10 +24,10 @@ import {
 } from "@ce/client";
 import { TASK_SCREEN_REFRESH_SECONDS } from "@ce/core/constants";
 import { MS_PER_SECOND } from "@ce/core/time";
-import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
 import type { TaskGroup } from "./components/search-params.ts";
+import { useRefresh } from "../../lib/refresh.ts";
 
 export type Task = Schemas.Task;
 export type TaskDetail = Schemas.TaskDetail;
@@ -67,11 +67,6 @@ export function useTypeVersions(typeId: string) {
 
 export function useTaskAgents() {
   return useListTaskAgents({}, { enabled: useWorkspaceChosen(), refetchInterval });
-}
-
-function useRefresh(...keys: string[]) {
-  const queryClient = useQueryClient();
-  return () => Promise.all(keys.map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
 }
 
 /** Adding, editing and deciding; a refusal refreshes too, as it means the task moved on. */
