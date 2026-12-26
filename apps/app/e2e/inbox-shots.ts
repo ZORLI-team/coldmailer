@@ -117,7 +117,10 @@ export async function shootInbox(stack: Stack, shoot: Shoot): Promise<void> {
     const routed = approveInBrowser(page);
     await openThread(stack, page, "Priya Raman");
     await routed;
-    await page.getByRole("button", { name: "Approve and send" }).click();
+    const approved = new URL(page.url()).searchParams.get("thread") ?? "";
+    await page.getByRole("button", { name: "Approve and open next" }).click();
+    await page.waitForURL((url) => !url.search.includes(approved));
+    await page.goBack();
     await page.locator("[data-sonner-toast]").getByRole("button", { name: "Undo" }).waitFor();
     await page.getByRole("region", { name: "Reply" }).getByText("Approved.").waitFor();
   });

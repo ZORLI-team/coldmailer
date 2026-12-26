@@ -116,6 +116,8 @@
   "sequences.enrolments.stopTitle": "Stop the sequence for {who}?",
   "sequences.enrolments.stopText": "No more emails go to them from this sequence. Emails already sent stay sent.",
   "sequences.enrolments.stopped": "Stopped {who}.",
+  "sequences.enrolments.stopManyTitle": "Stop the sequence for {count} {count|person|people}?",
+  "sequences.enrolments.stoppedMany": "Stopped {count} {count|person|people}.",
   "sequences.status.active": "Running",
   "sequences.status.paused": "Paused",
   "sequences.status.stopped": "Stopped",

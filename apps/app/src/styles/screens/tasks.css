@@ -33,13 +33,6 @@
 .ce-tasks__list .ce-row__sub {
   overflow-wrap: anywhere;
 }
-.ce-tasks__pages {
-  display: flex;
-  gap: var(--space-3);
-  align-items: center;
-  justify-content: center;
-}
-
 /* The agents. */
 .ce-agents {
   border: var(--border-width) solid var(--line);

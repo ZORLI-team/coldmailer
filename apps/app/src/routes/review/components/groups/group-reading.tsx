@@ -10,6 +10,7 @@ import { useEmailGroup, type EmailGroup } from "../../queries.ts";
 import { AnglePane } from "../angle-pane.tsx";
 import { rw, type ReviewWord } from "../messages.ts";
 import { emailSearch, isOpen, type OpenEmail } from "../open-email.ts";
+import { useGoOn } from "../use-go-on.ts";
 import { nextToRead } from "./approve-in-group.ts";
 import { GroupNext } from "./group-next.tsx";
 
@@ -82,6 +83,7 @@ export function GroupReading({ id, open }: { id: string; open: OpenEmail | undef
   const shown =
     open ??
     (group.data === undefined ? undefined : (nextToRead(group.data) ?? group.data.sample[0]));
+  const goOn = useGoOn(shown, [], group.data);
   return (
     <div className="ce-review" data-open={open === undefined ? "false" : "true"}>
       <section className="ce-review__list" aria-label={rw("group.label")}>
@@ -113,6 +115,7 @@ export function GroupReading({ id, open }: { id: string; open: OpenEmail | undef
           contactId={shown.contactId}
           runId={shown.runId}
           group={group.data}
+          goOn={goOn}
         />
       )}
     </div>

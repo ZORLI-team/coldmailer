@@ -21,6 +21,10 @@ import { useWaitingLine } from "../../../components/waiting/waiting.ts";
 import { CAMPAIGNS_LAUNCH } from "@ce/core/permissions";
 import { useHolds } from "../../../lib/access.ts";
 import { lw } from "../../campaigns/components/messages.ts";
+import type { ReactNode } from "react";
+import { PickAllHead, PickCell } from "../../../components/bulk/pick.tsx";
+import { useSelection } from "../../../lib/selection.ts";
+import { isLive, nameOf, StopBar } from "./stop-bar.tsx";
 import { sqw } from "./messages.ts";
 import type { Enrolment, Mailbox } from "../queries.ts";
 import { dateOf, stateOf } from "./labels.ts";
@@ -32,6 +36,8 @@ export interface EnrollmentsTableProps {
   /** How many steps each version has, as far as known. */
   stepsOf: (version: number) => number | null;
   busy: boolean;
+  /** The way to the next page. */
+  end: ReactNode;
   onStop: (enrolment: Enrolment) => void;
 }
 
@@ -40,6 +46,7 @@ export function EnrollmentsTable({
   mailboxes,
   stepsOf,
   busy,
+  end,
   onStop,
 }: EnrollmentsTableProps) {
   const waitingLine = useWaitingLine();
@@ -47,81 +54,87 @@ export function EnrollmentsTable({
   const addressOf = (id: string) =>
     mailboxes.find((mailbox) => mailbox.id === id)?.address ??
     sqw("sequences.enrolments.mailboxGone");
+  const selection = useSelection(enrolments, ({ id }) => id, isLive);
   return (
-    <Table>
-      <TableCaption>{sqw("sequences.enrolments.caption")}</TableCaption>
-      <TableHeader>
-        <TableRow>
-          <TableHead>{sqw("sequences.enrolments.column.contact")}</TableHead>
-          <TableHead>{sqw("sequences.enrolments.column.status")}</TableHead>
-          <TableHead>{sqw("sequences.enrolments.column.steps")}</TableHead>
-          <TableHead>{sqw("sequences.enrolments.column.mailbox")}</TableHead>
-          <TableHead>{sqw("sequences.enrolments.column.lastSent")}</TableHead>
-          <TableHead aria-label={sqw("sequences.enrolments.column.actions")} />
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {enrolments.map((enrolment) => {
-          const state = stateOf(enrolment);
-          const total = stepsOf(enrolment.sequenceVersion);
-          const live = enrolment.status === "active" || enrolment.status === "paused";
-          const who = enrolment.name ?? enrolment.email;
-          return (
-            <TableRow key={enrolment.id}>
-              <TableCell>
-                <TableStack
-                  primary={who}
-                  secondary={enrolment.name === null ? undefined : enrolment.email}
-                />
-              </TableCell>
-              <TableCell>
-                <TableStack
-                  primary={
-                    enrolment.needsALook ? (
-                      <StatusChip tone="caution">{lw("campaigns.stuck.chip")}</StatusChip>
-                    ) : (
-                      <StatusChip tone={state.tone}>{sqw(state.label)}</StatusChip>
-                    )
-                  }
-                  secondary={stateText(enrolment, waitingLine)}
-                />
-              </TableCell>
-              <TableCell>
-                <TableStack
-                  primary={
-                    total === null
-                      ? sqw("sequences.enrolments.sent", { sent: enrolment.stepsSent })
-                      : sqw("sequences.enrolments.sentOf", { sent: enrolment.stepsSent, total })
-                  }
-                  secondary={sqw("sequences.enrolments.version", {
-                    version: enrolment.sequenceVersion,
-                  })}
-                />
-              </TableCell>
-              <TableCell>{addressOf(enrolment.mailboxId)}</TableCell>
-              <TableCell>
-                {enrolment.lastSentAt === null
-                  ? sqw("sequences.enrolments.notYet")
-                  : dateOf(enrolment.lastSentAt)}
-              </TableCell>
-              <TableCell>
-                {live && may ? (
-                  <Button
-                    variant="quiet"
-                    disabled={busy}
-                    aria-label={sqw("sequences.enrolments.stopFor", { who })}
-                    onClick={() => {
-                      onStop(enrolment);
-                    }}
-                  >
-                    {sqw("sequences.enrolments.stop")}
-                  </Button>
-                ) : null}
-              </TableCell>
-            </TableRow>
-          );
-        })}
-      </TableBody>
-    </Table>
+    <>
+      <Table end={end}>
+        <TableCaption>{sqw("sequences.enrolments.caption")}</TableCaption>
+        <TableHeader>
+          <TableRow>
+            {may ? <PickAllHead selection={selection} /> : null}
+            <TableHead>{sqw("sequences.enrolments.column.contact")}</TableHead>
+            <TableHead>{sqw("sequences.enrolments.column.status")}</TableHead>
+            <TableHead>{sqw("sequences.enrolments.column.steps")}</TableHead>
+            <TableHead>{sqw("sequences.enrolments.column.mailbox")}</TableHead>
+            <TableHead>{sqw("sequences.enrolments.column.lastSent")}</TableHead>
+            <TableHead aria-label={sqw("sequences.enrolments.column.actions")} />
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {enrolments.map((enrolment) => {
+            const state = stateOf(enrolment);
+            const total = stepsOf(enrolment.sequenceVersion);
+            const live = isLive(enrolment);
+            const who = nameOf(enrolment);
+            return (
+              <TableRow key={enrolment.id} aria-selected={selection.has(enrolment) || undefined}>
+                {may ? <PickCell selection={selection} row={enrolment} name={who} /> : null}
+                <TableCell>
+                  <TableStack
+                    primary={who}
+                    secondary={enrolment.name === null ? undefined : enrolment.email}
+                  />
+                </TableCell>
+                <TableCell>
+                  <TableStack
+                    primary={
+                      enrolment.needsALook ? (
+                        <StatusChip tone="caution">{lw("campaigns.stuck.chip")}</StatusChip>
+                      ) : (
+                        <StatusChip tone={state.tone}>{sqw(state.label)}</StatusChip>
+                      )
+                    }
+                    secondary={stateText(enrolment, waitingLine)}
+                  />
+                </TableCell>
+                <TableCell>
+                  <TableStack
+                    primary={
+                      total === null
+                        ? sqw("sequences.enrolments.sent", { sent: enrolment.stepsSent })
+                        : sqw("sequences.enrolments.sentOf", { sent: enrolment.stepsSent, total })
+                    }
+                    secondary={sqw("sequences.enrolments.version", {
+                      version: enrolment.sequenceVersion,
+                    })}
+                  />
+                </TableCell>
+                <TableCell>{addressOf(enrolment.mailboxId)}</TableCell>
+                <TableCell>
+                  {enrolment.lastSentAt === null
+                    ? sqw("sequences.enrolments.notYet")
+                    : dateOf(enrolment.lastSentAt)}
+                </TableCell>
+                <TableCell>
+                  {live && may ? (
+                    <Button
+                      variant="quiet"
+                      disabled={busy}
+                      aria-label={sqw("sequences.enrolments.stopFor", { who })}
+                      onClick={() => {
+                        onStop(enrolment);
+                      }}
+                    >
+                      {sqw("sequences.enrolments.stop")}
+                    </Button>
+                  ) : null}
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+      <StopBar selection={selection} />
+    </>
   );
 }

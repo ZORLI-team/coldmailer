@@ -16,3 +16,34 @@ export async function touchBelowDesktop(page: Page, width: number): Promise<void
   const session = await page.context().newCDPSession(page);
   await session.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
 }
+
+/**
+ * Visible controls in `scopes` under the target size (44 px on touch, 24 px with a mouse).
+ * A checkbox is drawn small and pressed on its larger ::after, so that is measured (CR-237).
+ */
+export function smallTargets(page: Page, scopes: readonly string[]): Promise<string[]> {
+  return page.evaluate(
+    ({ touch, fine, scopes: within }) => {
+      const min = matchMedia("(pointer: coarse)").matches ? touch : fine;
+      const selector = within
+        .flatMap((scope) => [
+          `${scope} button`,
+          `${scope} a`,
+          `${scope} summary`,
+          `${scope} input:not([type="radio"], [type="checkbox"])`,
+        ])
+        .join(", ");
+      return [...document.querySelectorAll<HTMLElement>(selector)]
+        .filter((control) => control.offsetParent !== null)
+        .filter((control) => {
+          const height =
+            control.getAttribute("role") === "checkbox"
+              ? Number.parseFloat(getComputedStyle(control, "::after").height)
+              : control.getBoundingClientRect().height;
+          return height < min;
+        })
+        .map((control) => `${control.tagName} ${control.textContent}`.trim());
+    },
+    { ...TARGETS, scopes },
+  );
+}

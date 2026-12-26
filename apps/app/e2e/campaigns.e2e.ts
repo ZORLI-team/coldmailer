@@ -77,8 +77,11 @@ describe("campaigns", () => {
     await enrolled(page).getByText("No one is enrolled yet").waitFor();
 
     const dialog = await approve(page, "James Holt");
-    await dialog.getByRole("button", { name: "Approve and enrol" }).click();
+    await dialog.getByRole("button", { name: "Approve and close" }).click();
     await page.getByText("Enrolled James Holt").waitFor();
+    // Closed (CR-237): nothing is open until an email is picked. Back returns to the decided one.
+    await page.getByText("Nothing open").waitFor();
+    await page.goBack();
     await prospect(page)
       .getByText(/enrolled/i)
       .first()
@@ -164,6 +167,7 @@ describe("campaigns", () => {
 
     // The other campaign is no longer warned off Copperleaf, and the archived one is not offered.
     await page.goto(`${stack.appOrigin}/campaigns`);
+    await page.getByRole("button", { name: "Show archived" }).click();
     await page
       .getByRole("row", { name: /Agency finance leads/ })
       .getByText("Archived")
@@ -209,7 +213,10 @@ describe("campaigns", () => {
           expect(await axeViolations(page), path).toEqual([]);
           expect(await scrollsSideways(page), path).toBe(false);
         }
-        await openDemoCampaign(stack, page);
+        // Archived above, so it stands with the archived ones (CR-237).
+        await page.goto(`${stack.appOrigin}/campaigns`);
+        await page.getByRole("button", { name: "Show archived" }).click();
+        await page.getByRole("link", { name: "Agency finance leads" }).click();
         for (const tab of CAMPAIGN_TABS) {
           await openCampaignTab(page, tab);
           expect(await axeViolations(page), tab).toEqual([]);

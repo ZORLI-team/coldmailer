@@ -77,23 +77,23 @@ describe("the list of tasks", () => {
     expect(await violations()).toEqual([]);
   });
 
-  it("CR-185 a group, a type and a page are in the address", async () => {
+  it("CR-185 CR-237 a group and a type are in the address, and Show more adds the next page", async () => {
     const waiting = { group: "waiting", status: "open", agent: null } as const;
     installNetwork(
       taskRoutes({
-        [listKey("group=waiting&page=1")]: () =>
+        [listKey("group=waiting")]: () =>
           json(200, {
             items: [task({ ...waiting, title: "First", priority: "top", tools: ["browser"] })],
             next: 2,
             nextCursor: "page2",
           }),
-        [listKey("group=waiting&page=2")]: () =>
+        [listKey("group=waiting&cursor=page2")]: () =>
           json(200, {
             items: [task({ ...waiting, title: "Second" })],
             next: null,
             nextCursor: null,
           }),
-        [listKey(`group=waiting&typeId=${MAKE}&page=1`)]: () =>
+        [listKey(`group=waiting&typeId=${MAKE}`)]: () =>
           json(200, { items: [], next: null, nextCursor: null }),
       }),
     );
@@ -102,9 +102,10 @@ describe("the list of tasks", () => {
     await screen.findByText("First");
     expect(screen.getByText("Waits for an agent with: browser.")).toBeTruthy();
     expect(screen.getByText("Look something up, Do first")).toBeTruthy();
-    await userEvent.click(screen.getByRole("link", { name: "Next" }));
+    await userEvent.click(screen.getByRole("button", { name: "Show more tasks" }));
     await screen.findByText("Second");
-    expect(currentPath()).toBe("/tasks?group=waiting&page=2");
+    expect(screen.getByText("First")).toBeTruthy();
+    expect(currentPath()).toBe("/tasks?group=waiting");
     await userEvent.click(screen.getByRole("combobox", { name: "Type" }));
     await userEvent.click(await screen.findByRole("option", { name: "Make something" }));
     await screen.findByRole("heading", { name: "No tasks are waiting" });
@@ -151,7 +152,7 @@ describe("one task", () => {
   it("CR-185 approving sends the version that was read and closes the task", async () => {
     const network = installNetwork(taskRoutes({ [DECIDE]: () => json(200, task()) }));
     renderAppAt(`/tasks?task=${REVIEW}`);
-    await userEvent.click((await openTask()).getByRole("button", { name: "Approve" }));
+    await userEvent.click((await openTask()).getByRole("button", { name: "Approve and close" }));
     await screen.findByText("Approved.");
     expect(network.sent(DECIDE).map(({ body }) => body)).toEqual([
       { action: "approve", version: 4 },
@@ -192,14 +193,14 @@ describe("one task", () => {
     );
     renderAppAt(`/tasks?task=${REVIEW}`);
     const sheet = await openTask();
-    await userEvent.click(sheet.getByRole("button", { name: "Approve" }));
+    await userEvent.click(sheet.getByRole("button", { name: "Approve and open next" }));
     expect((await sheet.findByRole("alert")).textContent).toContain(
       "This task changed while you had it open",
     );
     await waitFor(() => {
       expect(network.sent(TASK).length).toBeGreaterThan(1);
     });
-    await userEvent.click(sheet.getByRole("button", { name: "Approve" }));
+    await userEvent.click(sheet.getByRole("button", { name: "Approve and open next" }));
     await screen.findByText("Approved.");
     expect(network.sent(DECIDE).at(-1)?.body).toEqual({ action: "approve", version: 5 });
   });

@@ -1,17 +1,18 @@
 /**
  * The tasks as a board (CR-206): the four groups side by side, each with its
- * newest page of cards and its own scroll, so a person sees at once what
+ * newest cards first and its own scroll, so a person sees at once what
  * waits for them, what agents are doing, what is next and what is done.
  * Agents and decisions move a task, so cards open the task and are not
  * dragged.
  */
-import { Loading, StatusChip, TextLink } from "@ce/ui";
+import { Loading, StatusChip } from "@ce/ui";
 import { Board, BoardCard, BoardColumn, type ChartTone } from "@ce/ui/views";
 import { Link } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
+import { NextPageButton } from "../../../components/next-page-button.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { formatCount } from "../../../lib/format.ts";
-import { useTaskCounts, useTaskPage, type Task } from "../queries.ts";
+import { useTaskCounts, useTaskPages, type Task } from "../queries.ts";
 import { chipOf, countOf, isOverdue, metaOf, whyOf, type PersonName } from "./labels.ts";
 import { tkw } from "./messages.ts";
 import { TASK_GROUPS, type TaskGroup, type TasksSearch } from "./search-params.ts";
@@ -52,37 +53,33 @@ function Card({ task, search, nameOf }: BoardProps & { task: Task }) {
 }
 
 function Column({ group, search, nameOf }: BoardProps & { group: TaskGroup }) {
-  const tasks = useTaskPage(group, search.type, 1);
+  const tasks = useTaskPages(group, search.type);
   const counts = useTaskCounts().data;
   // The counts are of every type.
   const count = search.type === undefined ? countOf(counts, group) : undefined;
   let body;
   if (tasks.isPending) body = <Loading shape="list" label={tkw("loading")} />;
-  else if (tasks.isLoadingError) body = <ApiProblem area="tasks" error={tasks.error} />;
-  else if (tasks.data.items.length === 0)
+  else if (tasks.data === undefined) body = <ApiProblem area="tasks" error={tasks.error} />;
+  else if (tasks.items.length === 0)
     body = <p className="ui-small">{tkw(`board.empty.${group}`)}</p>;
   else
     body = (
-      <ul>
-        {tasks.data.items.map((task) => (
-          <Card key={task.id} task={task} search={search} nameOf={nameOf} />
-        ))}
-      </ul>
+      <>
+        <ul>
+          {tasks.items.map((task) => (
+            <Card key={task.id} task={task} search={search} nameOf={nameOf} />
+          ))}
+        </ul>
+        <NextPageButton pages={tasks} area="tasks" total={count}>
+          {tkw("more")}
+        </NextPageButton>
+      </>
     );
   return (
     <BoardColumn
       title={tkw(`group.${group}`)}
       tone={TONE[group]}
       count={count === undefined ? undefined : formatCount(count)}
-      foot={
-        tasks.data === undefined || tasks.data.nextCursor === null ? null : (
-          <TextLink asChild standalone size="small">
-            <Link to={APP_ROUTES.tasks} search={{ view: "list", group, type: search.type }}>
-              {tkw("board.rest")}
-            </Link>
-          </TextLink>
-        )
-      }
     >
       {body}
     </BoardColumn>

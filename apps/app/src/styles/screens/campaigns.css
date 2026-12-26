@@ -48,6 +48,7 @@
   justify-content: space-between;
 }
 .ce-campaign-card__name {
+  flex: 1 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -212,4 +213,20 @@
   padding: 0;
   list-style: none;
   overflow-wrap: anywhere;
+}
+
+/* The mailboxes a campaign sends from, one under the other. */
+.ce-campaign__pool {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow-wrap: anywhere;
+}
+.ce-campaign__pool legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
 }

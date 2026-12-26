@@ -13,7 +13,7 @@ import { useCompaniesStyles } from "../../../styles/screens/companies.ts";
 import { cow } from "../components/messages.ts";
 import { rjw } from "./components/messages.ts";
 import { RejectedRows } from "./components/rejected-rows.tsx";
-import { useRejectedPage } from "./queries.ts";
+import { useRejectedPages } from "./queries.ts";
 
 export const Route = createFileRoute("/companies/rejected/")({
   component: RejectedScreen,
@@ -21,13 +21,13 @@ export const Route = createFileRoute("/companies/rejected/")({
 
 function RejectedScreen() {
   useCompaniesStyles();
-  const first = useRejectedPage(null);
+  const pages = useRejectedPages();
   let body;
-  if (first.isPending) body = <Loading shape="list" label={rjw("rejected.loading")} />;
-  else if (first.isLoadingError) body = <ApiProblem area="companies" error={first.error} />;
-  else if (first.data.items.length === 0)
+  if (pages.isPending) body = <Loading shape="list" label={rjw("rejected.loading")} />;
+  else if (pages.data === undefined) body = <ApiProblem area="companies" error={pages.error} />;
+  else if (pages.items.length === 0)
     body = <EmptyState title={rjw("rejected.emptyTitle")} text={rjw("rejected.emptyText")} />;
-  else body = <RejectedRows first={first.data} />;
+  else body = <RejectedRows pages={pages} />;
   return (
     <ListPage>
       <PageHeader

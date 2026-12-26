@@ -6,6 +6,9 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- Faster screens for deciding (CR-237). After you approve an email in **Review**, a reply in the **Inbox** or a result in **Tasks**, the next one opens; or choose **Approve and close**. Rejecting and discarding go on to the next one too. Self-hosters: nothing to do.
+- Bulk actions (CR-237). Tick rows, or all that are shown, and change them together: archive or restore companies, offers, personas and sequences; put companies on the do-not-contact list; never email people again; pause, resume or archive campaigns; stop people in a campaign or sequence; label, take or give back conversations; reject first emails; approve, hand out again or cancel tasks. What could not be changed stays ticked, with the reason. First emails you have not read are still approved only through the sample in Review.
+- Lists load more as you scroll, and say how many are shown (CR-237). The do-not-contact list and webhook deliveries now show everything, not only the first page. Archived campaigns stand behind **Show archived**, as archived companies and offers do.
 - Searching people or companies for two letters that few have, and deleting a person, no longer read every contact or message (CR-235). With 1 million contacts such a search takes 0.16 seconds instead of 1.1.
   - Self-hosters: migration `0087_search_terms` adds two tables that only read the search indexes and take no space. If you load a database from an SQL export, leave them out like the other search tables (see `docs/operations/restore.md`).
 - A workspace export has no size limit any more (CR-234). A large workspace is exported as several zips, up to 250,000 rows each, and **Download** saves them one after another; unpack them into one folder. Before, an export above 1 GB failed.
@@ -145,6 +148,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Fixed
 
+- A running campaign's **Settings** no longer print the mailboxes it sends from over each other (CR-237).
 - An approved reply always leaves before the queued cold emails of its mailbox (CR-236). Now and then one cold email left first, when the random wait before the reply was long. The time between two emails is as before.
 - **Review**, **People** and agents' tasks stay fast in a workspace with many contacts (CR-229). The review queue took seconds with a million contacts and now takes milliseconds. Old events are deleted in small parts, so the nightly clean-up no longer holds up the rest.
   - Self-hosters: migration `0081_scale_indexes` adds seven indexes. No new resource, permission or console step.

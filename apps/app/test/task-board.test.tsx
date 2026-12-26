@@ -20,8 +20,8 @@ const HOUR_AGO = Date.now() - 60 * 60 * 1000;
 
 const routes = () =>
   taskRoutes({
-    [listKey("group=in_progress&page=1")]: () => apiError(500, "internal.error"),
-    [listKey("group=waiting&page=1")]: () =>
+    [listKey("group=in_progress")]: () => apiError(500, "internal.error"),
+    [listKey("group=waiting")]: () =>
       json(200, {
         items: [
           task({
@@ -36,7 +36,7 @@ const routes = () =>
         next: 2,
         nextCursor: "page2",
       }),
-    [listKey("group=done&page=1")]: () => json(200, { items: [], next: null, nextCursor: null }),
+    [listKey("group=done")]: () => json(200, { items: [], next: null, nextCursor: null }),
   });
 
 const column = async (name: string) => within(await screen.findByRole("region", { name }));
@@ -51,9 +51,7 @@ describe("the board of tasks (CR-206)", () => {
     const waiting = await column("Waiting");
     const card = await waiting.findByRole("link", { name: /Read their pricing page/ });
     expect(within(card).getByText("Overdue")).toBeTruthy();
-    expect(waiting.getByRole("link", { name: "See all in the list" }).getAttribute("href")).toBe(
-      "/tasks?view=list&group=waiting",
-    );
+    expect(waiting.getByRole("button", { name: "Show more tasks" })).toBeTruthy();
     expect(await (await column("In progress")).findByText("That did not work.")).toBeTruthy();
     expect(await (await column("Done")).findByText("Nothing is done yet.")).toBeTruthy();
     const { violations } = await axe.run(document.body, {

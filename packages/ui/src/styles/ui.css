@@ -392,3 +392,55 @@ body {
   background: var(--accent-tint);
   color: var(--accent);
 }
+
+/* A table whose rows can be ticked (CR-237): on a phone the checkbox stands
+   before the row's heading. */
+@media (max-width: 833.98px) {
+  /* The headings are out of sight here, and the bulk bar ticks every row. */
+  .ce-table[data-stack] th.ce-table__check {
+    display: none;
+  }
+  .ce-table[data-stack] td.ce-table__check {
+    display: block;
+    flex: 0 0 auto;
+    width: auto;
+  }
+  /* The whole card is tinted, not each of its values. */
+  .ce-table[data-stack] tr[aria-selected="true"] {
+    background: var(--accent-tint);
+  }
+  .ce-table[data-stack] td.ce-table__check:empty {
+    display: none;
+  }
+  .ce-table[data-stack] td.ce-table__check:not(:empty) + td {
+    display: block;
+    flex: 1 1 calc(100% - var(--space-12));
+  }
+  .ce-table[data-stack] td.ce-table__check:empty + td {
+    display: block;
+    flex: 0 0 100%;
+  }
+  .ce-table[data-stack] td.ce-table__check + td::before {
+    content: none;
+  }
+}
+/* The open row, also when the router marks its link as the page. */
+.ce-row[aria-current="page"] {
+  background: var(--accent-tint);
+}
+/* As wide as its choices, also where a column would stretch it. */
+.ce-segmented {
+  width: fit-content;
+  max-width: 100%;
+}
+/* A menu's button: its words and its arrow on one line. */
+.ce-bulkbar__action {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  white-space: nowrap;
+}
+.ce-bulkbar__action:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

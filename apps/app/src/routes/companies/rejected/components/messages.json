@@ -17,5 +17,6 @@
   "rejected.moveBack": "Move back",
   "rejected.moveBackLabel": "Move {name} back",
   "rejected.moved": "{name} moved back. It will be researched again.",
+  "rejected.movedMany": "{count} {count|company|companies} moved back. They will be researched again.",
   "rejected.more": "Show more"
 }

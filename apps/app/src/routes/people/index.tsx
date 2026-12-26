@@ -14,7 +14,6 @@ import { usePeoplePages, usePlaceCounts } from "../../components/places/queries.
 import { StagePills } from "../../components/places/stage-pills.tsx";
 import { everyone, PERSON_STAGES, personStage } from "../../components/places/stages.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
-import { formatCount } from "../../lib/format.ts";
 import { usePeopleStyles } from "../../styles/screens/people.ts";
 import { pew } from "./components/messages.ts";
 import { PeopleSearchBox } from "./components/people-search.tsx";
@@ -58,17 +57,14 @@ function People({ search, total }: { search: PeopleSearch; total: number | undef
   const { items } = pages;
   if (items.length === 0) return <Nobody search={search} />;
   return (
-    <>
-      <PeopleTable people={items} />
-      <NextPageButton pages={pages} area="companies">
-        {pew("people.more")}
-      </NextPageButton>
-      {total === undefined || !pages.hasNextPage ? null : (
-        <p className="ui-small">
-          {pew("people.shown", { shown: formatCount(items.length), total: formatCount(total) })}
-        </p>
-      )}
-    </>
+    <PeopleTable
+      people={items}
+      end={
+        <NextPageButton pages={pages} area="companies" total={total}>
+          {pew("people.more")}
+        </NextPageButton>
+      }
+    />
   );
 }
 
@@ -90,7 +86,6 @@ function PeopleScreen() {
     <ListPage>
       <PageHeader title={pew("people.title")} text={pew("people.text")} />
       <ListToolbar>
-        {" "}
         <StagePills
           label={pew("people.stages")}
           all={pew("people.all")}

@@ -13,10 +13,14 @@ import { useIntentPick, type Triage } from "../queries.ts";
 import { intentKey, isIntent, PICKABLE_INTENTS } from "./labels.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
-type Pickable = (typeof PICKABLE_INTENTS)[number];
+export type Pickable = (typeof PICKABLE_INTENTS)[number];
 
 /** Labels whose actions cannot be taken back: they ask first (CR-139). */
-const FINAL: ReadonlySet<Pickable> = new Set(["not_interested", "wrong_person", "unsubscribe"]);
+export const FINAL: ReadonlySet<Pickable> = new Set([
+  "not_interested",
+  "wrong_person",
+  "unsubscribe",
+]);
 
 export function IntentPicker({ threadId, triage }: { threadId: string; triage: Triage }) {
   const pick = useIntentPick();

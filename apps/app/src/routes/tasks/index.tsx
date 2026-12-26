@@ -43,6 +43,9 @@ function TasksScreen() {
   const [adding, setAdding] = useState(false);
   const tab = search.tab ?? "list";
   const view = search.view ?? keptView();
+  const show = (task: string | undefined) => {
+    void navigate({ to: APP_ROUTES.tasks, search: { ...search, task }, resetScroll: false });
+  };
   return (
     <ListPage className="ce-tasks" fill={tab === "list" && view === "board"}>
       <PageHeader
@@ -72,16 +75,13 @@ function TasksScreen() {
       </ScreenPart>
       {search.task === undefined ? null : (
         <TaskSheet
-          key={search.task}
           id={search.task}
           nameOf={nameOf}
+          typeId={search.type}
           onClose={() => {
-            void navigate({
-              to: APP_ROUTES.tasks,
-              search: { ...search, task: undefined },
-              resetScroll: false,
-            });
+            show(undefined);
           }}
+          onOpen={show}
         />
       )}
       {adding ? (

@@ -23,9 +23,13 @@ import {
 } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
+import { CAMPAIGNS_LAUNCH } from "@ce/core/permissions";
+import { PickAllHead, PickCell } from "../../../components/bulk/pick.tsx";
+import { useHolds } from "../../../lib/access.ts";
+import { useSelection } from "../../../lib/selection.ts";
+import { isLive, nameOf, StopBar } from "../../sequences/components/stop-bar.tsx";
 import { sqw } from "../../sequences/components/messages.ts";
 import { dateOf, stateOf } from "../../sequences/components/labels.ts";
-import { formatCount } from "../../../lib/format.ts";
 import { useCampaignEnrolments, useContactCounts, type Campaign } from "../queries.ts";
 import { lw } from "./messages.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
@@ -52,6 +56,8 @@ export function CampaignEnrolments({
   const counts = useContactCounts(campaign.id).data?.items;
   const total = counts?.reduce((sum, { count }) => sum + count, 0);
   const waitingLine = useWaitingLine();
+  const may = useHolds(CAMPAIGNS_LAUNCH) !== false;
+  const selection = useSelection(enrolments.items, ({ id }) => id, isLive);
   let body;
   if (enrolments.isPending)
     body = <Loading shape="list" label={lw("campaigns.enrolments.loading")} />;
@@ -71,10 +77,18 @@ export function CampaignEnrolments({
     );
   else {
     body = (
-      <Table className="ce-campaign__table ce-campaign__table--stack">
+      <Table
+        className="ce-campaign__table ce-campaign__table--stack"
+        end={
+          <NextPageButton pages={enrolments} area="campaigns" total={total}>
+            {lw("enrolments.more")}
+          </NextPageButton>
+        }
+      >
         <TableCaption>{lw("campaigns.enrolments.caption")}</TableCaption>
         <TableHeader>
           <TableRow>
+            {may ? <PickAllHead selection={selection} /> : null}
             <TableHead>{sqw("sequences.enrolments.column.contact")}</TableHead>
             <TableHead>{sqw("sequences.enrolments.column.status")}</TableHead>
             <TableHead>{sqw("sequences.enrolments.column.steps")}</TableHead>
@@ -84,7 +98,10 @@ export function CampaignEnrolments({
           {enrolments.items.map((enrolment) => {
             const state = stateOf(enrolment);
             return (
-              <TableRow key={enrolment.id}>
+              <TableRow key={enrolment.id} aria-selected={selection.has(enrolment) || undefined}>
+                {may ? (
+                  <PickCell selection={selection} row={enrolment} name={nameOf(enrolment)} />
+                ) : null}
                 <TableCell>
                   <TableStack
                     primary={enrolment.name ?? enrolment.email}
@@ -129,17 +146,7 @@ export function CampaignEnrolments({
     <section className="ce-sequence__steps" aria-label={lw("campaigns.enrolments.heading")}>
       <h2 className="ui-title">{lw("campaigns.enrolments.heading")}</h2>
       {body}
-      <NextPageButton pages={enrolments} area="campaigns">
-        {lw("enrolments.more")}
-      </NextPageButton>
-      {total === undefined || !enrolments.hasNextPage ? null : (
-        <p className="ui-small">
-          {lw("enrolments.shown", {
-            shown: formatCount(enrolments.items.length),
-            total: formatCount(total),
-          })}
-        </p>
-      )}
+      <StopBar selection={selection} />
     </section>
   );
 }

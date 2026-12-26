@@ -21,7 +21,7 @@ import { openReview } from "./review-shots.ts";
 import { RESPONSIVE_WIDTHS } from "./responsive-shots.ts";
 import { finishSetup } from "./setup-flow.ts";
 import { startStack, type Stack } from "./stack.ts";
-import { TARGETS, touchBelowDesktop } from "./targets.ts";
+import { smallTargets, touchBelowDesktop } from "./targets.ts";
 
 const THEMES = ["light", "dark"] as const;
 const HEIGHT = 900;
@@ -74,28 +74,6 @@ async function openPriya(page: Page): Promise<void> {
   await page.getByText(/This is timely/).waitFor();
 }
 
-/** Visible controls in `scopes` under the target size (44 px on touch, 24 px with a mouse). */
-function smallTargets(page: Page, scopes: readonly string[]): Promise<string[]> {
-  return page.evaluate(
-    ({ touch, fine, scopes: within }) => {
-      const min = matchMedia("(pointer: coarse)").matches ? touch : fine;
-      const selector = within
-        .flatMap((scope) => [
-          `${scope} button`,
-          `${scope} a`,
-          `${scope} summary`,
-          `${scope} input:not([type="radio"], [type="checkbox"])`,
-        ])
-        .join(", ");
-      return [...document.querySelectorAll<HTMLElement>(selector)]
-        .filter((control) => control.offsetParent !== null)
-        .filter((control) => control.getBoundingClientRect().height < min)
-        .map((control) => `${control.tagName} ${control.textContent}`.trim());
-    },
-    { ...TARGETS, scopes },
-  );
-}
-
 async function box(page: Page, selector: string) {
   const found = await page.locator(selector).first().boundingBox();
   if (found === null) throw new Error(`${selector} is not on screen`);
@@ -124,7 +102,7 @@ describe("the inbox in three shapes", () => {
     await page.getByRole("form", { name: "Reply" }).waitFor();
     expect(await conversations(page).isVisible()).toBe(false);
     const bar = page.getByRole("group", { name: "Reply actions" });
-    await bar.getByRole("button", { name: "Approve and send" }).waitFor();
+    await bar.getByRole("button", { name: "Approve and open next" }).waitFor();
     const barBox = await bar.boundingBox();
     if (barBox === null) throw new Error("the approve bar is not on screen");
     // The thread screen hides the tab bar (CR-118): the approve bar has the bottom.
@@ -254,6 +232,7 @@ describe("the campaigns list in three shapes", () => {
       return heads;
     };
     expect(await columns(834)).toEqual([
+      "",
       "Campaign",
       "Status",
       "Sent, 30 days",
@@ -262,6 +241,7 @@ describe("the campaigns list in three shapes", () => {
       "Action",
     ]);
     expect(await columns(1280)).toEqual([
+      "",
       "Campaign",
       "Status",
       "Offer and persona",

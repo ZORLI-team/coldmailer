@@ -83,7 +83,7 @@ Every list of the API is described once with `defineList` (`apps/api/src/http/li
 - `countable` lists take `include=total` and answer `total`, the matching rows of all pages. Leave it off where a count would tell of rows the caller may not see.
 - `fields` chooses the fields of the items (CR-211). `itemFields` says which columns each field of the item's schema is made of, `needs` the ones its view always uses. `read.wants("field")` tells the handler whether to look something up, and `read.trim` cuts the items. A short list without paging declares `chooses: itemsOf(answerSchema)` on its route and is trimmed for it. Add a new list to `every-list.test.ts`.
 - `readPage` reads the page (and the total) with what the caller may see.
-- Callers go the same way: the app reads further pages with `useNextPages` or `useEveryPage` (`apps/app/src/lib`), and a hand-written MCP list tool takes `...pageFields` and passes `pageQuery(input)` on (`mcp/tools/page.ts`, CR-212). Describe a query field with `.meta()`, so that the API document and the generated tools both say it; a tool leaves out fields marked `deprecated`.
+- Callers go the same way: the app reads further pages with `useNextPages` or `useEveryPage` (`apps/app/src/lib`) and ends the list with `NextPageButton` (CR-237), which reads on as the person scrolls, and a hand-written MCP list tool takes `...pageFields` and passes `pageQuery(input)` on (`mcp/tools/page.ts`, CR-212). Describe a query field with `.meta()`, so that the API document and the generated tools both say it; a tool leaves out fields marked `deprecated`.
 - The fields lists paged with before (`before`, `after`, `offset`, `page`, and `next` in the answer) keep working through `legacy` (CR-209). A new list has none.
 - A list that reads more than one table offers no `sort`: it takes `pagingQuery` only.
 - The list adds its own access filters: a cursor or filter never widens what a caller sees.
@@ -151,6 +151,8 @@ Zorli calls no AI model (CR-186). What needs thinking is a task for the agents p
 - Components come only from `@ce/ui`: shadcn/ui components restyled through `design/system/assets/Code/shadcn-theme.css`, plus the product components (Letter, Evidence, ActivityLog and the rest). No raw colours, font sizes or spacing values: tokens only.
 - Icons come only from the `@ce/ui` icons module (Lucide 1.64.0, one icon per meaning).
 - Every data view has loading, empty and error states.
+- Rows that can be changed together (CR-237): `useSelection` holds the ticked rows, `PickAllHead`, `PickCell` and `PickRow` draw the checkboxes, and `BulkBar` sends each row's own request, so every check still runs. A first email, a reply or a result for a prospect is never approved this way.
+- A screen where a person decides one item after another finds the next one with `after` before it sends the decision, and opens it without waiting for the list. `useCurrentInView` scrolls the list to it.
 - Letter typography is used only for text a prospect writes or reads; the marker highlight only for evidence quotes.
 - All strings live in `apps/app/src/messages/en.json`.
 

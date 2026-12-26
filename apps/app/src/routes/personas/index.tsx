@@ -23,7 +23,14 @@ import { OFFERS_UPDATE } from "@ce/core/permissions";
 import { useHolds } from "../../lib/access.ts";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { useState } from "react";
-import { NothingArchived, ShowArchived } from "../../components/archive-control.tsx";
+import {
+  ArchiveBar,
+  NothingArchived,
+  ShowArchived,
+  useArchiveMany,
+} from "../../components/archive-control.tsx";
+import { PickAllHead, PickCell } from "../../components/bulk/pick.tsx";
+import { useSelection } from "../../lib/selection.ts";
 import { pew } from "./components/messages.ts";
 import { usePersonasStyles } from "../../styles/screens/personas.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
@@ -50,6 +57,8 @@ function PersonasScreen() {
   const [archived, setArchived] = useState(false);
   const mayAdd = useHolds(OFFERS_UPDATE) !== false;
   const personas = usePersonas(archived);
+  const { may } = useArchiveMany("persona", archived);
+  const selection = useSelection(personas.data?.items ?? [], ({ id }) => id);
   let body;
   if (personas.isPending) body = <Loading shape="list" label={pew("personas.loading")} />;
   else if (personas.isLoadingError) body = <ApiProblem area="personas" error={personas.error} />;
@@ -65,6 +74,7 @@ function PersonasScreen() {
         <TableCaption>{pew("personas.caption")}</TableCaption>
         <TableHeader>
           <TableRow>
+            {may ? <PickAllHead selection={selection} /> : null}
             <TableHead>{pew("personas.column.name")}</TableHead>
             <TableHead>{pew("personas.column.offer")}</TableHead>
             <TableHead>{pew("personas.column.version")}</TableHead>
@@ -74,7 +84,8 @@ function PersonasScreen() {
         </TableHeader>
         <TableBody>
           {personas.data.items.map((persona) => (
-            <TableRow key={persona.id}>
+            <TableRow key={persona.id} aria-selected={selection.has(persona) || undefined}>
+              {may ? <PickCell selection={selection} row={persona} name={persona.name} /> : null}
               <TableCell>
                 <TextLink asChild>
                   <Link to={APP_ROUTES.persona} params={{ id: persona.id }}>
@@ -117,6 +128,7 @@ function PersonasScreen() {
       />
       <ShowArchived archived={archived} onChange={setArchived} />
       {body}
+      <ArchiveBar kind="persona" archived={archived} selection={selection} />
     </div>
   );
 }

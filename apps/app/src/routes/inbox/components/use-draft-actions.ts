@@ -10,7 +10,7 @@
  */
 import { useApproveDraft, useEditDraft, useUndoDraftApproval } from "@ce/client";
 import { toast } from "@ce/ui";
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import { MS_PER_SECOND } from "@ce/core/time";
 import { iw } from "./messages.ts";
 import { useDraftChanges, useInboxRefresh, type Draft } from "../queries.ts";
@@ -30,6 +30,8 @@ export function useDraftActions(draft: Draft) {
     undoChange.mutate({ path: { id } });
   }, [undoChange, id]);
 
+  /** Where to go once it is approved, without waiting for the lists (CR-237). */
+  const then = useRef<(() => void) | undefined>(undefined);
   const approveChange = useApproveDraft({
     onSuccess: (answer) => {
       const sendAt = answer.draft?.approval?.sendAt ?? Date.now();
@@ -38,15 +40,17 @@ export function useDraftActions(draft: Draft) {
         duration: left,
         action: { label: iw("inbox.composer.undo"), onClick: undo },
       });
+      then.current?.();
       return refresh();
     },
   });
 
   // Saved without refreshing: the refresh would start the composer afresh mid-approval.
   const edit = useEditDraft();
-  /** Approves the draft; with `text`, saves it as a new version first. */
+  /** Approves the draft; with `text`, saves it as a new version first. `onApproved` runs at once. */
   const approve = useCallback(
-    async (text: string | null) => {
+    async (text: string | null, onApproved?: () => void) => {
+      then.current = onApproved;
       let version = draft.version;
       if (text === null) {
         await approveChange.mutateAsync({ path: { id }, body: { version } });

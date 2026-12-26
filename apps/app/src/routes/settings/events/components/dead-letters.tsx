@@ -20,6 +20,11 @@ import {
   toast,
 } from "@ce/ui";
 import { useState } from "react";
+import { useApiClient } from "@ce/client";
+import { bulkAction, BulkBar } from "../../../../components/bulk/bulk-bar.tsx";
+import { PickAllHead, PickCell } from "../../../../components/bulk/pick.tsx";
+import { NextPageButton } from "../../../../components/next-page-button.tsx";
+import { useSelection } from "../../../../lib/selection.ts";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { formatMoment } from "../../../../lib/format.ts";
 import {
@@ -37,6 +42,8 @@ const STATUSES = [
   { value: "all", label: evw("events.dead.all") },
 ] as const;
 
+const letterName = (letter: DeadLetter) => letter.eventType ?? letter.eventId;
+
 function ReplayCell({
   letter,
   canReplay,
@@ -48,7 +55,7 @@ function ReplayCell({
   replay: ReturnType<typeof useReplay>;
   dismiss: ReturnType<typeof useDismiss>;
 }) {
-  const event = letter.eventType ?? letter.eventId;
+  const event = letterName(letter);
   if (letter.replayedAt !== null)
     return (
       <span className="ui-small">
@@ -100,20 +107,33 @@ function ReplayCell({
 
 export function DeadLetters({ canReplay }: { canReplay: boolean }) {
   const [status, setStatus] = useState<DeadLetterStatus>("unresolved");
-  const letters = useDeadLetters(status, true);
+  const letters = useDeadLetters(status);
   const replay = useReplay();
   const dismiss = useDismiss();
+  const client = useApiClient();
+  const selection = useSelection(
+    letters.items,
+    ({ id }) => id,
+    ({ replayedAt }) => replayedAt === null,
+  );
   let body;
   if (letters.isPending) body = <Loading shape="list" label={evw("events.loading")} />;
-  else if (letters.isLoadingError) body = <ApiProblem area="events" error={letters.error} />;
-  else if (letters.data.items.length === 0)
+  else if (letters.data === undefined) body = <ApiProblem area="events" error={letters.error} />;
+  else if (letters.items.length === 0)
     body = <EmptyState title={evw("events.dead.emptyTitle")} text={evw("events.dead.emptyText")} />;
   else
     body = (
-      <Table>
+      <Table
+        end={
+          <NextPageButton pages={letters} area="events" auto={false}>
+            {evw("events.dead.more")}
+          </NextPageButton>
+        }
+      >
         <TableCaption>{evw("events.dead.caption")}</TableCaption>
         <TableHeader>
           <TableRow>
+            {canReplay ? <PickAllHead selection={selection} /> : null}
             <TableHead>{evw("events.dead.event")}</TableHead>
             <TableHead>{evw("events.dead.handler")}</TableHead>
             <TableHead>{evw("events.dead.error")}</TableHead>
@@ -121,13 +141,13 @@ export function DeadLetters({ canReplay }: { canReplay: boolean }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {letters.data.items.map((letter) => (
-            <TableRow key={letter.id}>
+          {letters.items.map((letter) => (
+            <TableRow key={letter.id} aria-selected={selection.has(letter) || undefined}>
+              {canReplay ? (
+                <PickCell selection={selection} row={letter} name={letterName(letter)} />
+              ) : null}
               <TableCell>
-                <TableStack
-                  primary={letter.eventType ?? letter.eventId}
-                  secondary={letter.eventId}
-                />
+                <TableStack primary={letterName(letter)} secondary={letter.eventId} />
               </TableCell>
               <TableCell>
                 <TableStack
@@ -165,6 +185,27 @@ export function DeadLetters({ canReplay }: { canReplay: boolean }) {
         onValueChange={setStatus}
       />
       {body}
+      <BulkBar
+        selection={selection}
+        nameOf={letterName}
+        area="events"
+        refresh={["listDeadLetters", "listEvents"]}
+        actions={[
+          bulkAction<DeadLetter>({
+            label: evw("events.dead.replay"),
+            fits: ({ replayable }) => replayable,
+            run: ({ id }) => client.call("replayDeadLetter", { path: { id } }),
+            done: (count) => evw("events.dead.replayMany", { count }),
+          }),
+          bulkAction<DeadLetter>({
+            label: evw("events.dead.dismiss"),
+            // As in its row: one that can be sent again is not dismissed.
+            fits: ({ replayable }) => !replayable,
+            run: ({ id }) => client.call("dismissDeadLetter", { path: { id } }),
+            done: (count) => evw("events.dead.dismissMany", { count }),
+          }),
+        ]}
+      />
       <ApiProblem area="events" error={replay.error ?? dismiss.error} />
     </section>
   );

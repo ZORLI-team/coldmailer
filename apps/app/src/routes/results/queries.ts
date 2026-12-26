@@ -3,15 +3,10 @@
  * one) over a period, the campaigns to choose from, and the threads behind
  * one result with the names of their contacts and companies.
  */
-import {
-  useGetProspectDirectory,
-  useGetResults,
-  useListResultThreads,
-  type Schemas,
-} from "@ce/client";
+import { useApiClient, useGetResults, type Schemas } from "@ce/client";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
 import { useEveryCampaign } from "../../lib/every-page.ts";
-import { pageFrom } from "../../lib/next-pages.ts";
+import { pageFrom, useNextPages } from "../../lib/next-pages.ts";
 
 export type Results = Schemas.Results;
 export type ResultGroup = Schemas.ResultGroup;
@@ -43,31 +38,11 @@ export function useCampaignChoices() {
 
 export function useResultThreads(
   period: Period,
-  group: { dimension: Dimension; key: string; measure: Measure },
-  cursor: string | null,
+  { dimension, key, measure }: { dimension: Dimension; key: string; measure: Measure },
 ) {
-  return useListResultThreads(
-    {
-      query: {
-        ...queryOf(period),
-        dimension: group.dimension,
-        key: group.key,
-        measure: group.measure,
-        ...pageFrom(cursor),
-      },
-    },
-    { enabled: useWorkspaceChosen() },
-  );
-}
-
-/** The names of the contacts and companies on a page of threads. */
-export function useNames(threads: readonly ResultThread[] | undefined) {
-  const ids = (pick: (thread: ResultThread) => string | null) =>
-    [...new Set((threads ?? []).flatMap((thread) => pick(thread) ?? []))].join(",");
-  const contactIds = ids((thread) => thread.contactId);
-  const companyIds = ids((thread) => thread.companyId);
-  return useGetProspectDirectory(
-    { query: { contactIds, companyIds } },
-    { enabled: useWorkspaceChosen() && (contactIds !== "" || companyIds !== "") },
+  const client = useApiClient();
+  const query = { ...queryOf(period), dimension, key, measure };
+  return useNextPages<ResultThread>(["listResultThreads", query], (cursor) =>
+    client.call("listResultThreads", { query: { ...query, ...pageFrom(cursor) } }),
   );
 }

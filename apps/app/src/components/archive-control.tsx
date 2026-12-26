@@ -13,17 +13,20 @@ import {
   useRestoreOffer,
   useRestorePersona,
   useRestoreSequence,
+  useApiClient,
   type ApiError,
 } from "@ce/client";
 import { Button, EmptyState, toast } from "@ce/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { t, type MessageKey } from "../messages/index.ts";
+import { bulkAction, BulkBar } from "./bulk/bulk-bar.tsx";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 import { problemText } from "./problem/api-problem.tsx";
 import type { ProblemArea } from "./problem/problems.ts";
 import { CAMPAIGNS_LAUNCH, OFFERS_UPDATE } from "@ce/core/permissions";
 import { useHolds } from "../lib/access.ts";
+import type { Selection } from "../lib/selection.ts";
 
 export type ArchiveKind = "offer" | "persona" | "sequence" | "company";
 
@@ -154,6 +157,63 @@ export function ArchiveControl({
         }}
       />
     </>
+  );
+}
+
+const BULK = {
+  offer: { archive: "archiveOffer", restore: "restoreOffer" },
+  persona: { archive: "archivePersona", restore: "restorePersona" },
+  sequence: { archive: "archiveSequence", restore: "restoreSequence" },
+  company: { archive: "archiveCompany", restore: "restoreCompany" },
+} as const;
+
+/** Archiving or restoring many of one kind (CR-237): each as its own Archive does it. */
+export function useArchiveMany(kind: ArchiveKind, archived: boolean) {
+  const client = useApiClient();
+  const { archive, restore } = BULK[kind];
+  const why = (error: ApiError) => whyNot(error, kind);
+  return {
+    may: useHolds(NEEDS[kind]) !== false,
+    refresh: HOOKS[kind].keys,
+    action: archived
+      ? bulkAction<{ id: string }>({
+          label: t("archive.restore"),
+          run: ({ id }) => client.call(restore, { path: { id } }),
+          done: (count) => t("archive.bulk.restored", { count }),
+          why,
+        })
+      : bulkAction<{ id: string }>({
+          label: t("archive.action"),
+          confirm: (count) => ({
+            title: t("archive.bulk.title", { count }),
+            text: t("archive.bulk.text"),
+          }),
+          run: ({ id }) => client.call(archive, { path: { id } }),
+          done: (count) => t("archive.bulk.archived", { count }),
+          why,
+        }),
+  };
+}
+
+/** The bar of a list whose ticked rows can only be archived or restored. */
+export function ArchiveBar<Row extends { id: string; name: string }>({
+  kind,
+  archived,
+  selection,
+}: {
+  kind: ArchiveKind;
+  archived: boolean;
+  selection: Selection<Row>;
+}) {
+  const { refresh, action } = useArchiveMany(kind, archived);
+  return (
+    <BulkBar
+      selection={selection}
+      nameOf={({ name }) => name}
+      area={AREA[kind]}
+      refresh={refresh}
+      actions={[action]}
+    />
   );
 }
 

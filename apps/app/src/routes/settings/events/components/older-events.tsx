@@ -17,6 +17,7 @@ import {
 } from "@ce/ui";
 import { EVENT_LIVE_DAYS, EVENT_RETENTION_DAYS } from "@ce/core/constants";
 import { useState } from "react";
+import { NextPageButton } from "../../../../components/next-page-button.tsx";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { formatMoment } from "../../../../lib/format.ts";
 import {
@@ -36,15 +37,19 @@ const spanOf = ({ from, until }: EventArchive) => ({
 function ArchivedEvents({ archive, onClose }: { archive: EventArchive; onClose: () => void }) {
   const [search, setSearch] = useState<ArchiveSearch>({});
   const events = useArchivedEvents(archive.id, search);
-  const next = events.data?.nextCursor ?? null;
   let body;
   if (events.isPending) body = <Loading shape="list" label={evw("events.loading")} />;
-  else if (events.isLoadingError) body = <ApiProblem area="events" error={events.error} />;
+  else if (events.data === undefined) body = <ApiProblem area="events" error={events.error} />;
   else
     body = (
       <EventRows
         caption={evw("events.older.openCaption", spanOf(archive))}
-        items={events.data.items}
+        items={events.items}
+        end={
+          <NextPageButton pages={events} area="events" auto={false}>
+            {evw("events.list.older")}
+          </NextPageButton>
+        }
         onChain={({ correlationId }) => {
           setSearch({ correlationId });
         }}
@@ -55,7 +60,7 @@ function ArchivedEvents({ archive, onClose }: { archive: EventArchive; onClose: 
       {body}
       <div className="ce-app-form__actions">
         <Button onClick={onClose}>{evw("events.older.close")}</Button>
-        {search.correlationId === undefined && search.cursor === undefined ? null : (
+        {search.correlationId === undefined ? null : (
           <Button
             onClick={() => {
               setSearch({});
@@ -64,29 +69,26 @@ function ArchivedEvents({ archive, onClose }: { archive: EventArchive; onClose: 
             {evw("events.older.all")}
           </Button>
         )}
-        {next === null ? null : (
-          <Button
-            onClick={() => {
-              setSearch({ ...search, cursor: next });
-            }}
-          >
-            {evw("events.list.older")}
-          </Button>
-        )}
       </div>
     </>
   );
 }
 
 function Archives({
-  items,
+  archives,
   onOpen,
 }: {
-  items: readonly EventArchive[];
+  archives: ReturnType<typeof useEventArchives>;
   onOpen: (archive: EventArchive) => void;
 }) {
   return (
-    <Table>
+    <Table
+      end={
+        <NextPageButton pages={archives} area="events">
+          {evw("events.older.more")}
+        </NextPageButton>
+      }
+    >
       <TableCaption>{evw("events.older.caption")}</TableCaption>
       <TableHeader>
         <TableRow>
@@ -96,7 +98,7 @@ function Archives({
         </TableRow>
       </TableHeader>
       <TableBody>
-        {items.map((archive) => (
+        {archives.items.map((archive) => (
           <TableRow key={archive.id}>
             <TableCell>{evw("events.older.between", spanOf(archive))}</TableCell>
             <TableCell>{archive.events}</TableCell>
@@ -119,10 +121,8 @@ function Archives({
 }
 
 export function OlderEvents() {
-  const [cursor, setCursor] = useState<string>();
   const [open, setOpen] = useState<EventArchive>();
-  const archives = useEventArchives(cursor);
-  const next = archives.data?.nextCursor ?? null;
+  const archives = useEventArchives();
   let body;
   if (open !== undefined)
     body = (
@@ -134,12 +134,12 @@ export function OlderEvents() {
       />
     );
   else if (archives.isPending) body = <Loading shape="list" label={evw("events.loading")} />;
-  else if (archives.isLoadingError) body = <ApiProblem area="events" error={archives.error} />;
-  else if (archives.data.items.length === 0)
+  else if (archives.data === undefined) body = <ApiProblem area="events" error={archives.error} />;
+  else if (archives.items.length === 0)
     body = (
       <EmptyState title={evw("events.older.emptyTitle")} text={evw("events.older.emptyText")} />
     );
-  else body = <Archives items={archives.data.items} onOpen={setOpen} />;
+  else body = <Archives archives={archives} onOpen={setOpen} />;
   return (
     <section className="ce-app-settings" aria-label={evw("events.older.heading")}>
       <h2 className="ui-title">{evw("events.older.heading")}</h2>
@@ -147,17 +147,6 @@ export function OlderEvents() {
         {evw("events.older.text", { live: EVENT_LIVE_DAYS, kept: EVENT_RETENTION_DAYS })}
       </p>
       {body}
-      {open !== undefined || next === null ? null : (
-        <div className="ce-app-form__actions">
-          <Button
-            onClick={() => {
-              setCursor(next);
-            }}
-          >
-            {evw("events.older.more")}
-          </Button>
-        </div>
-      )}
     </section>
   );
 }

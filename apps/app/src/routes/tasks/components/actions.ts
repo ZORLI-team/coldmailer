@@ -102,3 +102,24 @@ export const NOTES: Partial<Readonly<Record<TaskStep, { word: TasksWord; require
   try_again: { word: "note.try_again", required: false },
   reopen: { word: "note.reopen", required: false },
 };
+
+/**
+ * What can be decided for many tasks at once (CR-237). A result that goes to
+ * a prospect is read before it is approved, so it is approved on its own; and
+ * a decision that asks for words is taken in the task.
+ */
+export const mayApproveTogether = (task: Task): boolean =>
+  task.status === "review" && !task.forProspect;
+
+const TRY_AGAIN: ReadonlySet<Task["blockedReason"]> = new Set([
+  "person",
+  "attempts_used",
+  "paid_unfinished",
+  "service_down",
+  "not_yet",
+]);
+export const mayTryAgainTogether = (task: Task): boolean =>
+  task.status === "blocked" && TRY_AGAIN.has(task.blockedReason);
+
+export const mayCancel = (task: Task): boolean =>
+  task.status === "open" || task.status === "taken" || task.status === "blocked";

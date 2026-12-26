@@ -24,9 +24,11 @@ export interface RejectPickerProps {
   item: ReviewItem;
   reject: Decisions["reject"];
   undo: Decisions["undoReject"];
+  /** The next email opens, as after an approval (CR-237). */
+  onRejected: () => void;
 }
 
-export function RejectPicker({ item, reject, undo }: RejectPickerProps) {
+export function RejectPicker({ item, reject, undo, onRejected }: RejectPickerProps) {
   const company = item.company.name;
   const path = { contactId: item.contactId };
   const undoIt = () => {
@@ -39,11 +41,13 @@ export function RejectPicker({ item, reject, undo }: RejectPickerProps) {
     // The promise, not a callback of `mutate`: that one is dropped when the queue shows the
     // next prospect in this pane's place, and with it the only Undo (CR-225).
     reject.mutateAsync({ path, body: { runId: item.runId, reason } }).then(
-      () =>
+      () => {
         toast(rw("review.reject.done", { company }), {
           duration: REVIEW_UNDO_SECONDS * MS_PER_SECOND,
           action: { label: rw("review.reject.undo"), onClick: undoIt },
-        }),
+        });
+        onRejected();
+      },
       // Shown from the change's own error, in the pane.
       () => undefined,
     );

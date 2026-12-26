@@ -23,7 +23,14 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { useState } from "react";
-import { NothingArchived, ShowArchived } from "../../components/archive-control.tsx";
+import {
+  ArchiveBar,
+  NothingArchived,
+  ShowArchived,
+  useArchiveMany,
+} from "../../components/archive-control.tsx";
+import { PickAllHead, PickCell } from "../../components/bulk/pick.tsx";
+import { useSelection } from "../../lib/selection.ts";
 import { ofw } from "./components/messages.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { useOffersStyles } from "../../styles/screens/offers.ts";
@@ -40,6 +47,8 @@ function OffersScreen() {
   useOffersStyles();
   const [archived, setArchived] = useState(false);
   const offers = useOffers(archived);
+  const { may } = useArchiveMany("offer", archived);
+  const selection = useSelection(offers.data?.items ?? [], ({ id }) => id);
   let body;
   if (offers.isPending) body = <Loading shape="list" label={ofw("offers.loading")} />;
   else if (offers.isLoadingError) body = <ApiProblem area="offers" error={offers.error} />;
@@ -55,6 +64,7 @@ function OffersScreen() {
         <TableCaption>{ofw("offers.caption")}</TableCaption>
         <TableHeader>
           <TableRow>
+            {may ? <PickAllHead selection={selection} /> : null}
             <TableHead>{ofw("offers.column.name")}</TableHead>
             <TableHead>{ofw("offers.column.version")}</TableHead>
             <TableHead>{ofw("offers.column.drafts")}</TableHead>
@@ -63,7 +73,8 @@ function OffersScreen() {
         </TableHeader>
         <TableBody>
           {offers.data.items.map((offer) => (
-            <TableRow key={offer.id}>
+            <TableRow key={offer.id} aria-selected={selection.has(offer) || undefined}>
+              {may ? <PickCell selection={selection} row={offer} name={offer.name} /> : null}
               <TableCell>
                 <TextLink asChild>
                   <Link to={APP_ROUTES.offer} params={{ id: offer.id }}>
@@ -100,6 +111,7 @@ function OffersScreen() {
       />
       <ShowArchived archived={archived} onChange={setArchived} />
       {body}
+      <ArchiveBar kind="offer" archived={archived} selection={selection} />
     </div>
   );
 }

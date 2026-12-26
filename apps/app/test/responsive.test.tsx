@@ -227,7 +227,15 @@ describe("the campaigns list in three shapes", () => {
       within(tablet)
         .getAllByRole("columnheader")
         .map((cell) => cell.textContent),
-    ).toEqual(["Campaign", "Status", "Sent, 30 days", "Replies, 30 days", "Launched", "Action"]);
+    ).toEqual([
+      "",
+      "Campaign",
+      "Status",
+      "Sent, 30 days",
+      "Replies, 30 days",
+      "Launched",
+      "Action",
+    ]);
     expect(
       within(tablet).getAllByText("InvoiceBot to Agency finance lead, version 3"),
     ).toHaveLength(2);
@@ -249,6 +257,7 @@ describe("the campaigns list in three shapes", () => {
         .getAllByRole("columnheader")
         .map((cell) => cell.textContent),
     ).toEqual([
+      "",
       "Campaign",
       "Status",
       "Offer and persona",

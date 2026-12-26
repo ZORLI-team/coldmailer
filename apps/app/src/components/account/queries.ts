@@ -9,10 +9,10 @@ import {
   useAddAccountCommitment,
   useAddAccountNote,
   useAddAccountRelationship,
+  useApiClient,
   useConfirmAccountSuggestion,
   useDismissAccountSuggestion,
   useGetAccount,
-  useGetCompanyTimeline,
   useRemoveAccountCommitment,
   useRemoveAccountIntroduction,
   useRemoveAccountNote,
@@ -25,6 +25,7 @@ import { useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { THREADS_LABEL } from "@ce/core/permissions";
 import { useHolds } from "../../lib/access.ts";
+import { pageFrom, useNextPages } from "../../lib/next-pages.ts";
 
 export type Account = Schemas.Account;
 export type Commitment = Schemas.AccountCommitment;
@@ -41,12 +42,11 @@ export function useAccount(companyId: string) {
   return useGetAccount({ path: { id: companyId } }, { enabled: chosen });
 }
 
-/** One page of the company's timeline (CR-131); `cursor` is the previous page's `next`. */
-export function useTimeline(companyId: string, cursor: string | undefined) {
-  const chosen = useSaaSWorkspaces().currentWorkspace !== null;
-  return useGetCompanyTimeline(
-    { path: { id: companyId }, query: cursor === undefined ? {} : { cursor } },
-    { enabled: chosen },
+/** The company's timeline (CR-131), newest first, page after page. */
+export function useTimeline(companyId: string) {
+  const client = useApiClient();
+  return useNextPages<TimelineEntry>(["getCompanyTimeline", companyId], (cursor) =>
+    client.call("getCompanyTimeline", { path: { id: companyId }, query: pageFrom(cursor) }),
   );
 }
 

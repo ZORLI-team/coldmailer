@@ -149,7 +149,7 @@ describe("the review queue", () => {
     expect(dialog.getByRole("combobox", { name: /time zone/ }).textContent).toBe(
       "New York, United States",
     );
-    await userEvent.click(dialog.getByRole("button", { name: "Approve and enrol" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Approve and open next" }));
     await screen.findByText("Enrolled Daniel Okafor");
     expect(network.sent(APPROVE)[0]?.body).toEqual({
       runId: RUN,
@@ -174,7 +174,7 @@ describe("the review queue", () => {
     await userEvent.click(pane.getByRole("button", { name: "Approve and enrol" }));
     const dialog = within(await screen.findByRole("dialog"));
     await dialog.findByRole("radio", { name: "Agency finance leads" });
-    await userEvent.click(dialog.getByRole("button", { name: "Approve and enrol" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Approve and open next" }));
     await dialog.findByText(/Pick a sequence whose first email uses the angle's parts/);
     expect(network.sent(APPROVE)[0]?.body).toMatchObject({
       slots: { ...SLOTS, opener: "Saw Northwind is hiring billing help." },
@@ -260,7 +260,7 @@ describe("the review queue", () => {
     await userEvent.click(pane.getByRole("button", { name: "Approve and enrol" }));
     const dialog = within(await screen.findByRole("dialog"));
     await dialog.findByRole("radio", { name: "Agency finance leads" });
-    await userEvent.click(dialog.getByRole("button", { name: "Approve and enrol" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Approve and open next" }));
     await dialog.findByText("The email changed since you opened it. Read it again, then approve.");
     expect(network.sent(APPROVE)[0]?.body).toMatchObject({
       runId: RUN,

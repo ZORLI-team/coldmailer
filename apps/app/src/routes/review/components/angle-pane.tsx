@@ -24,6 +24,7 @@ import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { UnsavedGuard } from "../../../components/unsaved/unsaved-guard.tsx";
 import { RejectPicker } from "./reject-picker.tsx";
 import { Sources } from "./sources.tsx";
+import type { GoOn } from "./use-go-on.ts";
 import { unsourced } from "./unsourced.ts";
 
 function fitLine(item: ReviewItem): string {
@@ -95,9 +96,17 @@ function Checks({ item }: { item: ReviewItem }) {
   );
 }
 
-function Body({ item, group }: { item: ReviewItem; group: EmailGroup | undefined }) {
+function Body({
+  item,
+  group,
+  goOn,
+}: {
+  item: ReviewItem;
+  group: EmailGroup | undefined;
+  goOn: GoOn;
+}) {
   const decisions = useDecisions();
-  const inGroup = useApproveInGroup(group, decisions.approve);
+  const inGroup = useApproveInGroup(group, decisions.approve, goOn);
   const [editing, setEditing] = useState(item.status === "flagged" && item.email === null);
   const [slots, setSlots] = useState<Record<string, string>>(item.slots);
   const [approving, setApproving] = useState(false);
@@ -120,7 +129,12 @@ function Body({ item, group }: { item: ReviewItem; group: EmailGroup | undefined
         </div>
         {open ? (
           <div className="ce-review__actions">
-            <RejectPicker item={item} reject={decisions.reject} undo={decisions.undoReject} />
+            <RejectPicker
+              item={item}
+              reject={decisions.reject}
+              undo={decisions.undoReject}
+              onRejected={goOn.next}
+            />
             <Button
               aria-pressed={editing}
               onClick={() => {
@@ -188,6 +202,7 @@ function Body({ item, group }: { item: ReviewItem; group: EmailGroup | undefined
           item={shown}
           slots={changes}
           approve={decisions.approve}
+          goOn={goOn}
         />
       ) : null}
     </>
@@ -200,9 +215,11 @@ export interface AnglePaneProps {
   runId?: string | undefined;
   /** The group whose sample is being read (CR-185): one click approves, and the next email opens. */
   group?: EmailGroup | undefined;
+  /** Where to go after a decision. */
+  goOn: GoOn;
 }
 
-export function AnglePane({ contactId, runId, group }: AnglePaneProps) {
+export function AnglePane({ contactId, runId, group, goOn }: AnglePaneProps) {
   const item = useReviewItem(contactId, { runId, campaignId: group?.campaignId });
   return (
     <section className="ce-review__detail" aria-label={rw("review.detail.label")}>
@@ -220,6 +237,7 @@ export function AnglePane({ contactId, runId, group }: AnglePaneProps) {
           key={[item.data.contactId, item.data.runId, item.data.edit?.at].join(":")}
           item={item.data}
           group={group}
+          goOn={goOn}
         />
       )}
     </section>
