@@ -4,10 +4,17 @@
  * when; saving over a newer version answers 409.
  */
 import { createRoute } from "@hono/zod-openapi";
+import { THREADS_LABEL } from "@ce/core/permissions";
+import {
+  jsonResponse,
+  jsonBody,
+  NOT_SIGNED_IN,
+  missingPermission,
+} from "../../../http/routes/platform/responses.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { addNote, removeNote, updateNote } from "../edits.ts";
-import { ACCOUNT_UPDATE, accountsOf } from "./context.ts";
+import { accountsOf } from "./context.ts";
 import {
   accountParamsSchema,
   noteChangeSchema,
@@ -18,33 +25,24 @@ import {
 import { noteView } from "./views.ts";
 
 const TAGS = ["companies"];
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-const body = <Schema>(schema: Schema) => ({
-  required: true,
-  content: { "application/json": { schema } },
-});
-const signedOut = errorResponse("Not signed in.");
-const forbidden = errorResponse(`Missing \`${ACCOUNT_UPDATE}\`.`);
+const forbidden = missingPermission(THREADS_LABEL);
 const missing = errorResponse(
   "No such company, or no such note on it (`company.not_found`, `account.note_not_found`).",
 );
 
 export const addNoteRoute = defineRoute({
-  permission: ACCOUNT_UPDATE,
+  permission: THREADS_LABEL,
   route: createRoute({
     method: "post",
     path: "/{id}/account/notes",
     operationId: "addAccountNote",
     tags: TAGS,
     summary: "Add a note to the company's account; reply drafts read the newest notes",
-    request: { params: accountParamsSchema, body: body(noteInputSchema) },
+    request: { params: accountParamsSchema, body: jsonBody(noteInputSchema) },
     responses: {
-      201: json("The note, version 1.", noteSchema),
+      201: jsonResponse("The note, version 1.", noteSchema),
       400: errorResponse("The text is missing or too long."),
-      401: signedOut,
+      401: NOT_SIGNED_IN,
       403: forbidden,
       404: missing,
     },
@@ -57,18 +55,18 @@ export const addNoteRoute = defineRoute({
 });
 
 export const updateNoteRoute = defineRoute({
-  permission: ACCOUNT_UPDATE,
+  permission: THREADS_LABEL,
   route: createRoute({
     method: "patch",
     path: "/{id}/account/notes/{noteId}",
     operationId: "updateAccountNote",
     tags: TAGS,
     summary: "Save a new version of a note; earlier versions are kept",
-    request: { params: noteParamsSchema, body: body(noteChangeSchema) },
+    request: { params: noteParamsSchema, body: jsonBody(noteChangeSchema) },
     responses: {
-      200: json("The note's new version.", noteSchema),
+      200: jsonResponse("The note's new version.", noteSchema),
       400: errorResponse("The text is missing or too long."),
-      401: signedOut,
+      401: NOT_SIGNED_IN,
       403: forbidden,
       404: missing,
       409: errorResponse("Someone saved a newer version first (`account.note_changed`)."),
@@ -83,7 +81,7 @@ export const updateNoteRoute = defineRoute({
 });
 
 export const removeNoteRoute = defineRoute({
-  permission: ACCOUNT_UPDATE,
+  permission: THREADS_LABEL,
   route: createRoute({
     method: "delete",
     path: "/{id}/account/notes/{noteId}",
@@ -92,8 +90,8 @@ export const removeNoteRoute = defineRoute({
     summary: "Remove a note and its versions",
     request: { params: noteParamsSchema },
     responses: {
-      200: json("The removed note.", noteSchema),
-      401: signedOut,
+      200: jsonResponse("The removed note.", noteSchema),
+      401: NOT_SIGNED_IN,
       403: forbidden,
       404: missing,
     },

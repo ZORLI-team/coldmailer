@@ -20,6 +20,7 @@ import {
   type Schemas,
 } from "@ce/client";
 import { useSaaSWorkspaces } from "@buildbase/sdk/react";
+import { MAILBOXES_CONNECT, SETTINGS_UPDATE } from "@ce/core/permissions";
 import { useEveryCampaign } from "../../lib/every-page.ts";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
 
@@ -34,11 +35,6 @@ export function useSetsUp(): boolean | null {
   const held = access.data?.access;
   return held === undefined || held.isOwner || held.permissions.includes(SETTINGS_UPDATE);
 }
-
-/** The permission that marks someone who sets the workspace up. */
-const SETTINGS_UPDATE = "settings.update";
-/** The permission to connect a mailbox: a reviewer's role has none (CR-126). */
-const MAILBOXES_CONNECT = "mailboxes.connect";
 
 /** Whether the person may connect a mailbox; a failed read counts as yes. */
 export function useConnectsMailboxes(): boolean {

@@ -4,6 +4,7 @@
 import { TRACKING_RETENTION_DAYS } from "@ce/core/constants";
 import { createEvent, EVENT_CATALOG, parseEvent } from "@ce/core/events";
 import { createLogger } from "@ce/core/logger";
+import { MS_PER_DAY } from "@ce/core/time";
 import { eq, trackingExpiry } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import { CRON_JOBS } from "../../cron/index.ts";
@@ -22,7 +23,6 @@ import {
   trackingRowsOf,
   useTracking,
 } from "./fixtures/tracking.ts";
-import { MS_PER_DAY } from "./record.ts";
 import { retentionRescheduler } from "./retention-change.ts";
 import { purgeExpiredTracking } from "./retention.ts";
 

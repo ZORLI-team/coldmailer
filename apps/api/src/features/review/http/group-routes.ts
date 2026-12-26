@@ -7,8 +7,10 @@
  */
 import { createRoute, type z } from "@hono/zod-openapi";
 import type { Context } from "hono";
+import { DRAFTS_APPROVE, RESOURCES_READ } from "@ce/core/permissions";
+import { jsonResponse, jsonBody, signInRefusals } from "../../../http/routes/platform/responses.ts";
 import type { AppEnv } from "../../../http/types.ts";
-import { defineRoute } from "../../../http/registry.ts";
+import { defineRoute, type Permission } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { apiBaseOf } from "../../sequences/http/context.ts";
 import { approveRest, sendBack, stopGroup, undoGroup, visibleGroup } from "../groups/decide.ts";
@@ -24,21 +26,11 @@ import {
   startGroupSchema,
   stopGroupSchema,
 } from "./group-schemas.ts";
-import { DRAFTS_APPROVE, RESOURCES_READ } from "./review-routes.ts";
 
 const TAGS = ["review"];
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-const body = <Schema>(schema: Schema) => ({
-  required: true,
-  content: { "application/json": { schema } },
-});
-const refusals = (permission: string) => ({
+const refusals = (permission: Permission) => ({
   400: errorResponse("The request is not valid."),
-  401: errorResponse("Not signed in."),
-  403: errorResponse(`Missing \`${permission}\`.`),
+  ...signInRefusals(permission),
 });
 const notFound = errorResponse(
   "No such group, or its persona is not one you may see (`email_group.not_found`).",
@@ -60,7 +52,7 @@ const listGroupsRoute = defineRoute({
     operationId: "listEmailGroups",
     tags: TAGS,
     summary: "First emails that can be approved together, and the newest groups",
-    responses: { 200: json("The groups.", groupsSchema), ...refusals(RESOURCES_READ) },
+    responses: { 200: jsonResponse("The groups.", groupsSchema), ...refusals(RESOURCES_READ) },
   }),
   handler: async (c) => {
     const context = await reviewContextOf(c);
@@ -78,9 +70,9 @@ const startGroupRoute = defineRoute({
     summary: "Group a campaign's waiting first emails, to approve them by reading a sample",
     description:
       "Only emails that passed every check and nobody changed. The sample is picked at random. Answers the group being read when there is one of the same campaign and version. Nothing is approved.",
-    request: { body: body(startGroupSchema) },
+    request: { body: jsonBody(startGroupSchema) },
     responses: {
-      201: json("The group with its sample.", groupSchema),
+      201: jsonResponse("The group with its sample.", groupSchema),
       ...refusals(DRAFTS_APPROVE),
       404: errorResponse("No such campaign you may see (`campaign.not_found`)."),
       409: errorResponse("The campaign is archived (`campaign.archived`)."),
@@ -104,7 +96,7 @@ const getGroupRoute = defineRoute({
     summary: "A group of first emails: its sample, and what is left to do",
     request: { params: groupParamsSchema },
     responses: {
-      200: json("The group.", groupSchema),
+      200: jsonResponse("The group.", groupSchema),
       ...refusals(RESOURCES_READ),
       404: notFound,
     },
@@ -122,9 +114,9 @@ const approveRestRoute = defineRoute({
     summary: "Approve the rest of a group, once every email of its sample is approved",
     description:
       "Each email goes through the same checks as when it is approved alone. One that is refused leaves the group and waits in Review. This goes on after the answer; read the group to follow it.",
-    request: { params: groupParamsSchema, body: body(approveRestSchema) },
+    request: { params: groupParamsSchema, body: jsonBody(approveRestSchema) },
     responses: {
-      202: json("The rest is being approved.", groupSchema),
+      202: jsonResponse("The rest is being approved.", groupSchema),
       ...refusals(DRAFTS_APPROVE),
       404: notFound,
       409: errorResponse(
@@ -151,9 +143,9 @@ const stopGroupRoute = defineRoute({
     operationId: "stopEmailGroup",
     tags: TAGS,
     summary: "Stop a group being read; what was approved stays approved",
-    request: { params: groupParamsSchema, body: body(stopGroupSchema) },
+    request: { params: groupParamsSchema, body: jsonBody(stopGroupSchema) },
     responses: {
-      200: json("Stopped. The rest waits in Review.", groupSchema),
+      200: jsonResponse("Stopped. The rest waits in Review.", groupSchema),
       ...refusals(DRAFTS_APPROVE),
       404: notFound,
       409: errorResponse("The group is not being read (`email_group.wrong_state`)."),
@@ -175,9 +167,9 @@ const sendBackRoute = defineRoute({
     operationId: "sendBackEmailGroup",
     tags: TAGS,
     summary: "Give the waiting emails of a stopped group back to the agents, to be written again",
-    request: { params: groupParamsSchema, body: body(sendBackSchema) },
+    request: { params: groupParamsSchema, body: jsonBody(sendBackSchema) },
     responses: {
-      200: json("Each email is a task again, with your reason in it.", groupSchema),
+      200: jsonResponse("Each email is a task again, with your reason in it.", groupSchema),
       ...refusals(DRAFTS_APPROVE),
       404: notFound,
       409: errorResponse(
@@ -205,7 +197,7 @@ const undoGroupRoute = defineRoute({
       "The emails wait in Review again. This goes on after the answer; read the group to follow it.",
     request: { params: groupParamsSchema },
     responses: {
-      202: json("The approvals are being taken back.", groupSchema),
+      202: jsonResponse("The approvals are being taken back.", groupSchema),
       ...refusals(DRAFTS_APPROVE),
       404: notFound,
       409: errorResponse("The group is not approved or stopped (`email_group.wrong_state`)."),

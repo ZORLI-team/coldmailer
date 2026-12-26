@@ -6,6 +6,8 @@
  */
 import { createRoute } from "@hono/zod-openapi";
 import { AppError } from "@ce/core/errors";
+import { THREADS_READ_SHARED } from "@ce/core/permissions";
+import { jsonResponse, signInRefusals } from "../../../http/routes/platform/responses.ts";
 import { workerEnv } from "../../../config/index.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { defineRoute, PUBLIC } from "../../../http/registry.ts";
@@ -15,12 +17,11 @@ import { issueTicket, redeemTicket } from "../live.ts";
 import { readable } from "../visible.ts";
 import { inboxNow, inboxOf } from "./context.ts";
 import { liveQuerySchema, ticketSchema } from "./schemas.ts";
-import { THREADS_READ } from "./thread-routes.ts";
 
 export const LIVE_PATH = "/v1/live";
 
 export const issueLiveTicketRoute = defineRoute({
-  permission: THREADS_READ,
+  permission: THREADS_READ_SHARED,
   route: createRoute({
     method: "post",
     path: "/tickets",
@@ -28,12 +29,8 @@ export const issueLiveTicketRoute = defineRoute({
     tags: ["inbox"],
     summary: "Get a one-time ticket to open the inbox's live updates",
     responses: {
-      200: {
-        description: "The ticket and the address to open with a WebSocket.",
-        content: { "application/json": { schema: ticketSchema } },
-      },
-      401: errorResponse("Not signed in."),
-      403: errorResponse("Missing the `threads.read_shared` permission."),
+      200: jsonResponse("The ticket and the address to open with a WebSocket.", ticketSchema),
+      ...signInRefusals(THREADS_READ_SHARED),
     },
   }),
   handler: async (c) => {

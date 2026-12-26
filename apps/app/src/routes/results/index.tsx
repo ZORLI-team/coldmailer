@@ -10,6 +10,7 @@
  */
 import { Button, EmptyState, Loading, Notice } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { Filters } from "./components/filters.tsx";
 import { Funnel } from "./components/funnel.tsx";
@@ -166,7 +167,7 @@ function ResultsScreen() {
         text={rsw("results.emptyText")}
         action={
           <Button asChild variant="secondary">
-            <Link to="/campaigns">{rsw("empty.campaigns")}</Link>
+            <Link to={APP_ROUTES.campaigns}>{rsw("empty.campaigns")}</Link>
           </Button>
         }
       />

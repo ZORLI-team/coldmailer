@@ -4,6 +4,7 @@
  * addresses, a page of CONTACT_EMAILS_PAGE_SIZE at a time.
  */
 import { CONTACT_EMAILS_PAGE_SIZE, REVERIFY_EMAIL_AFTER_DAYS } from "@ce/core/constants";
+import { MS_PER_DAY } from "@ce/core/time";
 import {
   asc,
   contactEmails,
@@ -17,8 +18,6 @@ import {
 export type ContactEmailRow = Row<typeof contactEmails>;
 export type ContactEmailFields = Omit<ContactEmailRow, "workspaceId" | "createdAt" | "updatedAt">;
 export type ContactRow = Row<typeof contacts>;
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /** True when the address's checks are older than REVERIFY_EMAIL_AFTER_DAYS. */
 export function isStale(row: Pick<ContactEmailRow, "checkedAt">, now: number): boolean {

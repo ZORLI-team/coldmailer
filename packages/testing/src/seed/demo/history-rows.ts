@@ -7,8 +7,7 @@
  * on every seed.
  */
 import { accountHistory, eq, type ScopedQuery, type ScopedRepository } from "@ce/db";
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
+import { MS_PER_DAY } from "@ce/core/time";
 
 export interface DemoHistoryTargets {
   readonly companyId: string;

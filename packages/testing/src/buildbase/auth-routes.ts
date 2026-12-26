@@ -1,10 +1,10 @@
 import { Hono } from "hono";
 import { z } from "zod";
+import { MS_PER_SECOND } from "@ce/core/time";
 import type { FakeCore, FakeEnv } from "./core.ts";
 import { ok, readBody, refuse } from "./core.ts";
 import type { FakeUser } from "./state.ts";
 
-const MS_PER_SECOND = 1000;
 /** The person the fake's service sessions act as (the real one is the token owner). */
 const SERVICE_USER_ID = "000000000000000000000000";
 const exchangeBody = z.object({

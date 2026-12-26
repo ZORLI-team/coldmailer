@@ -1,10 +1,11 @@
 /** Request and answer schemas of `/v1/api-keys` (F-048). */
+import { idPattern } from "@ce/core/ids";
 import { z } from "@hono/zod-openapi";
 
 export const keyIdParamsSchema = z.object({
   id: z
     .string()
-    .regex(/^key_[0-9A-HJKMNP-TV-Z]{26}$/)
+    .regex(idPattern("key"))
     .openapi({ param: { name: "id", in: "path" }, example: "key_01JD0000000000000000000001" }),
 });
 

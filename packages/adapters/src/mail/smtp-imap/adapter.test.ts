@@ -2,6 +2,7 @@
 // reading above the last UID in the inbox and Sent, the UIDVALIDITY resync
 // (AC-F020-2), the copy in Sent (AC-F020-3) and its installation.
 import { IMAP_POLL_SECONDS } from "@ce/core/constants";
+import { MS_PER_MINUTE } from "@ce/core/time";
 import { describe, expect, it } from "vitest";
 import { inboundMessage, messageIdsOf, outgoingMail } from "../contract/test/messages.ts";
 import { adapterRegistry } from "../../registry.ts";
@@ -10,7 +11,6 @@ import { smtpImapWorld, SAM } from "./fixtures/smtp-imap-world.ts";
 import { imapSyncPlan } from "./sync-plan.ts";
 
 const READ = { limit: 50 };
-const MINUTE = 60_000;
 
 async function changes(world: ReturnType<typeof smtpImapWorld>, cursor: string, limit = 50) {
   const batch = await world.adapter.readChanges(cursor, { limit });
@@ -57,10 +57,10 @@ describe("the SMTP and IMAP adapter", () => {
     const cursor = await world.adapter.currentPosition();
     const theirs = inboundMessage({ to: SAM, subject: "Re: Hello" });
     await world.deliver(theirs.raw);
-    world.clock.advance(MINUTE);
+    world.clock.advance(MS_PER_MINUTE);
     const mine = inboundMessage({ to: "dana@prospect.example", from: SAM, subject: "Re: Hello" });
     await world.servers.deliver(SAM, mine.raw, "Sent");
-    world.clock.advance(MINUTE);
+    world.clock.advance(MS_PER_MINUTE);
     const later = inboundMessage({ to: SAM, subject: "Re: Hello again" });
     await world.deliver(later.raw);
     const first = await changes(world, cursor, 2);
@@ -76,7 +76,7 @@ describe("the SMTP and IMAP adapter", () => {
     const world = smtpImapWorld();
     const cursor = await world.adapter.currentPosition();
     const ours = await world.adapter.send(outgoingMail(SAM));
-    world.clock.advance(MINUTE);
+    world.clock.advance(MS_PER_MINUTE);
     const reply = inboundMessage({
       to: SAM,
       subject: "Re: A question about your onboarding",

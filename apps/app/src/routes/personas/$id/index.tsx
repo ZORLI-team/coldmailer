@@ -21,6 +21,7 @@ import {
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { AgentFill } from "../../../components/guide/agent-fill.tsx";
 import { gt } from "../../../components/guide/messages.ts";
 import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
@@ -99,7 +100,7 @@ function Subtitle({ persona }: { persona: Persona }) {
     <>
       {pew("personas.subtitleOffer")}{" "}
       <TextLink asChild>
-        <Link to="/offers/$id" params={{ id: offer.id }}>
+        <Link to={APP_ROUTES.offer} params={{ id: offer.id }}>
           {offer.name ?? pew("personas.offerGone")}
         </Link>
       </TextLink>
@@ -198,7 +199,7 @@ function PersonaScreen() {
   const { id } = Route.useParams();
   const current = usePersona(id, undefined);
   const changes = usePersonaChanges();
-  const back = <Link to="/personas">{pew("personas.back")}</Link>;
+  const back = <Link to={APP_ROUTES.personas}>{pew("personas.back")}</Link>;
   if (!current.isSuccess)
     return (
       <div className="ce-app-page">

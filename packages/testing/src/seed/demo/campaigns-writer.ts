@@ -12,6 +12,7 @@
  * every seed.
  */
 import { createIdFactory, type Id } from "@ce/core/ids";
+import { MS_PER_DAY } from "@ce/core/time";
 import {
   campaignMailboxes,
   campaigns,
@@ -27,7 +28,6 @@ import { DEMO_EPOCH } from "./build.ts";
 import { TEAM_MAILBOXES, teamMailboxId } from "./team-mailboxes-writer.ts";
 import { demoMailboxId, type DemoWriteContext, type DemoWriter } from "./writers.ts";
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const SEQUENCE_NAME = "Agency finance leads, researched";
 
 /** The campaign's id and its sequence's: the same on every run. */

@@ -13,6 +13,7 @@ import { orderPlaced } from "../events/fixtures/runtime.ts";
 import { replayDeadLetter } from "../events/dead-letters.ts";
 import { createHandlerRegistry } from "../events/registry.ts";
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import { MS_PER_MINUTE } from "@ce/core/time";
 import { checkAlerts } from "./alerts.ts";
 import { observedRuntime, START, type ObservedRuntime } from "./fixtures/runtime.ts";
 
@@ -39,8 +40,7 @@ afterEach(async () => {
   used.clear();
 });
 
-const MINUTE_MS = 60_000;
-const DAY_MS = 24 * 60 * MINUTE_MS;
+const DAY_MS = 24 * 60 * MS_PER_MINUTE;
 const EVERY_MINUTE = cronEvery(60);
 
 /** Each test starts on its own day, so rows of one test are never in another's window. */
@@ -75,10 +75,10 @@ describe("the alert check", () => {
     await deadLetter(test);
     await deadLetter(test);
 
-    test.clock.advance(DLQ_ALERT_MINUTES * MINUTE_MS - MINUTE_MS);
+    test.clock.advance(DLQ_ALERT_MINUTES * MS_PER_MINUTE - MS_PER_MINUTE);
     expect(await check(test)).toEqual([]);
 
-    test.clock.advance(MINUTE_MS);
+    test.clock.advance(MS_PER_MINUTE);
     const correlationId = newId("cor");
     expect(await check(test, correlationId)).toEqual([
       { alert: "dead_letters_unresolved", topic: null, count: 2, minutes: DLQ_ALERT_MINUTES },
@@ -97,10 +97,10 @@ describe("the alert check", () => {
     expect(row?.dispatchedAt).toBe(test.clock.now());
 
     // Announced once: later checks stay quiet until another dead letter crosses the age.
-    test.clock.advance(MINUTE_MS);
+    test.clock.advance(MS_PER_MINUTE);
     expect(await check(test)).toEqual([]);
     await deadLetter(test);
-    test.clock.advance(DLQ_ALERT_MINUTES * MINUTE_MS);
+    test.clock.advance(DLQ_ALERT_MINUTES * MS_PER_MINUTE);
     expect(await check(test)).toMatchObject([
       { alert: "dead_letters_unresolved", count: 3, minutes: DLQ_ALERT_MINUTES * 2 + 1 },
     ]);
@@ -116,7 +116,7 @@ describe("the alert check", () => {
     const test = observedRuntime(handlers, START + 2 * DAY_MS);
     const event = orderPlaced(workspace());
     await deliver(test.runtime, event);
-    test.clock.advance(DLQ_ALERT_MINUTES * MINUTE_MS - MINUTE_MS);
+    test.clock.advance(DLQ_ALERT_MINUTES * MS_PER_MINUTE - MS_PER_MINUTE);
     await replayDeadLetter(
       test.runtime,
       {
@@ -127,7 +127,7 @@ describe("the alert check", () => {
       },
       createLogger({ correlationId: "cor_test", sink: () => undefined }),
     );
-    test.clock.advance(MINUTE_MS);
+    test.clock.advance(MS_PER_MINUTE);
     expect(await check(test)).toEqual([]);
   });
 
@@ -136,11 +136,11 @@ describe("the alert check", () => {
     test.queues.failing = true;
     await commitOnly(test, [orderPlaced(workspace()), orderPlaced(workspace())]);
 
-    test.clock.advance(QUEUE_LAG_ALERT_MINUTES * MINUTE_MS - MINUTE_MS);
+    test.clock.advance(QUEUE_LAG_ALERT_MINUTES * MS_PER_MINUTE - MS_PER_MINUTE);
     await runCron(test.runtime, EVERY_MINUTE).catch(() => undefined);
     expect(await check(test)).toEqual([]);
 
-    test.clock.advance(MINUTE_MS);
+    test.clock.advance(MS_PER_MINUTE);
     expect(await check(test)).toEqual([
       { alert: "queue_lag", topic: "mail", count: 2, minutes: QUEUE_LAG_ALERT_MINUTES },
     ]);
@@ -153,15 +153,15 @@ describe("the alert check", () => {
     ]);
 
     // Once per backlog, not every minute while it lasts.
-    test.clock.advance(MINUTE_MS);
+    test.clock.advance(MS_PER_MINUTE);
     await commitOnly(test, [orderPlaced(workspace())]);
     expect(await check(test)).toEqual([]);
 
     // Delivered: no backlog, nothing to raise.
     test.queues.failing = false;
-    test.clock.advance(MINUTE_MS);
+    test.clock.advance(MS_PER_MINUTE);
     await runCron(test.runtime, EVERY_MINUTE);
-    test.clock.advance(QUEUE_LAG_ALERT_MINUTES * MINUTE_MS);
+    test.clock.advance(QUEUE_LAG_ALERT_MINUTES * MS_PER_MINUTE);
     expect(await check(test)).toEqual([]);
     expect(alertsSent(test)).toMatchObject([{ payload: { alert: "queue_lag", topic: "mail" } }]);
   });
@@ -185,7 +185,7 @@ describe("the alert check", () => {
     ]);
     const test = runtimeOnDay(4);
     await deadLetter(test);
-    test.clock.advance(DLQ_ALERT_MINUTES * MINUTE_MS);
+    test.clock.advance(DLQ_ALERT_MINUTES * MS_PER_MINUTE);
     await runCron(test.runtime, EVERY_MINUTE);
     expect(alertsSent(test)).toMatchObject([
       { payload: { alert: "dead_letters_unresolved", count: 1 } },

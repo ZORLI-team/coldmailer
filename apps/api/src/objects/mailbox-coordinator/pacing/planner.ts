@@ -4,9 +4,10 @@
  * in, and its recipient's send window. The queue (`queue.ts`) asks it who can
  * go now and when each waiting email should; nothing here is stored.
  */
+import { MS_PER_DAY } from "@ce/core/time";
 import { nextWindowOpening } from "../../../features/sequences/window.ts";
 import type { PacingPolicy } from "./policy.ts";
-import { dailyCapOn, dayOf, MS_PER_DAY, rampDayOf, type RampState } from "./ramp.ts";
+import { dailyCapOn, dayOf, rampDayOf, type RampState } from "./ramp.ts";
 import type { Turn } from "./state.ts";
 
 type Hours = Pick<Turn, "timeZone" | "window">;

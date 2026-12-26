@@ -3,9 +3,10 @@
 // WEBHOOK_OUT_MAX_HOURS. Fake hosts and secrets only.
 import { RETRY_DELAYS_SECONDS, WEBHOOK_OUT_MAX_HOURS } from "@ce/core/constants";
 import { newId } from "@ce/core/ids";
+import { MS_PER_HOUR } from "@ce/core/time";
 import { resourceScopes, webhookRetries } from "@ce/db";
 import { describe, expect, it } from "vitest";
-import { added, deliveriesOf, headerOf, HOOK, HOUR, setUp } from "./fixtures/endpoints.ts";
+import { added, deliveriesOf, headerOf, HOOK, setUp } from "./fixtures/endpoints.ts";
 import {
   campaignLaunched,
   clock,
@@ -142,7 +143,7 @@ describe("deliveries", () => {
 
     // Every attempt fails until the time runs out.
     let attempts = 2;
-    while (clock.now() < start + WEBHOOK_OUT_MAX_HOURS * HOUR) {
+    while (clock.now() < start + WEBHOOK_OUT_MAX_HOURS * MS_PER_HOUR) {
       const due = (await db().forInstance().select(webhookRetries)).find(
         (row) => row.deliveryId === delivery?.id,
       );
@@ -159,8 +160,8 @@ describe("deliveries", () => {
       error: "http_503",
       nextAttemptAt: null,
     });
-    expect(clock.now() - start).toBeLessThanOrEqual(WEBHOOK_OUT_MAX_HOURS * HOUR);
-    expect(clock.now() - start).toBeGreaterThan((WEBHOOK_OUT_MAX_HOURS - 3) * HOUR);
+    expect(clock.now() - start).toBeLessThanOrEqual(WEBHOOK_OUT_MAX_HOURS * MS_PER_HOUR);
+    expect(clock.now() - start).toBeGreaterThan((WEBHOOK_OUT_MAX_HOURS - 3) * MS_PER_HOUR);
     const failed = queues
       .all()
       .filter((each) => each.type === "webhook.failed" && each.workspaceId === workspaceId);

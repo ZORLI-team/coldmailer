@@ -17,6 +17,7 @@ import { AppError, CORE_ERRORS, isAppError } from "@ce/core/errors";
 import type { EventInput } from "@ce/core/events";
 import { parseEvent } from "@ce/core/events";
 import type { Logger } from "@ce/core/logger";
+import { MS_PER_SECOND } from "@ce/core/time";
 import {
   and,
   auditLog,
@@ -45,8 +46,6 @@ import {
   type ApprovalRow,
   type DraftRow,
 } from "./store.ts";
-
-const MS_PER_SECOND = 1000;
 
 export interface ApprovalContext {
   readonly runtime: EventRuntime;

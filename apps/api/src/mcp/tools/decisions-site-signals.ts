@@ -5,9 +5,10 @@
  * person does on a persona. None sends email or asks a website. A removed
  * signal cannot be brought back, so the tool is marked destructive.
  */
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { action, read, write, type AgentDecision } from "./decision-kinds.ts";
 
-const SCREEN = "/personas";
+const SCREEN = APP_ROUTES.personas;
 const SIGNALS = {
   name: "manage_site_signals",
   title:

@@ -8,11 +8,10 @@
  * mailbox's coordinator, which the seed cannot write. Rewritten on every seed.
  */
 import { createIdFactory, type Id } from "@ce/core/ids";
+import { MS_PER_DAY } from "@ce/core/time";
 import { and, eq, mailboxCredentials, mailboxes, resourceScopes, type ScopedQuery } from "@ce/db";
 import { DEMO_EPOCH } from "./build.ts";
 import { DEMO_MAIL_SERVERS, type DemoWriteContext, type DemoWriter } from "./writers.ts";
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 interface TeamMailbox {
   /** The byte the deterministic id is made from. */

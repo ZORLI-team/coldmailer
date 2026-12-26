@@ -6,6 +6,7 @@
  */
 import { Button, toast } from "@ce/ui";
 import { useState } from "react";
+import { CAMPAIGNS_LAUNCH } from "@ce/core/permissions";
 import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
 import { lw } from "./messages.ts";
 import type { Campaign, CampaignChanges } from "../queries.ts";
@@ -35,14 +36,14 @@ function PrimaryAction({
             setAsking(true);
           }}
         >
-          {lw("campaigns.launch")}
+          {lw(CAMPAIGNS_LAUNCH)}
         </Button>
         <ConfirmDialog
           open={asking}
           onOpenChange={setAsking}
           title={lw("campaigns.launchConfirmTitle", { name: campaign.name })}
           text={lw("campaigns.launchConfirmText")}
-          confirmLabel={lw("campaigns.launch")}
+          confirmLabel={lw(CAMPAIGNS_LAUNCH)}
           busy={busy}
           onConfirm={() => {
             changes.launch.mutate(path, {

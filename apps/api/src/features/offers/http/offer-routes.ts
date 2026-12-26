@@ -5,11 +5,13 @@
  * workspace (AC-F033-1).
  */
 import { createRoute } from "@hono/zod-openapi";
+import { OFFERS_UPDATE, RESOURCES_READ } from "@ce/core/permissions";
+import { jsonResponse, jsonBody, signInRefusals } from "../../../http/routes/platform/responses.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { offerPage } from "../store.ts";
 import { createOffer, offerDefinition, saveOfferVersion, type OfferContent } from "../versions.ts";
-import { OFFERS_UPDATE, offersOf, RESOURCES_READ } from "./context.ts";
+import { offersOf } from "./context.ts";
 import {
   offerInputSchema,
   offerPageSchema,
@@ -23,11 +25,6 @@ import { nextOf, offerSummary, offerView } from "./views.ts";
 import { archivedQuery, wantsArchived } from "../../archiving/query.ts";
 
 const TAGS = ["offers"];
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-const signedOut = errorResponse("Not signed in.");
 const invalid = errorResponse(
   "A field is missing, too long, or the address is not a public https one.",
 );
@@ -42,9 +39,8 @@ export const listOffersRoute = defineRoute({
     summary: "The workspace's offers, newest first",
     request: { query: pageQuerySchema.extend(archivedQuery) },
     responses: {
-      200: json("A page of offers.", offerPageSchema),
-      401: signedOut,
-      403: errorResponse(`Missing \`${RESOURCES_READ}\`.`),
+      200: jsonResponse("A page of offers.", offerPageSchema),
+      ...signInRefusals(RESOURCES_READ),
     },
   }),
   handler: async (c) => {
@@ -71,13 +67,12 @@ export const createOfferRoute = defineRoute({
     tags: TAGS,
     summary: "Create an offer (its version 1), shared with the workspace",
     request: {
-      body: { required: true, content: { "application/json": { schema: offerInputSchema } } },
+      body: jsonBody(offerInputSchema),
     },
     responses: {
-      201: json("The offer at version 1.", offerSchema),
+      201: jsonResponse("The offer at version 1.", offerSchema),
       400: invalid,
-      401: signedOut,
-      403: errorResponse(`Missing \`${OFFERS_UPDATE}\`.`),
+      ...signInRefusals(OFFERS_UPDATE),
     },
   }),
   handler: async (c) => {
@@ -102,9 +97,8 @@ export const getOfferRoute = defineRoute({
     summary: "An offer at its current (or a named) version, with its approved answers",
     request: { params: offerParamsSchema, query: versionQuerySchema },
     responses: {
-      200: json("The offer.", offerSchema),
-      401: signedOut,
-      403: errorResponse(`Missing \`${RESOURCES_READ}\`.`),
+      200: jsonResponse("The offer.", offerSchema),
+      ...signInRefusals(RESOURCES_READ),
       404: errorResponse("No such offer or version in this workspace."),
     },
   }),
@@ -131,16 +125,12 @@ export const saveOfferRoute = defineRoute({
     summary: "Save a new version of an offer; earlier versions stay readable",
     request: {
       params: offerParamsSchema,
-      body: {
-        required: true,
-        content: { "application/json": { schema: offerVersionInputSchema } },
-      },
+      body: jsonBody(offerVersionInputSchema),
     },
     responses: {
-      200: json("The offer at its new version.", offerSchema),
+      200: jsonResponse("The offer at its new version.", offerSchema),
       400: invalid,
-      401: signedOut,
-      403: errorResponse(`Missing \`${OFFERS_UPDATE}\`.`),
+      ...signInRefusals(OFFERS_UPDATE),
       404: errorResponse("No such offer in this workspace."),
       409: errorResponse("Someone saved a newer version first (`offer.version_changed`)."),
     },

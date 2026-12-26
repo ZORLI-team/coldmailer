@@ -4,11 +4,12 @@
  * contacts, read-only, through the same routes the app's screens read, so
  * an agent sees exactly what the person sees.
  */
+import { idPattern } from "@ce/core/ids";
 import { z } from "zod";
 import { INBOX_VIEWS } from "../../features/inbox/index.ts";
 import { defineOutreachTool, workspaceField } from "./define.ts";
 
-const MAILBOX_ID = /^mbx_[0-9A-HJKMNP-TV-Z]{26}$/;
+const MAILBOX_ID = idPattern("mbx");
 
 export const listMailboxesTool = defineOutreachTool({
   name: "list_mailboxes",

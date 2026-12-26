@@ -23,6 +23,7 @@ import {
   type Schemas,
 } from "@ce/client";
 import { TASK_SCREEN_REFRESH_SECONDS } from "@ce/core/constants";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
@@ -40,7 +41,6 @@ export type TaskType = Schemas.TaskType;
 export type TypeVersion = Schemas.TaskTypeVersion;
 export type TaskPriority = Task["priority"];
 
-const MS_PER_SECOND = 1000;
 const refetchInterval = TASK_SCREEN_REFRESH_SECONDS * MS_PER_SECOND;
 
 export function useTaskPage(group: TaskGroup, typeId: string | undefined, page: number) {

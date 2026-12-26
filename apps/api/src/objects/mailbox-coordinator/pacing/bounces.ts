@@ -22,9 +22,10 @@ import {
   REFUSAL_PAUSE_MIN,
   REFUSAL_PAUSE_RATE,
 } from "@ce/core/constants";
+import { MS_PER_DAY } from "@ce/core/time";
 import type { PacingPolicy } from "./policy.ts";
 import type { ProblemKind } from "./requests.ts";
-import { MS_PER_DAY, pruned } from "./slots.ts";
+import { pruned } from "./slots.ts";
 import type { PacingState, PauseReason } from "./state.ts";
 
 export interface BounceWindow {

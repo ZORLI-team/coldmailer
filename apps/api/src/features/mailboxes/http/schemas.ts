@@ -1,4 +1,5 @@
 /** Request and answer schemas of `/v1/mailboxes` (F-018). */
+import { idPattern } from "@ce/core/ids";
 import { z } from "@hono/zod-openapi";
 import { MAILBOX_STATUSES } from "../list.ts";
 import { VISIBILITIES } from "../model.ts";
@@ -25,7 +26,7 @@ const server = z.strictObject({ host, port });
 export const mailboxIdParamsSchema = z.object({
   id: z
     .string()
-    .regex(/^mbx_[0-9A-HJKMNP-TV-Z]{26}$/)
+    .regex(idPattern("mbx"))
     .openapi({ param: { name: "id", in: "path" }, example: "mbx_01JD0000000000000000000001" }),
 });
 
@@ -33,7 +34,7 @@ export const startOAuthSchema = z
   .strictObject({
     providerAppId: z
       .string()
-      .regex(/^app_[0-9A-HJKMNP-TV-Z]{26}$/)
+      .regex(idPattern("app"))
       .openapi({ description: "The provider app to sign in through." }),
     visibility,
   })

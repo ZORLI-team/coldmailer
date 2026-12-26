@@ -1,7 +1,7 @@
 import type { Context } from "hono";
 import { Hono } from "hono";
 import { z } from "zod";
-import { MS_PER_SECOND } from "../clock/index.ts";
+import { MS_PER_SECOND } from "@ce/core/time";
 import type { FakeCore, FakeEnv } from "./core.ts";
 import { ok, readBody, refuse } from "./core.ts";
 import type { FakeCreditAccount, FakeCreditHold } from "./state.ts";

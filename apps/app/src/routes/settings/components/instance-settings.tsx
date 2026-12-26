@@ -6,6 +6,7 @@
 import { useReadSession } from "@ce/client";
 import { Button, Loading } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { SETUP_PATH } from "../../../config/public-paths.ts";
 import { sw } from "./messages.ts";
 import { SettingsRow } from "./settings-row.tsx";
@@ -23,7 +24,7 @@ export function InstanceSettings() {
           text={sw("settings.deployment.text")}
           action={
             <Button asChild>
-              <Link to="/settings/deployment">{sw("settings.deployment.action")}</Link>
+              <Link to={APP_ROUTES.deployment}>{sw("settings.deployment.action")}</Link>
             </Button>
           }
         />

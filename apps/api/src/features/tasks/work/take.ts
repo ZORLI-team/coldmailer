@@ -11,6 +11,7 @@ import {
   TASK_IDLE_WAIT_SECONDS,
   TASK_SMALL_HELD_PER_AGENT_MAX,
 } from "@ce/core/constants";
+import { MS_PER_SECOND } from "@ce/core/time";
 import {
   allAmong,
   and,
@@ -36,8 +37,6 @@ import { briefOf } from "./brief.ts";
 import { whyNone } from "./none.ts";
 import { suitable } from "./suitable.ts";
 import { wakeDue } from "./wake.ts";
-
-const MS_PER_SECOND = 1000;
 
 export interface TakeRequest {
   /** The agent's own number for this request; the same number gets the same task. */

@@ -5,6 +5,7 @@
 // fake clock and fake networks only.
 import { TRACKING_CLICK_BURST_SECONDS } from "@ce/core/constants";
 import { TRACKING_SIGNALS, triggersAutomations } from "@ce/core/tracking-signals";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { describe, expect, it } from "vitest";
 import { AGENTS } from "./fixtures/requests.ts";
 import {
@@ -30,8 +31,7 @@ import { openToken } from "../token.ts";
 
 useTracking();
 
-const SECOND = 1000;
-const MINUTE = 60 * SECOND;
+const MINUTE = 60 * MS_PER_SECOND;
 
 async function sentFollowUp() {
   const setUp = await trackedWorkspace({ clicks: true, opens: true });
@@ -49,9 +49,9 @@ describe("machine versus person classification", () => {
   it("AC-F047-1 opens and clicks are labelled from the signals file, timing and request, with the version used", async () => {
     const { workspaceId, host, messageId, clicks, open } = await sentFollowUp();
     const [first = "", second = ""] = clicks;
-    clock.advance(2 * SECOND);
+    clock.advance(2 * MS_PER_SECOND);
     await hit(host, open, { userAgent: AGENTS.applePrivacy });
-    clock.advance(2 * SECOND);
+    clock.advance(2 * MS_PER_SECOND);
     await hit(host, first, { userAgent: AGENTS.chrome });
     await hit(host, first, { userAgent: AGENTS.chrome, method: "HEAD" });
     clock.advance(20 * MINUTE);
@@ -60,7 +60,7 @@ describe("machine versus person classification", () => {
     await hit(host, open, { userAgent: AGENTS.googleProxy });
     clock.advance(MINUTE);
     await hit(host, second, { userAgent: AGENTS.safari });
-    clock.advance(TRACKING_CLICK_BURST_SECONDS * SECOND);
+    clock.advance(TRACKING_CLICK_BURST_SECONDS * MS_PER_SECOND);
     await classifyAll(workspaceId);
 
     expect(await labelsOf(workspaceId)).toEqual([
@@ -94,7 +94,7 @@ describe("machine versus person classification", () => {
     await classifyAll(workspaceId);
     // Inside its burst window the click waits, unlabelled.
     expect((await labelsOf(workspaceId))[0]).toMatchObject({ label: null });
-    clock.advance(SECOND);
+    clock.advance(MS_PER_SECOND);
     await hit(host, second, { userAgent: AGENTS.chrome });
     await classifyAll(workspaceId);
     expect(await labelsOf(workspaceId)).toEqual([
@@ -106,7 +106,7 @@ describe("machine versus person classification", () => {
       ["machine", null],
     ]);
     // Classifying again changes nothing.
-    clock.advance(TRACKING_CLICK_BURST_SECONDS * SECOND);
+    clock.advance(TRACKING_CLICK_BURST_SECONDS * MS_PER_SECOND);
     await classifyAll(workspaceId);
     expect(await classifiedOf(workspaceId)).toHaveLength(2);
   });
@@ -117,7 +117,7 @@ describe("machine versus person classification", () => {
     await hit(host, clicks[0] ?? "", { userAgent: AGENTS.chrome });
     await classifyAll(workspaceId);
     expect(await classifiedOf(workspaceId)).toEqual([]);
-    clock.advance(TRACKING_CLICK_BURST_SECONDS * SECOND);
+    clock.advance(TRACKING_CLICK_BURST_SECONDS * MS_PER_SECOND);
     await classifyAll(workspaceId);
     expect(await labelsOf(workspaceId)).toEqual([
       { kind: "click", linkPosition: 1, label: "person", reason: "browser" },
@@ -131,7 +131,7 @@ describe("machine versus person classification", () => {
     await hit(host, clicks[0] ?? "", { userAgent: AGENTS.headless });
     clock.advance(MINUTE);
     await hit(host, clicks[1] ?? "", { userAgent: AGENTS.firefox });
-    clock.advance(TRACKING_CLICK_BURST_SECONDS * SECOND);
+    clock.advance(TRACKING_CLICK_BURST_SECONDS * MS_PER_SECOND);
     await classifyAll(workspaceId);
     const triggering = (await classifiedOf(workspaceId)).filter((each) =>
       triggersAutomations(each.label as "person" | "likely_person" | "machine"),
@@ -141,7 +141,7 @@ describe("machine versus person classification", () => {
 
   it("AC-F047-3 a reply upgrades that message's earlier opens to A person", async () => {
     const { workspaceId, host, open, message, mailbox } = await sentFollowUp();
-    clock.advance(SECOND);
+    clock.advance(MS_PER_SECOND);
     await hit(host, open, { userAgent: AGENTS.applePrivacy });
     clock.advance(30 * MINUTE);
     await hit(host, open, { userAgent: AGENTS.applePrivacy });

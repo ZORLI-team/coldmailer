@@ -3,6 +3,7 @@
 // history position (AC-F019-2), the resync after an expired position
 // (AC-F019-3), the watch for push mode, and Google's failures.
 import { AppError } from "@ce/core/errors";
+import { MS_PER_DAY } from "@ce/core/time";
 import { describe, expect, it } from "vitest";
 import { inboundMessage, outgoingMail, readMessage } from "../contract/test/index.ts";
 import { adapterRegistry } from "../../registry.ts";
@@ -11,7 +12,6 @@ import type { MailboxAdapterContext } from "../contract/types.ts";
 import { gmailWorld, SAM, START } from "./fixtures/gmail-world.ts";
 
 const READ = { limit: 50 };
-const MS_PER_DAY = 86_400_000;
 const WATCH_DAYS = 7;
 
 async function codeOf(call: () => Promise<unknown>): Promise<string | null> {

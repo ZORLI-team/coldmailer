@@ -12,6 +12,7 @@
 import { useReadSession } from "@ce/client";
 import { Button, Loading, Notice } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { suw } from "../../setup/components/messages.ts";
 import { SettingsHeader } from "../components/settings-header.tsx";
 import { OriginsStep } from "../../setup/components/origins-step.tsx";
@@ -215,7 +216,7 @@ function Sections({ data, changes, checks, apiBaseUrl, back }: SectionsProps) {
           </p>
           <Button asChild>
             <Link
-              to="/settings/tracking-domains"
+              to={APP_ROUTES.trackingDomains}
               aria-label={dt("open.named", { name: dt("tracking.name") })}
             >
               {dt("open")}

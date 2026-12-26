@@ -3,6 +3,7 @@
 // in the way of the answer itself.
 import { and, eq, tasks } from "@ce/db";
 import { describe, expect, it } from "vitest";
+import { MS_PER_MINUTE } from "@ce/core/time";
 import { clock, sentReplies } from "../../approval/fixtures/approval.ts";
 import { draftRows } from "../../drafting/fixtures/drafting.ts";
 import {
@@ -20,7 +21,7 @@ import {
 } from "../fixtures/replies.ts";
 import { rulesFor } from "../fixtures/rules.ts";
 import { sendWaiting } from "../fixtures/send-waiting.ts";
-import { answerOf, db, MINUTE, refusedWith, send } from "../fixtures/tasks-api.ts";
+import { answerOf, db, refusedWith, send } from "../fixtures/tasks-api.ts";
 
 useReplyTasks();
 
@@ -44,7 +45,7 @@ const answerTask = async ({ workspaceId }: Conversation) => {
 /** Lets the time pass in which the answer should have been written. */
 async function untilLate(talk: Conversation): Promise<void> {
   const { dueAt } = await answerTask(talk);
-  await pass((dueAt ?? 0) - clock.now() + MINUTE);
+  await pass((dueAt ?? 0) - clock.now() + MS_PER_MINUTE);
   await settle(talk.workspaceId);
 }
 
@@ -78,7 +79,7 @@ describe("a holding reply", () => {
       body: HOLDING,
       canApprove: true,
     });
-    await pass(24 * 60 * MINUTE);
+    await pass(24 * 60 * MS_PER_MINUTE);
     await settle(talk.workspaceId);
     expect(await draftRows(talk.workspaceId)).toHaveLength(1);
   });
@@ -138,7 +139,7 @@ describe("a holding reply", () => {
     expect(await answerTask(talk)).toMatchObject({ blockedReason: "waits_for_task" });
     expect(await threadDraft(talk)).toMatchObject({ holding: true });
     // It still goes on when the time to wait is over.
-    await pass(MINUTE);
+    await pass(MS_PER_MINUTE);
     const { wakeAt, id } = await answerTask(talk);
     expect(wakeAt).toBeGreaterThan(clock.now());
     await pass((wakeAt ?? 0) - clock.now());

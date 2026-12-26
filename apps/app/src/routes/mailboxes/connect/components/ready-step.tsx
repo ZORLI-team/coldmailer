@@ -7,6 +7,7 @@
 import { Button, Loading, StatusChip } from "@ce/ui";
 import { ActionCard, ActionCardGrid } from "@ce/ui/patterns";
 import { Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import type { WizardStep } from "../../../../components/wizard/steps.ts";
 import { WizardFooter, WizardQuestion } from "../../../../components/wizard/wizard-frame.tsx";
 import { t } from "../../../../messages/index.ts";
@@ -40,7 +41,7 @@ export function ReadyStep({ steps, current, mailboxId, reconnected, onAnother }:
           later={<Button onClick={onAnother}>{mt("ready.another")}</Button>}
           primary={
             <Button asChild variant="primary">
-              <Link to="/campaigns/new">{mt("ready.campaign")}</Link>
+              <Link to={APP_ROUTES.newCampaign}>{mt("ready.campaign")}</Link>
             </Button>
           }
         />
@@ -75,12 +76,12 @@ export function ReadyStep({ steps, current, mailboxId, reconnected, onAnother }:
       <ActionCardGrid>
         <li>
           <ActionCard asChild title={mt("ready.domain")} detail={mt("ready.domainText")}>
-            <Link to="/mailboxes/domains" />
+            <Link to={APP_ROUTES.domains} />
           </ActionCard>
         </li>
         <li>
           <ActionCard asChild title={mt("ready.all")} detail={mt("ready.allText")}>
-            <Link to="/mailboxes" />
+            <Link to={APP_ROUTES.mailboxes} />
           </ActionCard>
         </li>
       </ActionCardGrid>

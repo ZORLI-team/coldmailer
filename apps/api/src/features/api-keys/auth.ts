@@ -12,6 +12,7 @@
 import { SESSION_CACHE_SECONDS } from "@ce/core/constants";
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { and, apiKeys, eq, isNull, lt, or, type Database } from "@ce/db";
 import type { Context } from "hono";
 import type { WorkerBindings } from "../../config/index.ts";
@@ -27,7 +28,6 @@ import { hashOf, looksLikeKey, parseKey, sameHash } from "./token.ts";
 const BEARER = /^Bearer\s+(\S+)$/i;
 const INSTANCE_PREFIX = "instance_";
 const PUBLIC = "public";
-const MS_PER_SECOND = 1000;
 
 export interface KeyPrincipal {
   readonly keyId: Id<"key">;

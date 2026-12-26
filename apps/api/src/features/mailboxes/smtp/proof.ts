@@ -32,6 +32,7 @@ import {
 } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import { parseWith } from "@ce/core/validation";
+import { MS_PER_SECOND, MS_PER_MINUTE } from "@ce/core/time";
 import { addressChecks, and, eq, gt, increment, lt, lte, type ScopedRepository } from "@ce/db";
 import type { MailboxesContext } from "../context.ts";
 import { MAILBOX_ERRORS } from "../errors.ts";
@@ -42,9 +43,6 @@ import {
   type MailServerTester,
 } from "./tester.ts";
 
-const SECONDS_PER_MINUTE = 60;
-const MS_PER_SECOND = 1000;
-const MS_PER_MINUTE = SECONDS_PER_MINUTE * MS_PER_SECOND;
 const CODE_RANGE = 10 ** SMTP_CODE_DIGITS;
 
 async function sha256Hex(text: string): Promise<string> {

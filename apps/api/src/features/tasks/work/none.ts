@@ -4,6 +4,7 @@ import {
   TASK_NEXT_WAIT_SECONDS,
   TASK_PREPARE_MAX_SECONDS,
 } from "@ce/core/constants";
+import { MS_PER_SECOND } from "@ce/core/time";
 import {
   and,
   asc,
@@ -21,8 +22,6 @@ import {
 import { visibleTo } from "../change.ts";
 import type { AgentRow, Condition, TaskContext, TaskViewer } from "../context.ts";
 import { suitable } from "./suitable.ts";
-
-const MS_PER_SECOND = 1000;
 
 interface Nothing {
   readonly why: string;

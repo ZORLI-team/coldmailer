@@ -5,12 +5,13 @@
  * (provider apps, webhooks, API keys). Tracking domains are an
  * agent's to manage (CR-125): Cloudflare's token is the instance's.
  */
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { action, link, never, read, write, WHY, type AgentDecision } from "./decision-kinds.ts";
 
-const BOOKING = "/settings/booking";
-const DEVELOPERS = "/settings/developers";
-const PROVIDER_APPS = "/settings/provider-apps";
-const TRACKING_DOMAINS = "/settings/tracking-domains";
+const BOOKING = APP_ROUTES.booking;
+const DEVELOPERS = APP_ROUTES.developers;
+const PROVIDER_APPS = APP_ROUTES.providerApps;
+const TRACKING_DOMAINS = APP_ROUTES.trackingDomains;
 const TRACKING = {
   name: "manage_tracking_domain",
   title: "Add, change, check or remove a tracking domain",

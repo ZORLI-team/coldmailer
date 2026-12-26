@@ -26,6 +26,7 @@ import {
 import { toAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
+import { MINUTES_PER_HOUR, MS_PER_DAY } from "@ce/core/time";
 import {
   and,
   auditLog,
@@ -47,8 +48,6 @@ import type { EventRuntime } from "../events/runtime.ts";
 import { workspaceRecord, WORKSPACE_SECTION } from "../platform/provisioning/records.ts";
 import { workspaceIds } from "./event-retention.ts";
 
-const MS_PER_DAY = 86_400_000;
-const MINUTES_PER_HOUR = 60;
 /** The R2 prefixes that hold one workspace's objects. */
 const PREFIXES = ["raw/", "exports/"] as const;
 

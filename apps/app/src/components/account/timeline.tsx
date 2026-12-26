@@ -22,6 +22,7 @@ import {
 import { useSaaSAuth } from "@buildbase/sdk/react";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { formatMoment } from "../../lib/format.ts";
 import { ApiProblem } from "../problem/api-problem.tsx";
 import { aw, type AccountWord } from "./messages.ts";
@@ -221,7 +222,7 @@ function Entry({ entry, me }: { entry: TimelineEntry; me: string | null }) {
           </span>
           {entry.threadId === null ? null : (
             <TextLink asChild>
-              <Link to="/inbox" search={{ thread: entry.threadId }}>
+              <Link to={APP_ROUTES.inbox} search={{ thread: entry.threadId }}>
                 {aw("account.timeline.open")}
               </Link>
             </TextLink>

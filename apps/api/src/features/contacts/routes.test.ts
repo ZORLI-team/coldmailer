@@ -3,6 +3,7 @@
 // AC-F039-4). Reading them needs resources.read.
 import { REVERIFY_EMAIL_AFTER_DAYS } from "@ce/core/constants";
 import { newId } from "@ce/core/ids";
+import { MS_PER_DAY } from "@ce/core/time";
 import { describe, expect, it } from "vitest";
 import { checked } from "../mailboxes/fixtures/mailboxes-api.ts";
 import {
@@ -18,8 +19,6 @@ import {
 
 useResearch();
 useContacts();
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 interface Email {
   address: string;

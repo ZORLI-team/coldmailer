@@ -10,10 +10,12 @@
  * agent may keep a suggestion as it may add a commitment (`threads.label`);
  * re-reading needs `settings.update`, which the route checks.
  */
+import { APP_ROUTES } from "@ce/core/app-routes";
+import { screenOf } from "./links.ts";
 import { action, read, tool, write, type AgentDecision } from "./decision-kinds.ts";
 
-const COMPANY = "/companies/{id}";
-const SETTINGS = "/settings/attributes";
+const COMPANY = screenOf(APP_ROUTES.company);
+const SETTINGS = APP_ROUTES.attributes;
 const MEMORY = {
   name: "manage_account_memory",
   title:

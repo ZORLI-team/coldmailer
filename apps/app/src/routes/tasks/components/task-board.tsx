@@ -8,6 +8,7 @@
 import { Loading, StatusChip, TextLink } from "@ce/ui";
 import { Board, BoardCard, BoardColumn, type ChartTone } from "@ce/ui/views";
 import { Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { formatCount } from "../../../lib/format.ts";
 import { useTaskCounts, useTaskPage, type Task } from "../queries.ts";
@@ -44,7 +45,7 @@ function Card({ task, search, nameOf }: BoardProps & { task: Task }) {
         meta={metaOf(task)}
         current={task.id === search.task}
       >
-        <Link to="/tasks" search={{ ...search, task: task.id }} resetScroll={false} />
+        <Link to={APP_ROUTES.tasks} search={{ ...search, task: task.id }} resetScroll={false} />
       </BoardCard>
     </li>
   );
@@ -76,7 +77,7 @@ function Column({ group, search, nameOf }: BoardProps & { group: TaskGroup }) {
       foot={
         tasks.data === undefined || tasks.data.next === null ? null : (
           <TextLink asChild standalone size="small">
-            <Link to="/tasks" search={{ view: "list", group, type: search.type }}>
+            <Link to={APP_ROUTES.tasks} search={{ view: "list", group, type: search.type }}>
               {tkw("board.rest")}
             </Link>
           </TextLink>

@@ -5,6 +5,15 @@
  * `mailboxes.connect`, as connecting a mailbox does.
  */
 import { parseId } from "@ce/core/ids";
+import { MAILBOXES_CONNECT, RESOURCES_READ } from "@ce/core/permissions";
+import {
+  jsonResponse,
+  jsonBody,
+  NOT_SIGNED_IN,
+  INVALID_BODY,
+  missingPermission,
+  signInRefusals,
+} from "../../../http/routes/platform/responses.ts";
 import { createRoute } from "@hono/zod-openapi";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
@@ -24,22 +33,10 @@ import {
   testEmailSentSchema,
 } from "./schemas.ts";
 
-export const MAILBOXES_READ = "resources.read";
-export const MAILBOXES_CONNECT = "mailboxes.connect";
-
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-const body = <Schema>(schema: Schema) => ({
-  required: true,
-  content: { "application/json": { schema } },
-});
-const signedOut = errorResponse("Not signed in.");
 const noMailbox = errorResponse("The workspace has no such mailbox you may use.");
 
 export const listSignaturesRoute = defineRoute({
-  permission: MAILBOXES_READ,
+  permission: RESOURCES_READ,
   route: createRoute({
     method: "get",
     path: "/signatures",
@@ -50,9 +47,8 @@ export const listSignaturesRoute = defineRoute({
       "Your own signature first, then the one of each mailbox you can send from. Every email and reply ends with " +
       "its mailbox's signature, else with the sender's own.",
     responses: {
-      200: json("The signatures; an empty text where none is saved.", signatureListSchema),
-      401: signedOut,
-      403: errorResponse("Missing the `resources.read` permission."),
+      200: jsonResponse("The signatures; an empty text where none is saved.", signatureListSchema),
+      ...signInRefusals(RESOURCES_READ),
     },
   }),
   handler: async (c) => {
@@ -88,11 +84,11 @@ export const saveSignatureRoute = defineRoute({
     description:
       "For a mailbox (everyone sending from it uses it), or your own, used where the mailbox has none. " +
       "Used from the next email on, replies included. A blank text removes it.",
-    request: { body: body(saveSignatureSchema) },
+    request: { body: jsonBody(saveSignatureSchema) },
     responses: {
-      200: json("The signature as saved.", signatureSchema),
+      200: jsonResponse("The signature as saved.", signatureSchema),
       400: errorResponse("The text is too long or not plain text."),
-      401: signedOut,
+      401: NOT_SIGNED_IN,
       403: errorResponse(
         "Missing `mailboxes.connect`, or someone else connected the mailbox and you are not an Owner or Admin (`signature.not_allowed`).",
       ),
@@ -125,12 +121,12 @@ export const sendTestEmailRoute = defineRoute({
       "Sends one email from the mailbox to your own sign-in address and no one else: a short check, or an email of " +
       "a sequence with its slots filled, the footer and the signature, its subject marked `[Test]`. It counts " +
       "against the mailbox's daily cap and spacing, and in no result; it carries no unsubscribe link or tracking.",
-    request: { params: mailboxIdParamsSchema, body: body(testEmailSchema) },
+    request: { params: mailboxIdParamsSchema, body: jsonBody(testEmailSchema) },
     responses: {
-      200: json("The email as it was sent.", testEmailSentSchema),
-      400: errorResponse("The body is not valid."),
+      200: jsonResponse("The email as it was sent.", testEmailSentSchema),
+      400: INVALID_BODY,
       401: errorResponse("Not signed in as a person (an API key has no address of its own)."),
-      403: errorResponse("Missing the `mailboxes.connect` permission."),
+      403: missingPermission(MAILBOXES_CONNECT),
       404: errorResponse("No such mailbox, sequence, email of it, or contact with a first email."),
       409: errorResponse(
         "The mailbox may not send now (`test_email.wait` with `retryAt`, `test_email.mailbox_paused`), its domain does not pass, or the mail server refused it.",
@@ -163,9 +159,8 @@ export const syncMailboxRoute = defineRoute({
       "`reading.lastReadAt` says when it was read, and `reading.errorCode` why it could not be.",
     request: { params: mailboxIdParamsSchema },
     responses: {
-      200: json("The mailbox's health after the read.", syncedSchema),
-      401: signedOut,
-      403: errorResponse("Missing the `mailboxes.connect` permission."),
+      200: jsonResponse("The mailbox's health after the read.", syncedSchema),
+      ...signInRefusals(MAILBOXES_CONNECT),
       404: noMailbox,
       409: errorResponse("It needs reconnecting, or is stopped (`mailbox.not_readable`)."),
     },

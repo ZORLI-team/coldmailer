@@ -14,11 +14,9 @@ import {
   RECENT_SIGNIN_FOR_SENSITIVE_MINUTES,
   SESSION_CACHE_SECONDS,
 } from "@ce/core/constants";
+import { MS_PER_SECOND, SECONDS_PER_MINUTE } from "@ce/core/time";
 import { z } from "zod";
 import type { MemberAccess } from "./permissions.ts";
-
-const MS_PER_SECOND = 1000;
-const SECONDS_PER_MINUTE = 60;
 
 const userSchema = z.strictObject({
   id: z.string().min(1),

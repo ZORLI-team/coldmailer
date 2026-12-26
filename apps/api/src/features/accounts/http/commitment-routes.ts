@@ -5,10 +5,17 @@
  * you may not read answers 404, as if it were not there.
  */
 import { createRoute } from "@hono/zod-openapi";
+import { THREADS_LABEL } from "@ce/core/permissions";
+import {
+  jsonResponse,
+  jsonBody,
+  NOT_SIGNED_IN,
+  missingPermission,
+} from "../../../http/routes/platform/responses.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { addCommitment, removeCommitment, updateCommitment } from "../edits.ts";
-import { ACCOUNT_UPDATE, accountsOf } from "./context.ts";
+import { accountsOf } from "./context.ts";
 import {
   accountParamsSchema,
   commitmentChangeSchema,
@@ -19,16 +26,7 @@ import {
 import { commitmentView } from "./views.ts";
 
 const TAGS = ["companies"];
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-const body = <Schema>(schema: Schema) => ({
-  required: true,
-  content: { "application/json": { schema } },
-});
-const signedOut = errorResponse("Not signed in.");
-const forbidden = errorResponse(`Missing \`${ACCOUNT_UPDATE}\`.`);
+const forbidden = missingPermission(THREADS_LABEL);
 const missing = errorResponse(
   "No such company, or no such commitment on it that you may see (`company.not_found`, `account.commitment_not_found`).",
 );
@@ -37,7 +35,7 @@ const notThere = errorResponse(
 );
 
 export const addCommitmentRoute = defineRoute({
-  permission: ACCOUNT_UPDATE,
+  permission: THREADS_LABEL,
   route: createRoute({
     method: "post",
     path: "/{id}/account/commitments",
@@ -46,11 +44,11 @@ export const addCommitmentRoute = defineRoute({
     summary: "Record what was told to the company: a price, discount, term, promise or next step",
     description:
       "Reply drafts for anyone at the company stay consistent with it, and a draft that states a different price, discount or term needs a look. The value is read from the text.",
-    request: { params: accountParamsSchema, body: body(commitmentInputSchema) },
+    request: { params: accountParamsSchema, body: jsonBody(commitmentInputSchema) },
     responses: {
-      201: json("The commitment.", commitmentSchema),
+      201: jsonResponse("The commitment.", commitmentSchema),
       400: errorResponse("The text is missing or too long."),
-      401: signedOut,
+      401: NOT_SIGNED_IN,
       403: forbidden,
       404: missing,
       422: notThere,
@@ -64,18 +62,18 @@ export const addCommitmentRoute = defineRoute({
 });
 
 export const updateCommitmentRoute = defineRoute({
-  permission: ACCOUNT_UPDATE,
+  permission: THREADS_LABEL,
   route: createRoute({
     method: "patch",
     path: "/{id}/account/commitments/{commitmentId}",
     operationId: "updateAccountCommitment",
     tags: TAGS,
     summary: "Correct a commitment: its kind, text, person or date",
-    request: { params: commitmentParamsSchema, body: body(commitmentChangeSchema) },
+    request: { params: commitmentParamsSchema, body: jsonBody(commitmentChangeSchema) },
     responses: {
-      200: json("The commitment as saved.", commitmentSchema),
+      200: jsonResponse("The commitment as saved.", commitmentSchema),
       400: errorResponse("The text is too long."),
-      401: signedOut,
+      401: NOT_SIGNED_IN,
       403: forbidden,
       404: missing,
       422: notThere,
@@ -90,7 +88,7 @@ export const updateCommitmentRoute = defineRoute({
 });
 
 export const removeCommitmentRoute = defineRoute({
-  permission: ACCOUNT_UPDATE,
+  permission: THREADS_LABEL,
   route: createRoute({
     method: "delete",
     path: "/{id}/account/commitments/{commitmentId}",
@@ -99,8 +97,8 @@ export const removeCommitmentRoute = defineRoute({
     summary: "Remove a commitment; reply drafts stop using it",
     request: { params: commitmentParamsSchema },
     responses: {
-      200: json("The removed commitment.", commitmentSchema),
-      401: signedOut,
+      200: jsonResponse("The removed commitment.", commitmentSchema),
+      401: NOT_SIGNED_IN,
       403: forbidden,
       404: missing,
     },

@@ -2,16 +2,15 @@
 // needs is done, gets the results, and never waits for something that will
 // not come.
 import { TASK_CHAIN_MAX } from "@ce/core/constants";
+import { MS_PER_DAY, MS_PER_MINUTE } from "@ce/core/time";
 import { taskLinks } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import {
   addTask,
   ANSWER,
   clock,
-  DAY,
   decide,
   minute,
-  MINUTE,
   privateThread,
   readTask,
   refusedWith,
@@ -111,12 +110,12 @@ describe("tasks that wait for others", () => {
     const slow = await addTask(person);
     const late = await waitingFor(person, [slow.id], { goOnAfterMinutes: 120 });
     const patient = await waitingFor(person, [slow.id]);
-    expect(late.retryAt).toBe(clock.now() + 120 * MINUTE);
+    expect(late.retryAt).toBe(clock.now() + 120 * MS_PER_MINUTE);
     expect(patient.retryAt).toBeNull();
-    clock.advance(119 * MINUTE);
+    clock.advance(119 * MS_PER_MINUTE);
     await minute();
     expect((await readTask(person, late.id)).status).toBe("blocked");
-    clock.advance(MINUTE);
+    clock.advance(MS_PER_MINUTE);
     await minute();
     const opened = await readTask(person, late.id);
     expect(opened).toMatchObject({ status: "open" });
@@ -130,7 +129,7 @@ describe("tasks that wait for others", () => {
     const far = await addTask(person);
     const near = await waitingFor(person, [far.id]);
     const chosen = await addTask(person, { priority: "low" });
-    const dueAt = clock.now() + DAY;
+    const dueAt = clock.now() + MS_PER_DAY;
     await addTask(person, {
       priority: "top",
       dueAt,

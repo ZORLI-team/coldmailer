@@ -5,9 +5,8 @@
  * settings). Pure functions over epoch milliseconds; time zones are IANA
  * names, read with the runtime's Intl data.
  */
+import { MINUTES_PER_HOUR, MS_PER_MINUTE } from "@ce/core/time";
 
-const MS_PER_MINUTE = 60_000;
-const MINUTES_PER_HOUR = 60;
 const DAY_NAMES = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 /** A week holds every day once, and one more for a window that closed today. */
 const DAYS_SEARCHED = DAY_NAMES.length + 1;

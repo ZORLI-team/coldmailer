@@ -7,6 +7,7 @@
 import { Button, toast } from "@ce/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { pew } from "../messages.ts";
 import { LibrarySheet } from "./library-sheet.tsx";
 import { usePersonaTemplates, useStartPersonaTemplate, type PersonaTemplate } from "./queries.ts";
@@ -42,7 +43,7 @@ function PersonaLibrary({ onClose }: { onClose: () => void }) {
             onSuccess: (persona) => {
               toast(pew("templates.persona.started", { name: persona.name }));
               onClose();
-              void navigate({ to: "/personas/$id", params: { id: persona.id } });
+              void navigate({ to: APP_ROUTES.persona, params: { id: persona.id } });
             },
           },
         );

@@ -1,4 +1,5 @@
 /** Request and answer schemas of `/v1/provider-apps` (F-017). */
+import { idPattern } from "@ce/core/ids";
 import { z } from "@hono/zod-openapi";
 import { HEALTH_STATUSES } from "../health.ts";
 import {
@@ -59,7 +60,7 @@ export const providerAppChangesSchema = z
 export const providerAppParamsSchema = z.object({
   id: z
     .string()
-    .regex(/^app_[0-9A-HJKMNP-TV-Z]{26}$/)
+    .regex(idPattern("app"))
     .openapi({ param: { name: "id", in: "path" }, example: "app_01JD0000000000000000000000" }),
 });
 

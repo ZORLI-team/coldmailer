@@ -10,12 +10,10 @@ import {
   SESSION_STALE_GRACE_SECONDS,
 } from "@ce/core/constants";
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import { MS_PER_MINUTE, MS_PER_SECOND } from "@ce/core/time";
 import type { BuildBaseHttp, BuildBaseProfile } from "./http.ts";
 import { memberAccess, type MemberAccess } from "./permissions.ts";
 import type { SessionCache, SessionUser } from "./session-cache.ts";
-
-const MS_PER_MINUTE = 60_000;
-const MS_PER_SECOND = 1000;
 
 export interface Session {
   /** BuildBase's session id: the cookie's value. Never logged. */

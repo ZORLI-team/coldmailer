@@ -4,12 +4,13 @@
  * lookup; none sends email or changes DNS. Writing records through
  * Cloudflare needs the workspace's Cloudflare token, which stays in the app.
  */
+import { idPattern } from "@ce/core/ids";
 import { z } from "zod";
 import { domainChangesSchema, newDomainSchema } from "../../features/domains/http/schemas.ts";
 import { defineOutreachTool, workspaceField } from "./define.ts";
 import { APP_PATHS, linked } from "./links.ts";
 
-const DOMAIN_ID = /^dom_[0-9A-HJKMNP-TV-Z]{26}$/;
+const DOMAIN_ID = idPattern("dom");
 const dkimSelector = domainChangesSchema.shape.dkimSelector
   .optional()
   .describe("The DKIM selector to check, such as `google`; null checks the usual ones.");

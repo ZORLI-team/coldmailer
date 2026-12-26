@@ -24,8 +24,7 @@ import type {
   TrackingLabelReason,
   TrackingSignals,
 } from "@ce/core/tracking-signals";
-
-const MS_PER_SECOND = 1000;
+import { MS_PER_SECOND } from "@ce/core/time";
 
 /** An open or click as `tracking_events` stores it. */
 export interface TrackingHit {

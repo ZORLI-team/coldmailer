@@ -17,6 +17,8 @@ import {
   type Schemas,
 } from "@ce/client";
 import { useQueryClient } from "@tanstack/react-query";
+import { SETTINGS_UPDATE } from "@ce/core/permissions";
+import { ATTRIBUTE_TARGETS, ATTRIBUTE_VALUE_TYPES } from "@ce/core/kinds";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
 
 export type Attribute = Schemas.Attribute;
@@ -25,8 +27,8 @@ export type AttributeInput = Schemas.AttributeInput;
 export type AttributeTarget = Attribute["appliesTo"];
 export type ValueType = Attribute["valueType"];
 
-export const TARGETS: readonly AttributeTarget[] = ["company", "contact", "member"];
-export const VALUE_TYPES: readonly ValueType[] = ["text", "number", "yes_no", "choice"];
+export const TARGETS: readonly AttributeTarget[] = ATTRIBUTE_TARGETS;
+export const VALUE_TYPES: readonly ValueType[] = ATTRIBUTE_VALUE_TYPES;
 /** On the member routes, `me` names the person signed in. */
 export const ME = "me";
 
@@ -43,8 +45,6 @@ export function useAttributeValues(target: AttributeTarget, entityId: string) {
     { enabled: useWorkspaceChosen() && entityId !== "" },
   );
 }
-
-const SETTINGS_UPDATE = "settings.update";
 
 /** Whether the person may define attributes (Owners and Admins); a failed read counts as no. */
 export function useDefinesAttributes(): boolean {

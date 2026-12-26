@@ -5,8 +5,10 @@
  */
 import { Button, EmptyState, Loading, Switch, toast } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { OFFERS_UPDATE } from "@ce/core/permissions";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
-import { OFFERS_UPDATE, useHolds } from "../../../lib/access.ts";
+import { useHolds } from "../../../lib/access.ts";
 import { useTaskTypesStyles } from "../../../styles/screens/task-types.ts";
 import { SettingsHeader } from "../components/settings-header.tsx";
 import { trw } from "./components/messages.ts";
@@ -55,7 +57,7 @@ function RuleRow({
           />
           <Button asChild>
             <Link
-              to="/settings/task-rules/$id"
+              to={APP_ROUTES.taskRule}
               params={{ id }}
               aria-label={trw("editOne", { rule: name })}
             >
@@ -99,7 +101,7 @@ function TaskRulesScreen() {
         actions={
           edits ? (
             <Button asChild variant="primary">
-              <Link to="/settings/task-rules/new">{trw("add")}</Link>
+              <Link to={APP_ROUTES.newTaskRule}>{trw("add")}</Link>
             </Button>
           ) : undefined
         }

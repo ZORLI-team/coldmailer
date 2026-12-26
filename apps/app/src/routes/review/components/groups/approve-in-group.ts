@@ -1,6 +1,7 @@
 /** Approving one email of a group's sample (CR-185): into the group's campaign, then on to the next one. */
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "@ce/ui";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import type { Decisions, EmailGroup, ReviewItem } from "../../queries.ts";
 import { rw } from "../messages.ts";
 
@@ -37,7 +38,7 @@ export function useApproveInGroup(
           toast(rw("group.done", { name: item.contact.name ?? item.company.name }));
           const contact = nextToRead(group, item.contactId);
           void navigate({
-            to: "/review",
+            to: APP_ROUTES.review,
             search: { group: group.id, ...(contact === undefined ? {} : { contact }) },
           });
         },

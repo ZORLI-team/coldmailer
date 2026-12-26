@@ -5,6 +5,7 @@
  */
 import { INBOX_PAGE_SIZE, NUDGE_AFTER_DAYS } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
+import { MS_PER_DAY } from "@ce/core/time";
 import {
   and,
   contacts,
@@ -27,7 +28,6 @@ import { arrivedAt } from "../../drafting/draft.ts";
 import { isQuiet, newerTakesOver } from "../../drafting/owed.ts";
 import { isSuppressed } from "../../suppression/index.ts";
 
-const MS_PER_DAY = 86_400_000;
 const SATURDAY = 6;
 const SUNDAY = 0;
 

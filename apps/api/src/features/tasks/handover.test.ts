@@ -2,6 +2,7 @@
 // next agent goes on from what the last one saved.
 import { taskAgents } from "@ce/db";
 import { describe, expect, it } from "vitest";
+import { MS_PER_MINUTE } from "@ce/core/time";
 import {
   addTask,
   ANSWER,
@@ -10,7 +11,6 @@ import {
   decide,
   field,
   minute,
-  MINUTE,
   publish,
   readTask,
   rowsOf,
@@ -33,7 +33,7 @@ describe("handing a task over", () => {
     const { id } = await addTask(person);
     const silent = new Worker(person);
     const old = await silent.take();
-    clock.advance(31 * MINUTE);
+    clock.advance(31 * MS_PER_MINUTE);
     const next = new Worker(person);
     const taken = await next.take();
     expect(taken).toEqual({ id, attempt: 2 });
@@ -57,7 +57,7 @@ describe("handing a task over", () => {
     await addTask(person);
     const slow = new Worker(person);
     const task = await slow.take();
-    clock.advance(31 * MINUTE);
+    clock.advance(31 * MS_PER_MINUTE);
     expect(await minute()).toBeGreaterThan(0);
     expect((await slow.result(task, [ANSWER])).code).toBe("task.accepted");
   });
@@ -68,12 +68,12 @@ describe("handing a task over", () => {
     const worker = new Worker(person);
     const task = await worker.take();
     for (let each = 0; each < 3; each += 1) {
-      clock.advance(20 * MINUTE);
+      clock.advance(20 * MS_PER_MINUTE);
       expect((await worker.hold(task)).code).toBe("task.held");
     }
     await minute();
     expect(await kinds(person, id)).toEqual(["created", "taken"]);
-    clock.advance(31 * MINUTE);
+    clock.advance(31 * MS_PER_MINUTE);
     await minute();
     expect((await worker.hold(task)).code).toBe("task.held");
     expect(await kinds(person, id)).toEqual(["created", "taken", "hold_ended", "resumed"]);
@@ -152,13 +152,13 @@ describe("handing a task over", () => {
         status: "blocked",
         group: "waiting",
         failures: 0,
-        retryAt: clock.now() + wait * MINUTE,
+        retryAt: clock.now() + wait * MS_PER_MINUTE,
       });
-      clock.advance((wait - 1) * MINUTE);
+      clock.advance((wait - 1) * MS_PER_MINUTE);
       const early = await worker.ask({ can_wait: true });
       expect(early).toMatchObject({ code: "task.none_ready" });
       expect(early.retry_after_seconds).toBeGreaterThanOrEqual(60);
-      clock.advance(MINUTE);
+      clock.advance(MS_PER_MINUTE);
     }
     await worker.giveBack(await worker.take(), "service_down");
     expect(await readTask(person, id)).toMatchObject({ group: "needs_you", retryAt: null });
@@ -186,7 +186,7 @@ describe("handing a task over", () => {
     const { id } = await addTask(person, { type: "make_something" });
     const silent = new Worker(person);
     const task = await silent.take();
-    clock.advance(121 * MINUTE);
+    clock.advance(121 * MS_PER_MINUTE);
     await minute();
     expect(await readTask(person, id)).toMatchObject({
       blockedReason: "paid_unfinished",
@@ -194,7 +194,7 @@ describe("handing a task over", () => {
     });
     // It comes back after all, with the link it made: nothing is paid for twice.
     expect((await silent.result(task, [link], { finish: false })).code).toBe("task.saved");
-    clock.advance(121 * MINUTE);
+    clock.advance(121 * MS_PER_MINUTE);
     await minute();
     const outcome = await new Worker(person).ask();
     expect(outcome.work?.accepted["link"]).toMatchObject({ value: link.value, checked: true });
@@ -217,7 +217,7 @@ describe("handing a task over", () => {
     });
     expect(items.find(({ id }) => id === good.id)).toMatchObject({ state: "idle", doneToday: 5 });
 
-    clock.advance(61 * MINUTE);
+    clock.advance(61 * MS_PER_MINUTE);
     for (let each = 0; each < 3; each += 1) {
       const worker = new Worker(person);
       await addTask(person, { priority: "urgent" });

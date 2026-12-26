@@ -7,13 +7,15 @@
  */
 import { createRoute } from "@hono/zod-openapi";
 import { AppError } from "@ce/core/errors";
+import { CAMPAIGNS_LAUNCH, RESOURCES_READ } from "@ce/core/permissions";
+import { jsonResponse, jsonBody, signInRefusals } from "../../../http/routes/platform/responses.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { IMPORT_ERRORS } from "../errors.ts";
 import { previewImport, runImport } from "../importing.ts";
 import type { SkipReason } from "../rows.ts";
 import { findImport, recentImports } from "../store.ts";
-import { IMPORT_PROSPECTS, importsOf, RESOURCES_READ } from "./context.ts";
+import { importsOf } from "./context.ts";
 import {
   importInputSchema,
   importListSchema,
@@ -24,22 +26,17 @@ import {
 import { importView } from "./views.ts";
 
 const TAGS = ["imports"];
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-const body = { required: true, content: { "application/json": { schema: importInputSchema } } };
+const body = jsonBody(importInputSchema);
 const refusals = {
   400: errorResponse("The body is missing a field, or a value is too long."),
-  401: errorResponse("Not signed in."),
-  403: errorResponse(`Missing \`${IMPORT_PROSPECTS}\`.`),
+  ...signInRefusals(CAMPAIGNS_LAUNCH),
   422: errorResponse(
     "The CSV cannot be read, has too many rows or columns, or the mapping is wrong (`import.*`).",
   ),
 };
 
 export const previewImportRoute = defineRoute({
-  permission: IMPORT_PROSPECTS,
+  permission: CAMPAIGNS_LAUNCH,
   route: createRoute({
     method: "post",
     path: "/preview",
@@ -47,7 +44,7 @@ export const previewImportRoute = defineRoute({
     tags: TAGS,
     summary: "What an import would add and skip, with reasons; nothing is saved",
     request: { body },
-    responses: { 200: json("The mapping and the outcome.", previewSchema), ...refusals },
+    responses: { 200: jsonResponse("The mapping and the outcome.", previewSchema), ...refusals },
   }),
   handler: async (c) => {
     const { member, db } = await importsOf(c);
@@ -65,7 +62,7 @@ export const previewImportRoute = defineRoute({
 
 export const runImportRoute = defineRoute({
   idempotent: true,
-  permission: IMPORT_PROSPECTS,
+  permission: CAMPAIGNS_LAUNCH,
   route: createRoute({
     method: "post",
     path: "/",
@@ -74,7 +71,10 @@ export const runImportRoute = defineRoute({
     summary: "Import companies and people from a CSV or a domain list",
     request: { body },
     responses: {
-      201: json("The import: what it added, and each skipped row with its reason.", importSchema),
+      201: jsonResponse(
+        "The import: what it added, and each skipped row with its reason.",
+        importSchema,
+      ),
       ...refusals,
       409: errorResponse(
         "Another import added one of these companies at the same moment; try again.",
@@ -100,9 +100,8 @@ export const listImportsRoute = defineRoute({
     tags: TAGS,
     summary: "The workspace's latest imports, newest first",
     responses: {
-      200: json("The latest imports.", importListSchema),
-      401: errorResponse("Not signed in."),
-      403: errorResponse(`Missing \`${RESOURCES_READ}\`.`),
+      200: jsonResponse("The latest imports.", importListSchema),
+      ...signInRefusals(RESOURCES_READ),
     },
   }),
   handler: async (c) => {
@@ -121,9 +120,8 @@ export const getImportRoute = defineRoute({
     summary: "One import and the rows it skipped",
     request: { params: importParamsSchema },
     responses: {
-      200: json("The import.", importSchema),
-      401: errorResponse("Not signed in."),
-      403: errorResponse(`Missing \`${RESOURCES_READ}\`.`),
+      200: jsonResponse("The import.", importSchema),
+      ...signInRefusals(RESOURCES_READ),
       404: errorResponse("No such import in this workspace (`import.not_found`)."),
     },
   }),

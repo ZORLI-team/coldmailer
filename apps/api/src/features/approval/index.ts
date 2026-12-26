@@ -16,13 +16,7 @@
  * - notifications (T-038) deliver `draft.approval_reminded` to the approver
  *   and `draft.approval_escalated` to admins.
  */
-export {
-  authorizeApproval,
-  DRAFTS_APPROVE,
-  DRAFTS_APPROVE_SHARED,
-  mayApprove,
-  type Approver,
-} from "./access.ts";
+export { authorizeApproval, mayApprove, type Approver } from "./access.ts";
 export { approveDraft, undoApproval, type ApprovalContext } from "./approve.ts";
 export { discardDraft, editDraft } from "./changes.ts";
 export { wordDiff } from "./diff.ts";

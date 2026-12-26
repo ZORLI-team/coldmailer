@@ -8,16 +8,16 @@
  */
 import { TextLink, WhyDisclosure } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
+import { DRAFTS_APPROVE_SHARED } from "@ce/core/permissions";
 import { useHolds } from "../../../lib/access.ts";
 import { useMailboxes, useWaitingSharedDrafts, type InboxSearch } from "../queries.ts";
 import { rowTime } from "./format.ts";
 import { intentKey, isIntent } from "./labels.ts";
 import { iw } from "./messages.ts";
 
-const APPROVE_SHARED = "drafts.approve_shared";
-
 export function WaitingApprovals({ search }: { search: InboxSearch }) {
-  const approves = useHolds(APPROVE_SHARED) === true;
+  const approves = useHolds(DRAFTS_APPROVE_SHARED) === true;
   const waiting = useWaitingSharedDrafts(approves);
   const mailboxes = useMailboxes().data?.items ?? [];
   const items = waiting.data?.items ?? [];
@@ -42,7 +42,7 @@ export function WaitingApprovals({ search }: { search: InboxSearch }) {
                 })}
               </span>
               <TextLink asChild size="label" standalone>
-                <Link to="/inbox" search={{ ...search, thread: item.threadId }}>
+                <Link to={APP_ROUTES.inbox} search={{ ...search, thread: item.threadId }}>
                   {iw("inbox.waiting.open")}
                 </Link>
               </TextLink>

@@ -2,13 +2,13 @@
 // finished tasks an agent looks at what people changed or turned down and
 // suggests one change, and only a person makes it.
 import { TASK_IMPROVE_AFTER } from "@ce/core/constants";
+import { MS_PER_MINUTE } from "@ce/core/time";
 import { describe, expect, it } from "vitest";
 import {
   addTask,
   answerOf,
   clock,
   decide,
-  MINUTE,
   readTask,
   refusedWith,
   send,
@@ -110,10 +110,10 @@ describe("a suggested change", () => {
     const { workspaceId, person, worker, task, cases } = await toImprove();
     await worker.result(task, suggestion(cases));
     await decide(person, task.id, "reject", "Some answers need more words.");
-    clock.advance(MINUTE);
+    clock.advance(MS_PER_MINUTE);
     await finish({ workspaceId, person }, TASK_IMPROVE_AFTER - 1, 6);
     expect(await improving(workspaceId)).toHaveLength(1);
-    clock.advance(MINUTE);
+    clock.advance(MS_PER_MINUTE);
     await finish({ workspaceId, person }, 1, 0);
     const again = await worker.ask();
     if (again.task === undefined) throw new Error("no second suggestion was asked for");

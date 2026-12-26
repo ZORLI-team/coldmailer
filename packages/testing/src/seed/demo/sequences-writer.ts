@@ -11,6 +11,7 @@
  */
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import { createIdFactory, type Id } from "@ce/core/ids";
+import { MS_PER_DAY } from "@ce/core/time";
 import {
   enrollments,
   eq,
@@ -25,7 +26,6 @@ import { DEMO_ADDRESS_HASHES, DEMO_ENROLLMENTS, type DemoEnrollment } from "./se
 import type { DemoContact } from "./types.ts";
 import { demoMailboxId, type DemoWriteContext, type DemoWriter } from "./writers.ts";
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const NAME = "Agency finance leads";
 
 /** The sequence's id: the same on every run. */

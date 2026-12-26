@@ -12,6 +12,7 @@
  * person approves it in the app, where the undo window applies as always.
  */
 import { DRAFT_BODY_MAX_CHARACTERS, DRAFT_INSTRUCTION_MAX_CHARACTERS } from "@ce/core/constants";
+import { idPattern } from "@ce/core/ids";
 import { z } from "zod";
 import type { WorkspaceApi } from "../workspace-api.ts";
 import { defineOutreachTool, workspaceField } from "./define.ts";
@@ -20,8 +21,8 @@ import { APP_PATHS, linked } from "./links.ts";
 /** The only autonomy level a workspace has today; see the note above. */
 export const WORKSPACE_AUTONOMY = "assisted";
 
-const DRAFT_ID = /^drf_[0-9A-HJKMNP-TV-Z]{26}$/;
-const THREAD_ID = /^thr_[0-9A-HJKMNP-TV-Z]{26}$/;
+const DRAFT_ID = idPattern("drf");
+const THREAD_ID = idPattern("thr");
 
 /** A draft tool's answer, waiting for a person, with the thread where they approve it (T-089). */
 function waiting(answer: Record<string, unknown>, api: WorkspaceApi): Record<string, unknown> {

@@ -15,7 +15,6 @@ import type { AppEnv } from "../../../http/types.ts";
 import { coordinatorFor } from "../../../objects/mailbox-coordinator/client.ts";
 import { DRAFTING_ERRORS } from "../../drafting/index.ts";
 import { askToRewrite, isRewritable } from "../../tasks/replies/rewrite.ts";
-import { DRAFTS_APPROVE } from "../access.ts";
 import { approveDraft, draftFor, undoApproval } from "../approve.ts";
 import { discardDraft, editDraft } from "../changes.ts";
 import { APPROVAL_ERRORS } from "../errors.ts";
@@ -30,14 +29,13 @@ import {
   versionBodySchema,
 } from "./schemas.ts";
 import { AppError } from "@ce/core/errors";
+import { DRAFTS_APPROVE } from "@ce/core/permissions";
+import { jsonResponse, jsonBody, NOT_SIGNED_IN } from "../../../http/routes/platform/responses.ts";
 
 const responses = {
-  200: {
-    description: "The draft after the change.",
-    content: { "application/json": { schema: draftAnswerSchema } },
-  },
+  200: jsonResponse("The draft after the change.", draftAnswerSchema),
   400: errorResponse("The id or the body is invalid."),
-  401: errorResponse("Not signed in."),
+  401: NOT_SIGNED_IN,
   403: errorResponse(
     "Missing `drafts.approve`, or the draft is in a mailbox whose drafts you may not approve.",
   ),
@@ -63,7 +61,7 @@ export const approveRoute = defineRoute({
       "The reply leaves after UNDO_WINDOW_SECONDS unless it is undone first (`approval.sendAt`).",
     request: {
       params: draftParamsSchema,
-      body: { required: true, content: { "application/json": { schema: versionBodySchema } } },
+      body: jsonBody(versionBodySchema),
     },
     responses,
   }),
@@ -110,7 +108,7 @@ export const editRoute = defineRoute({
     summary: "Replace a draft's text with your own; it is ready for approval",
     request: {
       params: draftParamsSchema,
-      body: { required: true, content: { "application/json": { schema: editBodySchema } } },
+      body: jsonBody(editBodySchema),
     },
     responses,
   }),
@@ -136,7 +134,7 @@ export const rewriteRoute = defineRoute({
       "the first. It is refused (`task_type.switched_off`) while agents do not answer replies.",
     request: {
       params: draftParamsSchema,
-      body: { required: true, content: { "application/json": { schema: rewriteBodySchema } } },
+      body: jsonBody(rewriteBodySchema),
     },
     responses,
   }),
@@ -176,7 +174,7 @@ export const discardRoute = defineRoute({
     summary: "Discard a draft; nothing is sent",
     request: {
       params: draftParamsSchema,
-      body: { required: true, content: { "application/json": { schema: versionBodySchema } } },
+      body: jsonBody(versionBodySchema),
     },
     responses,
   }),

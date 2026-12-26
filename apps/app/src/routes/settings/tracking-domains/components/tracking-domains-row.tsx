@@ -1,6 +1,7 @@
 /** The settings page's way to Settings: tracking domains (F-045). */
 import { Button } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { tdw } from "./messages.ts";
 import { SettingsRow } from "../../components/settings-row.tsx";
 
@@ -14,7 +15,7 @@ export function TrackingSettings() {
           text={tdw("settings.trackingDomains.text")}
           action={
             <Button asChild>
-              <Link to="/settings/tracking-domains">{tdw("settings.trackingDomains.action")}</Link>
+              <Link to={APP_ROUTES.trackingDomains}>{tdw("settings.trackingDomains.action")}</Link>
             </Button>
           }
         />

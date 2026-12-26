@@ -10,6 +10,7 @@
 import { RETRY_DELAYS_SECONDS } from "@ce/core/constants";
 import { toAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
+import { MS_PER_SECOND } from "@ce/core/time";
 import {
   CoordinatorAlarm,
   type AlarmWork,
@@ -17,8 +18,6 @@ import {
 import type { PacingState } from "../../../objects/mailbox-coordinator/pacing/state.ts";
 import { ReplyHolds, type ReplyHold, type ReplyHoldInput } from "./holds.ts";
 import { giveUpHeld, releaseHeld, type ReleaseContext } from "./release.ts";
-
-const MS_PER_SECOND = 1000;
 
 /** The wait after `failures` releases in a row failed (the last delay repeats). */
 function retryMs(failures: number): number {

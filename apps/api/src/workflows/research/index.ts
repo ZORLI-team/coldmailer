@@ -16,6 +16,7 @@
  */
 import { RETRY_DELAYS_SECONDS } from "@ce/core/constants";
 import { parseWith } from "@ce/core/validation";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from "cloudflare:workers";
 import { researchContextOn, type ResearchBindings } from "./deps.ts";
 import { researchRunParamsSchema, type ResearchRunParams } from "./params.ts";
@@ -27,7 +28,6 @@ export { researchRunParamsSchema, type ResearchRunParams } from "./params.ts";
 export { startResearch, type ResearchStarter, type StartResearchInput } from "./start.ts";
 export { workflowResearchRuns, type ResearchRuns } from "./runs.ts";
 
-const MS_PER_SECOND = 1000;
 const [FIRST_RETRY_SECONDS = 1] = RETRY_DELAYS_SECONDS;
 
 /** A step that throws (D1, R2 or a binding unavailable) is retried by the Workflow. */

@@ -10,6 +10,7 @@ import {
 } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
+import { MINUTES_PER_HOUR, MS_PER_MINUTE } from "@ce/core/time";
 import {
   and,
   asc,
@@ -25,9 +26,6 @@ import type { TrackingDomainStatus } from "./model.ts";
 
 export type TrackingDomainRow = Row<typeof trackingDomains>;
 export type HostnameRow = Row<typeof trackingHostnames>;
-
-const MS_PER_MINUTE = 60 * 1000;
-const MINUTES_PER_HOUR = 60;
 
 /** The workspace's tracking domains by hostname, at most TRACKING_DOMAINS_MAX. */
 export async function listTrackingDomains(

@@ -3,6 +3,7 @@
 // job of the every-minute Cron Trigger. Fake clock, receiver and secrets only.
 import { WEBHOOK_DELIVERY_RETENTION_DAYS } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
+import { MS_PER_DAY } from "@ce/core/time";
 import { eq, webhookDeliveries, webhookEndpoints, webhookLogExpiry, webhookRetries } from "@ce/db";
 import { afterEach, describe, expect, it } from "vitest";
 import { added, deliveriesOf, setUp } from "./fixtures/endpoints.ts";
@@ -21,8 +22,7 @@ import { purgeExpiredDeliveries } from "./retention.ts";
 
 useWebhooksApi();
 
-const DAY = 86_400_000;
-const RETENTION = WEBHOOK_DELIVERY_RETENTION_DAYS * DAY;
+const RETENTION = WEBHOOK_DELIVERY_RETENTION_DAYS * MS_PER_DAY;
 
 afterEach(async () => {
   // Each test's schedule is its own: no workspace is left due for the next test's run.
@@ -62,7 +62,7 @@ describe("delivery log retention", () => {
     expect(await retriesOf(workspaceId)).toHaveLength(1);
     expect(await dueAtOf(workspaceId)).toBe(start + RETENTION);
 
-    clock.advance(10 * DAY);
+    clock.advance(10 * MS_PER_DAY);
     // As if the endpoint had answered since: the next delivery is tried at once (CR-139).
     const database = db();
     await database.batch([
@@ -83,9 +83,9 @@ describe("delivery log retention", () => {
     expect(await purge()).toEqual({ workspaces: 1, deleted: 1 });
     expect((await deliveriesOf(as, endpoint.id)).map((each) => each.id)).toEqual([newer?.id]);
     expect(await retriesOf(workspaceId)).toEqual([]);
-    expect(await dueAtOf(workspaceId)).toBe(start + 10 * DAY + RETENTION);
+    expect(await dueAtOf(workspaceId)).toBe(start + 10 * MS_PER_DAY + RETENTION);
 
-    clock.set(start + 10 * DAY + RETENTION);
+    clock.set(start + 10 * MS_PER_DAY + RETENTION);
     expect(await purge()).toEqual({ workspaces: 1, deleted: 1 });
     expect(await deliveriesOf(as, endpoint.id)).toEqual([]);
     // With none left, the workspace is looked at again one retention period on.
@@ -96,7 +96,7 @@ describe("delivery log retention", () => {
     const first = await workspaceWithEndpoint();
     const start = clock.now();
     await deliver(campaignLaunched(first.workspaceId));
-    clock.advance(5 * DAY);
+    clock.advance(5 * MS_PER_DAY);
     const second = await workspaceWithEndpoint();
     await deliver(campaignLaunched(second.workspaceId));
 
@@ -104,7 +104,7 @@ describe("delivery log retention", () => {
     expect(await purge()).toEqual({ workspaces: 1, deleted: 1 });
     expect(await deliveriesOf(first.as, first.endpoint.id)).toEqual([]);
     expect(await deliveriesOf(second.as, second.endpoint.id)).toHaveLength(1);
-    expect(await dueAtOf(second.workspaceId)).toBe(start + 5 * DAY + RETENTION);
+    expect(await dueAtOf(second.workspaceId)).toBe(start + 5 * MS_PER_DAY + RETENTION);
   });
 
   it("T-082 AC-F048-2 a replay is kept for its own time, and a deleted delivery can no longer be replayed", async () => {
@@ -114,14 +114,14 @@ describe("delivery log retention", () => {
     const [original] = await deliveriesOf(as, endpoint.id);
     const replayPath = (id: string) =>
       `/v1/webhook-endpoints/${endpoint.id}/deliveries/${id}/replay`;
-    clock.advance(20 * DAY);
+    clock.advance(20 * MS_PER_DAY);
     expect((await send("POST", replayPath(original?.id ?? ""), as)).status).toBe(200);
 
     clock.set(start + RETENTION);
     expect(await purge()).toEqual({ workspaces: 1, deleted: 1 });
     const log = await deliveriesOf(as, endpoint.id);
     expect(log.map((each) => each.replayOf)).toEqual([original?.id]);
-    expect(await dueAtOf(workspaceId)).toBe(start + 20 * DAY + RETENTION);
+    expect(await dueAtOf(workspaceId)).toBe(start + 20 * MS_PER_DAY + RETENTION);
 
     const gone = await send("POST", replayPath(original?.id ?? ""), as);
     expect(gone.status).toBe(404);

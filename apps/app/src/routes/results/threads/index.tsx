@@ -8,6 +8,7 @@
 import { Button, EmptyState, List, ListRow, Loading } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { formatDay } from "../../../lib/format.ts";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { rsw } from "../components/messages.ts";
@@ -103,7 +104,7 @@ function Page({ search, offset }: { search: ThreadsSearch; offset: number }) {
             sub={sub === "" ? undefined : sub}
           >
             {thread.readable && thread.threadId !== null ? (
-              <Link to="/inbox" search={{ thread: thread.threadId }} />
+              <Link to={APP_ROUTES.inbox} search={{ thread: thread.threadId }} />
             ) : (
               <div />
             )}
@@ -123,7 +124,7 @@ function ResultThreadsScreen() {
     <div className="ce-app-page ce-results">
       <PageHeader
         back={
-          <Link to="/results" search={period}>
+          <Link to={APP_ROUTES.results} search={period}>
             {rsw("results.threads.back")}
           </Link>
         }

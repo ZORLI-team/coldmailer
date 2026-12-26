@@ -5,21 +5,17 @@
  * which is also the default and the limits of a workspace section.
  */
 import { createRoute } from "@hono/zod-openapi";
+import { INSTANCE_SETTINGS_READ, SETTINGS_READ } from "@ce/core/permissions";
+import { jsonResponse, NOT_SIGNED_IN } from "../platform/responses.ts";
 import { defineRoute } from "../../registry.ts";
 import { errorResponse } from "../platform/error-schema.ts";
 import { sectionParamsSchema, settingAnswerSchema } from "./schemas.ts";
 import { callerOf, settingsOf } from "./service.ts";
 
-export const SETTINGS_READ = "settings.read";
-export const INSTANCE_SETTINGS_READ = "instance_settings.read";
-
 const responses = {
-  200: {
-    description: "The section's value, version and limits.",
-    content: { "application/json": { schema: settingAnswerSchema } },
-  },
+  200: jsonResponse("The section's value, version and limits.", settingAnswerSchema),
   400: errorResponse("The section name is not valid."),
-  401: errorResponse("Not signed in."),
+  401: NOT_SIGNED_IN,
   403: errorResponse("Missing the permission."),
   404: errorResponse("There is no such section."),
 };

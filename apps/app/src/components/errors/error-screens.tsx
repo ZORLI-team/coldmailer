@@ -6,13 +6,14 @@
 import { isApiError } from "@ce/client";
 import { Button, ErrorPage } from "@ce/ui";
 import { Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { HOME_SECTION, SIGN_IN_PATH } from "../../config/public-paths.ts";
 import { t } from "../../messages/index.ts";
 
 function HomeButton() {
   return (
     <Button asChild variant="primary">
-      <Link to="/$section" params={{ section: HOME_SECTION }}>
+      <Link to={APP_ROUTES.section} params={{ section: HOME_SECTION }}>
         {t("errors.home")}
       </Link>
     </Button>

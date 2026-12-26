@@ -6,14 +6,14 @@ import {
   PERSONA_PROPOSAL_KEY_MAX_CHARACTERS,
 } from "@ce/core/constants";
 import { FIRST_EMAIL_REASONS, type FirstEmailReason } from "@ce/core/tasks";
+import { type IdPrefix, idPattern } from "@ce/core/ids";
 import { z } from "@hono/zod-openapi";
 import { isTimeZone } from "../../sequences/window.ts";
 import { CALIBRATION_MARKS, REJECT_REASONS } from "../events.ts";
 import { PROPOSAL_KINDS } from "../proposals/propose.ts";
 import { followUpsSchema } from "./follow-up-schema.ts";
 
-const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
-const id = (prefix: string) => z.string().regex(new RegExp(`^${prefix}_${ULID}$`));
+const id = (prefix: IdPrefix) => z.string().regex(idPattern(prefix));
 
 export const contactParamsSchema = z.object({ contactId: id("ct") });
 export const itemQuerySchema = z.object({

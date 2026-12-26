@@ -73,6 +73,18 @@ export default defineConfig([
     },
   },
   { files: TESTS, rules: { "ce/no-magic-policy": "off" } },
+  {
+    files: ["apps/api/**", "apps/app/**", "packages/{adapters,client,db,testing}/**"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "VariableDeclarator[id.name=/^(MS|SECONDS|MINUTES|HOURS|DAYS)_PER_/]",
+          message: "Import units of time from @ce/core/time (CR-207).",
+        },
+      ],
+    },
+  },
   { files: ["packages/core/src/constants/**"], rules: { "ce/no-magic-policy": "off" } },
   // The core logger is the one place that writes to the console (CL-CODE-06).
   { files: ["packages/core/src/logger/**"], rules: { "no-console": "off" } },

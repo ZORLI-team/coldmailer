@@ -10,8 +10,9 @@ import {
   TASK_SECOND_RETRY_MINUTES,
 } from "@ce/core/constants";
 import { priorityRank, type TaskBlockReason } from "@ce/core/tasks";
+import { MS_PER_DAY, MS_PER_MINUTE } from "@ce/core/time";
 import type { TaskChanges } from "./change.ts";
-import { MS_PER_DAY, MS_PER_MINUTE, type TaskRow } from "./context.ts";
+import { type TaskRow } from "./context.ts";
 
 const LOW = priorityRank("low");
 /** Due order of a task with no due time: after every task that has one. */

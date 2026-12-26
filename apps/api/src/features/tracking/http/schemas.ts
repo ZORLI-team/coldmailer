@@ -1,12 +1,13 @@
 /** Request and answer schemas of `/v1/tracking` (F-046). */
 import { TRACKING_UNTRACKED_LINKS_MAX } from "@ce/core/constants";
+import { idPattern } from "@ce/core/ids";
 import { z } from "@hono/zod-openapi";
 import { untrackedLinkSchema } from "../settings.ts";
 
 export const campaignParamsSchema = z.object({
   campaignId: z
     .string()
-    .regex(/^cmp_[0-9A-HJKMNP-TV-Z]{26}$/)
+    .regex(idPattern("cmp"))
     .openapi({
       param: { name: "campaignId", in: "path" },
       example: "cmp_01JD0000000000000000000001",
@@ -16,7 +17,7 @@ export const campaignParamsSchema = z.object({
 export const stepParamsSchema = z.object({
   sequenceId: z
     .string()
-    .regex(/^seq_[0-9A-HJKMNP-TV-Z]{26}$/)
+    .regex(idPattern("seq"))
     .openapi({
       param: { name: "sequenceId", in: "path" },
       example: "seq_01JD0000000000000000000001",

@@ -12,9 +12,9 @@
  * checks in all.
  */
 import { RETRY_DELAYS_SECONDS, SEQUENCE_CHECKS_MAX } from "@ce/core/constants";
+import { MS_PER_SECOND } from "@ce/core/time";
 import type { CheckResult } from "../../features/sequences/engine.ts";
 
-const MS_PER_SECOND = 1000;
 const RETRY_AFTER_FAILURE_MS = (RETRY_DELAYS_SECONDS.at(-1) ?? 1) * MS_PER_SECOND;
 
 export interface StepRunner {

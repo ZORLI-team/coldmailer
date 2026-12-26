@@ -6,24 +6,21 @@
  * time (RESEARCH_BATCH_CONCURRENCY); each costs credits in hosted mode.
  */
 import { createRoute } from "@hono/zod-openapi";
+import { OFFERS_UPDATE, RESOURCES_READ } from "@ce/core/permissions";
+import {
+  jsonResponse,
+  INVALID_BODY,
+  signInRefusals,
+} from "../../../http/routes/platform/responses.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { requestResearch, stopResearch } from "../research/request.ts";
 import { researchView } from "../research/view.ts";
-import { OFFERS_UPDATE, RESOURCES_READ } from "./calibration-routes.ts";
 import { reviewContextOf } from "./context.ts";
 import { personaResearchSchema, researchInputSchema } from "./research-schemas.ts";
 import { personaParamsSchema } from "./schemas.ts";
 
 const TAGS = ["review"];
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-const refusals = (permission: string) => ({
-  401: errorResponse("Not signed in."),
-  403: errorResponse(`Missing \`${permission}\`.`),
-});
 const noPersona = errorResponse("No such persona you may see (`persona.not_found`).");
 
 export const getResearchRoute = defineRoute({
@@ -37,11 +34,11 @@ export const getResearchRoute = defineRoute({
       "How many companies wait for research for the persona, and its latest research request",
     request: { params: personaParamsSchema },
     responses: {
-      200: json(
+      200: jsonResponse(
         "The companies waiting and the latest request (null before the first).",
         personaResearchSchema,
       ),
-      ...refusals(RESOURCES_READ),
+      ...signInRefusals(RESOURCES_READ),
       404: noPersona,
     },
   }),
@@ -66,9 +63,12 @@ export const researchCompaniesRoute = defineRoute({
       body: { required: false, content: { "application/json": { schema: researchInputSchema } } },
     },
     responses: {
-      202: json("The request: each company queued or skipped, with why.", personaResearchSchema),
-      400: errorResponse("The body is not valid."),
-      ...refusals(OFFERS_UPDATE),
+      202: jsonResponse(
+        "The request: each company queued or skipped, with why.",
+        personaResearchSchema,
+      ),
+      400: INVALID_BODY,
+      ...signInRefusals(OFFERS_UPDATE),
       404: noPersona,
       409: errorResponse(
         "The workspace is archived (`research.workspace_inactive`), or the persona's companies are being researched already (`research_batch.running`).",
@@ -98,8 +98,8 @@ export const stopResearchRoute = defineRoute({
     summary: "Stop researching the persona's companies; runs already going finish",
     request: { params: personaParamsSchema },
     responses: {
-      200: json("The stopped request.", personaResearchSchema),
-      ...refusals(OFFERS_UPDATE),
+      200: jsonResponse("The stopped request.", personaResearchSchema),
+      ...signInRefusals(OFFERS_UPDATE),
       404: errorResponse(
         "No such persona, or nothing is being researched for it (`research_batch.not_running`).",
       ),

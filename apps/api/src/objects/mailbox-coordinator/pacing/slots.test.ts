@@ -8,18 +8,10 @@ import {
   SEND_SPACING_MIN_SECONDS,
 } from "@ce/core/constants";
 import { newId } from "@ce/core/ids";
+import { MS_PER_DAY, MS_PER_SECOND } from "@ce/core/time";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PACING_POLICY, resolvePolicy } from "./policy.ts";
-import {
-  capAt,
-  dailyCapOn,
-  dayOf,
-  MS_PER_DAY,
-  MS_PER_SECOND,
-  release,
-  reserve,
-  spacingMs,
-} from "./slots.ts";
+import { capAt, dailyCapOn, dayOf, release, reserve, spacingMs } from "./slots.ts";
 import { newPacingState, type PacingState } from "./state.ts";
 
 const START = Date.UTC(2100, 0, 4, 9);

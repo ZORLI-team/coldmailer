@@ -1,17 +1,12 @@
 /** Everyone and where they stand, at `/v1/places` (CR-204); `resources.read`. */
 import { createRoute } from "@hono/zod-openapi";
+import { RESOURCES_READ } from "@ce/core/permissions";
+import { jsonResponse, signInRefusals } from "../../../http/routes/platform/responses.ts";
 import { defineRoute } from "../../../http/registry.ts";
-import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { sequencesOf } from "../../sequences/http/context.ts";
 import { placeCounts } from "../counts.ts";
 import { peoplePage } from "../people.ts";
 import { peoplePageSchema, peopleQuerySchema, placeCountsSchema } from "./schemas.ts";
-
-const RESOURCES_READ = "resources.read";
-const refusals = {
-  401: errorResponse("Not signed in."),
-  403: errorResponse(`Missing \`${RESOURCES_READ}\`.`),
-};
 
 export const listPeopleRoute = defineRoute({
   permission: RESOURCES_READ,
@@ -25,11 +20,8 @@ export const listPeopleRoute = defineRoute({
       "Each person is at exactly one stage, from `not_started` to `finished`, `stopped` or `left_out`.",
     request: { query: peopleQuerySchema },
     responses: {
-      200: {
-        description: "A page of people.",
-        content: { "application/json": { schema: peoplePageSchema } },
-      },
-      ...refusals,
+      200: jsonResponse("A page of people.", peoplePageSchema),
+      ...signInRefusals(RESOURCES_READ),
     },
   }),
   handler: async (c) => {
@@ -49,11 +41,11 @@ export const countPlacesRoute = defineRoute({
     tags: ["contacts"],
     summary: "How many people and companies are at each stage",
     responses: {
-      200: {
-        description: "Every stage with its count; together they are everybody.",
-        content: { "application/json": { schema: placeCountsSchema } },
-      },
-      ...refusals,
+      200: jsonResponse(
+        "Every stage with its count; together they are everybody.",
+        placeCountsSchema,
+      ),
+      ...signInRefusals(RESOURCES_READ),
     },
   }),
   handler: async (c) => {

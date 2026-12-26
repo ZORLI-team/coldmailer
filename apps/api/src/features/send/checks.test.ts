@@ -5,10 +5,10 @@
 import { FIRST_EMAIL_MAX_WORDS, SEND_SPACING_MAX_SECONDS } from "@ce/core/constants";
 import { createLogger } from "@ce/core/logger";
 import { newId } from "@ce/core/ids";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { coordinatorFor } from "../../objects/mailbox-coordinator/client.ts";
-import { MS_PER_SECOND } from "../../objects/mailbox-coordinator/fixtures/coordinator.ts";
 import { createSettings, createSettingsRegistry } from "../../platform/settings/index.ts";
 import { sendingDomainsSection } from "../domains/index.ts";
 import { suppressAddress } from "../suppression/index.ts";

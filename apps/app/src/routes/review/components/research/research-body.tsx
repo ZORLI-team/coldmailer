@@ -7,6 +7,7 @@
  * under calibration; the campaign wizard's companies step too.
  */
 import { RESEARCH_BATCH_CONCURRENCY } from "@ce/core/constants";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { Button, Loading, Notice, toast, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import {
@@ -136,7 +137,7 @@ export function ResearchBody({ personaId }: { personaId: string }) {
           <p className="ui-small ce-research__muted">
             {rw("research.reviewText")}{" "}
             <TextLink asChild>
-              <Link to="/review">{rw("research.review")}</Link>
+              <Link to={APP_ROUTES.review}>{rw("research.review")}</Link>
             </TextLink>
           </p>
           <ResearchItems batch={batch} />

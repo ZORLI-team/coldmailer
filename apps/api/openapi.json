@@ -13674,7 +13674,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -13722,7 +13722,7 @@
             }
           },
           "403": {
-            "description": "Missing `campaigns.launch`.",
+            "description": "Missing the `campaigns.launch` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -13770,7 +13770,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -13825,7 +13825,7 @@
             }
           },
           "403": {
-            "description": "Missing `campaigns.launch`.",
+            "description": "Missing the `campaigns.launch` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -13963,7 +13963,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -14006,7 +14006,7 @@
             }
           },
           "403": {
-            "description": "Missing `campaigns.launch`.",
+            "description": "Missing the `campaigns.launch` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -14055,7 +14055,7 @@
             }
           },
           "403": {
-            "description": "Missing `campaigns.launch`.",
+            "description": "Missing the `campaigns.launch` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -14098,7 +14098,7 @@
             }
           },
           "403": {
-            "description": "Missing `campaigns.launch`.",
+            "description": "Missing the `campaigns.launch` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -14134,7 +14134,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -14200,7 +14200,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -14236,7 +14236,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -14320,7 +14320,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -14349,7 +14349,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -14882,7 +14882,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -14930,7 +14930,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -14978,7 +14978,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -15031,7 +15031,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -15092,7 +15092,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -15147,7 +15147,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -15190,7 +15190,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -15239,7 +15239,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -15298,7 +15298,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -15346,7 +15346,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -15400,7 +15400,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -15453,7 +15453,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -15508,7 +15508,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -15557,7 +15557,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -15608,7 +15608,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -15670,7 +15670,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -15733,7 +15733,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -15795,7 +15795,7 @@
             }
           },
           "403": {
-            "description": "Missing `campaigns.launch`.",
+            "description": "Missing the `campaigns.launch` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -15968,7 +15968,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -16011,7 +16011,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -16054,7 +16054,7 @@
             }
           },
           "403": {
-            "description": "Missing `campaigns.launch`.",
+            "description": "Missing the `campaigns.launch` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -16103,7 +16103,7 @@
             }
           },
           "403": {
-            "description": "Missing `campaigns.launch`.",
+            "description": "Missing the `campaigns.launch` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -16193,7 +16193,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -16251,7 +16251,7 @@
             }
           },
           "403": {
-            "description": "Missing `threads.label`.",
+            "description": "Missing the `threads.label` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -16320,7 +16320,7 @@
             }
           },
           "403": {
-            "description": "Missing `threads.label`.",
+            "description": "Missing the `threads.label` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -16373,7 +16373,7 @@
             }
           },
           "403": {
-            "description": "Missing `threads.label`.",
+            "description": "Missing the `threads.label` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -16428,7 +16428,7 @@
             }
           },
           "403": {
-            "description": "Missing `threads.label`.",
+            "description": "Missing the `threads.label` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -16489,7 +16489,7 @@
             }
           },
           "403": {
-            "description": "Missing `threads.label`.",
+            "description": "Missing the `threads.label` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -16542,7 +16542,7 @@
             }
           },
           "403": {
-            "description": "Missing `threads.label`.",
+            "description": "Missing the `threads.label` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -16595,7 +16595,7 @@
             }
           },
           "403": {
-            "description": "Missing `threads.label`.",
+            "description": "Missing the `threads.label` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -16658,7 +16658,7 @@
             }
           },
           "403": {
-            "description": "Missing `threads.label`.",
+            "description": "Missing the `threads.label` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -16726,7 +16726,7 @@
             }
           },
           "403": {
-            "description": "Missing `threads.label`.",
+            "description": "Missing the `threads.label` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -16772,7 +16772,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -16838,7 +16838,7 @@
             }
           },
           "403": {
-            "description": "Missing `threads.label`.",
+            "description": "Missing the `threads.label` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -16895,7 +16895,7 @@
             }
           },
           "403": {
-            "description": "Missing `threads.label`.",
+            "description": "Missing the `threads.label` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -16962,7 +16962,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -17009,7 +17009,7 @@
             }
           },
           "403": {
-            "description": "Missing `campaigns.launch`.",
+            "description": "Missing the `campaigns.launch` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -17065,7 +17065,7 @@
             }
           },
           "403": {
-            "description": "Missing `campaigns.launch`.",
+            "description": "Missing the `campaigns.launch` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -17104,7 +17104,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -17141,7 +17141,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -17176,7 +17176,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -17233,7 +17233,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -17371,7 +17371,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -17437,7 +17437,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -17476,7 +17476,7 @@
             }
           },
           "403": {
-            "description": "Missing `settings.update`.",
+            "description": "Missing the `settings.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -17543,7 +17543,7 @@
             }
           },
           "403": {
-            "description": "Missing `settings.update`.",
+            "description": "Missing the `settings.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -17603,7 +17603,7 @@
             }
           },
           "403": {
-            "description": "Missing `settings.update`.",
+            "description": "Missing the `settings.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -17651,7 +17651,7 @@
             }
           },
           "403": {
-            "description": "Missing `settings.update`.",
+            "description": "Missing the `settings.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -17710,7 +17710,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -17908,7 +17908,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -17957,7 +17957,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -18011,7 +18011,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -18072,7 +18072,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -18132,7 +18132,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -18203,7 +18203,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -18251,7 +18251,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -18301,7 +18301,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -18351,7 +18351,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -18401,7 +18401,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -18479,7 +18479,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -18534,7 +18534,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -18581,7 +18581,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -18624,7 +18624,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -18676,7 +18676,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -18736,7 +18736,7 @@
             }
           },
           "403": {
-            "description": "Missing `drafts.approve`.",
+            "description": "Missing the `drafts.approve` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -18802,7 +18802,7 @@
             }
           },
           "403": {
-            "description": "Missing `drafts.approve`.",
+            "description": "Missing the `drafts.approve` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -18849,7 +18849,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -18898,7 +18898,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -18960,7 +18960,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -19012,7 +19012,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -19062,7 +19062,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -19104,7 +19104,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -19153,7 +19153,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -19209,7 +19209,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -19256,7 +19256,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -19298,7 +19298,7 @@
             }
           },
           "403": {
-            "description": "Missing `drafts.approve`.",
+            "description": "Missing the `drafts.approve` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -19353,7 +19353,7 @@
             }
           },
           "403": {
-            "description": "Missing `drafts.approve`.",
+            "description": "Missing the `drafts.approve` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -19401,7 +19401,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -19449,7 +19449,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -19503,7 +19503,7 @@
             }
           },
           "403": {
-            "description": "Missing `campaigns.launch`.",
+            "description": "Missing the `campaigns.launch` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -19557,7 +19557,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -19613,7 +19613,7 @@
             }
           },
           "403": {
-            "description": "Missing `campaigns.launch`.",
+            "description": "Missing the `campaigns.launch` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -19673,7 +19673,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -19721,7 +19721,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -19777,7 +19777,7 @@
             }
           },
           "403": {
-            "description": "Missing `drafts.approve`.",
+            "description": "Missing the `drafts.approve` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -19844,7 +19844,7 @@
             }
           },
           "403": {
-            "description": "Missing `drafts.approve`.",
+            "description": "Missing the `drafts.approve` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -19917,7 +19917,7 @@
             }
           },
           "403": {
-            "description": "Missing `drafts.approve`.",
+            "description": "Missing the `drafts.approve` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -19978,7 +19978,7 @@
             }
           },
           "403": {
-            "description": "Missing `drafts.approve`.",
+            "description": "Missing the `drafts.approve` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -20025,7 +20025,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -20067,7 +20067,7 @@
             }
           },
           "403": {
-            "description": "Missing `drafts.approve`.",
+            "description": "Missing the `drafts.approve` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -20123,7 +20123,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -20174,7 +20174,7 @@
             }
           },
           "403": {
-            "description": "Missing `drafts.approve`.",
+            "description": "Missing the `drafts.approve` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -20230,7 +20230,7 @@
             }
           },
           "403": {
-            "description": "Missing `drafts.approve`.",
+            "description": "Missing the `drafts.approve` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -20288,7 +20288,7 @@
             }
           },
           "403": {
-            "description": "Missing `drafts.approve`.",
+            "description": "Missing the `drafts.approve` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -20339,7 +20339,7 @@
             }
           },
           "403": {
-            "description": "Missing `drafts.approve`.",
+            "description": "Missing the `drafts.approve` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -20388,7 +20388,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -20429,7 +20429,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -20510,7 +20510,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -20567,7 +20567,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -20628,7 +20628,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -20671,7 +20671,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -20727,7 +20727,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -20782,7 +20782,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -20825,7 +20825,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -20883,7 +20883,7 @@
             }
           },
           "403": {
-            "description": "Missing `offers.update`.",
+            "description": "Missing the `offers.update` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -20943,7 +20943,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -20991,7 +20991,7 @@
             }
           },
           "403": {
-            "description": "Missing `campaigns.launch`.",
+            "description": "Missing the `campaigns.launch` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -21045,7 +21045,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -21088,7 +21088,7 @@
             }
           },
           "403": {
-            "description": "Missing `campaigns.launch`.",
+            "description": "Missing the `campaigns.launch` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -21141,7 +21141,7 @@
             }
           },
           "403": {
-            "description": "Missing `campaigns.launch`.",
+            "description": "Missing the `campaigns.launch` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -21184,7 +21184,7 @@
             }
           },
           "403": {
-            "description": "Missing `campaigns.launch`.",
+            "description": "Missing the `campaigns.launch` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -21229,7 +21229,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -21266,7 +21266,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -21319,7 +21319,7 @@
             }
           },
           "403": {
-            "description": "Missing `campaigns.launch`.",
+            "description": "Missing the `campaigns.launch` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -21368,7 +21368,7 @@
             }
           },
           "403": {
-            "description": "Missing `campaigns.launch`.",
+            "description": "Missing the `campaigns.launch` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -21423,7 +21423,7 @@
             }
           },
           "403": {
-            "description": "Missing `campaigns.launch`.",
+            "description": "Missing the `campaigns.launch` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -21478,7 +21478,7 @@
             }
           },
           "403": {
-            "description": "Missing `campaigns.launch`.",
+            "description": "Missing the `campaigns.launch` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -21533,7 +21533,7 @@
             }
           },
           "403": {
-            "description": "Missing `campaigns.launch`.",
+            "description": "Missing the `campaigns.launch` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -21593,7 +21593,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -21638,7 +21638,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -21697,7 +21697,7 @@
             }
           },
           "403": {
-            "description": "Missing `threads.read_shared`.",
+            "description": "Missing the `threads.read_shared` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -21746,7 +21746,7 @@
             }
           },
           "403": {
-            "description": "Missing `campaigns.launch`.",
+            "description": "Missing the `campaigns.launch` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -21820,7 +21820,7 @@
             }
           },
           "403": {
-            "description": "Missing `resources.read`.",
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -21941,7 +21941,7 @@
             }
           },
           "403": {
-            "description": "Missing `threads.read_shared`.",
+            "description": "Missing the `threads.read_shared` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -23162,7 +23162,7 @@
             }
           },
           "403": {
-            "description": "Missing `data.export`.",
+            "description": "Missing the `data.export` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -23199,7 +23199,7 @@
             }
           },
           "403": {
-            "description": "Missing `data.export`.",
+            "description": "Missing the `data.export` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

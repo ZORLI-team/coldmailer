@@ -6,6 +6,7 @@
  */
 import { useReadSession } from "@ce/client";
 import { Link, useRouterState } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { st, type ShellKey } from "./messages.ts";
 
 type SettingsPath =
@@ -21,16 +22,16 @@ type SettingsPath =
   | "/settings/deployment";
 
 const PAGES: readonly { to: SettingsPath; label: ShellKey; admin?: boolean }[] = [
-  { to: "/settings", label: "settingsNav.overview" },
-  { to: "/settings/provider-apps", label: "settingsNav.providerApps" },
-  { to: "/settings/tracking-domains", label: "settingsNav.trackingDomains" },
-  { to: "/settings/booking", label: "settingsNav.booking" },
-  { to: "/settings/contact-finding", label: "settingsNav.contactFinding" },
-  { to: "/settings/attributes", label: "settingsNav.attributes" },
-  { to: "/settings/task-types", label: "settingsNav.taskTypes" },
-  { to: "/settings/task-rules", label: "settingsNav.taskRules" },
-  { to: "/settings/developers", label: "settingsNav.developers" },
-  { to: "/settings/deployment", label: "settingsNav.deployment", admin: true },
+  { to: APP_ROUTES.settings, label: "settingsNav.overview" },
+  { to: APP_ROUTES.providerApps, label: "settingsNav.providerApps" },
+  { to: APP_ROUTES.trackingDomains, label: "settingsNav.trackingDomains" },
+  { to: APP_ROUTES.booking, label: "settingsNav.booking" },
+  { to: APP_ROUTES.contactFinding, label: "settingsNav.contactFinding" },
+  { to: APP_ROUTES.attributes, label: "settingsNav.attributes" },
+  { to: APP_ROUTES.taskTypes, label: "settingsNav.taskTypes" },
+  { to: APP_ROUTES.taskRules, label: "settingsNav.taskRules" },
+  { to: APP_ROUTES.developers, label: "settingsNav.developers" },
+  { to: APP_ROUTES.deployment, label: "settingsNav.deployment", admin: true },
 ];
 
 export function SettingsNav() {
@@ -50,7 +51,7 @@ export function SettingsNav() {
               activeOptions={{ exact: true }}
               className="ce-app-subnav__item"
               aria-current={
-                current && (page.to !== "/settings" || pathname === "/settings")
+                current && (page.to !== APP_ROUTES.settings || pathname === APP_ROUTES.settings)
                   ? "page"
                   : undefined
               }

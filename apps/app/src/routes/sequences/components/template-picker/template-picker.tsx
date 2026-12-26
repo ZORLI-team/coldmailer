@@ -7,6 +7,7 @@
 import { Button, toast } from "@ce/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { sqw } from "../messages.ts";
 import { pew } from "../../../personas/components/messages.ts";
 import { LibrarySheet } from "../../../personas/components/template-picker/library-sheet.tsx";
@@ -45,7 +46,7 @@ function SequenceLibrary({ onClose }: { onClose: () => void }) {
             onSuccess: (sequence) => {
               toast(sqw("templates.sequence.started", { name: sequence.name }));
               onClose();
-              void navigate({ to: "/sequences/$id", params: { id: sequence.id } });
+              void navigate({ to: APP_ROUTES.sequence, params: { id: sequence.id } });
             },
           },
         );

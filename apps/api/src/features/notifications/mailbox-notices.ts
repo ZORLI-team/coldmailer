@@ -12,6 +12,7 @@ import { BRAND } from "@ce/brand";
 import type { EventEnvelope } from "@ce/core/events";
 import { idSchema } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { z } from "zod";
 import type { HandlerContext } from "../../events/registry.ts";
 import type { Notification } from "./deliver.ts";
@@ -59,7 +60,7 @@ export async function mailboxDisconnected(
     data: {
       title: "Reconnect your mailbox",
       message: `${mailbox.address ?? "Your mailbox"} was disconnected and stopped sending and receiving. Reconnect it to carry on.`,
-      link: "/mailboxes/connect",
+      link: APP_ROUTES.connectMailbox,
     },
   };
 }
@@ -78,7 +79,7 @@ export async function mailboxPaused(
     data: {
       title: "Sending is paused",
       message: `${mailbox.address ?? "A mailbox"} stopped sending: ${because}`,
-      link: "/mailboxes/connect",
+      link: APP_ROUTES.connectMailbox,
     },
   };
 }
@@ -99,7 +100,7 @@ export async function domainFailed(
     data: {
       title: "A sending domain fails its checks",
       message: `${name ?? "A sending domain"} fails its ${records} check. Its mailboxes do not send until it passes again.`,
-      link: "/mailboxes/domains",
+      link: APP_ROUTES.domains,
     },
   };
 }
@@ -119,7 +120,7 @@ export async function providerAppBroken(
     data: {
       title: "A provider app stopped working",
       message: `${provider} refused the app ${name === null ? "" : `"${name}" `}that signs in its mailboxes. Check its client id and secret.`,
-      link: "/settings/provider-apps",
+      link: APP_ROUTES.providerApps,
     },
   };
 }

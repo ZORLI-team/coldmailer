@@ -7,8 +7,7 @@
  * lasts OUT_OF_OFFICE_PAUSE_DAYS.
  */
 import { RETURN_DATE_MAX_DAYS } from "@ce/core/constants";
-
-const MS_PER_DAY = 86_400_000;
+import { MS_PER_DAY } from "@ce/core/time";
 
 /** The start of each month's name in English, German, French, Spanish, Italian, Dutch and Portuguese. */
 const MONTHS: readonly RegExp[] = [

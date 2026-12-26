@@ -4,8 +4,9 @@
  * one booking notice. Nothing else in a delivery (titles, answers, notes,
  * phone numbers) leaves the adapter.
  */
-export const SCHEDULING_PROVIDERS = Object.freeze(["calcom", "calendly"] as const);
-export type SchedulingProviderId = (typeof SCHEDULING_PROVIDERS)[number];
+import { SCHEDULING_PROVIDERS, type SchedulingProviderId } from "@ce/core/kinds";
+
+export { SCHEDULING_PROVIDERS, type SchedulingProviderId };
 
 export type BookingNotice =
   | {

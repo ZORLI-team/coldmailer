@@ -7,6 +7,7 @@ import { TASK_LOW_RAISE_DAYS } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import { priorityRank, taskTypeContentSchema, type TaskTypeContent } from "@ce/core/tasks";
 import { parseWith } from "@ce/core/validation";
+import { MS_PER_DAY, MS_PER_MINUTE } from "@ce/core/time";
 import {
   and,
   eq,
@@ -18,7 +19,6 @@ import {
   type ScopedQuery,
 } from "@ce/db";
 import { isConflict } from "../change.ts";
-import { MS_PER_DAY, MS_PER_MINUTE } from "../context.ts";
 import { TASK_ERRORS } from "../errors.ts";
 import { assertFieldsKept } from "./needed.ts";
 import { assertNameFree, typeOf, typesOf, type TaskType, type TypeContext } from "./store.ts";

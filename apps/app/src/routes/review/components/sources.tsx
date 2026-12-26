@@ -7,6 +7,7 @@
  */
 import { Evidence, StatusChip } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { rw } from "./messages.ts";
 import type { ReviewItem } from "../queries.ts";
 import { evidenceId } from "./first-email.tsx";
@@ -39,7 +40,11 @@ function Contact({ item }: { item: ReviewItem }) {
       {contact.email === null ? (
         <>
           <StatusChip tone="waiting">{rw("review.list.addressNeeded")}</StatusChip>
-          <Link to="/companies/$id" params={{ id: item.companyId }} className="ce-review__muted">
+          <Link
+            to={APP_ROUTES.company}
+            params={{ id: item.companyId }}
+            className="ce-review__muted"
+          >
             {rw("review.address.add")}
           </Link>
         </>
@@ -91,7 +96,7 @@ export function Sources({ item }: { item: ReviewItem }) {
           )
         )}
       </div>
-      <Link to="/companies/$id" params={{ id: item.companyId }} className="ce-review__brief">
+      <Link to={APP_ROUTES.company} params={{ id: item.companyId }} className="ce-review__brief">
         {rw("review.brief")}
       </Link>
     </div>

@@ -4,12 +4,13 @@
  * (F-028): only mailboxes they may read, and a private mailbox's text only
  * for its owner.
  */
+import { idPattern } from "@ce/core/ids";
 import { z } from "zod";
 import { INBOX_FILTERS, INBOX_VIEWS } from "../../features/inbox/index.ts";
 import { defineOutreachTool, workspaceField } from "./define.ts";
 
-const THREAD_ID = /^thr_[0-9A-HJKMNP-TV-Z]{26}$/;
-const MAILBOX_ID = /^mbx_[0-9A-HJKMNP-TV-Z]{26}$/;
+const THREAD_ID = idPattern("thr");
+const MAILBOX_ID = idPattern("mbx");
 
 const listFields = {
   workspaceId: workspaceField,

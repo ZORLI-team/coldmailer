@@ -7,6 +7,7 @@
  * in either order: the first is ignored and the second carries the move.
  */
 import { WEBHOOK_REPLAY_WINDOW_SECONDS } from "@ce/core/constants";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { z } from "zod";
 import { unreadable } from "./errors.ts";
 import { addressesOf, jsonOf, timeOf } from "./read.ts";
@@ -15,7 +16,6 @@ import type { SchedulingAdapter } from "./types.ts";
 
 const SIGNATURE_HEADER = "calendly-webhook-signature";
 const SIGNATURE = /^t=(\d+),\s*v1=([0-9a-fA-F]+)$/;
-const MS_PER_SECOND = 1000;
 
 const envelopeSchema = z.object({ event: z.string(), payload: z.unknown() });
 const inviteeSchema = z.object({

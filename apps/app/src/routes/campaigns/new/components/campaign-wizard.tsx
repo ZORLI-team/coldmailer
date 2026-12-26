@@ -10,6 +10,7 @@ import type { Schemas } from "@ce/client";
 import { Button, Loading } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { canOpen, resumeAt, stepBefore } from "../../../../components/wizard/steps.ts";
 import { WizardFrame } from "../../../../components/wizard/wizard-frame.tsx";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
@@ -44,7 +45,7 @@ function Shell({ children }: { children: ReactNode }) {
     <div className="ce-app-page">
       <div className="ce-wz__section">
         <BackLink>
-          <Link to="/campaigns">{ct("back")}</Link>
+          <Link to={APP_ROUTES.campaigns}>{ct("back")}</Link>
         </BackLink>
         {children}
       </div>
@@ -100,7 +101,7 @@ export function CampaignWizard({ search, go }: CampaignWizardProps) {
         <p className="ui-body">{ct("launched.text")}</p>
         <span>
           <Button asChild variant="primary">
-            <Link to="/campaigns/$id" params={{ id: draft.id }}>
+            <Link to={APP_ROUTES.campaign} params={{ id: draft.id }}>
               {ct("launched.open")}
             </Link>
           </Button>
@@ -222,7 +223,7 @@ export function CampaignWizard({ search, go }: CampaignWizardProps) {
     <WizardFrame
       name={ct("name")}
       status={draft === null ? ct("status.new") : ct("status.draft", { name: draft.name })}
-      closeTo="/campaigns"
+      closeTo={APP_ROUTES.campaigns}
       steps={steps}
       current={current}
       onOpen={(step) => {

@@ -7,6 +7,13 @@
  * reply draft does (Reviewers approve too; docs/REFERENCE.md).
  */
 import { createRoute } from "@hono/zod-openapi";
+import { DRAFTS_APPROVE, RESOURCES_READ } from "@ce/core/permissions";
+import {
+  jsonResponse,
+  jsonBody,
+  INVALID_BODY,
+  signInRefusals,
+} from "../../../http/routes/platform/responses.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { AGENT_WRITER, WRITTEN_BY_HEADER } from "../../approval/written.ts";
@@ -30,21 +37,7 @@ import {
   undoSchema,
 } from "./schemas.ts";
 
-export const RESOURCES_READ = "resources.read";
-export const DRAFTS_APPROVE = "drafts.approve";
 const TAGS = ["review"];
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-const body = <Schema>(schema: Schema) => ({
-  required: true,
-  content: { "application/json": { schema } },
-});
-const refusals = (permission: string) => ({
-  401: errorResponse("Not signed in."),
-  403: errorResponse(`Missing \`${permission}\`.`),
-});
 const notFound = errorResponse(
   "No such angle for this contact, or its persona is not one you may see (`review.not_found`).",
 );
@@ -59,8 +52,8 @@ export const listQueueRoute = defineRoute({
     summary: "Researched contacts waiting for review, the best-fitting companies first",
     request: { query: queueQuerySchema },
     responses: {
-      200: json("A page of the queue.", queuePageSchema),
-      ...refusals(RESOURCES_READ),
+      200: jsonResponse("A page of the queue.", queuePageSchema),
+      ...signInRefusals(RESOURCES_READ),
     },
   }),
   handler: async (c) => {
@@ -80,8 +73,8 @@ export const getItemRoute = defineRoute({
     summary: "A contact's newest angle: the first email, its numbered claims and their sources",
     request: { params: contactParamsSchema, query: itemQuerySchema },
     responses: {
-      200: json("The angle, its evidence and the decision once made.", reviewItemSchema),
-      ...refusals(RESOURCES_READ),
+      200: jsonResponse("The angle, its evidence and the decision once made.", reviewItemSchema),
+      ...signInRefusals(RESOURCES_READ),
       404: notFound,
     },
   }),
@@ -108,11 +101,11 @@ export const editEmailRoute = defineRoute({
     description:
       "Changes the text of its AI slots; it still waits for a person to approve it, who is told it was edited. " +
       "Refused when a slot is left empty, the email is over the first-email limits, or it states a figure that is in none of its saved sources.",
-    request: { params: contactParamsSchema, body: body(editEmailSchema) },
+    request: { params: contactParamsSchema, body: jsonBody(editEmailSchema) },
     responses: {
-      200: json("The review item with the new email.", reviewItemSchema),
-      400: errorResponse("The body is not valid."),
-      ...refusals(DRAFTS_APPROVE),
+      200: jsonResponse("The review item with the new email.", reviewItemSchema),
+      400: INVALID_BODY,
+      ...signInRefusals(DRAFTS_APPROVE),
       404: notFound,
       409: errorResponse(
         "Already decided (`review.already_reviewed`), or from an older research run (`review.angle_stale`).",
@@ -142,11 +135,11 @@ export const approveRoute = defineRoute({
     operationId: "approveAngle",
     tags: TAGS,
     summary: "Approve a contact's angle, edited or not, and enrol them in its persona's campaign",
-    request: { params: contactParamsSchema, body: body(approveSchema) },
+    request: { params: contactParamsSchema, body: jsonBody(approveSchema) },
     responses: {
-      200: json("Approved; the enrolment has started.", decisionSchema),
-      400: errorResponse("The body is not valid."),
-      ...refusals(DRAFTS_APPROVE),
+      200: jsonResponse("Approved; the enrolment has started.", decisionSchema),
+      400: INVALID_BODY,
+      ...signInRefusals(DRAFTS_APPROVE),
       404: errorResponse("No such angle, campaign, sequence or mailbox in this workspace."),
       409: errorResponse(
         "Already decided, the angle sells another offer than the campaign's (`review.angle_offer_differs`), the email was edited since you read it (`review.email_changed`), the address cannot be enrolled (`review.not_enrollable`), the contact is being emailed already from an earlier first email (`review.already_emailing`) or is in another running sequence (`sequence.already_enrolled`), another campaign holds the company (`campaign.company_claimed`), its domain is on the do-not-contact list, or no pool mailbox can send (`campaign.no_mailbox`).",
@@ -177,11 +170,11 @@ export const rejectRoute = defineRoute({
     operationId: "rejectAngle",
     tags: TAGS,
     summary: "Reject a contact's angle with a reason from the fixed list",
-    request: { params: contactParamsSchema, body: body(rejectSchema) },
+    request: { params: contactParamsSchema, body: jsonBody(rejectSchema) },
     responses: {
-      200: json("Rejected.", decisionSchema),
-      400: errorResponse("The body is not valid."),
-      ...refusals(DRAFTS_APPROVE),
+      200: jsonResponse("Rejected.", decisionSchema),
+      400: INVALID_BODY,
+      ...signInRefusals(DRAFTS_APPROVE),
       404: notFound,
       409: errorResponse("Already decided (`review.already_reviewed`)."),
     },
@@ -205,11 +198,11 @@ export const undoRejectRoute = defineRoute({
     operationId: "undoRejection",
     tags: TAGS,
     summary: "Undo your own rejection of a contact's angle, within REVIEW_UNDO_SECONDS",
-    request: { params: contactParamsSchema, body: body(undoSchema) },
+    request: { params: contactParamsSchema, body: jsonBody(undoSchema) },
     responses: {
-      200: json("Undone; the contact waits for review again.", undoneSchema),
-      400: errorResponse("The body is not valid."),
-      ...refusals(DRAFTS_APPROVE),
+      200: jsonResponse("Undone; the contact waits for review again.", undoneSchema),
+      400: INVALID_BODY,
+      ...signInRefusals(DRAFTS_APPROVE),
       404: errorResponse(
         "This contact's angle from that run is not rejected (`review.not_found`).",
       ),

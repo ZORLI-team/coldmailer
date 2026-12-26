@@ -1,10 +1,10 @@
 /** Request and answer schemas of `/v1/template-library` (F-035). */
 import { z } from "@hono/zod-openapi";
 import { PERSONA_TEXT_MAX_CHARACTERS, NAME_MAX_CHARACTERS } from "@ce/core/constants";
+import { idPattern } from "@ce/core/ids";
 import { personaSchema } from "../../personas/http/schemas.ts";
 
-const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
-const OFFER_ID = new RegExp(`^ofr_${ULID}$`);
+const OFFER_ID = idPattern("ofr");
 const RECORD_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 export const templateParamsSchema = z.object({

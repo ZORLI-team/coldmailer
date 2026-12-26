@@ -1,6 +1,7 @@
 /** Request and answer schemas of the inbox API (F-028). */
 import { z } from "@hono/zod-openapi";
 import { SEARCH_QUERY_MAX_CHARACTERS, SAVED_VIEW_NAME_MAX_CHARACTERS } from "@ce/core/constants";
+import { idPattern } from "@ce/core/ids";
 import type { Row, SavedViewFilters, ScopedRepository, triageResults } from "@ce/db";
 import { TRIAGE_INTENTS } from "../../triage/intents.ts";
 import { INBOX_FILTERS } from "../counters.ts";
@@ -15,7 +16,7 @@ const view = z.enum(INBOX_VIEWS).default("all").openapi({
 });
 const mailboxId = z
   .string()
-  .regex(/^mbx_[0-9A-HJKMNP-TV-Z]{26}$/)
+  .regex(idPattern("mbx"))
   .optional()
   .openapi({ description: "Only this mailbox." });
 const filter = z.enum(INBOX_FILTERS).default("all").openapi({
@@ -44,7 +45,7 @@ export const searchQuerySchema = z.object({
   before,
 });
 export const threadParamsSchema = z.object({
-  id: z.string().regex(/^thr_[0-9A-HJKMNP-TV-Z]{26}$/),
+  id: z.string().regex(idPattern("thr")),
 });
 
 const threadSchema = z
@@ -125,10 +126,7 @@ export const intentAnswerSchema = z.object({ triage: triageSchema }).openapi("In
 const filtersSchema = z
   .strictObject({
     view: z.enum(INBOX_VIEWS),
-    mailboxId: z
-      .string()
-      .regex(/^mbx_[0-9A-HJKMNP-TV-Z]{26}$/)
-      .nullable(),
+    mailboxId: z.string().regex(idPattern("mbx")).nullable(),
     filter: z.enum(INBOX_FILTERS),
     query: z.string().trim().min(1).nullable(),
   })

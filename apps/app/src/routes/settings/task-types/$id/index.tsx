@@ -2,9 +2,11 @@
 import { Button, Loading, Notice, toast } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { APP_ROUTES } from "@ce/core/app-routes";
+import { DRAFTS_APPROVE, OFFERS_UPDATE } from "@ce/core/permissions";
 import { PageHeader } from "../../../../components/layout/page-header.tsx";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
-import { DRAFTS_APPROVE, OFFERS_UPDATE, useHolds } from "../../../../lib/access.ts";
+import { useHolds } from "../../../../lib/access.ts";
 import { formatDate } from "../../../../lib/format.ts";
 import { useTaskTypesStyles } from "../../../../styles/screens/task-types.ts";
 import {
@@ -58,7 +60,7 @@ function EditType({ type, onRestored }: { type: TaskType; onRestored: () => void
   return (
     <>
       <PageHeader
-        back={<Link to="/settings/task-types">{ttw("back")}</Link>}
+        back={<Link to={APP_ROUTES.taskTypes}>{ttw("back")}</Link>}
         title={type.name}
         text={ttw("edit.text", { date: formatDate(type.changedAt), version: opened.version + 1 })}
         actions={pauses ? <PauseType id={type.id} /> : undefined}
@@ -78,7 +80,7 @@ function EditType({ type, onRestored }: { type: TaskType; onRestored: () => void
               {
                 onSuccess: () => {
                   toast(ttw("saved"));
-                  void navigate({ to: "/settings/task-types" });
+                  void navigate({ to: APP_ROUTES.taskTypes });
                 },
               },
             );
@@ -113,7 +115,7 @@ function TaskTypeScreen() {
     body = (
       <>
         <PageHeader
-          back={<Link to="/settings/task-types">{ttw("back")}</Link>}
+          back={<Link to={APP_ROUTES.taskTypes}>{ttw("back")}</Link>}
           title={ttw("title")}
         />
         <ApiProblem

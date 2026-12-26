@@ -5,10 +5,12 @@
  * found is `POST /v1/imports` with source `discovery`.
  */
 import { COMPANY_SIZES } from "@ce/core/company-directory";
+import { RESOURCES_READ } from "@ce/core/permissions";
+import { jsonResponse, signInRefusals } from "../../../http/routes/platform/responses.ts";
 import { createRoute } from "@hono/zod-openapi";
 import { defineRoute, type ApiRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
-import { importsOf, RESOURCES_READ } from "../../import/http/context.ts";
+import { importsOf } from "../../import/http/context.ts";
 import { knownDomains } from "../known.ts";
 import { countryIndex, directoryManifest, searchDirectory } from "../read.ts";
 import { regionName } from "../regions.ts";
@@ -23,14 +25,6 @@ import {
 } from "./schemas.ts";
 
 const TAGS = ["company-directory"];
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-const refusals = {
-  401: errorResponse("Not signed in."),
-  403: errorResponse(`Missing \`${RESOURCES_READ}\`.`),
-};
 const missing = errorResponse(
   "The instance has no company list, or none for this country (`company_directory.*`).",
 );
@@ -43,7 +37,10 @@ const getDirectoryRoute = defineRoute({
     operationId: "getCompanyDirectory",
     tags: TAGS,
     summary: "The built-in company list: whether there is one, and its countries",
-    responses: { 200: json("The list.", directorySchema), ...refusals },
+    responses: {
+      200: jsonResponse("The list.", directorySchema),
+      ...signInRefusals(RESOURCES_READ),
+    },
   }),
   handler: async (c) => {
     const manifest = await directoryManifest(c.env.BLOBS);
@@ -76,8 +73,11 @@ const getCountryRoute = defineRoute({
     summary: "A country's kinds of business and regions in the company list",
     request: { params: countryParamsSchema, query: kindsQuerySchema },
     responses: {
-      200: json("The kinds, by name or best match first, and the regions.", directoryCountrySchema),
-      ...refusals,
+      200: jsonResponse(
+        "The kinds, by name or best match first, and the regions.",
+        directoryCountrySchema,
+      ),
+      ...signInRefusals(RESOURCES_READ),
       404: missing,
     },
   }),
@@ -116,8 +116,8 @@ const searchRoute = defineRoute({
     summary: "Find companies in the company list by kind, region, town, name and size",
     request: { params: countryParamsSchema, query: searchQuerySchema },
     responses: {
-      200: json("A page of companies; nothing is saved.", directoryResultsSchema),
-      ...refusals,
+      200: jsonResponse("A page of companies; nothing is saved.", directoryResultsSchema),
+      ...signInRefusals(RESOURCES_READ),
       404: missing,
       422: errorResponse("No such kind of business here, or a wrong cursor."),
     },

@@ -2,6 +2,7 @@
 import { Loading, toast } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { PageHeader } from "../../../../components/layout/page-header.tsx";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { useTaskTypesStyles } from "../../../../styles/screens/task-types.ts";
@@ -38,7 +39,7 @@ function NewRuleScreen() {
             {
               onSuccess: ({ name }) => {
                 toast(trw("created", { rule: name }));
-                void navigate({ to: "/settings/task-rules" });
+                void navigate({ to: APP_ROUTES.taskRules });
               },
             },
           );
@@ -48,7 +49,7 @@ function NewRuleScreen() {
   return (
     <div className="ce-app-page ce-settings">
       <PageHeader
-        back={<Link to="/settings/task-rules">{trw("back")}</Link>}
+        back={<Link to={APP_ROUTES.taskRules}>{trw("back")}</Link>}
         title={trw("new.title")}
         text={trw("new.text")}
       />

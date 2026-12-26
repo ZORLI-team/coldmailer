@@ -9,20 +9,19 @@
  * owner's decision: MCP never uses the web sign-in client).
  */
 import { createRoute } from "@hono/zod-openapi";
+import { INSTANCE_SETTINGS_UPDATE } from "@ce/core/permissions";
+import { jsonResponse, jsonBody, NOT_SIGNED_IN, INVALID_BODY } from "../platform/responses.ts";
 import { placeOf, removeAgentClient, saveAgentClient } from "../../../mcp/index.ts";
 import { setupOf } from "../../../platform/setup/index.ts";
 import { defineRoute } from "../../registry.ts";
 import { errorResponse } from "../platform/error-schema.ts";
-import { adminOf, deploymentOf, DEPLOYMENT_UPDATE } from "./overview.ts";
+import { adminOf, deploymentOf } from "./overview.ts";
 import { agentClientBodySchema, deploymentSchema } from "./schemas.ts";
 
-const answered = {
-  description: "Saved; every section after it.",
-  content: { "application/json": { schema: deploymentSchema } },
-} as const;
+const answered = jsonResponse("Saved; every section after it.", deploymentSchema);
 
 export const saveAgentClientRoute = defineRoute({
-  permission: DEPLOYMENT_UPDATE,
+  permission: INSTANCE_SETTINGS_UPDATE,
   recentSignIn: true,
   route: createRoute({
     method: "put",
@@ -35,15 +34,12 @@ export const saveAgentClientRoute = defineRoute({
       "application token URL is `<api>/v1/mcp/token`. BuildBase signs its agent token requests " +
       "with this secret. Leave the secret out to keep the saved one; it is never answered.",
     request: {
-      body: {
-        required: true,
-        content: { "application/json": { schema: agentClientBodySchema } },
-      },
+      body: jsonBody(agentClientBodySchema),
     },
     responses: {
       200: answered,
-      400: errorResponse("The body is not valid."),
-      401: errorResponse("Not signed in."),
+      400: INVALID_BODY,
+      401: NOT_SIGNED_IN,
       403: errorResponse("Not an instance admin, or the sign-in is not recent enough."),
       409: errorResponse("The agent client changed at the same time; load it again and retry."),
       422: errorResponse("The secret was left out and none is saved; `details.fields` names it."),
@@ -58,7 +54,7 @@ export const saveAgentClientRoute = defineRoute({
 });
 
 export const removeAgentClientRoute = defineRoute({
-  permission: DEPLOYMENT_UPDATE,
+  permission: INSTANCE_SETTINGS_UPDATE,
   recentSignIn: true,
   route: createRoute({
     method: "delete",
@@ -68,7 +64,7 @@ export const removeAgentClientRoute = defineRoute({
     summary: "Remove the agent client; agents cannot sign in until one is saved again",
     responses: {
       200: { ...answered, description: "Removed; every section after it." },
-      401: errorResponse("Not signed in."),
+      401: NOT_SIGNED_IN,
       403: errorResponse("Not an instance admin, or the sign-in is not recent enough."),
       409: errorResponse("The agent client changed at the same time; load it again and retry."),
       503: errorResponse("MASTER_KEY is not usable."),

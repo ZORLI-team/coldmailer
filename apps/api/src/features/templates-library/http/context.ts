@@ -15,10 +15,6 @@ import { signedInUser } from "../../../platform/ownership/http/viewer.ts";
 import { runtimeOn } from "../../sequences/deps.ts";
 import { templateLibrary } from "../library.ts";
 
-export const RESOURCES_READ = "resources.read";
-export const PERSONAS_UPDATE = "offers.update";
-export const CAMPAIGNS_LAUNCH = "campaigns.launch";
-
 export async function libraryOf(c: Context<AppEnv>) {
   const member = await signedInUser(c);
   const logger = c.get("logger");

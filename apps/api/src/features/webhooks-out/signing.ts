@@ -6,9 +6,10 @@
  * `<timestamp>.<body>` under the secret. Receivers recompute it and refuse
  * old timestamps.
  */
+import { MS_PER_SECOND } from "@ce/core/time";
+
 export const SECRET_PREFIX = "whsec_";
 const SECRET_BYTES = 32;
-const MS_PER_SECOND = 1000;
 
 export const WEBHOOK_HEADERS = Object.freeze({
   // Identifiers, not the brand: receivers check these names, so changing one breaks them (CR-152).

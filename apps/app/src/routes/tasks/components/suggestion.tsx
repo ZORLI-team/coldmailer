@@ -5,6 +5,7 @@
  */
 import { Notice, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import type { TaskDetail, TaskField } from "../queries.ts";
 import { tkw } from "./messages.ts";
 
@@ -76,7 +77,7 @@ function Cases({ cases }: Pick<Shown, "cases">) {
         {cases.map(({ id, title }) => (
           <li key={id}>
             <TextLink asChild standalone size="small">
-              <Link to="/tasks" search={{ task: id }}>
+              <Link to={APP_ROUTES.tasks} search={{ task: id }}>
                 {title}
               </Link>
             </TextLink>
@@ -94,7 +95,7 @@ export function Suggestion({ task, suggestion }: { task: TaskDetail; suggestion:
     <>
       <p>
         <TextLink asChild>
-          <Link to="/settings/task-types/$id" params={{ id: typeId }}>
+          <Link to={APP_ROUTES.taskType} params={{ id: typeId }}>
             {tkw("suggestion.type", { type: typeName, version })}
           </Link>
         </TextLink>

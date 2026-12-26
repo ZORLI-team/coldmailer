@@ -22,6 +22,7 @@ import {
 import { toAppError } from "@ce/core/errors";
 import { parseId, type Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
+import { MS_PER_HOUR } from "@ce/core/time";
 import { and, asc, draftReminders, eq, lte, type Row, type ScopedQuery } from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
@@ -32,7 +33,6 @@ import { draftEvent } from "./events.ts";
 import { findDraft, type DraftRow } from "./store.ts";
 import { addWorkingHours, WORKING_DAY, type WorkingDay } from "./working-hours.ts";
 
-const MS_PER_HOUR = 3_600_000;
 export const SYSTEM_ACTOR = "system";
 
 type ReminderRow = Row<typeof draftReminders>;

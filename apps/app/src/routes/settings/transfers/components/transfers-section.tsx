@@ -21,8 +21,9 @@ import {
   toast,
 } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
+import { OWNERSHIP_MANAGE } from "@ce/core/permissions";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
-import { OWNERSHIP_MANAGE, useHolds } from "../../../../lib/access.ts";
+import { useHolds } from "../../../../lib/access.ts";
 import { t } from "../../../../messages/index.ts";
 import { useTeamMembers } from "../../../../lib/team-members.ts";
 import { SettingsRow } from "../../components/settings-row.tsx";

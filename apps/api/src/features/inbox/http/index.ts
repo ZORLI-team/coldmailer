@@ -13,7 +13,6 @@ import { listViewsRoute, removeViewRoute, saveViewRoute } from "./view-routes.ts
 
 export { setInboxClock } from "./context.ts";
 export { LIVE_PATH } from "./live-routes.ts";
-export { THREADS_LABEL, THREADS_READ } from "./thread-routes.ts";
 
 export const threadRoutes: readonly ApiRoute[] = [
   listThreadsRoute,

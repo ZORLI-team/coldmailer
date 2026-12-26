@@ -5,14 +5,13 @@ import {
   RESULTS_PERIOD_DAYS_DEFAULT,
   RESULTS_PERIOD_DAYS_MAX,
 } from "@ce/core/constants";
+import { idPattern } from "@ce/core/ids";
 import { RESULT_MEASURES } from "../threads.ts";
-
-const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
 
 const periodFields = {
   campaignId: z
     .string()
-    .regex(new RegExp(`^cmp_${ULID}$`))
+    .regex(idPattern("cmp"))
     .optional()
     .openapi({ description: "One campaign; every campaign when left out." }),
   days: z.coerce

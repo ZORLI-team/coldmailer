@@ -9,6 +9,7 @@ import { Button, Icon, Notice, StatusChip } from "@ce/ui";
 import { ActionCard, ActionCardGrid } from "@ce/ui/patterns";
 import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect } from "react";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { problemText } from "../../../../components/problem/api-problem.tsx";
 import { HOME_SECTION } from "../../../../config/public-paths.ts";
 import { useChecks, type Check, type CheckState } from "../../../settings/deployment/queries.ts";
@@ -118,7 +119,7 @@ export function DonePage({ worker, signedInAs, agentsDone, onAgents, onReview }:
                 title={wt("done.next.workspace.title")}
                 detail={wt("done.next.workspace.text")}
               >
-                <Link to="/$section" params={{ section: HOME_SECTION }} />
+                <Link to={APP_ROUTES.section} params={{ section: HOME_SECTION }} />
               </ActionCard>
             </li>
             <li>
@@ -137,7 +138,7 @@ export function DonePage({ worker, signedInAs, agentsDone, onAgents, onReview }:
                   title={wt("done.next.team.title")}
                   detail={wt("done.next.team.text")}
                 >
-                  <Link to="/settings" />
+                  <Link to={APP_ROUTES.settings} />
                 </ActionCard>
               )}
             </li>
@@ -156,7 +157,7 @@ export function DonePage({ worker, signedInAs, agentsDone, onAgents, onReview }:
                 title={wt("done.next.deployment.title")}
                 detail={wt("done.next.deployment.text")}
               >
-                <Link to="/settings/deployment" />
+                <Link to={APP_ROUTES.deployment} />
               </ActionCard>
             </li>
           </ActionCardGrid>

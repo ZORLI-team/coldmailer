@@ -1,6 +1,7 @@
 /** The settings page's way to Settings: Attributes (CR-127). */
 import { Button } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { aaw } from "./messages.ts";
 import { SettingsRow } from "../../components/settings-row.tsx";
 
@@ -14,7 +15,7 @@ export function AttributesSettings() {
           text={aaw("settings.attributes.text")}
           action={
             <Button asChild>
-              <Link to="/settings/attributes">{aaw("settings.attributes.action")}</Link>
+              <Link to={APP_ROUTES.attributes}>{aaw("settings.attributes.action")}</Link>
             </Button>
           }
         />

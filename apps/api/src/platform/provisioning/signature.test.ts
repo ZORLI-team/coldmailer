@@ -3,6 +3,7 @@
 // @ce/testing's signer, which the SDK 1.2 verifier itself accepts
 // (packages/testing/test/webhooks.test.ts), so passing here means passing there.
 import { WEBHOOK_REPLAY_WINDOW_SECONDS } from "@ce/core/constants";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { signWebhook, type SignedWebhook } from "@ce/testing/buildbase";
 import { describe, expect, it } from "vitest";
 import {
@@ -13,7 +14,6 @@ import {
 
 const SECRET = "fake-endpoint-secret";
 const NOW_SECONDS = 1_790_000_000;
-const MS_PER_SECOND = 1000;
 
 function sign(timestamp = NOW_SECONDS, secret = SECRET): Promise<SignedWebhook> {
   return signWebhook({

@@ -3,6 +3,7 @@
  * through `/v1/personas` as the person, and the template library's personas.
  * None sends email.
  */
+import { idPattern } from "@ce/core/ids";
 import { z } from "zod";
 import { personaInputSchema } from "../../features/personas/http/schemas.ts";
 import { startPersonaSchema } from "../../features/templates-library/http/schemas.ts";
@@ -10,7 +11,7 @@ import { defineOutreachTool, workspaceField } from "./define.ts";
 import { APP_PATHS, linked } from "./links.ts";
 import { idOf } from "./offers.ts";
 
-const PERSONA_ID = /^prs_[0-9A-HJKMNP-TV-Z]{26}$/;
+const PERSONA_ID = idPattern("prs");
 /** A template's BuildBase record id. */
 export const templateId = z
   .string()

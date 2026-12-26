@@ -4,6 +4,7 @@ import { DLQ_ALERT_MINUTES, OUTBOX_SWEEP_SECONDS } from "@ce/core/constants";
 import type { EventEnvelope } from "@ce/core/events";
 import { newId } from "@ce/core/ids";
 import { createLogger } from "@ce/core/logger";
+import { MS_PER_MINUTE } from "@ce/core/time";
 import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { migrate } from "../events/fixtures/database.ts";
@@ -19,8 +20,7 @@ import { sweepOutbox } from "./outbox-sweep.ts";
 
 beforeAll(() => migrate(env.DB));
 
-const MINUTE_MS = 60_000;
-const DAY_MS = 24 * 60 * MINUTE_MS;
+const DAY_MS = 24 * 60 * MS_PER_MINUTE;
 const EVERY_MINUTE = cronEvery(OUTBOX_SWEEP_SECONDS);
 const quiet = () => createLogger({ correlationId: newId("cor"), sink: () => undefined });
 
@@ -50,7 +50,7 @@ describe("cron runs", () => {
   it("CR-139 a slow outbox sweep does not hold up the alert check", async () => {
     const test = onDay(11);
     await deadLetter(test.runtime);
-    test.clock.advance(DLQ_ALERT_MINUTES * MINUTE_MS);
+    test.clock.advance(DLQ_ALERT_MINUTES * MS_PER_MINUTE);
     const opened: (() => void)[] = [];
     const gate = new Promise<void>((resolve) => {
       opened.push(resolve);
@@ -82,7 +82,7 @@ describe("cron runs", () => {
     });
     const test = onDay(12, handlers);
     await deadLetter(test.runtime);
-    test.clock.advance(DLQ_ALERT_MINUTES * MINUTE_MS);
+    test.clock.advance(DLQ_ALERT_MINUTES * MS_PER_MINUTE);
     test.queues.failing = true;
     await runCron(test.runtime, EVERY_MINUTE).catch(() => undefined);
 

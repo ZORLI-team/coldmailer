@@ -10,6 +10,7 @@ import {
 } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
+import { MS_PER_MINUTE, MS_PER_HOUR } from "@ce/core/time";
 import {
   asc,
   eq,
@@ -23,9 +24,6 @@ import { DOMAIN_ERRORS } from "./errors.ts";
 
 export type DomainRow = Row<typeof sendingDomains>;
 export type RecheckRow = Row<typeof sendingDomainRechecks>;
-
-const MS_PER_MINUTE = 60 * 1000;
-const MS_PER_HOUR = 60 * MS_PER_MINUTE;
 
 /** The workspace's domains by name, at most SENDING_DOMAINS_MAX. */
 export async function listDomains(db: Database, workspaceId: Id<"ws">): Promise<DomainRow[]> {

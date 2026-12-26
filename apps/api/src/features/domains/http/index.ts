@@ -14,7 +14,6 @@ import {
 } from "./routes.ts";
 
 export { setDomainsClock } from "./context.ts";
-export { DOMAINS_READ, DOMAINS_UPDATE } from "./routes.ts";
 
 // The token's fixed path comes before `/{id}`, so `DELETE /cloudflare-token` is not read as an id.
 export const domainRoutes: readonly ApiRoute[] = [

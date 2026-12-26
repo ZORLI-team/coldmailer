@@ -1,12 +1,14 @@
 /** Rules that add tasks (CR-185), under `/v1/task-rules`: when something happens, only if it fits, do these steps. */
 import { createRoute } from "@hono/zod-openapi";
 import type { z } from "@hono/zod-openapi";
+import { OFFERS_UPDATE, RESOURCES_READ } from "@ce/core/permissions";
+import { jsonResponse, jsonBody, signInRefusals } from "../../../http/routes/platform/responses.ts";
 import { defineRoute, type ApiRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { activityOf, changeRule, createRule, rulesOf, type RuleRow } from "../rules/store.ts";
 import type { TypeContext } from "../types/store.ts";
 import { requestOf } from "./context.ts";
-import { body, forbidden, invalid, json, READ, signedOut, TAGS, WORK } from "./parts.ts";
+import { invalid, TAGS } from "./parts.ts";
 import {
   changeRuleSchema,
   createRuleSchema,
@@ -31,7 +33,7 @@ const CANNOT_RUN =
   "It cannot run as it is, with each problem in `details.issues` (`task_rule.invalid`)";
 
 const listRulesRoute = defineRoute({
-  permission: READ,
+  permission: RESOURCES_READ,
   route: createRoute({
     method: "get",
     path: "/",
@@ -40,9 +42,8 @@ const listRulesRoute = defineRoute({
     summary: "List the rules that add tasks: when, only if and do",
     description: "A new workspace has ready-made rules, all switched off.",
     responses: {
-      200: json("The rules, switched off ones too, oldest first.", rulePageSchema),
-      401: signedOut,
-      403: forbidden(READ),
+      200: jsonResponse("The rules, switched off ones too, oldest first.", rulePageSchema),
+      ...signInRefusals(RESOURCES_READ),
     },
   }),
   handler: async (c) => {
@@ -55,7 +56,7 @@ const listRulesRoute = defineRoute({
 
 const createRuleRoute = defineRoute({
   idempotent: true,
-  permission: WORK,
+  permission: OFFERS_UPDATE,
   route: createRoute({
     method: "post",
     path: "/",
@@ -64,12 +65,11 @@ const createRuleRoute = defineRoute({
     summary: "Add a rule: when something happens, only if it fits, add these tasks",
     description:
       "`start` is what starts it. A step may wait for the results of earlier steps. The end of a task never starts a rule, so rules cannot loop.",
-    request: { body: body(createRuleSchema) },
+    request: { body: jsonBody(createRuleSchema) },
     responses: {
-      201: json("The rule.", ruleSchema),
+      201: jsonResponse("The rule.", ruleSchema),
       400: invalid,
-      401: signedOut,
-      403: forbidden(WORK),
+      ...signInRefusals(OFFERS_UPDATE),
       422: errorResponse(`${CANNOT_RUN}, or TASK_RULES_MAX reached (\`task_rule.too_many\`).`),
     },
   }),
@@ -81,7 +81,7 @@ const createRuleRoute = defineRoute({
 });
 
 const changeRuleRoute = defineRoute({
-  permission: WORK,
+  permission: OFFERS_UPDATE,
   route: createRoute({
     method: "patch",
     path: "/{ruleId}",
@@ -89,12 +89,11 @@ const changeRuleRoute = defineRoute({
     tags: TAGS,
     summary: "Change a rule, switch it on or off, or remove it",
     description: "Tasks it added already stay as they are.",
-    request: { params: ruleParamsSchema, body: body(changeRuleSchema) },
+    request: { params: ruleParamsSchema, body: jsonBody(changeRuleSchema) },
     responses: {
-      200: json("The rule.", ruleSchema),
+      200: jsonResponse("The rule.", ruleSchema),
       400: invalid,
-      401: signedOut,
-      403: forbidden(WORK),
+      ...signInRefusals(OFFERS_UPDATE),
       404: errorResponse("No such rule (`task_rule.not_found`)."),
       409: errorResponse("It changed since you loaded it (`task_rule.changed`)."),
       422: errorResponse(`${CANNOT_RUN}.`),

@@ -16,11 +16,12 @@ import {
 import type { EventEnvelope } from "@ce/core/events";
 import { idSchema } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
+import { MS_PER_HOUR } from "@ce/core/time";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { and, asc, eq, gt, lte, ne, taskHistory, tasks } from "@ce/db";
 import { z } from "zod";
 import type { HandlerContext } from "../../events/registry.ts";
 import type { Notification } from "./deliver.ts";
-import { MS_PER_HOUR } from "../tasks/context.ts";
 import { mailboxFacts, threadSubject } from "./facts.ts";
 
 const thread = { threadId: idSchema("thr"), mailboxId: idSchema("mbx") };
@@ -42,7 +43,7 @@ const NOTIFY_OWNER = "notify_owner";
 /** A person's own rewrite: they are looking at the draft already. */
 const REWRITE = "rewrite";
 
-const linkTo = (threadId: string) => `/inbox?thread=${threadId}`;
+const linkTo = (threadId: string) => `${APP_ROUTES.inbox}?thread=${threadId}`;
 const quoted = (subject: string | null) => (subject === null ? "a thread" : `"${subject}"`);
 
 async function aboutThread(
@@ -147,7 +148,7 @@ export async function approvalEscalated(
     data: {
       title: "A reply has waited too long for approval",
       message: `A reply in ${where} has waited more than ${String(APPROVAL_ESCALATE_HOURS)} hours for approval.`,
-      link: "/inbox",
+      link: APP_ROUTES.inbox,
     },
   };
 }
@@ -224,7 +225,7 @@ export async function workLate(
     data: {
       title: "A reply waits for your agent",
       message: `No agent has done this in time: ${task.title}. Start your agent, or do it yourself.`,
-      link: `/tasks?task=${taskId}`,
+      link: `${APP_ROUTES.tasks}?task=${taskId}`,
     },
   };
 }
@@ -241,7 +242,7 @@ export function workUnattended(event: EventEnvelope): Notification {
     data: {
       title: "No agent is working",
       message: `${waits}, and no agent has asked for work in ${String(TASK_UNATTENDED_HOURS)} hours. Start your agent, or connect one.`,
-      link: "/tasks",
+      link: APP_ROUTES.tasks,
     },
   };
 }

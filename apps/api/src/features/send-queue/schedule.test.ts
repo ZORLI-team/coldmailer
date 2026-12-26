@@ -2,6 +2,7 @@
 // from the enrolments, the sends counted and the mailbox's coordinator.
 import { env } from "cloudflare:workers";
 import { newId } from "@ce/core/ids";
+import { MS_PER_HOUR } from "@ce/core/time";
 import { resultSends } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import {
@@ -9,7 +10,6 @@ import {
   enrolled,
   logger,
   moveToMonday,
-  MS_PER_HOUR,
   provisionedWorkspace,
   runtime,
   sequenceIn,

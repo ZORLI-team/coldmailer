@@ -3,9 +3,10 @@
 // as filters, and nothing beyond the mailboxes the member may read.
 import { SEARCH_QUERY_MAX_CHARACTERS } from "@ce/core/constants";
 import { newId } from "@ce/core/ids";
+import { MS_PER_HOUR } from "@ce/core/time";
 import { describe, expect, it } from "vitest";
 import { useWebhooksApi } from "../../http/routes/webhooks/buildbase/fixtures/webhooks-api.ts";
-import { HOUR, mailboxOf, T0, team, type Team } from "./fixtures/inbox.ts";
+import { mailboxOf, T0, team, type Team } from "./fixtures/inbox.ts";
 import { consume, storedThread } from "./fixtures/threads.ts";
 import { fullTextQuery, parseSearch } from "./search.ts";
 
@@ -64,7 +65,7 @@ describe("GET /v1/search", () => {
           direction: "inbound",
           from: "priya@copperleaf.example",
           to: shared.address,
-          at: T0 + HOUR,
+          at: T0 + MS_PER_HOUR,
           text: "Does it work with QuickBooks Online?",
         },
       ],
@@ -75,7 +76,7 @@ describe("GET /v1/search", () => {
         direction: "outbound",
         from: other.address,
         to: "daniel@northwind.example",
-        at: T0 + 2 * HOUR,
+        at: T0 + 2 * MS_PER_HOUR,
         text: "Do you use Xero or QuickBooks?",
       },
     ]);

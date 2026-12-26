@@ -1,9 +1,9 @@
 /** The data rights routes' bodies and answers (F-052). */
 import { z } from "@hono/zod-openapi";
 import { EMAIL_ADDRESS_MAX_CHARACTERS } from "@ce/core/constants";
+import { type IdPrefix, idPattern } from "@ce/core/ids";
 
-const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
-const id = (prefix: string) => z.string().regex(new RegExp(`^${prefix}_${ULID}$`));
+const id = (prefix: IdPrefix) => z.string().regex(idPattern(prefix));
 const count = z.number().int().nonnegative();
 
 export const exportParamsSchema = z.object({ id: id("evt") });

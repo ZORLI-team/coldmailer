@@ -21,9 +21,9 @@
  */
 import { BUILDBASE_SERVICE_SESSION_SECONDS, SESSION_CACHE_SECONDS } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { BUILDBASE_ERRORS } from "./errors.ts";
 
-const MS_PER_SECOND = 1000;
 /** A session is used for half its life, so it never ends in the middle of a job. */
 const SESSION_REUSE_MS = (BUILDBASE_SERVICE_SESSION_SECONDS * MS_PER_SECOND) / 2;
 

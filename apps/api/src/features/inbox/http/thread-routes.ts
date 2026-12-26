@@ -4,6 +4,13 @@
  * the intent of a thread labelled Needs a look, or corrects one; CR-052).
  */
 import { createRoute } from "@hono/zod-openapi";
+import { THREADS_LABEL, THREADS_READ_SHARED } from "@ce/core/permissions";
+import {
+  jsonResponse,
+  jsonBody,
+  NOT_SIGNED_IN,
+  signInRefusals,
+} from "../../../http/routes/platform/responses.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { AGENT_WRITER, WRITTEN_BY_HEADER } from "../../approval/written.ts";
@@ -28,13 +35,8 @@ import {
   triageRecord,
 } from "./schemas.ts";
 
-export const THREADS_READ = "threads.read_shared";
-export const THREADS_LABEL = "threads.label";
-
-const signedOut = errorResponse("Not signed in.");
-
 export const listThreadsRoute = defineRoute({
-  permission: THREADS_READ,
+  permission: THREADS_READ_SHARED,
   route: createRoute({
     method: "get",
     path: "/",
@@ -43,13 +45,9 @@ export const listThreadsRoute = defineRoute({
     summary: "List the threads of the mailboxes you may read, newest first",
     request: { query: threadQuerySchema },
     responses: {
-      200: {
-        description: "A page of threads, INBOX_PAGE_SIZE at most.",
-        content: { "application/json": { schema: threadPageSchema } },
-      },
+      200: jsonResponse("A page of threads, INBOX_PAGE_SIZE at most.", threadPageSchema),
       400: errorResponse("A filter or the cursor is invalid."),
-      401: signedOut,
-      403: errorResponse("Missing the `threads.read_shared` permission."),
+      ...signInRefusals(THREADS_READ_SHARED),
     },
   }),
   handler: async (c) => {
@@ -69,7 +67,7 @@ export const listThreadsRoute = defineRoute({
 });
 
 export const threadCountsRoute = defineRoute({
-  permission: THREADS_READ,
+  permission: THREADS_READ_SHARED,
   route: createRoute({
     method: "get",
     path: "/counts",
@@ -78,13 +76,9 @@ export const threadCountsRoute = defineRoute({
     summary: "Count the threads of each inbox filter",
     request: { query: countsQuerySchema },
     responses: {
-      200: {
-        description: "Threads per filter, from the inbox's counters.",
-        content: { "application/json": { schema: countsSchema } },
-      },
+      200: jsonResponse("Threads per filter, from the inbox's counters.", countsSchema),
       400: errorResponse("The view or mailbox is invalid."),
-      401: signedOut,
-      403: errorResponse("Missing the `threads.read_shared` permission."),
+      ...signInRefusals(THREADS_READ_SHARED),
     },
   }),
   handler: async (c) => {
@@ -96,7 +90,7 @@ export const threadCountsRoute = defineRoute({
 });
 
 export const getThreadRoute = defineRoute({
-  permission: THREADS_READ,
+  permission: THREADS_READ_SHARED,
   route: createRoute({
     method: "get",
     path: "/{id}",
@@ -105,12 +99,12 @@ export const getThreadRoute = defineRoute({
     summary: "Read a thread: its messages and its triage label",
     request: { params: threadParamsSchema },
     responses: {
-      200: {
-        description: "The thread, its newest messages oldest first, and its newest label.",
-        content: { "application/json": { schema: threadViewSchema } },
-      },
+      200: jsonResponse(
+        "The thread, its newest messages oldest first, and its newest label.",
+        threadViewSchema,
+      ),
       400: errorResponse("The id is invalid."),
-      401: signedOut,
+      401: NOT_SIGNED_IN,
       403: errorResponse("Missing the permission, or the thread is in a private mailbox."),
       404: errorResponse("There is no such thread you may see."),
     },
@@ -141,15 +135,12 @@ export const pickIntentRoute = defineRoute({
       "Labels the reply as a person (kept for evaluation) and runs the intent's actions, as triage does.",
     request: {
       params: threadParamsSchema,
-      body: { required: true, content: { "application/json": { schema: intentBodySchema } } },
+      body: jsonBody(intentBodySchema),
     },
     responses: {
-      200: {
-        description: "The reply's new label.",
-        content: { "application/json": { schema: intentAnswerSchema } },
-      },
+      200: jsonResponse("The reply's new label.", intentAnswerSchema),
       400: errorResponse("The id or the intent is invalid."),
-      401: signedOut,
+      401: NOT_SIGNED_IN,
       403: errorResponse(
         "Missing the `threads.label` permission, the mailbox is private, or an agent picked a label that lets follow-ups go on (`inbox.agent_may_not_resume`).",
       ),

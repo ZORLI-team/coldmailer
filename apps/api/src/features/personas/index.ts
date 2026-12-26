@@ -7,7 +7,7 @@
  * `personaDefinition`, and campaigns (T-053) name a persona's version.
  */
 export { PERSONA_ERRORS } from "./errors.ts";
-export { personaRoutes, PERSONAS_UPDATE } from "./http/index.ts";
+export { personaRoutes } from "./http/index.ts";
 export {
   LIST_PARTS,
   PERSONA_RESOURCE,

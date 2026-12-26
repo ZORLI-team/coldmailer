@@ -7,12 +7,11 @@
  */
 import { GOOGLE_KEYS_REFETCH_MIN_SECONDS } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { z } from "zod";
 import { MAIL_ERRORS } from "../../contract/errors.ts";
 
 export const GOOGLE_JWKS_URL = "https://www.googleapis.com/oauth2/v3/certs";
-
-const MS_PER_SECOND = 1000;
 
 const jwkSchema = z.object({
   kid: z.string().min(1),

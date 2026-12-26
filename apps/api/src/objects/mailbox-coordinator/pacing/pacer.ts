@@ -7,6 +7,7 @@
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
+import { MS_PER_DAY } from "@ce/core/time";
 import type { TransitionContext } from "../transitions.ts";
 import type { Cause } from "../events.ts";
 import {
@@ -38,7 +39,7 @@ import {
   type SyncNowInput,
 } from "./requests.ts";
 import { forecast, type QueueView } from "./forecast.ts";
-import { capAt, MS_PER_DAY, pruned, release, reserve, type SlotAnswer } from "./slots.ts";
+import { capAt, pruned, release, reserve, type SlotAnswer } from "./slots.ts";
 import {
   newPacingState,
   PACING_KEY,

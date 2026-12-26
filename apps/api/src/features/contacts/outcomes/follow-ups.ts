@@ -12,6 +12,7 @@ import { createEvent, getEvent } from "@ce/core/events";
 import { toAppError } from "@ce/core/errors";
 import { parseId } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
+import { MS_PER_HOUR } from "@ce/core/time";
 import { and, asc, eq, followUps, lte, type Row } from "@ce/db";
 import { commitAndDispatch } from "../../../events/publish.ts";
 import type { EventRuntime } from "../../../events/runtime.ts";
@@ -21,7 +22,6 @@ import { stillQuiet } from "../../tasks/nudges/quiet.ts";
 
 /** The hour of the day, UTC, a follow-up is due on its day. */
 const FOLLOW_UP_HOUR_UTC = 9;
-const MS_PER_HOUR = 3_600_000;
 const SYSTEM_ACTOR = "system";
 
 type FollowUpRow = Row<typeof followUps>;

@@ -11,8 +11,9 @@ import { WEBHOOK_ERRORS } from "../errors.ts";
 import { deliveryView, listDeliveries } from "../list.ts";
 import { replayDelivery, requireDelivery } from "../send.ts";
 import { AppError } from "@ce/core/errors";
+import { SETTINGS_UPDATE } from "@ce/core/permissions";
+import { jsonResponse, signInRefusals } from "../../../http/routes/platform/responses.ts";
 import { changeOf, webhooksOf } from "./context.ts";
-import { WEBHOOKS_PERMISSION } from "./routes.ts";
 import {
   deliveriesQuerySchema,
   deliveryAnswerSchema,
@@ -22,18 +23,13 @@ import {
 } from "./schemas.ts";
 
 const TAGS = ["webhooks"];
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
 const common = {
-  401: errorResponse("Not signed in."),
-  403: errorResponse("Missing the `settings.update` permission."),
+  ...signInRefusals(SETTINGS_UPDATE),
   404: errorResponse("The workspace has no such webhook endpoint or delivery."),
 };
 
 export const listDeliveriesRoute = defineRoute({
-  permission: WEBHOOKS_PERMISSION,
+  permission: SETTINGS_UPDATE,
   route: createRoute({
     method: "get",
     path: "/{id}/deliveries",
@@ -41,7 +37,10 @@ export const listDeliveriesRoute = defineRoute({
     tags: TAGS,
     summary: "List an endpoint's deliveries, newest first",
     request: { params: endpointIdParamsSchema, query: deliveriesQuerySchema },
-    responses: { 200: json("One page of the delivery log.", deliveryListSchema), ...common },
+    responses: {
+      200: jsonResponse("One page of the delivery log.", deliveryListSchema),
+      ...common,
+    },
   }),
   handler: async (c) => {
     const { id } = c.req.valid("param");
@@ -54,7 +53,7 @@ export const listDeliveriesRoute = defineRoute({
 });
 
 export const replayDeliveryRoute = defineRoute({
-  permission: WEBHOOKS_PERMISSION,
+  permission: SETTINGS_UPDATE,
   route: createRoute({
     method: "post",
     path: "/{id}/deliveries/{deliveryId}/replay",
@@ -63,7 +62,7 @@ export const replayDeliveryRoute = defineRoute({
     summary: "Send a delivery again now, with the same event id and body",
     request: { params: replayParamsSchema },
     responses: {
-      200: json("The new delivery and how the endpoint answered.", deliveryAnswerSchema),
+      200: jsonResponse("The new delivery and how the endpoint answered.", deliveryAnswerSchema),
       ...common,
       409: errorResponse("The endpoint is turned off."),
     },

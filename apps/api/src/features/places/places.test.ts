@@ -2,6 +2,7 @@
 // are everybody: from an import to the last email, and every way out of it.
 import { newId, type Id } from "@ce/core/ids";
 import { COMPANY_STAGES, PERSON_STAGES } from "@ce/core/places";
+import { MS_PER_DAY } from "@ce/core/time";
 import {
   campaigns,
   companies,
@@ -31,7 +32,6 @@ import {
   waitingAngle,
   type As,
 } from "../campaigns/fixtures/campaigns.ts";
-import { MS_PER_DAY } from "../sequences/timing.ts";
 import type { PlaceCounts } from "./counts.ts";
 import type { PersonPlace } from "./people.ts";
 

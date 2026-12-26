@@ -2,6 +2,7 @@
 // conversation: automatic mail, our own answers, late work, the switch in
 // Settings, and the fields a workspace may not take away.
 import { getEvent, type EventEnvelope } from "@ce/core/events";
+import { MS_PER_MINUTE } from "@ce/core/time";
 import { autoReply } from "@ce/testing/fixtures/mime";
 import { describe, expect, it } from "vitest";
 import { draftRows } from "../../drafting/fixtures/drafting.ts";
@@ -29,7 +30,6 @@ import {
   answerOf,
   db,
   field,
-  MINUTE,
   refusedWith,
   send,
   switchOff,
@@ -76,7 +76,7 @@ describe("mail that needs no agent", () => {
     const { details } = await labelOf(talk.workspaceId);
     // A day too far away is not believed.
     expect(details).toBeNull();
-    const soon = new Date(clock.now() + 10 * 24 * 60 * MINUTE).toISOString().slice(0, 10);
+    const soon = new Date(clock.now() + 10 * 24 * 60 * MS_PER_MINUTE).toISOString().slice(0, 10);
     await awayMail(talk, `I am out of the office until ${soon}.`);
     expect(await labelOf(talk.workspaceId)).toMatchObject({
       intent: "out_of_office",
@@ -153,22 +153,22 @@ describe("work that ends by itself", () => {
   it("CR-185 the owner is told once of replies that wait too long, and agents may still do them", async () => {
     const one = await conversation();
     await theyWrite(one, QUESTION);
-    await pass(MINUTE);
+    await pass(MS_PER_MINUTE);
     expect(await eventsOfType(one.workspaceId, ["task.late"])).toEqual([]);
-    await pass(60 * MINUTE);
-    await pass(MINUTE);
+    await pass(60 * MS_PER_MINUTE);
+    await pass(MS_PER_MINUTE);
     const late = await eventsOfType(one.workspaceId, ["task.late"]);
     expect(late).toHaveLength(1);
     expect(getEvent("task.late", 1).schema.safeParse(late[0]?.payload).success).toBe(true);
     // The next one is late within the same hours: it is in the list, not in another notice.
     await theyWrite(one, "Hello?");
-    await pass(61 * MINUTE);
+    await pass(61 * MS_PER_MINUTE);
     expect(await lastNotice(one)).toBeNull();
     expect((await takeWork(one.owner)).work.material).toContain("Hello?");
     // Hours later they are told again.
-    await pass(4 * 60 * MINUTE);
+    await pass(4 * 60 * MS_PER_MINUTE);
     await theyWrite(one, "Anyone there?");
-    await pass(61 * MINUTE);
+    await pass(61 * MS_PER_MINUTE);
     expect(await lastNotice(one)).toMatchObject({ kind: "tasks_late" });
   });
 });

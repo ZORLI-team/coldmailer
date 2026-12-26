@@ -7,12 +7,12 @@
 import { desc, eq, processedEvents } from "@ce/db";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { MS_PER_MINUTE } from "@ce/core/time";
 import { createEventRuntime } from "../../events/runtime.ts";
 import { useDeploymentApi } from "../../http/routes/deployment/fixtures/deployment-api.ts";
 import { WEBHOOK_HANDLER } from "../provisioning/index.ts";
 
 const api = useDeploymentApi();
-const MS_PER_MINUTE = 60_000;
 
 async function newestMark(): Promise<number | undefined> {
   const [row] = await createEventRuntime(env)

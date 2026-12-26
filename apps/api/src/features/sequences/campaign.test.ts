@@ -6,6 +6,7 @@
 // stops the enrolment. Local D1 and the fake SMTP and IMAP servers.
 import { SEQUENCE_WAIT_MAX_DAYS } from "@ce/core/constants";
 import { newId, type Id } from "@ce/core/ids";
+import { MS_PER_DAY } from "@ce/core/time";
 import { campaigns, dncDomains, eq, type CampaignFooter } from "@ce/db";
 import { describe, expect, it } from "vitest";
 // The registry first, as the Worker loads it.
@@ -33,7 +34,6 @@ import {
   smtpMailbox,
   useSend,
 } from "./fixtures/sequences.ts";
-import { MS_PER_DAY } from "./timing.ts";
 
 useSend();
 

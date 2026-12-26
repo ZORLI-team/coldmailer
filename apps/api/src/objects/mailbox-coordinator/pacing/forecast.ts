@@ -6,10 +6,10 @@
  * Only a forecast: it stores nothing, and replies, stops and emails approved
  * later change it.
  */
+import { MS_PER_SECOND } from "@ce/core/time";
 import { opensFrom, Planner } from "./planner.ts";
 import type { PacingPolicy } from "./policy.ts";
 import { byTurn, planGap, stillWaiting } from "./queue.ts";
-import { MS_PER_SECOND } from "./ramp.ts";
 import type { PacingState, Turn, Waiting } from "./state.ts";
 
 /** An email the caller knows will ask: its key, turn, from when it may go, and what follows it. */

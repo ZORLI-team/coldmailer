@@ -6,12 +6,14 @@
  * it is `PUT /v1/resources/persona/{id}/scope` (AC-F034-4).
  */
 import { createRoute } from "@hono/zod-openapi";
+import { OFFERS_UPDATE, RESOURCES_READ } from "@ce/core/permissions";
+import { jsonResponse, jsonBody, signInRefusals } from "../../../http/routes/platform/responses.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { offerNames } from "../store.ts";
 import { createPersona, personaDefinition, savePersonaVersion } from "../versions.ts";
 import { visiblePersonas } from "../visible.ts";
-import { PERSONAS_UPDATE, personasOf, RESOURCES_READ } from "./context.ts";
+import { personasOf } from "./context.ts";
 import {
   createPersonaSchema,
   pageQuerySchema,
@@ -25,11 +27,6 @@ import { personaSummary, personaView } from "./views.ts";
 import { archivedQuery, wantsArchived } from "../../archiving/query.ts";
 
 const TAGS = ["personas"];
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-const signedOut = errorResponse("Not signed in.");
 const invalid = errorResponse("A field is missing, too long, or out of range.");
 const noOffer = errorResponse(
   "The offer named (`persona.offer_not_found`), or a site signal in its rules (`site_signal.unknown`), is not in this workspace.",
@@ -45,9 +42,8 @@ export const listPersonasRoute = defineRoute({
     summary: "The personas you may see: your own and the shared ones",
     request: { query: pageQuerySchema.extend(archivedQuery) },
     responses: {
-      200: json("A page of personas, by id.", personaPageSchema),
-      401: signedOut,
-      403: errorResponse(`Missing \`${RESOURCES_READ}\`.`),
+      200: jsonResponse("A page of personas, by id.", personaPageSchema),
+      ...signInRefusals(RESOURCES_READ),
     },
   }),
   handler: async (c) => {
@@ -72,7 +68,7 @@ export const listPersonasRoute = defineRoute({
 
 export const createPersonaRoute = defineRoute({
   idempotent: true,
-  permission: PERSONAS_UPDATE,
+  permission: OFFERS_UPDATE,
   route: createRoute({
     method: "post",
     path: "/",
@@ -80,13 +76,12 @@ export const createPersonaRoute = defineRoute({
     tags: TAGS,
     summary: "Create a persona (its version 1), personal unless shared",
     request: {
-      body: { required: true, content: { "application/json": { schema: createPersonaSchema } } },
+      body: jsonBody(createPersonaSchema),
     },
     responses: {
-      201: json("The persona at version 1.", personaSchema),
+      201: jsonResponse("The persona at version 1.", personaSchema),
       400: invalid,
-      401: signedOut,
-      403: errorResponse(`Missing \`${PERSONAS_UPDATE}\`.`),
+      ...signInRefusals(OFFERS_UPDATE),
       422: noOffer,
     },
   }),
@@ -108,9 +103,8 @@ export const getPersonaRoute = defineRoute({
     summary: "A persona at its current (or a named) version",
     request: { params: personaParamsSchema, query: versionQuerySchema },
     responses: {
-      200: json("The persona.", personaSchema),
-      401: signedOut,
-      403: errorResponse(`Missing \`${RESOURCES_READ}\`.`),
+      200: jsonResponse("The persona.", personaSchema),
+      ...signInRefusals(RESOURCES_READ),
       404: errorResponse("No such persona or version that you may see."),
     },
   }),
@@ -127,7 +121,7 @@ export const getPersonaRoute = defineRoute({
 });
 
 export const savePersonaRoute = defineRoute({
-  permission: PERSONAS_UPDATE,
+  permission: OFFERS_UPDATE,
   route: createRoute({
     method: "put",
     path: "/{id}",
@@ -136,16 +130,12 @@ export const savePersonaRoute = defineRoute({
     summary: "Save a new version of a persona; saved versions never change",
     request: {
       params: personaParamsSchema,
-      body: {
-        required: true,
-        content: { "application/json": { schema: personaVersionInputSchema } },
-      },
+      body: jsonBody(personaVersionInputSchema),
     },
     responses: {
-      200: json("The persona at its new version.", personaSchema),
+      200: jsonResponse("The persona at its new version.", personaSchema),
       400: invalid,
-      401: signedOut,
-      403: errorResponse(`Missing \`${PERSONAS_UPDATE}\`.`),
+      ...signInRefusals(OFFERS_UPDATE),
       404: errorResponse("No such persona that you may see."),
       409: errorResponse("Someone saved a newer version first (`persona.version_changed`)."),
       422: noOffer,

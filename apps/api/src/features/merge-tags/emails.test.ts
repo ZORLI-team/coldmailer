@@ -3,6 +3,7 @@
 // email that needs a tag nobody has filled waits instead of going out.
 import { SEQUENCE_BLOCKED_RETRY_HOURS } from "@ce/core/constants";
 import { newId } from "@ce/core/ids";
+import { MS_PER_HOUR } from "@ce/core/time";
 import { eq, mailboxSenderDetails, settings, signatures } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import { ownerKeyOf } from "../send/library.ts";
@@ -13,7 +14,6 @@ import {
   enrolled,
   enrollmentNow,
   moveToMonday,
-  MS_PER_HOUR,
   provisionedWorkspace,
   sequenceIn,
   servers,

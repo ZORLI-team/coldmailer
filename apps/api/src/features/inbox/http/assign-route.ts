@@ -5,10 +5,10 @@
  * `ownership.manage` (assign.ts).
  */
 import { createRoute } from "@hono/zod-openapi";
+import { MAILBOXES_SEND_SHARED, OWNERSHIP_MANAGE } from "@ce/core/permissions";
+import { jsonResponse, jsonBody, NOT_SIGNED_IN } from "../../../http/routes/platform/responses.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { defineRoute, holdsPermission } from "../../../http/registry.ts";
-import { MAILBOXES_SEND_SHARED } from "../../approval/access.ts";
-import { OWNERSHIP_MANAGE } from "../../../platform/ownership/http/viewer.ts";
 import { assignThread } from "../assign.ts";
 import { inboxOf } from "./context.ts";
 import { assigneeAnswerSchema, assigneeBodySchema, threadParamsSchema } from "./schemas.ts";
@@ -25,15 +25,12 @@ export const assignThreadRoute = defineRoute({
       "The assignee may approve the thread's drafts. Take a free thread or give back your own; assigning anyone else also needs `ownership.manage`.",
     request: {
       params: threadParamsSchema,
-      body: { required: true, content: { "application/json": { schema: assigneeBodySchema } } },
+      body: jsonBody(assigneeBodySchema),
     },
     responses: {
-      200: {
-        description: "The thread's assignee now.",
-        content: { "application/json": { schema: assigneeAnswerSchema } },
-      },
+      200: jsonResponse("The thread's assignee now.", assigneeAnswerSchema),
       400: errorResponse("The id or the body is invalid."),
-      401: errorResponse("Not signed in."),
+      401: NOT_SIGNED_IN,
       403: errorResponse(
         "Missing the permission, or the change is someone else's to make (`inbox.assign_not_allowed`).",
       ),

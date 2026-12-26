@@ -7,6 +7,7 @@
 import { toast, TextLink } from "@ce/ui";
 import type { ApiError } from "@ce/client";
 import { Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { ConfirmDialog } from "../../../../components/confirm-dialog.tsx";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { useEveryCampaign } from "../../../../lib/every-page.ts";
@@ -74,7 +75,7 @@ export function SharingProblem({ error }: { error: ApiError | null }) {
           <span>{mxw("mailboxes.unshare.usedBy")}</span>
           {ids.map((id) => (
             <TextLink key={id} asChild>
-              <Link to="/campaigns/$id" params={{ id }} search={{ tab: "settings" }}>
+              <Link to={APP_ROUTES.campaign} params={{ id }} search={{ tab: "settings" }}>
                 {campaigns?.find((each) => each.id === id)?.name ??
                   mxw("mailboxes.unshare.campaign")}
               </Link>

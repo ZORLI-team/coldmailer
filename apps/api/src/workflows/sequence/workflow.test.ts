@@ -5,6 +5,7 @@
 // outside; no real mail host is reached.
 import { asc, eq, outboxEvents } from "@ce/db";
 import { newId, type Id } from "@ce/core/ids";
+import { MS_PER_DAY, MS_PER_HOUR } from "@ce/core/time";
 import { introspectWorkflowInstance } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
@@ -17,7 +18,6 @@ import {
   handle,
   logger,
   moveToMonday,
-  MS_PER_HOUR,
   provisionedWorkspace,
   recordingRuns,
   replyTo,
@@ -29,7 +29,6 @@ import {
 import { replyHolder, triageApplier } from "../../features/sequences/handlers.ts";
 import { workflowRuns, type SequenceRunParams } from "../../features/sequences/runs.ts";
 import { runtime } from "../../objects/mailbox-coordinator/fixtures/coordinator.ts";
-import { MS_PER_DAY } from "../../features/sequences/timing.ts";
 
 useSend();
 

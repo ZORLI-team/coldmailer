@@ -5,6 +5,13 @@
  */
 import { CAMPAIGNS_PAGE_SIZE } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
+import { CAMPAIGNS_LAUNCH, RESOURCES_READ } from "@ce/core/permissions";
+import {
+  jsonResponse,
+  jsonBody,
+  INVALID_BODY,
+  signInRefusals,
+} from "../../../http/routes/platform/responses.ts";
 import { createRoute } from "@hono/zod-openapi";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
@@ -23,21 +30,7 @@ import {
   pageQuerySchema,
 } from "./schemas.ts";
 
-export const RESOURCES_READ = "resources.read";
-export const CAMPAIGNS_LAUNCH = "campaigns.launch";
 export const TAGS = ["campaigns"];
-export const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-export const body = <Schema>(schema: Schema) => ({
-  required: true,
-  content: { "application/json": { schema } },
-});
-export const refusals = (permission: string) => ({
-  401: errorResponse("Not signed in."),
-  403: errorResponse(`Missing \`${permission}\`.`),
-});
 export const notFound = errorResponse("No such campaign in this workspace (`campaign.not_found`).");
 
 export const listCampaignsRoute = defineRoute({
@@ -50,8 +43,8 @@ export const listCampaignsRoute = defineRoute({
     summary: "The workspace's campaigns, newest first",
     request: { query: pageQuerySchema },
     responses: {
-      200: json("A page of campaigns.", campaignPageSchema),
-      ...refusals(RESOURCES_READ),
+      200: jsonResponse("A page of campaigns.", campaignPageSchema),
+      ...signInRefusals(RESOURCES_READ),
     },
   }),
   handler: async (c) => {
@@ -77,11 +70,11 @@ export const createCampaignRoute = defineRoute({
     operationId: "createCampaign",
     tags: TAGS,
     summary: "Create a draft campaign: offer, persona version, sequence, mailbox pool",
-    request: { body: body(campaignInputSchema) },
+    request: { body: jsonBody(campaignInputSchema) },
     responses: {
-      201: json("The draft campaign and its launch checks.", campaignSchema),
-      400: errorResponse("The body is not valid."),
-      ...refusals(CAMPAIGNS_LAUNCH),
+      201: jsonResponse("The draft campaign and its launch checks.", campaignSchema),
+      400: INVALID_BODY,
+      ...signInRefusals(CAMPAIGNS_LAUNCH),
       404: errorResponse(
         "The persona (or its version), offer, sequence or a mailbox does not exist here.",
       ),
@@ -109,8 +102,8 @@ export const getCampaignRoute = defineRoute({
     summary: "A campaign with its pool, A/B subjects, footer and launch checks",
     request: { params: campaignParamsSchema },
     responses: {
-      200: json("The campaign.", campaignSchema),
-      ...refusals(RESOURCES_READ),
+      200: jsonResponse("The campaign.", campaignSchema),
+      ...signInRefusals(RESOURCES_READ),
       404: notFound,
     },
   }),
@@ -131,11 +124,11 @@ export const updateCampaignRoute = defineRoute({
     operationId: "updateCampaign",
     tags: TAGS,
     summary: "Change a campaign: name, offer, persona version, pool, A/B subjects or footer",
-    request: { params: campaignParamsSchema, body: body(campaignChangesSchema) },
+    request: { params: campaignParamsSchema, body: jsonBody(campaignChangesSchema) },
     responses: {
-      200: json("The campaign and its launch checks.", campaignSchema),
-      400: errorResponse("The body is not valid."),
-      ...refusals(CAMPAIGNS_LAUNCH),
+      200: jsonResponse("The campaign and its launch checks.", campaignSchema),
+      400: INVALID_BODY,
+      ...signInRefusals(CAMPAIGNS_LAUNCH),
       404: errorResponse("No such campaign, or something it names does not exist here."),
       409: errorResponse(
         "The sequence can change only while it is a draft, or another campaign runs it; an archived campaign does not change.",

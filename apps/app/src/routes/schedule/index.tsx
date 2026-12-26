@@ -5,6 +5,7 @@
  * stand in a list by day. The days and the campaign are in the address.
  */
 import { PEOPLE_PAGE_SIZE } from "@ce/core/constants";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { Button, EmptyState, Loading, Notice } from "@ce/ui";
 import { ColumnChart } from "@ce/ui/views";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -84,7 +85,8 @@ function People({ days, people }: { days: readonly ShownDay[]; people: readonly 
 
 function Shown({ schedule, search }: { schedule: Schedule; search: ScheduleSearch }) {
   const navigate = useNavigate();
-  const onChange = (next: ScheduleSearch) => void navigate({ to: "/schedule", search: next });
+  const onChange = (next: ScheduleSearch) =>
+    void navigate({ to: APP_ROUTES.schedule, search: next });
   const now = Date.now();
   const days = daysShown(search.week ?? 0, now);
   const first = days[0]?.start ?? now;
@@ -131,7 +133,7 @@ function ScheduleScreen() {
         text={sdw("schedule.emptyText")}
         action={
           <Button asChild variant="primary">
-            <Link to="/review">{sdw("schedule.emptyAction")}</Link>
+            <Link to={APP_ROUTES.review}>{sdw("schedule.emptyAction")}</Link>
           </Button>
         }
       />

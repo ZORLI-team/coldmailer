@@ -2,6 +2,7 @@
 // the step and mailbox that last wrote before the booking, on the day they
 // were first emailed, and gone again when the meeting is cancelled.
 import { newId } from "@ce/core/ids";
+import { MS_PER_DAY } from "@ce/core/time";
 import { contacts, eq, meetings } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import {
@@ -20,8 +21,6 @@ import {
 useReview();
 useRecordedWorkflows();
 useResultsClock();
-
-const MS_PER_DAY = 86_400_000;
 
 type SetUp = Awaited<ReturnType<typeof enrolledInCampaign>>;
 interface Counted {

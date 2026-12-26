@@ -5,6 +5,7 @@
 import { ARCHIVED_WORKSPACE_RETENTION_DAYS } from "@ce/core/constants";
 import { newId, type Id } from "@ce/core/ids";
 import { createLogger } from "@ce/core/logger";
+import { MINUTES_PER_HOUR, MS_PER_DAY, MS_PER_MINUTE } from "@ce/core/time";
 import {
   auditLog,
   eq,
@@ -24,9 +25,6 @@ import { archivedWorkspacePurge } from "./archived-purge.ts";
 
 beforeAll(() => migrate(env.DB));
 
-const MS_PER_DAY = 86_400_000;
-const MS_PER_MINUTE = 60_000;
-const MINUTES_PER_HOUR = 60;
 const logger = createLogger({ correlationId: newId("cor"), sink: () => undefined });
 
 function buildBaseId(): string {

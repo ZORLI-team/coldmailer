@@ -9,6 +9,7 @@ import {
   TRACKING_DOMAIN_REMOVED_KEEP_DAYS,
 } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
+import { MS_PER_MINUTE } from "@ce/core/time";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import worker from "../../../index.ts";
@@ -37,8 +38,7 @@ useTrackingApi();
 
 const MASTER_KEY = randomMasterKey();
 const bindings = { ...env, MASTER_KEY, API_BASE_URL: "https://api.brand-api.example" };
-const MINUTE = 60 * 1000;
-const DAY = 24 * 60 * MINUTE;
+const DAY = 24 * 60 * MS_PER_MINUTE;
 const KEEP = TRACKING_DOMAIN_REMOVED_KEEP_DAYS * DAY;
 
 function fetchOn(url: string, init: RequestInit = {}) {
@@ -138,18 +138,18 @@ describe("removed tracking domains", () => {
 
   it("T-085 the tracking_domains job lets a kept hostname go once TRACKING_DOMAIN_REMOVED_KEEP_DAYS have passed", async () => {
     const { workspaceId, hostname } = await removed();
-    clock.advance(KEEP - MINUTE);
+    clock.advance(KEEP - MS_PER_MINUTE);
     await checkDueTrackingDomains(jobContext());
     expect((await trackingRowsOf(workspaceId)).hostnames).toHaveLength(1);
 
-    clock.advance(MINUTE);
+    clock.advance(MS_PER_MINUTE);
     saas.down = true;
     await checkDueTrackingDomains(jobContext());
     const [kept] = (await trackingRowsOf(workspaceId)).hostnames;
-    expect(kept?.dueAt).toBe(clock.now() + TRACKING_DOMAIN_RECHECK_HOURS * 60 * MINUTE);
+    expect(kept?.dueAt).toBe(clock.now() + TRACKING_DOMAIN_RECHECK_HOURS * 60 * MS_PER_MINUTE);
     saas.down = false;
 
-    clock.advance(TRACKING_DOMAIN_RECHECK_HOURS * 60 * MINUTE);
+    clock.advance(TRACKING_DOMAIN_RECHECK_HOURS * 60 * MS_PER_MINUTE);
     await checkDueTrackingDomains(jobContext());
     expect((await trackingRowsOf(workspaceId)).hostnames).toEqual([]);
     expect(saas.hostnames).toEqual([]);

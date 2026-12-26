@@ -8,6 +8,7 @@
 import { EmptyState, Loading, toast } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
 import { AgentFill } from "../../../components/guide/agent-fill.tsx";
 import { gt } from "../../../components/guide/messages.ts";
@@ -91,7 +92,7 @@ function SendingDomainsScreen() {
   return (
     <div className="ce-app-page">
       <PageHeader
-        back={<Link to="/mailboxes">{mxw("sendingDomains.back")}</Link>}
+        back={<Link to={APP_ROUTES.mailboxes}>{mxw("sendingDomains.back")}</Link>}
         title={mxw("sendingDomains.title")}
         text={mxw("sendingDomains.text")}
         actions={<AgentFill prompt={gt("for.domain")} />}

@@ -3,7 +3,7 @@
  * number of seconds or an HTTP date. Undefined when it is missing or
  * unreadable. The event runtime waits at least this long before it retries.
  */
-const MS_PER_SECOND = 1000;
+import { MS_PER_SECOND } from "@ce/core/time";
 
 export function retryAfterSeconds(headers: Headers, now: number = Date.now()): number | undefined {
   const value = headers.get("retry-after")?.trim();

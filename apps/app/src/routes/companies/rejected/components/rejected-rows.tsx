@@ -17,12 +17,12 @@ import {
 } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { CAMPAIGNS_LAUNCH } from "@ce/core/permissions";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { useHolds } from "../../../../lib/access.ts";
 import { useMoveBack, useRejectedPage, type RejectedCompany } from "../queries.ts";
 import { rjw } from "./messages.ts";
-
-const MOVE_BACK = "campaigns.launch";
 
 interface Page {
   readonly items: readonly RejectedCompany[];
@@ -65,7 +65,7 @@ function Rows(props: { items: readonly RejectedCompany[]; mayMove: boolean }) {
         <TableRow key={`${row.companyId}~${row.personaId}`}>
           <TableCell>
             <TextLink asChild size="label">
-              <Link to="/companies/$id" params={{ id: row.companyId }}>
+              <Link to={APP_ROUTES.company} params={{ id: row.companyId }}>
                 {nameOf(row)}
               </Link>
             </TextLink>
@@ -107,7 +107,7 @@ function useLaterPages() {
 
 export function RejectedRows({ first }: { first: Page }) {
   const later = useLaterPages();
-  const mayMove = useHolds(MOVE_BACK) !== false;
+  const mayMove = useHolds(CAMPAIGNS_LAUNCH) !== false;
   const next = later.pages.at(-1)?.next ?? (later.pages.length === 0 ? first.next : null);
   return (
     <>

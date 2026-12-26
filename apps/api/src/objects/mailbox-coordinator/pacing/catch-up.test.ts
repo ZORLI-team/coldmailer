@@ -5,14 +5,13 @@
 import { CATCHUP_SYNC_MINUTES, TOKEN_REFRESH_SKEW_SECONDS } from "@ce/core/constants";
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import { newId } from "@ce/core/ids";
+import { MS_PER_HOUR, MS_PER_SECOND, SECONDS_PER_MINUTE } from "@ce/core/time";
 import { describe, expect, it } from "vitest";
 import {
   clock,
   connect,
   fireAlarm,
   logs,
-  MS_PER_HOUR,
-  MS_PER_SECOND,
   provisionedWorkspace,
   providerApp,
   refreshed,
@@ -25,7 +24,6 @@ import { alarmOf, idsOf, recordingCatchUp, untrackedMailbox } from "./fixtures/p
 useCoordinator();
 const catchUp = recordingCatchUp();
 
-const SECONDS_PER_MINUTE = 60;
 const CATCH_UP_MS = CATCHUP_SYNC_MINUTES * SECONDS_PER_MINUTE * MS_PER_SECOND;
 const SKEW_MS = TOKEN_REFRESH_SKEW_SECONDS * MS_PER_SECOND;
 

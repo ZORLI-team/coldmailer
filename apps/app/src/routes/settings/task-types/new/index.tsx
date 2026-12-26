@@ -2,6 +2,7 @@
 import { toast } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { PageHeader } from "../../../../components/layout/page-header.tsx";
 import { useTaskTypesStyles } from "../../../../styles/screens/task-types.ts";
 import { useTypeChanges } from "../../../tasks/queries.ts";
@@ -21,7 +22,7 @@ function NewTaskTypeScreen() {
   return (
     <div className="ce-app-page ce-settings">
       <PageHeader
-        back={<Link to="/settings/task-types">{ttw("back")}</Link>}
+        back={<Link to={APP_ROUTES.taskTypes}>{ttw("back")}</Link>}
         title={ttw("new.title")}
         text={ttw("new.text")}
       />
@@ -36,7 +37,7 @@ function NewTaskTypeScreen() {
             {
               onSuccess: ({ name }) => {
                 toast(ttw("created", { type: name }));
-                void navigate({ to: "/settings/task-types" });
+                void navigate({ to: APP_ROUTES.taskTypes });
               },
             },
           );

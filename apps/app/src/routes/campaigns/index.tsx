@@ -10,6 +10,7 @@
  */
 import { Button, Loading, TextLink } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { TwoWays } from "../../components/guide/two-ways.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { PauseAllButton } from "../../components/layout/pause-all.tsx";
@@ -53,7 +54,7 @@ function CampaignsScreen() {
   const viewport = useViewport();
   const newCampaign = (
     <Button asChild variant="primary">
-      <Link to="/campaigns/new">{lw("campaigns.new")}</Link>
+      <Link to={APP_ROUTES.newCampaign}>{lw("campaigns.new")}</Link>
     </Button>
   );
   let body;
@@ -82,12 +83,12 @@ function CampaignsScreen() {
       <ul className="ce-sequence__list ui-small">
         <li>
           <TextLink asChild standalone size="small">
-            <Link to="/campaigns/do-not-contact">{lw("campaigns.dnc.link")}</Link>
+            <Link to={APP_ROUTES.doNotContact}>{lw("campaigns.dnc.link")}</Link>
           </TextLink>
         </li>
         <li>
           <TextLink asChild standalone size="small">
-            <Link to="/sequences">{lw("campaigns.sequencesLink")}</Link>
+            <Link to={APP_ROUTES.sequences}>{lw("campaigns.sequencesLink")}</Link>
           </TextLink>
         </li>
       </ul>

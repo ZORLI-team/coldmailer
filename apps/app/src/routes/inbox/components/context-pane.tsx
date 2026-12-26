@@ -9,6 +9,7 @@
  * known it says research appears once it is researched.
  */
 import { EmptyState, TextLink } from "@ce/ui";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { AccountPanel } from "../../../components/account/account-panel.tsx";
 import { Link } from "@tanstack/react-router";
 import { iw } from "./messages.ts";
@@ -70,7 +71,7 @@ export function ContextDetails({ thread, mailbox }: ContextPaneProps) {
                 iw("inbox.context.noCampaign")
               ) : (
                 <TextLink asChild>
-                  <Link to="/campaigns/$id" params={{ id: company.campaign.id }}>
+                  <Link to={APP_ROUTES.campaign} params={{ id: company.campaign.id }}>
                     {company.campaign.name}
                   </Link>
                 </TextLink>
@@ -107,7 +108,7 @@ export function ContextDetails({ thread, mailbox }: ContextPaneProps) {
       ) : (
         <>
           <TextLink asChild standalone size="small">
-            <Link to="/companies/$id" params={{ id: company.id }}>
+            <Link to={APP_ROUTES.company} params={{ id: company.id }}>
               {iw("inbox.context.openCompany", { company: company.name ?? company.domain })}
             </Link>
           </TextLink>

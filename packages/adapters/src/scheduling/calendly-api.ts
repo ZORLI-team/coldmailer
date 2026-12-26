@@ -7,13 +7,13 @@
  */
 import { OUTBOUND_HTTP_TIMEOUT_SECONDS } from "@ce/core/constants";
 import { AppError, type ErrorCode } from "@ce/core/errors";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { z } from "zod";
 import { SCHEDULING_ERRORS } from "./errors.ts";
 
 export const CALENDLY_API = "https://api.calendly.com";
 const SUBSCRIPTIONS = `${CALENDLY_API}/webhook_subscriptions`;
 const EVENTS = ["invitee.created", "invitee.canceled"];
-const MS_PER_SECOND = 1000;
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;

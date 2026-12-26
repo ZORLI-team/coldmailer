@@ -6,11 +6,16 @@
  * costs credits in hosted mode and waits in Review: nothing is sent.
  */
 import { createRoute } from "@hono/zod-openapi";
-import { defineRoute } from "../../../http/registry.ts";
+import { OFFERS_UPDATE, RESOURCES_READ } from "@ce/core/permissions";
+import {
+  jsonResponse,
+  INVALID_BODY,
+  signInRefusals,
+} from "../../../http/routes/platform/responses.ts";
+import { defineRoute, type Permission } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import type { NewPeople } from "../new-people/find.ts";
 import { newPeopleView, requestFirstEmails } from "../new-people/request.ts";
-import { OFFERS_UPDATE, RESOURCES_READ } from "./calibration-routes.ts";
 import { reviewContextOf } from "./context.ts";
 import {
   firstEmailsInputSchema,
@@ -20,13 +25,8 @@ import {
 import { personaParamsSchema } from "./schemas.ts";
 
 const TAGS = ["review"];
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-const refusals = (permission: string) => ({
-  401: errorResponse("Not signed in."),
-  403: errorResponse(`Missing \`${permission}\`.`),
+const refusals = (permission: Permission) => ({
+  ...signInRefusals(permission),
   404: errorResponse("No such persona you may see (`persona.not_found`)."),
 });
 
@@ -54,7 +54,7 @@ export const listNewPeopleRoute = defineRoute({
     summary: "People added to companies after their research, who have no first email yet",
     request: { params: personaParamsSchema },
     responses: {
-      200: json("The people, oldest first.", newPeopleSchema),
+      200: jsonResponse("The people, oldest first.", newPeopleSchema),
       ...refusals(RESOURCES_READ),
     },
   }),
@@ -83,8 +83,8 @@ export const writeFirstEmailsRoute = defineRoute({
       },
     },
     responses: {
-      202: json("The people, and whose first emails are being written.", firstEmailsSchema),
-      400: errorResponse("The body is not valid."),
+      202: jsonResponse("The people, and whose first emails are being written.", firstEmailsSchema),
+      400: INVALID_BODY,
       ...refusals(OFFERS_UPDATE),
       409: errorResponse("The workspace is archived (`research.workspace_inactive`)."),
       422: errorResponse("Nobody waits for a first email (`new_people.nothing_to_write`)."),

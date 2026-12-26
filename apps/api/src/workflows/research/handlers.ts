@@ -10,6 +10,7 @@
  *   started the run (the workspace's admins when the system did), with the
  *   company's name, what was kept, and whether it is thin and waits for review.
  */
+import { APP_ROUTES, routeOf } from "@ce/core/app-routes";
 import type { EventEnvelope } from "@ce/core/events";
 import { idSchema } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
@@ -112,7 +113,7 @@ export async function researchFinished(
     data: {
       title: payload.thin ? "Research needs a look" : "Research finished",
       message,
-      link: `/companies/${payload.companyId}`,
+      link: routeOf(APP_ROUTES.company, payload.companyId),
     },
   };
 }

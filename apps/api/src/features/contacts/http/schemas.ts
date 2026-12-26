@@ -1,15 +1,14 @@
 /** Request and answer schemas of `/v1/contacts` (F-039). */
 import { IMPORT_FIELD_MAX_CHARACTERS } from "@ce/core/constants";
+import { idPattern } from "@ce/core/ids";
 import { z } from "@hono/zod-openapi";
 import { contactSchema } from "../../import/http/contact-schema.ts";
 import { isTimeZone } from "../../sequences/window.ts";
 
-const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
-
 export const emailsQuerySchema = z.object({
   companyId: z
     .string()
-    .regex(new RegExp(`^co_${ULID}$`))
+    .regex(idPattern("co"))
     .openapi({ description: "The company whose people's addresses to list." }),
 });
 
@@ -61,7 +60,7 @@ export const contactEmailListSchema = z
   .openapi("ContactEmails");
 
 export const contactIdParamsSchema = z.object({
-  id: z.string().regex(new RegExp(`^ct_${ULID}$`)),
+  id: z.string().regex(idPattern("ct")),
 });
 
 const NO_CONTROL = /^[^\p{Cc}]*$/u;

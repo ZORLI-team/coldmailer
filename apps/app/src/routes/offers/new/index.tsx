@@ -5,6 +5,7 @@
  */
 import { toast } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { AgentFill } from "../../../components/guide/agent-fill.tsx";
 import { gt } from "../../../components/guide/messages.ts";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
@@ -25,7 +26,7 @@ function NewOfferScreen() {
   return (
     <div className="ce-app-page">
       <PageHeader
-        back={<Link to="/offers">{ofw("offers.back")}</Link>}
+        back={<Link to={APP_ROUTES.offers}>{ofw("offers.back")}</Link>}
         title={ofw("offers.newTitle")}
         text={ofw("offers.newText")}
         actions={<AgentFill prompt={gt("for.offer")} />}
@@ -42,7 +43,7 @@ function NewOfferScreen() {
             {
               onSuccess: (offer) => {
                 toast(ofw("offers.editor.created", { name: offer.name }));
-                void navigate({ to: "/offers/$id", params: { id: offer.id } });
+                void navigate({ to: APP_ROUTES.offer, params: { id: offer.id } });
               },
             },
           );

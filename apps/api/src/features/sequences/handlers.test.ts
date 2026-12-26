@@ -3,6 +3,7 @@
 // with the fake mail servers and a fake clock; no real mail host is reached.
 import { OUT_OF_OFFICE_PAUSE_DAYS } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
+import { MS_PER_DAY, MS_PER_HOUR } from "@ce/core/time";
 import { describe, expect, it } from "vitest";
 import {
   check,
@@ -14,7 +15,6 @@ import {
   handle,
   handlerDeps,
   moveToMonday,
-  MS_PER_HOUR,
   prospectAt,
   provisionedWorkspace,
   replyTo,
@@ -25,7 +25,6 @@ import {
 } from "./fixtures/sequences.ts";
 import { replyHolder, triageApplier } from "./handlers.ts";
 import type { EnrollmentRow } from "./store.ts";
-import { MS_PER_DAY } from "./timing.ts";
 
 useSend();
 

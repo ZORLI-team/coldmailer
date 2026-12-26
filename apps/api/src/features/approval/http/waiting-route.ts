@@ -4,9 +4,10 @@
  * and Reviewers hold `drafts.approve_shared`; AC-F030-1).
  */
 import { createRoute } from "@hono/zod-openapi";
+import { DRAFTS_APPROVE_SHARED } from "@ce/core/permissions";
+import { jsonResponse, signInRefusals } from "../../../http/routes/platform/responses.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { defineRoute } from "../../../http/registry.ts";
-import { DRAFTS_APPROVE_SHARED } from "../access.ts";
 import { readWaitingShared } from "../read.ts";
 import { approvalOf } from "./context.ts";
 import { waitingPageSchema, waitingQuerySchema, waitingRecord } from "./schemas.ts";
@@ -21,13 +22,12 @@ export const waitingSharedRoute = defineRoute({
     summary: "List the drafts waiting for approval in shared mailboxes",
     request: { query: waitingQuerySchema },
     responses: {
-      200: {
-        description: "A page of drafts, most recently changed first, INBOX_PAGE_SIZE at most.",
-        content: { "application/json": { schema: waitingPageSchema } },
-      },
+      200: jsonResponse(
+        "A page of drafts, most recently changed first, INBOX_PAGE_SIZE at most.",
+        waitingPageSchema,
+      ),
       400: errorResponse("The cursor is invalid."),
-      401: errorResponse("Not signed in."),
-      403: errorResponse("Missing the `drafts.approve_shared` permission."),
+      ...signInRefusals(DRAFTS_APPROVE_SHARED),
     },
   }),
   handler: async (c) => {

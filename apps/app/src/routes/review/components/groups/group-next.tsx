@@ -2,10 +2,12 @@
 import { Button, Notice, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { DRAFTS_APPROVE } from "@ce/core/permissions";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { SendEstimate } from "../../../../components/waiting/send-estimate.tsx";
 import { ownTimeZone } from "../../../../lib/time-zones.ts";
-import { DRAFTS_APPROVE, useHolds } from "../../../../lib/access.ts";
+import { useHolds } from "../../../../lib/access.ts";
 import { useGroupChanges, type EmailGroup, type GroupChanges } from "../../queries.ts";
 import { rw } from "../messages.ts";
 import { ReasonForm } from "./reason-form.tsx";
@@ -106,7 +108,7 @@ function Stopped({ group, changes }: PartProps) {
       ) : null}
       {waiting === 0 ? null : (
         <TextLink asChild standalone>
-          <Link to="/review">{rw("group.oneByOne")}</Link>
+          <Link to={APP_ROUTES.review}>{rw("group.oneByOne")}</Link>
         </TextLink>
       )}
     </>

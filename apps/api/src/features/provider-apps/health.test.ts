@@ -2,6 +2,7 @@
 // Broken), the mailboxes using it and refresh failures in 24 hours (AC-F017-4).
 import { PROVIDER_APP_FAILURE_WINDOW_HOURS } from "@ce/core/constants";
 import { newId, type Id } from "@ce/core/ids";
+import { MS_PER_HOUR } from "@ce/core/time";
 import { describe, expect, it } from "vitest";
 import { healthStatus } from "./health.ts";
 import { errorOf } from "../../http/fixtures/http.ts";
@@ -24,7 +25,6 @@ import { providerAppMailboxes } from "./usage.ts";
 useProviderAppsApi();
 
 const PATH = "/v1/provider-apps";
-const MS_PER_HOUR = 60 * 60 * 1000;
 
 const base = {
   provider: "google" as const,

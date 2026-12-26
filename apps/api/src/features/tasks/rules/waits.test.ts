@@ -1,6 +1,7 @@
 // CR-185: rules that wait: for a person's yes before anything starts, for
 // days in which nobody answers, and an agent that may only propose a task.
 import { describe, expect, it } from "vitest";
+import { MS_PER_DAY } from "@ce/core/time";
 import {
   contextFor,
   addCompany,
@@ -13,7 +14,6 @@ import {
 import {
   answerOf,
   clock,
-  DAY,
   decide,
   minute,
   readTask,
@@ -84,7 +84,7 @@ describe("a rule for when nobody answers", () => {
       blockedReason: "not_yet",
       group: "waiting",
     });
-    clock.advance(5 * DAY - 1);
+    clock.advance(5 * MS_PER_DAY - 1);
     await minute();
     expect(await status()).toBe("blocked");
     clock.advance(1);

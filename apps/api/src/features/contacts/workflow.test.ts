@@ -6,6 +6,7 @@
 import { MAX_CONTACTS_PER_COMPANY, REVERIFY_EMAIL_AFTER_DAYS } from "@ce/core/constants";
 import { newId } from "@ce/core/ids";
 import { createLogger } from "@ce/core/logger";
+import { MS_PER_DAY } from "@ce/core/time";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { createEventRuntime } from "../../events/runtime.ts";
@@ -26,8 +27,6 @@ import {
 
 useResearch();
 useContacts();
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /** Researches the agency: its pages do not answer the persona's question, and a person lets it through. */
 async function run(setUp: ContactSetUp) {

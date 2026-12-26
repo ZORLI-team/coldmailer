@@ -13,6 +13,7 @@
 import { AppError, toAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { markProviderAppBroken } from "../../provider-apps/index.ts";
 import { connectMailbox, type Connection } from "../connect.ts";
 import type { MailboxesContext } from "../context.ts";
@@ -23,8 +24,6 @@ import { clientSecretOf, usableApp, type UsableApp } from "./app.ts";
 import { exchangeOutcomeSchema, type ExchangeOutcome } from "./connector.ts";
 import { takeState, type OAuthState } from "./state.ts";
 import { revokeQuietly } from "./revoke.ts";
-
-const MS_PER_SECOND = 1000;
 
 export interface CallbackQuery {
   readonly state?: string | undefined;

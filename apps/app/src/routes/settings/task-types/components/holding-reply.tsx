@@ -3,10 +3,11 @@ import {
   TASK_ANSWER_REPLY_HOURS as LATE_HOURS,
   TASK_HOLDING_REPLY_MAX_CHARACTERS,
 } from "@ce/core/constants";
+import { SETTINGS_UPDATE } from "@ce/core/permissions";
 import { Button, Field, Textarea, toast } from "@ce/ui";
 import { useState } from "react";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
-import { SETTINGS_UPDATE, useHolds } from "../../../../lib/access.ts";
+import { useHolds } from "../../../../lib/access.ts";
 import { useAgentWork } from "../queries.ts";
 import { ttw } from "./messages.ts";
 

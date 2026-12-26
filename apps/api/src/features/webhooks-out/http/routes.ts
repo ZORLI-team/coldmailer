@@ -6,6 +6,8 @@
  * (`settings.update`).
  */
 import { WEBHOOK_ENDPOINTS_MAX } from "@ce/core/constants";
+import { SETTINGS_UPDATE } from "@ce/core/permissions";
+import { jsonResponse, jsonBody, signInRefusals } from "../../../http/routes/platform/responses.ts";
 import { createRoute } from "@hono/zod-openapi";
 import { defineRoute, requireRecentSignInFor } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
@@ -25,28 +27,21 @@ import {
   removedEndpointSchema,
 } from "./schemas.ts";
 
-export const WEBHOOKS_PERMISSION = "settings.update";
-
 const TAGS = ["webhooks"];
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-const common = {
-  401: errorResponse("Not signed in."),
-  403: errorResponse("Missing the `settings.update` permission."),
-};
 const notFound = errorResponse("The workspace has no such webhook endpoint.");
 
 export const listEndpointsRoute = defineRoute({
-  permission: WEBHOOKS_PERMISSION,
+  permission: SETTINGS_UPDATE,
   route: createRoute({
     method: "get",
     path: "/",
     operationId: "listWebhookEndpoints",
     tags: TAGS,
     summary: "List the workspace's webhook endpoints and the event types offered",
-    responses: { 200: json("The endpoints, oldest first.", endpointListSchema), ...common },
+    responses: {
+      200: jsonResponse("The endpoints, oldest first.", endpointListSchema),
+      ...signInRefusals(SETTINGS_UPDATE),
+    },
   }),
   handler: async (c) => {
     const { workspaceId } = await changeOf(c);
@@ -63,7 +58,7 @@ export const listEndpointsRoute = defineRoute({
 });
 
 export const addEndpointRoute = defineRoute({
-  permission: WEBHOOKS_PERMISSION,
+  permission: SETTINGS_UPDATE,
   recentSignIn: true,
   route: createRoute({
     method: "post",
@@ -73,12 +68,12 @@ export const addEndpointRoute = defineRoute({
     summary: "Add a webhook endpoint",
     description: "Answers the endpoint's signing secret, which is never shown again.",
     request: {
-      body: { required: true, content: { "application/json": { schema: newEndpointSchema } } },
+      body: jsonBody(newEndpointSchema),
     },
     responses: {
-      201: json("The endpoint and its signing secret.", newEndpointAnswerSchema),
+      201: jsonResponse("The endpoint and its signing secret.", newEndpointAnswerSchema),
       400: errorResponse("Not an https address, or an event type not offered."),
-      ...common,
+      ...signInRefusals(SETTINGS_UPDATE),
       422: errorResponse("The workspace holds the most webhook endpoints it may."),
     },
   }),
@@ -93,7 +88,7 @@ export const addEndpointRoute = defineRoute({
 });
 
 export const updateEndpointRoute = defineRoute({
-  permission: WEBHOOKS_PERMISSION,
+  permission: SETTINGS_UPDATE,
   route: createRoute({
     method: "patch",
     path: "/{id}",
@@ -104,12 +99,12 @@ export const updateEndpointRoute = defineRoute({
       "Changing `url` needs a recent sign-in, as adding an endpoint does: the delivery log can be replayed to the new address.",
     request: {
       params: endpointIdParamsSchema,
-      body: { required: true, content: { "application/json": { schema: endpointChangesSchema } } },
+      body: jsonBody(endpointChangesSchema),
     },
     responses: {
-      200: json("The endpoint as changed.", endpointAnswerSchema),
+      200: jsonResponse("The endpoint as changed.", endpointAnswerSchema),
       400: errorResponse("Not an https address, or an event type not offered."),
-      ...common,
+      ...signInRefusals(SETTINGS_UPDATE),
       404: notFound,
     },
   }),
@@ -123,7 +118,7 @@ export const updateEndpointRoute = defineRoute({
 });
 
 export const removeEndpointRoute = defineRoute({
-  permission: WEBHOOKS_PERMISSION,
+  permission: SETTINGS_UPDATE,
   route: createRoute({
     method: "delete",
     path: "/{id}",
@@ -132,8 +127,8 @@ export const removeEndpointRoute = defineRoute({
     summary: "Remove a webhook endpoint, its secret and its delivery log",
     request: { params: endpointIdParamsSchema },
     responses: {
-      200: json("The endpoint is gone.", removedEndpointSchema),
-      ...common,
+      200: jsonResponse("The endpoint is gone.", removedEndpointSchema),
+      ...signInRefusals(SETTINGS_UPDATE),
       404: notFound,
     },
   }),
@@ -145,7 +140,7 @@ export const removeEndpointRoute = defineRoute({
 });
 
 export const testEndpointRoute = defineRoute({
-  permission: WEBHOOKS_PERMISSION,
+  permission: SETTINGS_UPDATE,
   route: createRoute({
     method: "post",
     path: "/{id}/test",
@@ -154,8 +149,8 @@ export const testEndpointRoute = defineRoute({
     summary: "Send a signed `webhook.test` delivery to the endpoint now",
     request: { params: endpointIdParamsSchema },
     responses: {
-      200: json("The delivery and how the endpoint answered.", deliveryAnswerSchema),
-      ...common,
+      200: jsonResponse("The delivery and how the endpoint answered.", deliveryAnswerSchema),
+      ...signInRefusals(SETTINGS_UPDATE),
       404: notFound,
       409: errorResponse("The endpoint is turned off."),
     },

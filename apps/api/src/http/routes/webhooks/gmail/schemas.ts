@@ -1,17 +1,16 @@
 /** The Gmail push endpoint's path and answer (F-019). */
+import { ID_BODY_PATTERN, idPattern } from "@ce/core/ids";
 import { z } from "@hono/zod-openapi";
-
-const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
 
 export const gmailPushParamsSchema = z.object({
   /** Whose provider app's subscription pushes here: `instance`, or the workspace's id. */
   account: z
     .string()
-    .regex(new RegExp(`^(instance|ws_${ULID})$`))
+    .regex(new RegExp(`^(instance|ws_${ID_BODY_PATTERN})$`))
     .openapi({ param: { name: "account", in: "path" }, example: "instance" }),
   providerAppId: z
     .string()
-    .regex(new RegExp(`^app_${ULID}$`))
+    .regex(idPattern("app"))
     .openapi({
       param: { name: "providerAppId", in: "path" },
       example: "app_01JD0000000000000000000001",

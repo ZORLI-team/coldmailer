@@ -3,6 +3,7 @@
  * stands there; one task with its history; and the agents at work.
  */
 import { TASK_AGENT_ACTIVE_MINUTES, TASK_PAGE_SIZE } from "@ce/core/constants";
+import { MS_PER_DAY, MS_PER_MINUTE } from "@ce/core/time";
 import {
   and,
   asc,
@@ -24,8 +25,6 @@ import {
 } from "@ce/db";
 import { visibleTo } from "./change.ts";
 import {
-  MS_PER_DAY,
-  MS_PER_MINUTE,
   type AgentRow,
   type Condition,
   type TaskContext,

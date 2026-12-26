@@ -15,30 +15,14 @@
  * result.
  */
 import { BOUNCE_PAUSE_WINDOW_DAYS } from "@ce/core/constants";
+import { MS_PER_DAY, MS_PER_SECOND } from "@ce/core/time";
 import type { PacingPolicy } from "./policy.ts";
 import { Planner } from "./planner.ts";
 import { stillWaiting, takeTurn } from "./queue.ts";
-import {
-  capAt,
-  dayOf,
-  MS_PER_DAY,
-  MS_PER_SECOND,
-  rampAfter,
-  spacingMs,
-  type RampState,
-} from "./ramp.ts";
+import { capAt, dayOf, rampAfter, spacingMs, type RampState } from "./ramp.ts";
 import type { PacingState, SlotPriority, Turn } from "./state.ts";
 
-export {
-  capAt,
-  dailyCapOn,
-  dayOf,
-  MS_PER_DAY,
-  MS_PER_SECOND,
-  rampAfter,
-  rampDayOf,
-  spacingMs,
-} from "./ramp.ts";
+export { capAt, dailyCapOn, dayOf, rampAfter, rampDayOf, spacingMs } from "./ramp.ts";
 
 /** The time of the mailbox's latest slot, or null before its first. */
 export function lastSlotAt(state: Pick<PacingState, "slots">): number | null {

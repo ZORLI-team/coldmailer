@@ -3,6 +3,7 @@
 // of each hour, deletes the zips written longer ago and clears their rows'
 // object keys, so the download answers "not ready". Fake values only.
 import { EXPORT_RETENTION_DAYS } from "@ce/core/constants";
+import { MS_PER_HOUR } from "@ce/core/time";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { CRON_JOBS } from "../../cron/index.ts";
@@ -20,8 +21,7 @@ import { exportExpirer } from "./retention.ts";
 
 useDataRights();
 
-const HOUR_MS = 3_600_000;
-const DAY_MS = 24 * HOUR_MS;
+const DAY_MS = 24 * MS_PER_HOUR;
 
 /** A ready export of a new workspace, and when R2 says its zip was written. */
 async function readyExport() {
@@ -45,7 +45,7 @@ function runAt(now: number) {
 
 /** The first top of an hour at or after `at`. */
 function topOfHourFrom(at: number): number {
-  return Math.ceil(at / HOUR_MS) * HOUR_MS;
+  return Math.ceil(at / MS_PER_HOUR) * MS_PER_HOUR;
 }
 
 describe("export file lifetime", () => {
@@ -53,11 +53,11 @@ describe("export file lifetime", () => {
     const { as, id, key, uploaded } = await readyExport();
     const expiry = uploaded + EXPORT_RETENTION_DAYS * DAY_MS;
     // Within the lifetime nothing goes.
-    expect(await runAt(topOfHourFrom(expiry) - HOUR_MS)).toMatchObject({ ran: true });
+    expect(await runAt(topOfHourFrom(expiry) - MS_PER_HOUR)).toMatchObject({ ran: true });
     expect(await env.BLOBS.head(key)).not.toBeNull();
     expect((await send("GET", `/v1/exports/${id}/file`, as)).status).toBe(200);
     // Outside the top of an hour the job does not even list R2.
-    const late = topOfHourFrom(expiry) + HOUR_MS + 60_000;
+    const late = topOfHourFrom(expiry) + MS_PER_HOUR + 60_000;
     expect(await runAt(late)).toEqual({ ran: false, deleted: 0 });
     expect(await env.BLOBS.head(key)).not.toBeNull();
     // At the first top of an hour past the lifetime the zip is deleted.

@@ -8,9 +8,8 @@
  */
 import { INBOX_UNREAD_HOLD_MINUTES } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
+import { MS_PER_MINUTE } from "@ce/core/time";
 import { eq, mailboxSyncs, type Database } from "@ce/db";
-
-const MS_PER_MINUTE = 60_000;
 
 /** Answers whether the mailbox's replies are known up to about `now`. */
 export type InboxGate = (

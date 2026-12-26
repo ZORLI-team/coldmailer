@@ -11,8 +11,6 @@ import { replayDeadLetterRoute } from "./replay-dead-letter.ts";
 
 export { setCallerResolver, type Caller, type CallerResolver } from "./caller.ts";
 export { EVENT_EXPLORER_ERRORS } from "./errors.ts";
-export { EVENTS_READ } from "./list-events.ts";
-export { DEAD_LETTERS_REPLAY } from "./replay-dead-letter.ts";
 
 export const eventRoutes: readonly ApiRoute[] = [listEventsRoute, getEventRoute];
 export const deadLetterRoutes: readonly ApiRoute[] = [listDeadLettersRoute, replayDeadLetterRoute];

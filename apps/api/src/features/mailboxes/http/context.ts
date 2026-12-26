@@ -5,6 +5,7 @@
  * API's own address (D-024: derived from the request unless overridden).
  */
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import type { Context } from "hono";
 import { allowsOrigin, workerEnv, workerSecretsOf } from "../../../config/index.ts";
 import { createEventRuntime } from "../../../events/runtime.ts";
@@ -61,7 +62,7 @@ export function appOriginOf(c: Context<AppEnv>): string {
 
 /** Where the person lands in the app after the callback. */
 export function returnUrl(returnTo: string, outcome: Record<string, string>): string {
-  const url = new URL("/mailboxes/connect", returnTo);
+  const url = new URL(APP_ROUTES.connectMailbox, returnTo);
   for (const [key, value] of Object.entries(outcome)) url.searchParams.set(key, value);
   return url.toString();
 }

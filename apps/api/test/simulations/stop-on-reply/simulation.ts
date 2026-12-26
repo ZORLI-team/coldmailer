@@ -15,6 +15,7 @@
  * reply holding the same enrolment that still waits for a person.
  */
 import type { Id } from "@ce/core/ids";
+import { MS_PER_DAY, MS_PER_MINUTE } from "@ce/core/time";
 import { checkEnrollment } from "../../../src/features/sequences/engine.ts";
 import type { SequenceDeps } from "../../../src/features/sequences/deps.ts";
 import {
@@ -27,7 +28,6 @@ import {
   runtime,
 } from "../../../src/features/sequences/fixtures/sequences.ts";
 import { replyHolder, triageApplier } from "../../../src/features/sequences/handlers.ts";
-import { MS_PER_DAY } from "../../../src/features/sequences/timing.ts";
 import { findEnrollment } from "../../../src/features/sequences/store.ts";
 import { sendContext } from "../../../src/features/send/fixtures/send.ts";
 import { send } from "../../../src/features/send/send.ts";
@@ -38,8 +38,6 @@ import { storeTriage, triage, type TriagedReply } from "./triage-rows.ts";
 import type { Random } from "./random.ts";
 import { withSeededSpacing } from "./spacing.ts";
 import type { SimEnrollment, World } from "./world.ts";
-
-const MS_PER_MINUTE = 60_000;
 
 /** The intents of a person's reply: each stops the contact or the company. */
 const REPLY_INTENTS: readonly TriageIntent[] = [

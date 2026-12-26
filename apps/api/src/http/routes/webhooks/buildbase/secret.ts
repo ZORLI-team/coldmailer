@@ -15,14 +15,14 @@ import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import { createRoute } from "@hono/zod-openapi";
 import type { Logger } from "@ce/core/logger";
+import { INSTANCE_SETTINGS_UPDATE } from "@ce/core/permissions";
+import { jsonResponse, jsonBody, NOT_SIGNED_IN, INVALID_BODY } from "../../platform/responses.ts";
 import type { WorkerBindings } from "../../../../config/index.ts";
 import { backfillOnWorker, saveWebhookSecret } from "../../../../platform/provisioning/index.ts";
 import { defineRoute } from "../../../registry.ts";
 import { callerOf } from "../../events/caller.ts";
 import { errorResponse } from "../../platform/error-schema.ts";
 import { webhookSecretAnswerSchema, webhookSecretBodySchema } from "./schemas.ts";
-
-export const WEBHOOK_SECRET_UPDATE = "instance_settings.update";
 
 /** Runs the backfill once; a failure is logged by code and does not undo the save. */
 async function backfillOnce(env: WorkerBindings, logger: Logger, correlationId: Id<"cor">) {
@@ -35,7 +35,7 @@ async function backfillOnce(env: WorkerBindings, logger: Logger, correlationId: 
 }
 
 export const saveWebhookSecretRoute = defineRoute({
-  permission: WEBHOOK_SECRET_UPDATE,
+  permission: INSTANCE_SETTINGS_UPDATE,
   recentSignIn: true,
   route: createRoute({
     method: "put",
@@ -44,18 +44,15 @@ export const saveWebhookSecretRoute = defineRoute({
     tags: ["webhooks"],
     summary: "Save BuildBase's webhook signing secret",
     request: {
-      body: {
-        required: true,
-        content: { "application/json": { schema: webhookSecretBodySchema } },
-      },
+      body: jsonBody(webhookSecretBodySchema),
     },
     responses: {
-      200: {
-        description: "The secret is saved; only its masked form is answered.",
-        content: { "application/json": { schema: webhookSecretAnswerSchema } },
-      },
-      400: errorResponse("The body is not valid."),
-      401: errorResponse("Not signed in."),
+      200: jsonResponse(
+        "The secret is saved; only its masked form is answered.",
+        webhookSecretAnswerSchema,
+      ),
+      400: INVALID_BODY,
+      401: NOT_SIGNED_IN,
       403: errorResponse("Not an instance admin, or the sign-in is not recent enough."),
       503: errorResponse("MASTER_KEY cannot open the vault."),
     },

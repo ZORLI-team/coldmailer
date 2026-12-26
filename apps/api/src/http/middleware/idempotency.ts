@@ -12,6 +12,7 @@
  */
 import { IDEMPOTENCY_KEY_MAX_CHARACTERS, IDEMPOTENCY_KEY_TTL_SECONDS } from "@ce/core/constants";
 import { AppError, CORE_ERRORS, isAppError } from "@ce/core/errors";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { and, eq, idempotencyKeys, lt, type Database, type ScopedRepository } from "@ce/db";
 import type { Context, MiddlewareHandler } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
@@ -22,7 +23,6 @@ import type { AppEnv } from "../types.ts";
 
 export const IDEMPOTENCY_HEADER = "Idempotency-Key";
 export const REPLAYED_HEADER = "Idempotent-Replayed";
-const MS_PER_SECOND = 1000;
 
 /** The OpenAPI parameter create routes list. */
 export const IDEMPOTENCY_PARAMETER = Object.freeze({

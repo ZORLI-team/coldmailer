@@ -16,6 +16,7 @@ import { AppError, CORE_ERRORS, toAppError } from "@ce/core/errors";
 import { createEvent, getEvent } from "@ce/core/events";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
+import { MS_PER_SECOND } from "@ce/core/time";
 import {
   GMAIL_ERRORS,
   parseGmailPush,
@@ -30,7 +31,6 @@ import type { GmailPushOutcome } from "./schemas.ts";
 import { pushApp, pushTarget, type PushTarget } from "./target.ts";
 
 export const GMAIL_PUSH_ACTOR = "gmail_push";
-const MS_PER_SECOND = 1000;
 
 export interface PushRequest {
   readonly runtime: EventRuntime;

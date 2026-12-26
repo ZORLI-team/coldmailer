@@ -1,6 +1,7 @@
 /** The settings page's way to Settings: contact finding (CR-074), the rules for found addresses. */
 import { Button } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { cfw } from "./messages.ts";
 import { SettingsRow } from "../../components/settings-row.tsx";
 
@@ -14,7 +15,7 @@ export function ProspectingSettings() {
           text={cfw("settings.contactFinding.text")}
           action={
             <Button asChild>
-              <Link to="/settings/contact-finding">{cfw("settings.contactFinding.action")}</Link>
+              <Link to={APP_ROUTES.contactFinding}>{cfw("settings.contactFinding.action")}</Link>
             </Button>
           }
         />

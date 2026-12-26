@@ -15,6 +15,7 @@ import {
   type TaskRuleContent,
 } from "@ce/core/tasks";
 import { parseWith } from "@ce/core/validation";
+import { MS_PER_DAY } from "@ce/core/time";
 import {
   and,
   asc,
@@ -28,7 +29,6 @@ import {
   type Row,
 } from "@ce/db";
 import { isConflict } from "../change.ts";
-import { MS_PER_DAY } from "../context.ts";
 import { TASK_ERRORS } from "../errors.ts";
 import { typesOf, type TaskType, type TypeContext } from "../types/store.ts";
 

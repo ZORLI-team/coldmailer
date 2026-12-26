@@ -10,6 +10,7 @@
  * shows who works it and Assign to, the demo's mailbox being shared.
  */
 import { UNDO_WINDOW_SECONDS } from "@ce/core/constants";
+import { MS_PER_SECOND } from "@ce/core/time";
 import type { Page } from "playwright";
 import { seedDemoDatabase } from "./demo-seed.ts";
 import type { Stack } from "./stack.ts";
@@ -22,8 +23,6 @@ type Shoot = (
 
 /** The widths below 1200 px, where the list's filters and the reply's actions fold away. */
 const COMPACT_WIDTHS = [375, 834] as const;
-
-const MS_PER_SECOND = 1000;
 
 function row(page: Page, text: string) {
   return page.getByRole("region", { name: "Conversations" }).getByRole("link").filter({

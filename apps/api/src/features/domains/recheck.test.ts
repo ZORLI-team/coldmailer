@@ -7,6 +7,7 @@ import {
 } from "@ce/core/constants";
 import { createLogger } from "@ce/core/logger";
 import { newId, type Id } from "@ce/core/ids";
+import { MS_PER_MINUTE } from "@ce/core/time";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { CRON_JOBS, runCron } from "../../cron/index.ts";
@@ -29,8 +30,7 @@ import { recheckDueDomains } from "./recheck.ts";
 
 useDomainsApi();
 
-const MINUTE = 60 * 1000;
-const HOUR = 60 * MINUTE;
+const HOUR = 60 * MS_PER_MINUTE;
 const logs: string[] = [];
 const runtime = () => createEventRuntime(env, { now: () => clock.now() });
 const run = () =>
@@ -115,10 +115,10 @@ describe("the daily recheck", () => {
       failed: ["mx", "spf", "dkim", "dmarc"],
     });
     expect(rows.schedule[0]?.dueAt).toBe(
-      clock.now() + DOMAIN_INCONCLUSIVE_RECHECK_MINUTES * MINUTE,
+      clock.now() + DOMAIN_INCONCLUSIVE_RECHECK_MINUTES * MS_PER_MINUTE,
     );
     dns.unreachable = false;
-    clock.advance(DOMAIN_INCONCLUSIVE_RECHECK_MINUTES * MINUTE);
+    clock.advance(DOMAIN_INCONCLUSIVE_RECHECK_MINUTES * MS_PER_MINUTE);
     expect(await run()).toBe(1);
     expect((await domainRowsOf(workspaceId)).schedule[0]?.dueAt).toBe(
       clock.now() + DOMAIN_RECHECK_HOURS * HOUR,

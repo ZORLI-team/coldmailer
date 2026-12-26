@@ -4,13 +4,19 @@
  * domain's missing SPF and DMARC records with it.
  */
 import { createRoute } from "@hono/zod-openapi";
+import { SETTINGS_UPDATE } from "@ce/core/permissions";
+import {
+  jsonResponse,
+  jsonBody,
+  NOT_SIGNED_IN,
+  signInRefusals,
+} from "../../../http/routes/platform/responses.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { forgetCloudflareToken, saveCloudflareToken } from "../cloudflare/token.ts";
 import { writeRecords } from "../cloudflare/write.ts";
 import { viewOne } from "../list.ts";
 import { changeOf, domainsOf } from "./context.ts";
-import { DOMAINS_UPDATE } from "./routes.ts";
 import {
   cloudflareConnectionSchema,
   cloudflareTokenSchema,
@@ -26,7 +32,7 @@ const connection = (description: string) => ({
 const stale = errorResponse("Missing `settings.update`, or the sign-in is not recent enough.");
 
 export const saveCloudflareTokenRoute = defineRoute({
-  permission: DOMAINS_UPDATE,
+  permission: SETTINGS_UPDATE,
   recentSignIn: true,
   route: createRoute({
     method: "put",
@@ -36,11 +42,11 @@ export const saveCloudflareTokenRoute = defineRoute({
     summary: "Save the Cloudflare API token that writes DNS records",
     description: "Tested against Cloudflare first; kept in the vault and shown only masked.",
     request: {
-      body: { required: true, content: { "application/json": { schema: cloudflareTokenSchema } } },
+      body: jsonBody(cloudflareTokenSchema),
     },
     responses: {
       200: connection("The token is saved."),
-      401: errorResponse("Not signed in."),
+      401: NOT_SIGNED_IN,
       403: stale,
       422: errorResponse("Cloudflare refused the token."),
       502: errorResponse("Cloudflare did not answer."),
@@ -55,7 +61,7 @@ export const saveCloudflareTokenRoute = defineRoute({
 });
 
 export const forgetCloudflareTokenRoute = defineRoute({
-  permission: DOMAINS_UPDATE,
+  permission: SETTINGS_UPDATE,
   recentSignIn: true,
   route: createRoute({
     method: "delete",
@@ -65,7 +71,7 @@ export const forgetCloudflareTokenRoute = defineRoute({
     summary: "Forget the Cloudflare API token",
     responses: {
       200: connection("No token is kept."),
-      401: errorResponse("Not signed in."),
+      401: NOT_SIGNED_IN,
       403: stale,
     },
   }),
@@ -73,7 +79,7 @@ export const forgetCloudflareTokenRoute = defineRoute({
 });
 
 export const writeRecordsRoute = defineRoute({
-  permission: DOMAINS_UPDATE,
+  permission: SETTINGS_UPDATE,
   route: createRoute({
     method: "post",
     path: "/{id}/records",
@@ -82,15 +88,11 @@ export const writeRecordsRoute = defineRoute({
     summary: "Write a domain's missing SPF and DMARC records through Cloudflare",
     request: {
       params: domainIdParamsSchema,
-      body: { required: true, content: { "application/json": { schema: writeRecordsSchema } } },
+      body: jsonBody(writeRecordsSchema),
     },
     responses: {
-      200: {
-        description: "What was written, and the domain checked again.",
-        content: { "application/json": { schema: writtenRecordsSchema } },
-      },
-      401: errorResponse("Not signed in."),
-      403: errorResponse("Missing the `settings.update` permission."),
+      200: jsonResponse("What was written, and the domain checked again.", writtenRecordsSchema),
+      ...signInRefusals(SETTINGS_UPDATE),
       404: errorResponse("The workspace has no such domain."),
       409: errorResponse("No Cloudflare token is saved, or the record is not missing."),
       422: errorResponse("Cloudflare refused, holds no zone for the domain, or SPF is unknown."),

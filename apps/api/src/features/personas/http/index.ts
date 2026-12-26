@@ -8,8 +8,6 @@ import {
   savePersonaRoute,
 } from "./routes.ts";
 
-export { PERSONAS_UPDATE } from "./context.ts";
-
 export const personaRoutes: readonly ApiRoute[] = [
   listPersonasRoute,
   createPersonaRoute,

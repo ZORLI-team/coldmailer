@@ -3,6 +3,7 @@
 // a log line, an event or the audit log (CL-SEC-02).
 import { findEvent, isRegistered } from "@ce/core/events";
 import { newId } from "@ce/core/ids";
+import { MS_PER_HOUR } from "@ce/core/time";
 import { describe, expect, it } from "vitest";
 import { COORDINATOR_EVENTS } from "./events.ts";
 import {
@@ -12,7 +13,6 @@ import {
   FAKE_CLIENT_SECRET,
   fireAlarm,
   logs,
-  MS_PER_HOUR,
   provisionedWorkspace,
   providerApp,
   refreshed,

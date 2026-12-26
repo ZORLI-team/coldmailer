@@ -6,6 +6,7 @@
  */
 import { Button, EmptyState, Loading } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { ListPage, ListToolbar } from "../../components/layout/list-page.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { NextPageButton } from "../../components/next-page-button.tsx";
@@ -28,7 +29,7 @@ export const Route = createFileRoute("/people/")({
 function Nobody({ search }: { search: PeopleSearch }) {
   const all = (
     <Button asChild>
-      <Link to="/people">{pew("people.showAll")}</Link>
+      <Link to={APP_ROUTES.people}>{pew("people.showAll")}</Link>
     </Button>
   );
   if (search.q !== undefined)
@@ -76,7 +77,7 @@ function PeopleScreen() {
   const search = Route.useSearch();
   const navigate = useNavigate();
   const counts = usePlaceCounts().data?.people;
-  const go = (to: PeopleSearch) => void navigate({ to: "/people", search: to });
+  const go = (to: PeopleSearch) => void navigate({ to: APP_ROUTES.people, search: to });
   const { stage, q } = search;
   // A search has no count of its own.
   const total =

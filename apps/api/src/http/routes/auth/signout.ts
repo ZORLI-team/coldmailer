@@ -8,6 +8,7 @@ import { errorResponse } from "../platform/error-schema.ts";
 import { clearSessionCookie, readSessionCookie } from "./cookie.ts";
 import { facadeFor, forgetCurrentSession } from "./current.ts";
 import { signOutAnswerSchema } from "./schemas.ts";
+import { jsonResponse } from "../platform/responses.ts";
 
 export const signOutRoute = defineRoute({
   // Anyone may sign out; without a session there is nothing to end.
@@ -19,10 +20,10 @@ export const signOutRoute = defineRoute({
     tags: ["auth"],
     summary: "Sign out",
     responses: {
-      200: {
-        description: "Signed out: the session ended and the cookie is cleared.",
-        content: { "application/json": { schema: signOutAnswerSchema } },
-      },
+      200: jsonResponse(
+        "Signed out: the session ended and the cookie is cleared.",
+        signOutAnswerSchema,
+      ),
       503: errorResponse("BuildBase did not answer; the cookie is cleared, so try again."),
     },
   }),

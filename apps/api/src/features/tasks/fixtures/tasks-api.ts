@@ -38,8 +38,6 @@ export type TaskPageView = z.infer<typeof taskPageSchema>;
 export type AgentsView = z.infer<typeof agentsSchema>;
 export type TypeView = TaskTypeContent & { id: string; key: string; version: number; on: boolean };
 
-export const MINUTE = 60_000;
-export const DAY = 86_400_000;
 export const PAGE = "https://shop.example.com/about";
 
 /** The fake web: an address answers its page, a status alone, or nothing at all. */

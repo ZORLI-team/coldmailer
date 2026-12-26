@@ -1,13 +1,13 @@
 /** Request and answer schemas of `/v1/fit` (F-038). */
 import { FIT_REASON_MAX_CHARACTERS, FIT_SCORE_MAX } from "@ce/core/constants";
 import { FIT_TURN_AWAY_RULES, FIT_SOURCES, FIT_STATUSES } from "@ce/core/fit";
+import { ID_BODY_PATTERN, idPattern } from "@ce/core/ids";
 import { z } from "@hono/zod-openapi";
 
-const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
-const COMPANY_ID = new RegExp(`^co_${ULID}$`);
+const COMPANY_ID = idPattern("co");
 
-const PERSONA_ID = new RegExp(`^prs_${ULID}$`);
-const CURSOR = new RegExp(`^co_${ULID}~prs_${ULID}$`);
+const PERSONA_ID = idPattern("prs");
+const CURSOR = new RegExp(`^co_${ID_BODY_PATTERN}~prs_${ID_BODY_PATTERN}$`);
 
 export const companyParamsSchema = z.object({ companyId: z.string().regex(COMPANY_ID) });
 export const personaQuerySchema = z.object({

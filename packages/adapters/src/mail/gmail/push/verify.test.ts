@@ -3,6 +3,7 @@
 // meant for this endpoint, unexpired, and name a Google service account.
 // Against the fake Google, which signs pushes as Pub/Sub does.
 import { AppError } from "@ce/core/errors";
+import { MS_PER_HOUR } from "@ce/core/time";
 import {
   createFakeGmail,
   FakeClock,
@@ -15,7 +16,6 @@ import { verifyPushToken } from "./verify.ts";
 
 const SAM = "sam@trybrightside.example";
 const ENDPOINT = "https://api.example/v1/webhooks/gmail/instance/app_01jf00000000000000000000";
-const MS_PER_HOUR = 3_600_000;
 
 function setup() {
   const clock = new FakeClock(Date.UTC(2026, 10, 16, 9));

@@ -1,11 +1,13 @@
 /** Task types (CR-185), under `/v1/task-types`: the kinds of work agents do, as data a workspace changes. */
 import { createRoute } from "@hono/zod-openapi";
+import { OFFERS_UPDATE, RESOURCES_READ } from "@ce/core/permissions";
+import { jsonResponse, jsonBody, signInRefusals } from "../../../http/routes/platform/responses.ts";
 import { defineRoute, type ApiRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { changeType } from "../types/change.ts";
 import { createType, typesOf, type TypeContext } from "../types/store.ts";
 import { requestOf, type TaskRequest } from "./context.ts";
-import { body, forbidden, invalid, json, READ, signedOut, TAGS, WORK } from "./parts.ts";
+import { invalid, TAGS } from "./parts.ts";
 import {
   changeTypeSchema,
   createTypeSchema,
@@ -23,7 +25,7 @@ export const typesContext = ({ context, viewer }: TaskRequest): TypeContext => (
 });
 
 const listTypesRoute = defineRoute({
-  permission: READ,
+  permission: RESOURCES_READ,
   route: createRoute({
     method: "get",
     path: "/",
@@ -31,9 +33,8 @@ const listTypesRoute = defineRoute({
     tags: TAGS,
     summary: "List the task types: what each asks for, returns and needs",
     responses: {
-      200: json("The types, switched off ones too, oldest first.", typePageSchema),
-      401: signedOut,
-      403: forbidden(READ),
+      200: jsonResponse("The types, switched off ones too, oldest first.", typePageSchema),
+      ...signInRefusals(RESOURCES_READ),
     },
   }),
   handler: async (c) => {
@@ -44,7 +45,7 @@ const listTypesRoute = defineRoute({
 
 const createTypeRoute = defineRoute({
   idempotent: true,
-  permission: WORK,
+  permission: OFFERS_UPDATE,
   route: createRoute({
     method: "post",
     path: "/",
@@ -53,12 +54,11 @@ const createTypeRoute = defineRoute({
     summary: "Add a task type: its guide, its fields and its rules",
     description:
       "The guide tells an agent how to do the work. A person always approves what a prospect will see, whatever `approval` says.",
-    request: { body: body(createTypeSchema) },
+    request: { body: jsonBody(createTypeSchema) },
     responses: {
-      201: json("The type.", typeSchema),
+      201: jsonResponse("The type.", typeSchema),
       400: invalid,
-      401: signedOut,
-      403: forbidden(WORK),
+      ...signInRefusals(OFFERS_UPDATE),
       409: errorResponse("Another type has this name (`task_type.name_taken`)."),
       422: errorResponse("TASK_TYPES_MAX reached (`task_type.too_many`)."),
     },
@@ -70,7 +70,7 @@ const createTypeRoute = defineRoute({
 });
 
 const changeTypeRoute = defineRoute({
-  permission: WORK,
+  permission: OFFERS_UPDATE,
   route: createRoute({
     method: "patch",
     path: "/{typeId}",
@@ -79,12 +79,11 @@ const changeTypeRoute = defineRoute({
     summary: "Change a task type, or switch it on or off",
     description:
       "A change makes the next version. Open tasks nobody has worked on follow it; a task in progress is finished by the version it was taken with.",
-    request: { params: typeParamsSchema, body: body(changeTypeSchema) },
+    request: { params: typeParamsSchema, body: jsonBody(changeTypeSchema) },
     responses: {
-      200: json("The type.", typeSchema),
+      200: jsonResponse("The type.", typeSchema),
       400: invalid,
-      401: signedOut,
-      403: forbidden(WORK),
+      ...signInRefusals(OFFERS_UPDATE),
       404: errorResponse("No such type (`task_type.not_found`)."),
       409: errorResponse(
         "It changed since you loaded it, or its new name is taken (`task_type.changed`, `task_type.name_taken`).",

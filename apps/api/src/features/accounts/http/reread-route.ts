@@ -6,6 +6,9 @@
  * old sent mail. Safe to run again: a second run changes nothing.
  */
 import { createRoute, z } from "@hono/zod-openapi";
+import { SETTINGS_UPDATE } from "@ce/core/permissions";
+import { idPattern } from "@ce/core/ids";
+import { jsonResponse, NOT_SIGNED_IN } from "../../../http/routes/platform/responses.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { viewerOf } from "../../../platform/ownership/http/index.ts";
@@ -13,15 +16,11 @@ import { createEventRuntime } from "../../../events/runtime.ts";
 import { rereadMemory } from "../reread.ts";
 import { teamNamesOrNull } from "../teammates.ts";
 
-export const ACCOUNT_REREAD = "settings.update";
-
-const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
-
 const rereadInputSchema = z
   .strictObject({
     after: z
       .string()
-      .regex(new RegExp(`^msg_${ULID}$`))
+      .regex(idPattern("msg"))
       .optional()
       .openapi({ description: "The `next` of the previous call; left out on the first." }),
   })
@@ -51,7 +50,7 @@ export const rereadResultSchema = z
   .openapi("AccountMemoryReread");
 
 export const rereadRoute = defineRoute({
-  permission: ACCOUNT_REREAD,
+  permission: SETTINGS_UPDATE,
   route: createRoute({
     method: "post",
     path: "/account-memory/reread",
@@ -64,13 +63,10 @@ export const rereadRoute = defineRoute({
       body: { required: false, content: { "application/json": { schema: rereadInputSchema } } },
     },
     responses: {
-      200: {
-        description: "What changed, kind by kind.",
-        content: { "application/json": { schema: rereadResultSchema } },
-      },
+      200: jsonResponse("What changed, kind by kind.", rereadResultSchema),
       400: errorResponse("`after` is not a message id."),
-      401: errorResponse("Not signed in."),
-      403: errorResponse(`Missing \`${ACCOUNT_REREAD}\` (Owners and Admins).`),
+      401: NOT_SIGNED_IN,
+      403: errorResponse(`Missing \`${SETTINGS_UPDATE}\` (Owners and Admins).`),
     },
   }),
   handler: async (c) => {

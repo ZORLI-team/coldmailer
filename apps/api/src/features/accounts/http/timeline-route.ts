@@ -6,14 +6,15 @@
  * in full (their own and shared ones).
  */
 import { ACCOUNT_TIMELINE_PAGE_SIZE } from "@ce/core/constants";
+import { RESOURCES_READ } from "@ce/core/permissions";
+import { COMMITMENT_KINDS, SCHEDULING_PROVIDERS } from "@ce/core/kinds";
+import { jsonResponse, signInRefusals } from "../../../http/routes/platform/responses.ts";
 import { createRoute, z } from "@hono/zod-openapi";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { timelineOf } from "../timeline.ts";
-import { accountsOf, RESOURCES_READ } from "./context.ts";
+import { accountsOf } from "./context.ts";
 import { accountParamsSchema } from "./schemas.ts";
-
-const COMMITMENT_KINDS = ["price", "discount", "term", "promise", "next_step"] as const;
 
 const base = {
   key: z.string().openapi({ description: "Unique within the company's timeline." }),
@@ -77,7 +78,7 @@ const entrySchema = z
       type: z.enum(["meeting_booked", "meeting_cancelled"]),
       person: z.string().openapi({ description: "Who booked it: a name or an address." }),
       startsAt: z.number().int().nullable().openapi({ description: "When it starts (Unix ms)." }),
-      provider: z.enum(["calcom", "calendly"]),
+      provider: z.enum(SCHEDULING_PROVIDERS),
     }),
     z.object({
       ...base,
@@ -128,13 +129,9 @@ export const timelineRoute = defineRoute({
     description: `Messages (subject and the start of the text), commitments made, kept, dismissed or removed, notes with their versions and removal, introductions and relationships added or removed, meetings booked or cancelled, and attribute values set (each with the value it replaced) or cleared, across every thread and mailbox you may read in full; what was removed from a mailbox you may not read stays hidden. ${String(ACCOUNT_TIMELINE_PAGE_SIZE)} a page.`,
     request: { params: accountParamsSchema, query: querySchema },
     responses: {
-      200: {
-        description: "One page of the timeline.",
-        content: { "application/json": { schema: timelineSchema } },
-      },
+      200: jsonResponse("One page of the timeline.", timelineSchema),
       400: errorResponse("The cursor is not one a page gave (`account.timeline_cursor_invalid`)."),
-      401: errorResponse("Not signed in."),
-      403: errorResponse(`Missing \`${RESOURCES_READ}\`.`),
+      ...signInRefusals(RESOURCES_READ),
       404: errorResponse("No such company in this workspace (`company.not_found`)."),
     },
   }),

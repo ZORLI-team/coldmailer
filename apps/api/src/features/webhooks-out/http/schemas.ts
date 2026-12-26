@@ -1,20 +1,19 @@
 /** Request and answer schemas of `/v1/webhook-endpoints` (F-048). */
+import { idPattern } from "@ce/core/ids";
 import { z } from "@hono/zod-openapi";
 import { WEBHOOK_EVENT_TYPES } from "../catalog.ts";
-
-const ID = "[0-9A-HJKMNP-TV-Z]{26}";
 
 export const endpointIdParamsSchema = z.object({
   id: z
     .string()
-    .regex(new RegExp(`^whk_${ID}$`))
+    .regex(idPattern("whk"))
     .openapi({ param: { name: "id", in: "path" }, example: "whk_01JD0000000000000000000001" }),
 });
 
 export const replayParamsSchema = endpointIdParamsSchema.extend({
   deliveryId: z
     .string()
-    .regex(new RegExp(`^dlv_${ID}$`))
+    .regex(idPattern("dlv"))
     .openapi({
       param: { name: "deliveryId", in: "path" },
       example: "dlv_01JD0000000000000000000001",
@@ -24,7 +23,7 @@ export const replayParamsSchema = endpointIdParamsSchema.extend({
 export const deliveriesQuerySchema = z.object({
   before: z
     .string()
-    .regex(new RegExp(`^dlv_${ID}$`))
+    .regex(idPattern("dlv"))
     .optional()
     .openapi({
       param: { name: "before", in: "query" },

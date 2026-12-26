@@ -1,5 +1,6 @@
 /** What the task routes work with, from a request; tests set the clock. */
 import type { Context } from "hono";
+import { OFFERS_UPDATE } from "@ce/core/permissions";
 import { createEventRuntime } from "../../../events/runtime.ts";
 import { holdsPermission } from "../../../http/registry.ts";
 import type { AppEnv } from "../../../http/types.ts";
@@ -9,7 +10,6 @@ import { readable, visibleMailboxes } from "../../inbox/visible.ts";
 import type { TaskViewer } from "../context.ts";
 import type { Rights } from "../improve/accept.ts";
 import type { WorkContext } from "../replies/material.ts";
-import { WORK } from "./parts.ts";
 
 let clock: () => number = Date.now;
 
@@ -29,7 +29,7 @@ export interface TaskRequest {
 
 /** What the caller may do beside what the route asks for. */
 export const rightsOf = (c: Context<AppEnv>): Rights => ({
-  changeTypes: () => holdsPermission(c, WORK),
+  changeTypes: () => holdsPermission(c, OFFERS_UPDATE),
 });
 
 export async function requestOf(c: Context<AppEnv>): Promise<TaskRequest> {

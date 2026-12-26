@@ -5,6 +5,14 @@
  * Admins define, change, archive and restore them.
  */
 import { createRoute } from "@hono/zod-openapi";
+import { RESOURCES_READ, SETTINGS_UPDATE } from "@ce/core/permissions";
+import {
+  jsonResponse,
+  jsonBody,
+  NOT_SIGNED_IN,
+  missingPermission,
+  signInRefusals,
+} from "../../../http/routes/platform/responses.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { wantsArchived } from "../../archiving/query.ts";
@@ -14,7 +22,7 @@ import {
   setDefinitionArchived,
   updateDefinition,
 } from "../store.ts";
-import { ATTRIBUTES_DEFINE, attributesOf, RESOURCES_READ } from "./context.ts";
+import { attributesOf } from "./context.ts";
 import {
   definitionChangeSchema,
   definitionInputSchema,
@@ -26,16 +34,7 @@ import {
 import { definitionView } from "./views.ts";
 
 const TAGS = ["attributes"];
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-const body = <Schema>(schema: Schema) => ({
-  required: true,
-  content: { "application/json": { schema } },
-});
-const signedOut = errorResponse("Not signed in.");
-const forbidden = errorResponse(`Missing \`${ATTRIBUTES_DEFINE}\`.`);
+const forbidden = missingPermission(SETTINGS_UPDATE);
 const missing = errorResponse("No such attribute in this workspace (`attribute.not_found`).");
 
 export const listAttributesRoute = defineRoute({
@@ -50,9 +49,8 @@ export const listAttributesRoute = defineRoute({
       "Each has a key that says what it holds, a title, and what it means to the AI; reply drafts and first emails read the values set. Archived ones only with `?archived=true`.",
     request: { query: listQuerySchema },
     responses: {
-      200: json("The attributes, oldest first.", definitionPageSchema),
-      401: signedOut,
-      403: errorResponse(`Missing \`${RESOURCES_READ}\`.`),
+      200: jsonResponse("The attributes, oldest first.", definitionPageSchema),
+      ...signInRefusals(RESOURCES_READ),
     },
   }),
   handler: async (c) => {
@@ -67,18 +65,18 @@ export const listAttributesRoute = defineRoute({
 });
 
 export const createAttributeRoute = defineRoute({
-  permission: ATTRIBUTES_DEFINE,
+  permission: SETTINGS_UPDATE,
   route: createRoute({
     method: "post",
     path: "/",
     operationId: "createAttribute",
     tags: TAGS,
     summary: "Define an attribute: its key, title, what it means to the AI, target and type",
-    request: { body: body(definitionInputSchema) },
+    request: { body: jsonBody(definitionInputSchema) },
     responses: {
-      201: json("The attribute.", definitionSchema),
+      201: jsonResponse("The attribute.", definitionSchema),
       400: errorResponse("A field is missing, too long, or the key is not lower snake_case."),
-      401: signedOut,
+      401: NOT_SIGNED_IN,
       403: forbidden,
       409: errorResponse(
         "Another attribute for the same records has this key (`attribute.key_taken`).",
@@ -96,7 +94,7 @@ export const createAttributeRoute = defineRoute({
 });
 
 export const updateAttributeRoute = defineRoute({
-  permission: ATTRIBUTES_DEFINE,
+  permission: SETTINGS_UPDATE,
   route: createRoute({
     method: "patch",
     path: "/{attributeId}",
@@ -105,11 +103,11 @@ export const updateAttributeRoute = defineRoute({
     summary: "Change an attribute's key, title, meaning or choices",
     description:
       "What it applies to and its type stay as they were made. Values already set stay as they are.",
-    request: { params: definitionParamsSchema, body: body(definitionChangeSchema) },
+    request: { params: definitionParamsSchema, body: jsonBody(definitionChangeSchema) },
     responses: {
-      200: json("The attribute.", definitionSchema),
+      200: jsonResponse("The attribute.", definitionSchema),
       400: errorResponse("A field is too long, or the key is not lower snake_case."),
-      401: signedOut,
+      401: NOT_SIGNED_IN,
       403: forbidden,
       404: missing,
       409: errorResponse(
@@ -131,7 +129,7 @@ export const updateAttributeRoute = defineRoute({
 
 function archiveRoute(archive: boolean) {
   return defineRoute({
-    permission: ATTRIBUTES_DEFINE,
+    permission: SETTINGS_UPDATE,
     route: createRoute({
       method: "post",
       path: archive ? "/{attributeId}/archive" : "/{attributeId}/restore",
@@ -142,8 +140,8 @@ function archiveRoute(archive: boolean) {
         : "Restore an archived attribute, with the values it had",
       request: { params: definitionParamsSchema },
       responses: {
-        200: json("The attribute.", definitionSchema),
-        401: signedOut,
+        200: jsonResponse("The attribute.", definitionSchema),
+        401: NOT_SIGNED_IN,
         403: forbidden,
         404: missing,
       },

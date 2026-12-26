@@ -7,6 +7,7 @@
  */
 import { Button } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { TwoWays } from "../../../components/guide/two-ways.tsx";
 import { setupPathMode } from "../../../lib/setup-path-mode.ts";
 import { ht } from "./messages.ts";
@@ -40,14 +41,14 @@ function SetUp({ launched }: { launched: boolean }) {
       ) : null}
       <div className="ce-home-next__actions">
         <Button asChild variant="primary">
-          <Link to="/inbox">{ht("ready.inbox")}</Link>
+          <Link to={APP_ROUTES.inbox}>{ht("ready.inbox")}</Link>
         </Button>
         <Button asChild variant="secondary">
-          <Link to="/review">{ht("ready.review")}</Link>
+          <Link to={APP_ROUTES.review}>{ht("ready.review")}</Link>
         </Button>
         {launched ? (
           <Button asChild variant="secondary">
-            <Link to="/results">{ht("ready.results")}</Link>
+            <Link to={APP_ROUTES.results}>{ht("ready.results")}</Link>
           </Button>
         ) : null}
       </div>

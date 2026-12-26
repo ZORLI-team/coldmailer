@@ -10,6 +10,7 @@
 import { Button, Field, Icon, Input, Loading, Notice, toast, StatusChip, TextLink } from "@ce/ui";
 import { useReadSession } from "@ce/client";
 import { Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { AgentPrompt } from "../../../components/guide/agent-prompt.tsx";
 import { GUIDES } from "../../../components/guide/links.ts";
 import { AGENT_PATH } from "../../../components/layout/app-nav.tsx";
@@ -82,7 +83,7 @@ function NotReady() {
     <>
       <p className="ui-small ce-home-muted">{ht("agent.notReadyAdmin")}</p>
       <Button asChild variant="secondary">
-        <Link to="/settings/deployment" hash="deployment-mcp">
+        <Link to={APP_ROUTES.deployment} hash="deployment-mcp">
           {ht("agent.setUp")}
         </Link>
       </Button>

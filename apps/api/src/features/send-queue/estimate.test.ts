@@ -2,6 +2,7 @@
 // the campaign's mailboxes, their daily limits and the emails already waiting.
 import { RAMP_START_PER_DAY } from "@ce/core/constants";
 import { newId } from "@ce/core/ids";
+import { MS_PER_DAY, MS_PER_HOUR } from "@ce/core/time";
 import { mailboxes, sendingDomains } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import {
@@ -12,7 +13,6 @@ import {
   useRecordedWorkflows,
   useReview,
 } from "../campaigns/fixtures/campaigns.ts";
-import { MS_PER_DAY, MS_PER_HOUR } from "../sequences/timing.ts";
 import type { Estimate } from "./estimate.ts";
 
 useReview();

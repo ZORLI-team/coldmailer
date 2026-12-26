@@ -6,6 +6,7 @@
  * a type asks a person to approve stay a person's: an agent never decides
  * on agents' work.
  */
+import { APP_ROUTES } from "@ce/core/app-routes";
 import {
   action,
   link,
@@ -17,8 +18,8 @@ import {
   type ToolArgs,
 } from "./decision-kinds.ts";
 
-const SCREEN = "/tasks";
-const ONE = "/tasks?task={taskId}";
+const SCREEN = APP_ROUTES.tasks;
+const ONE = `${APP_ROUTES.tasks}?task={taskId}`;
 export const TASKS = {
   name: "manage_tasks",
   title:

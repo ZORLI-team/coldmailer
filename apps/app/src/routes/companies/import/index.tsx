@@ -10,6 +10,7 @@
 import { Button, Notice } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { AgentFill } from "../../../components/guide/agent-fill.tsx";
 import { gt } from "../../../components/guide/messages.ts";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
@@ -45,7 +46,7 @@ function ImportScreen() {
     steps.run.reset();
   };
   const mapping: ImportMapping | null = preview?.mapping ?? null;
-  const back = <Link to="/companies">{cow("companies.back")}</Link>;
+  const back = <Link to={APP_ROUTES.companies}>{cow("companies.back")}</Link>;
 
   if (result !== undefined)
     return (
@@ -69,7 +70,7 @@ function ImportScreen() {
         <div className="ce-app-form__actions">
           <Button onClick={restart}>{cow("companies.done.again")}</Button>
           <Button asChild variant="primary">
-            <Link to="/companies">{cow("companies.done.view")}</Link>
+            <Link to={APP_ROUTES.companies}>{cow("companies.done.view")}</Link>
           </Button>
         </div>
       </div>

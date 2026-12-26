@@ -2,6 +2,7 @@
 // each thing starts a rule once, within its daily limit, however many events
 // arrive at the same moment.
 import { newId } from "@ce/core/ids";
+import { MS_PER_DAY } from "@ce/core/time";
 import { describe, expect, it } from "vitest";
 import {
   contextFor,
@@ -20,7 +21,6 @@ import {
   ANSWER,
   answerOf,
   clock,
-  DAY,
   decide,
   minute,
   readTask,
@@ -167,7 +167,7 @@ describe("a rule that runs", () => {
     expect(rule?.today).toBe(3);
     expect(rule?.last).not.toBeNull();
 
-    clock.advance(DAY + 1);
+    clock.advance(MS_PER_DAY + 1);
     await runRules(contextFor(workspaceId), trigger({ cause: newId("co") }));
     expect(await tasksOf(workspaceId)).toHaveLength(4);
   });

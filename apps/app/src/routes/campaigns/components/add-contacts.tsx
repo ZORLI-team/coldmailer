@@ -6,19 +6,20 @@
  * Every first email waits in Review, where a person enrols the contact.
  */
 import { MAX_CONTACTS_PER_COMPANY, NEW_PEOPLE_WAIT_MINUTES } from "@ce/core/constants";
+import { APP_ROUTES } from "@ce/core/app-routes";
+import { MS_PER_MINUTE } from "@ce/core/time";
+import { CAMPAIGNS_LAUNCH, OFFERS_UPDATE } from "@ce/core/permissions";
 import { Button, Loading, Notice, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
-import { CAMPAIGNS_LAUNCH, OFFERS_UPDATE, useHolds } from "../../../lib/access.ts";
+import { useHolds } from "../../../lib/access.ts";
 import { ResearchBody } from "../../review/components/research/research-body.tsx";
 import { usePersonaResearch } from "../../review/queries.ts";
 import { useFirstEmails, useNewPeople, type Campaign, type NewPerson } from "../queries.ts";
 import { AddPersonDialog } from "./add-person.tsx";
 import { lw } from "./messages.ts";
 import "../../../styles/screens/campaigns.css";
-
-const MS_PER_MINUTE = 60_000;
 
 function PersonRow({ person }: { person: NewPerson }) {
   return (
@@ -149,7 +150,7 @@ export function AddContacts({ campaign }: { campaign: Campaign }) {
       <p className="ui-body">
         {lw("campaigns.add.text")}{" "}
         <TextLink asChild>
-          <Link to="/review">{lw("campaigns.add.review")}</Link>
+          <Link to={APP_ROUTES.review}>{lw("campaigns.add.review")}</Link>
         </TextLink>
       </p>
       {mayAdd ? (
@@ -162,7 +163,7 @@ export function AddContacts({ campaign }: { campaign: Campaign }) {
             {lw("campaigns.add.person")}
           </Button>
           <Button asChild>
-            <Link to="/companies/import">{lw("campaigns.add.import")}</Link>
+            <Link to={APP_ROUTES.importCompanies}>{lw("campaigns.add.import")}</Link>
           </Button>
         </div>
       ) : null}

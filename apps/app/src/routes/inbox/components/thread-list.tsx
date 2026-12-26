@@ -10,6 +10,7 @@
  */
 import { Button, EmptyState, List, ListRow, Loading, StatusChip } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import {
   useMailboxes,
   useProspects,
@@ -86,13 +87,13 @@ function EmptyList({ filters, search }: ThreadListProps) {
   if (!searching && noMailbox)
     action = (
       <Button asChild variant="primary">
-        <Link to="/mailboxes/connect">{iw("empty.connect")}</Link>
+        <Link to={APP_ROUTES.connectMailbox}>{iw("empty.connect")}</Link>
       </Button>
     );
   else if (!searching && filters.filter !== "all")
     action = (
       <Button asChild variant="secondary">
-        <Link to="/inbox" search={{ ...search, filter: "all" }}>
+        <Link to={APP_ROUTES.inbox} search={{ ...search, filter: "all" }}>
           {iw("empty.showAll")}
         </Link>
       </Button>
@@ -129,7 +130,7 @@ export function ThreadList({ filters, search }: ThreadListProps) {
             current={thread.id === search.thread}
             unread={thread.needsReply}
           >
-            <Link to="/inbox" search={{ ...search, thread: thread.id }} />
+            <Link to={APP_ROUTES.inbox} search={{ ...search, thread: thread.id }} />
           </ListRow>
         ))}
       </List>

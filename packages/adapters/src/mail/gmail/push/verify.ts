@@ -8,6 +8,7 @@
  * and the push is ignored; the body is parsed only after this passes.
  */
 import { AppError } from "@ce/core/errors";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { z } from "zod";
 import { fromBase64Url, textBytes } from "../base64.ts";
 import { GMAIL_ERRORS } from "../errors.ts";
@@ -15,7 +16,6 @@ import { googleKey } from "./jwks.ts";
 
 const ISSUERS = ["https://accounts.google.com", "accounts.google.com"];
 const SERVICE_ACCOUNT = /^[^@\s]+@[^@\s]+\.gserviceaccount\.com$/;
-const MS_PER_SECOND = 1000;
 
 const headerSchema = z.object({ alg: z.literal("RS256"), kid: z.string().min(1) });
 const claimsSchema = z.object({

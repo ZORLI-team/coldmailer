@@ -4,6 +4,7 @@
 // campaign; the refusal names the day they may. Local D1, the fake clock.
 import { COOLDOWN_AFTER_SEQUENCE_DAYS } from "@ce/core/constants";
 import { newId, type Id } from "@ce/core/ids";
+import { MS_PER_DAY } from "@ce/core/time";
 import { enrollments, eq, messages } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import {
@@ -21,7 +22,6 @@ import { cooldownOf } from "./index.ts";
 useReview();
 useRecordedWorkflows();
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const COOLDOWN_MS = COOLDOWN_AFTER_SEQUENCE_DAYS * MS_PER_DAY;
 
 /** A contact approved into a launched campaign whose enrolment a person then stopped. */

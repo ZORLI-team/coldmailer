@@ -2,6 +2,7 @@
 import { TextLink, WhyDisclosure } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { formatDay, formatMoment } from "../../../lib/format.ts";
 import type { TaskDetail } from "../queries.ts";
 import { agentOf, statusLabel } from "./labels.ts";
@@ -37,7 +38,7 @@ function Others({ heading, tasks }: { heading: string; tasks: TaskDetail["waitsF
             <TextLink asChild standalone>
               <Link
                 from="/tasks/"
-                to="/tasks"
+                to={APP_ROUTES.tasks}
                 search={(now) => ({ ...now, task: id })}
                 resetScroll={false}
               >
@@ -72,7 +73,7 @@ export function TaskAbout({ task }: { task: TaskDetail }) {
         {task.rule === null ? null : (
           <Fact label={tkw("fact.rule")}>
             <TextLink asChild standalone>
-              <Link to="/settings/task-rules/$id" params={{ id: task.rule.id }}>
+              <Link to={APP_ROUTES.taskRule} params={{ id: task.rule.id }}>
                 {task.rule.name}
               </Link>
             </TextLink>
@@ -86,14 +87,14 @@ export function TaskAbout({ task }: { task: TaskDetail }) {
           <Fact label={tkw("fact.about")}>
             {companyId === null ? null : (
               <TextLink asChild standalone>
-                <Link to="/companies/$id" params={{ id: companyId }}>
+                <Link to={APP_ROUTES.company} params={{ id: companyId }}>
                   {tkw("fact.company")}
                 </Link>
               </TextLink>
             )}
             {threadId === null ? null : (
               <TextLink asChild standalone>
-                <Link to="/inbox" search={{ thread: threadId }}>
+                <Link to={APP_ROUTES.inbox} search={{ thread: threadId }}>
                   {tkw("fact.thread")}
                 </Link>
               </TextLink>

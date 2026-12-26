@@ -15,14 +15,13 @@ import { database } from "../../features/inbox/fixtures/inbox.ts";
 import { storedWorkspace } from "../../platform/provisioning/index.ts";
 import { createLogger } from "@ce/core/logger";
 import { newId } from "@ce/core/ids";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { saveAgentClient, savedAgentClient } from "../agent-client.ts";
 import { MCP_PATH } from "../stack.ts";
 
 export const ENDPOINT = `${API_ORIGIN}${MCP_PATH}`;
 export const TOKEN_URL = `${API_ORIGIN}/v1/mcp/token`;
 export const METADATA_URL = `${API_ORIGIN}/.well-known/oauth-protected-resource${MCP_PATH}`;
-
-const SECONDS = 1000;
 
 /** The BuildBase agent client (CR-111) BuildBase signs its token requests with. Fake values. */
 export const AGENT_CLIENT = Object.freeze({
@@ -85,7 +84,7 @@ export interface GrantOptions {
 /** BuildBase asking the API for `user`'s agent token; a new BuildBase session per grant. */
 export async function requestToken(api: WebhooksApi, user: FakeUser, options: GrantOptions = {}) {
   if (options.ensureClient !== false) await ensureAgentClient(api);
-  const now = Math.floor(Date.now() / SECONDS);
+  const now = Math.floor(Date.now() / MS_PER_SECOND);
   const jwt = await platformJwt(
     {
       id: user._id,

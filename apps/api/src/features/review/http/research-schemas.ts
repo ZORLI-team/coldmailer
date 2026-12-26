@@ -1,14 +1,13 @@
 /** Request and answer schemas of a persona's research beyond calibration (CR-121). */
 import { RESEARCH_BATCH_MAX_COMPANIES } from "@ce/core/constants";
+import { idPattern } from "@ce/core/ids";
 import { z } from "@hono/zod-openapi";
 import { BATCH_STOP_REASONS, ITEM_OUTCOMES } from "../research/outcomes.ts";
-
-const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
 
 export const researchInputSchema = z
   .strictObject({
     companyIds: z
-      .array(z.string().regex(new RegExp(`^co_${ULID}$`)))
+      .array(z.string().regex(idPattern("co")))
       .min(1)
       .max(RESEARCH_BATCH_MAX_COMPANIES)
       .optional()

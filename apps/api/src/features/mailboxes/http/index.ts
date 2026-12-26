@@ -9,7 +9,6 @@ import {
   startOAuthRoute,
 } from "./routes.ts";
 
-export { MAILBOXES_CONNECT, MAILBOXES_READ } from "./routes.ts";
 export { setMailboxesClock } from "./context.ts";
 
 export const mailboxRoutes: readonly ApiRoute[] = [

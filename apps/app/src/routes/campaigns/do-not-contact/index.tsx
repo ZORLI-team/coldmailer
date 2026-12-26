@@ -22,6 +22,7 @@ import {
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type SyntheticEvent } from "react";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { lw } from "../components/messages.ts";
 import { dateOf } from "../../sequences/components/labels.ts";
@@ -112,7 +113,7 @@ function DoNotContactScreen() {
   return (
     <div className="ce-app-page ce-sequence">
       <PageHeader
-        back={<Link to="/campaigns">{lw("campaigns.back")}</Link>}
+        back={<Link to={APP_ROUTES.campaigns}>{lw("campaigns.back")}</Link>}
         title={lw("campaigns.dnc.title")}
         text={lw("campaigns.dnc.text")}
       />

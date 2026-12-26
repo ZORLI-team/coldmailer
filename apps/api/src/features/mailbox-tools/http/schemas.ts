@@ -1,10 +1,11 @@
 /** Request and answer schemas of the mailbox tools' routes (CR-163). */
 import { SIGNATURE_MAX_CHARACTERS } from "@ce/core/constants";
 import { isSignatureTemplate } from "@ce/core/templates";
+import { idPattern } from "@ce/core/ids";
 import { z } from "@hono/zod-openapi";
 import { mailboxHealthSchema } from "../../mailbox-health/http/schemas.ts";
 
-const mailboxId = z.string().regex(/^mbx_[0-9A-HJKMNP-TV-Z]{26}$/);
+const mailboxId = z.string().regex(idPattern("mbx"));
 const NO_CONTROL = /^[^\p{Cc}]*$/u;
 
 const savedSignature = z.object({
@@ -54,28 +55,20 @@ export const saveSignatureSchema = z
 
 export const testEmailSchema = z
   .strictObject({
-    sequenceId: z
-      .string()
-      .regex(/^seq_[0-9A-HJKMNP-TV-Z]{26}$/)
-      .optional()
-      .openapi({
-        description:
-          "Sends one of this sequence's emails; left out, a short message that checks the mailbox.",
-      }),
+    sequenceId: z.string().regex(idPattern("seq")).optional().openapi({
+      description:
+        "Sends one of this sequence's emails; left out, a short message that checks the mailbox.",
+    }),
     position: z
       .number()
       .int()
       .positive()
       .optional()
       .openapi({ description: "Which of the sequence's emails; the first when left out." }),
-    contactId: z
-      .string()
-      .regex(/^ct_[0-9A-HJKMNP-TV-Z]{26}$/)
-      .optional()
-      .openapi({
-        description:
-          "Fills the email for this contact, with the first email written for them; left out, sample values. The email still goes only to you.",
-      }),
+    contactId: z.string().regex(idPattern("ct")).optional().openapi({
+      description:
+        "Fills the email for this contact, with the first email written for them; left out, sample values. The email still goes only to you.",
+    }),
   })
   .refine((body) => body.sequenceId !== undefined || body.position === undefined, {
     error: "name the sequence the position is in",

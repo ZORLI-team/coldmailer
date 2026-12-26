@@ -5,6 +5,7 @@
 // correlation and causation ids (CL-EVENT-04).
 import { createEvent, getEvent } from "@ce/core/events";
 import { newId, type Id } from "@ce/core/ids";
+import { MS_PER_HOUR } from "@ce/core/time";
 import { describe, expect, it } from "vitest";
 import { deliver } from "../../events/fixtures/messages.ts";
 import { testRuntime } from "../../events/fixtures/runtime.ts";
@@ -15,7 +16,6 @@ import {
   connect,
   eventsOf,
   fireAlarm,
-  MS_PER_HOUR,
   provisionedWorkspace,
   providerApp,
   refresher,

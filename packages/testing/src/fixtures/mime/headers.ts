@@ -3,6 +3,7 @@
  * lines, quoted-printable and base64 bodies, and Message-IDs in the shapes
  * real mail clients use. Lines end in CRLF, as on the wire.
  */
+import { MINUTES_PER_HOUR, MS_PER_MINUTE } from "@ce/core/time";
 
 export const CRLF = "\r\n";
 
@@ -13,8 +14,6 @@ export interface MimeParty {
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const MINUTES_PER_HOUR = 60;
-const MS_PER_MINUTE = 60_000;
 
 function two(value: number): string {
   return String(value).padStart(2, "0");
@@ -43,10 +42,13 @@ export function parties(people: readonly MimeParty[]): string {
   return people.map(party).join(", ");
 }
 
+/** 32 letters, so that every one is as likely: a byte holds a whole number of them. */
+const TOKEN_LETTERS = "abcdefghijklmnopqrstuvwxyz012345";
+
 /** A random token for Message-IDs and boundaries. */
 export function token(length = 24): string {
   const bytes = crypto.getRandomValues(new Uint8Array(length));
-  return [...bytes].map((byte) => (byte % 36).toString(36)).join("");
+  return [...bytes].map((byte) => TOKEN_LETTERS.charAt(byte & (TOKEN_LETTERS.length - 1))).join("");
 }
 
 /** The domain of an address. */

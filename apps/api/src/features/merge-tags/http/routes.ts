@@ -3,6 +3,13 @@
  * Reading takes `resources.read`, saving `mailboxes.connect`, as signatures do.
  */
 import { parseId } from "@ce/core/ids";
+import { MAILBOXES_CONNECT, RESOURCES_READ } from "@ce/core/permissions";
+import {
+  jsonResponse,
+  jsonBody,
+  NOT_SIGNED_IN,
+  signInRefusals,
+} from "../../../http/routes/platform/responses.ts";
 import { createRoute } from "@hono/zod-openapi";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
@@ -17,16 +24,8 @@ import {
   senderDetailsSchema,
 } from "./schemas.ts";
 
-export const MAILBOXES_READ = "resources.read";
-export const MAILBOXES_CONNECT = "mailboxes.connect";
-
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-
 export const listSenderDetailsRoute = defineRoute({
-  permission: MAILBOXES_READ,
+  permission: RESOURCES_READ,
   route: createRoute({
     method: "get",
     path: "/sender-details",
@@ -36,9 +35,11 @@ export const listSenderDetailsRoute = defineRoute({
     description:
       "What the {{sender_...}} tags say in an email, footer or signature that leaves from each mailbox you can send from.",
     responses: {
-      200: json("The details, by mailbox; blank where none are saved.", senderDetailsListSchema),
-      401: errorResponse("Not signed in."),
-      403: errorResponse("Missing the `resources.read` permission."),
+      200: jsonResponse(
+        "The details, by mailbox; blank where none are saved.",
+        senderDetailsListSchema,
+      ),
+      ...signInRefusals(RESOURCES_READ),
     },
   }),
   handler: async (c) => {
@@ -77,15 +78,12 @@ export const saveSenderDetailsRoute = defineRoute({
       "Replaces them all. Used from the next email on, in signatures, footers and sequences already running.",
     request: {
       params: mailboxIdParamsSchema,
-      body: {
-        required: true,
-        content: { "application/json": { schema: saveSenderDetailsSchema } },
-      },
+      body: jsonBody(saveSenderDetailsSchema),
     },
     responses: {
-      200: json("The details as saved.", senderDetailsSchema),
+      200: jsonResponse("The details as saved.", senderDetailsSchema),
       400: errorResponse("A value is too long or not one line, or a tag's name is not allowed."),
-      401: errorResponse("Not signed in."),
+      401: NOT_SIGNED_IN,
       403: errorResponse(
         "Missing `mailboxes.connect`, or someone else connected the mailbox and you are not an Owner or Admin (`sender_details.not_allowed`).",
       ),

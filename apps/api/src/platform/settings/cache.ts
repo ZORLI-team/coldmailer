@@ -6,9 +6,8 @@
  * gone within that time. KV is never the source of truth: a miss reads D1.
  */
 import { SETTINGS_CACHE_SECONDS } from "@ce/core/constants";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { z } from "zod";
-
-const MS_PER_SECOND = 1000;
 
 /** `instance`, or the workspace id of an override. */
 export type SettingsAccount = string;

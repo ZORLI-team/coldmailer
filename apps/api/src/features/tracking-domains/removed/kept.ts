@@ -4,6 +4,7 @@
  */
 import { TRACKING_DOMAIN_REMOVED_KEEP_DAYS } from "@ce/core/constants";
 import { toAppError } from "@ce/core/errors";
+import { MS_PER_DAY } from "@ce/core/time";
 import { and, eq, isNotNull, trackingHostnames, type Database, type Row } from "@ce/db";
 // Not the feature index: the suppression feature imports the tracking domains' index.
 import { UNSUBSCRIBE_PATH } from "../../suppression/headers.ts";
@@ -15,8 +16,6 @@ type HostnameRow = Row<typeof trackingHostnames>;
 
 /** A hostname entry kept after its domain was removed. */
 export type KeptHostname = HostnameRow & { removedAt: number; customHostnameId: string };
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /** The paths a removed domain's hostname still serves: unsubscribe links only. */
 export const REMOVED_HOST_PATHS: readonly string[] = Object.freeze([`${UNSUBSCRIBE_PATH}/`]);

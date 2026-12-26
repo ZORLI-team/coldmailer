@@ -1,5 +1,7 @@
 /** `GET /v1/search` (AC-F028-3): threads whose messages match, newest first. */
 import { createRoute } from "@hono/zod-openapi";
+import { THREADS_READ_SHARED } from "@ce/core/permissions";
+import { jsonResponse, signInRefusals } from "../../../http/routes/platform/responses.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { listThreads } from "../list.ts";
@@ -7,10 +9,9 @@ import { parseSearch, searchConditions } from "../search.ts";
 import { readable } from "../visible.ts";
 import { chosen, inboxOf, withAddresses } from "./context.ts";
 import { searchQuerySchema, threadPageRecord, threadPageSchema } from "./schemas.ts";
-import { THREADS_READ } from "./thread-routes.ts";
 
 export const searchThreadsRoute = defineRoute({
-  permission: THREADS_READ,
+  permission: THREADS_READ_SHARED,
   route: createRoute({
     method: "get",
     path: "/",
@@ -19,13 +20,9 @@ export const searchThreadsRoute = defineRoute({
     summary: "Search the threads of the mailboxes you may read",
     request: { query: searchQuerySchema },
     responses: {
-      200: {
-        description: "A page of matching threads, newest activity first.",
-        content: { "application/json": { schema: threadPageSchema } },
-      },
+      200: jsonResponse("A page of matching threads, newest activity first.", threadPageSchema),
       400: errorResponse("The query, a filter or the cursor is invalid."),
-      401: errorResponse("Not signed in."),
-      403: errorResponse("Missing the `threads.read_shared` permission."),
+      ...signInRefusals(THREADS_READ_SHARED),
     },
   }),
   handler: async (c) => {

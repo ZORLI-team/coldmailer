@@ -9,6 +9,7 @@
  */
 import { createLogger } from "@ce/core/logger";
 import { newId, type Id } from "@ce/core/ids";
+import { MS_PER_HOUR } from "@ce/core/time";
 import {
   asc,
   eq,
@@ -27,7 +28,6 @@ import { coordinatorFor } from "../../../objects/mailbox-coordinator/client.ts";
 import {
   clock,
   db,
-  MS_PER_HOUR,
   providerApp,
   provisionedWorkspace,
   queues,

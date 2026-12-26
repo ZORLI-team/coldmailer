@@ -7,6 +7,7 @@
 import { Button, List, ListRow } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { rw } from "./messages.ts";
 import { useQueuePage, type QueueItem } from "../queries.ts";
 
@@ -32,7 +33,7 @@ function Rows({ items, current }: { items: readonly QueueItem[]; current: string
           sub={who(item)}
           score={item.score === null ? undefined : String(item.score)}
         >
-          <Link to="/review" search={{ contact: item.contactId }} />
+          <Link to={APP_ROUTES.review} search={{ contact: item.contactId }} />
         </ListRow>
       ))}
     </>

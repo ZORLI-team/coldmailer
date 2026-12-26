@@ -7,6 +7,7 @@
  */
 import { Button, Icon, NavItem } from "@ce/ui";
 import { Link, useRouterState } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { mainNav, navEntryOf } from "../../config/nav.ts";
 import { t } from "../../messages/index.ts";
 import { st } from "./messages.ts";
@@ -64,7 +65,7 @@ export function PhoneTabBar({ onOpenMenu }: PhoneBarProps) {
             {...counts(entry.id)}
           >
             {entry.to === undefined ? (
-              <Link to="/$section" params={{ section: entry.id }} />
+              <Link to={APP_ROUTES.section} params={{ section: entry.id }} />
             ) : (
               <Link to={entry.to} activeOptions={{ exact: true }} />
             )}

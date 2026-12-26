@@ -7,6 +7,7 @@
  */
 import { ActionCard, ActionCardGrid } from "@ce/ui/patterns";
 import { Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { AgentPrompt } from "../../../../components/guide/agent-prompt.tsx";
 import { GuidePanel } from "../../../../components/guide/guide-panel.tsx";
 import { GUIDES } from "../../../../components/guide/links.ts";
@@ -50,7 +51,7 @@ export function ConnectHelp({ provider, step }: { provider: Provider | undefined
             {OTHERS.filter((other) => other !== provider).map((other) => (
               <li key={other}>
                 <ActionCard asChild title={mt(OTHER_WORDS[other])}>
-                  <Link to="/mailboxes/connect" search={{ provider: other }} />
+                  <Link to={APP_ROUTES.connectMailbox} search={{ provider: other }} />
                 </ActionCard>
               </li>
             ))}

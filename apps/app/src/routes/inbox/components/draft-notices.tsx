@@ -1,6 +1,7 @@
 /** What the composer says above a draft: what failed, what stopped it, and what an agent was asked. */
 import { Notice, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import type { Draft } from "../queries.ts";
 import { checkKey } from "./labels.ts";
 import { iw } from "./messages.ts";
@@ -14,7 +15,7 @@ export function Rewriting({ rewriting }: Pick<Draft, "rewriting">) {
       title={iw("inbox.rewriting.title")}
       actions={
         <TextLink asChild standalone>
-          <Link to="/tasks" search={{ group: "waiting", task: rewriting.taskId }}>
+          <Link to={APP_ROUTES.tasks} search={{ group: "waiting", task: rewriting.taskId }}>
             {iw("inbox.rewriting.task")}
           </Link>
         </TextLink>

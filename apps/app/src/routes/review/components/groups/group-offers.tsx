@@ -1,9 +1,11 @@
 /** Above the review list (CR-185): first emails that may be approved together, and a group being read. */
 import { EMAIL_GROUP_SAMPLE } from "@ce/core/constants";
+import { DRAFTS_APPROVE } from "@ce/core/permissions";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { Button } from "@ce/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
-import { DRAFTS_APPROVE, useHolds } from "../../../../lib/access.ts";
+import { useHolds } from "../../../../lib/access.ts";
 import { useEmailGroups, useGroupChanges, type EmailGroups } from "../../queries.ts";
 import { rw } from "../messages.ts";
 
@@ -29,7 +31,7 @@ function Offer({ offer: { campaignId, campaignName, writtenWith, emails } }: { o
             { body: { campaignId, writtenWith } },
             {
               onSuccess: ({ id }) => {
-                void navigate({ to: "/review", search: { group: id } });
+                void navigate({ to: APP_ROUTES.review, search: { group: id } });
               },
             },
           );
@@ -46,7 +48,7 @@ function BeingRead({ group: { id, campaignName, emails } }: { group: Summary }) 
     <div className="ce-review__group">
       <h2 className="ui-label">{rw("group.going", { count: emails, campaign: campaignName })}</h2>
       <Button asChild>
-        <Link to="/review" search={{ group: id }}>
+        <Link to={APP_ROUTES.review} search={{ group: id }}>
           {rw("group.open")}
         </Link>
       </Button>
@@ -62,7 +64,7 @@ function Earlier({ groups }: { groups: readonly Summary[] }) {
       <ul>
         {groups.map(({ id, campaignName, emails, status }) => (
           <li key={id}>
-            <Link to="/review" search={{ group: id }}>
+            <Link to={APP_ROUTES.review} search={{ group: id }}>
               {rw("group.earlierOne", { count: emails, campaign: campaignName })}
             </Link>
             {`: ${rw(`group.status.${status}`)}`}

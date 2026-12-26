@@ -5,9 +5,8 @@
  * id of the request, event chain or job that made the call goes with it.
  */
 import { OUTBOUND_HTTP_TIMEOUT_SECONDS } from "@ce/core/constants";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { CORRELATION_HEADER } from "../http/middleware/correlation.ts";
-
-const MS_PER_SECOND = 1000;
 
 export type Fetch = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 

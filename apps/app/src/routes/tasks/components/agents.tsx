@@ -7,11 +7,13 @@ import { Button, Loading, Notice, StatusChip, TextLink, toast } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useSaaSAuth } from "@buildbase/sdk/react";
+import { DRAFTS_APPROVE } from "@ce/core/permissions";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
 import { TwoWays } from "../../../components/guide/two-ways.tsx";
 import { AGENT_PATH } from "../../../components/layout/app-nav.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
-import { DRAFTS_APPROVE, useHolds } from "../../../lib/access.ts";
+import { useHolds } from "../../../lib/access.ts";
 import { formatMoment } from "../../../lib/format.ts";
 import {
   useAgentChanges,
@@ -122,7 +124,11 @@ function AgentRow({
             {tasks.map((task) => (
               <li key={task.id}>
                 <TextLink asChild standalone>
-                  <Link to="/tasks" search={{ tab: "agents", task: task.id }} resetScroll={false}>
+                  <Link
+                    to={APP_ROUTES.tasks}
+                    search={{ tab: "agents", task: task.id }}
+                    resetScroll={false}
+                  >
                     {task.title}
                   </Link>
                 </TextLink>

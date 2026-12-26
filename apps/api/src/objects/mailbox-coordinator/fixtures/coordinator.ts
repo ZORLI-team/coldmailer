@@ -9,6 +9,7 @@
  */
 import { createLogger } from "@ce/core/logger";
 import { newId, type Id } from "@ce/core/ids";
+import { MS_PER_HOUR, MS_PER_SECOND } from "@ce/core/time";
 import {
   asc,
   auditLog,
@@ -44,8 +45,6 @@ import { OAUTH_PROVIDERS } from "../state.ts";
 import { saveMailboxTokens } from "../tokens.ts";
 
 export const START = Date.UTC(2100, 0, 4, 9);
-export const MS_PER_SECOND = 1000;
-export const MS_PER_HOUR = 3_600_000;
 const TOKEN_LIFETIME_S = MS_PER_HOUR / MS_PER_SECOND;
 export const clock = new FakeClock(START);
 export const queues = recordingQueues();

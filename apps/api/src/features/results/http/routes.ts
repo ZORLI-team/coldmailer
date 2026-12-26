@@ -6,8 +6,10 @@
  */
 import { createRoute } from "@hono/zod-openapi";
 import type { Context } from "hono";
+import { RESOURCES_READ, THREADS_READ_SHARED } from "@ce/core/permissions";
+import { jsonResponse, signInRefusals } from "../../../http/routes/platform/responses.ts";
 import { createEventRuntime } from "../../../events/runtime.ts";
-import { defineRoute } from "../../../http/registry.ts";
+import { defineRoute, type Permission } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import type { AppEnv } from "../../../http/types.ts";
 import { signedInUser } from "../../../platform/ownership/http/viewer.ts";
@@ -22,17 +24,10 @@ import {
   resultThreadsSchema,
 } from "./schemas.ts";
 
-const RESOURCES_READ = "resources.read";
-const THREADS_READ = "threads.read_shared";
 const TAGS = ["results"];
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-const refusals = (permission: string) => ({
+const refusals = (permission: Permission) => ({
   400: errorResponse("The query is not valid."),
-  401: errorResponse("Not signed in."),
-  403: errorResponse(`Missing \`${permission}\`.`),
+  ...signInRefusals(permission),
 });
 
 let clock: () => number = Date.now;
@@ -72,7 +67,7 @@ export const getResultsRoute = defineRoute({
     description:
       "Counted from the send, reply and approval events; opens and clicks are never counted.",
     request: { query: resultsQuerySchema },
-    responses: { 200: json("The results.", resultsSchema), ...refusals(RESOURCES_READ) },
+    responses: { 200: jsonResponse("The results.", resultsSchema), ...refusals(RESOURCES_READ) },
   }),
   handler: async (c) => {
     const query = c.req.valid("query");
@@ -86,7 +81,7 @@ export const getResultsRoute = defineRoute({
 });
 
 export const getResultThreadsRoute = defineRoute({
-  permission: THREADS_READ,
+  permission: THREADS_READ_SHARED,
   route: createRoute({
     method: "get",
     path: "/threads",
@@ -95,8 +90,8 @@ export const getResultThreadsRoute = defineRoute({
     summary: "The threads behind one result, newest first",
     request: { query: resultThreadsQuerySchema },
     responses: {
-      200: json("A page of the threads counted.", resultThreadsSchema),
-      ...refusals(THREADS_READ),
+      200: jsonResponse("A page of the threads counted.", resultThreadsSchema),
+      ...refusals(THREADS_READ_SHARED),
     },
   }),
   handler: async (c) => {

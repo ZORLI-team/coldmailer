@@ -13,10 +13,6 @@ import { and, eq, resourceScopes, threads, type Database, type ScopedRepository 
 import { accessTo, type Viewer } from "../../platform/ownership/index.ts";
 import { APPROVAL_ERRORS } from "./errors.ts";
 
-export const DRAFTS_APPROVE = "drafts.approve" as const;
-export const DRAFTS_APPROVE_SHARED = "drafts.approve_shared" as const;
-export const MAILBOXES_SEND_SHARED = "mailboxes.send_shared" as const;
-
 export interface Approver {
   readonly viewer: Viewer;
   /** Holds `drafts.approve_shared` (Owners, Admins and Reviewers). */

@@ -16,6 +16,7 @@ import {
   toast,
 } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
+import { DATA_EXPORT } from "@ce/core/permissions";
 import { ConfirmDialog } from "../../../../components/confirm-dialog.tsx";
 import { ApiProblem, type ProblemError } from "../../../../components/problem/api-problem.tsx";
 import { useHolds } from "../../../../lib/access.ts";
@@ -31,7 +32,6 @@ import {
 } from "../queries.ts";
 import { drw } from "./messages.ts";
 
-const DATA_EXPORT = "data.export";
 const BYTES_PER_MEGABYTE = 1024 * 1024;
 
 function exportText(latest: DataExport | undefined): string {

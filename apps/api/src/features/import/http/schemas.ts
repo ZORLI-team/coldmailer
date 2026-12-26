@@ -6,15 +6,16 @@ import {
   IMPORT_ROWS_MAX,
 } from "@ce/core/constants";
 import { COMPANY_STAGES } from "@ce/core/places";
+import { idPattern } from "@ce/core/ids";
+import { SCHEDULING_PROVIDERS } from "@ce/core/kinds";
 import { z } from "@hono/zod-openapi";
 import { ownSignalSeenSchema, siteSignalSchema } from "../../site-signals/index.ts";
 import { IMPORT_FIELDS } from "../fields.ts";
 import { SKIP_REASONS } from "../rows.ts";
 import { contactSchema } from "./contact-schema.ts";
 
-const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
-const COMPANY_ID = new RegExp(`^co_${ULID}$`);
-const IMPORT_ID = new RegExp(`^cor_${ULID}$`);
+const COMPANY_ID = idPattern("co");
+const IMPORT_ID = idPattern("cor");
 
 export const companyParamsSchema = z.object({ id: z.string().regex(COMPANY_ID) });
 export const importParamsSchema = z.object({ id: z.string().regex(IMPORT_ID) });
@@ -182,7 +183,7 @@ export const companySchema = z
         startsAt: z.number().int().nullable().openapi({ description: "When it starts (Unix ms)." }),
         bookedAt: z.number().int(),
         contactId: z.string().nullable().openapi({ description: "Who booked, when known here." }),
-        provider: z.enum(["calcom", "calendly"]),
+        provider: z.enum(SCHEDULING_PROVIDERS),
       })
       .nullable()
       .openapi({

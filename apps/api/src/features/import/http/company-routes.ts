@@ -6,12 +6,14 @@
  */
 import { SEARCH_QUERY_MAX_CHARACTERS } from "@ce/core/constants";
 import { COMPANY_STAGES } from "@ce/core/places";
+import { RESOURCES_READ } from "@ce/core/permissions";
+import { jsonResponse, signInRefusals } from "../../../http/routes/platform/responses.ts";
 import { createRoute, z } from "@hono/zod-openapi";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { currentMeeting } from "../../bookings/read.ts";
 import { companyPage, companyWithPeople } from "../companies.ts";
-import { importsOf, RESOURCES_READ } from "./context.ts";
+import { importsOf } from "./context.ts";
 import {
   companyPageSchema,
   companyParamsSchema,
@@ -28,10 +30,6 @@ import {
 } from "../../site-signals/index.ts";
 
 const TAGS = ["companies"];
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
 
 /** `?q=`: only companies whose name or domain holds these words (CR-176). */
 const searchQuery = {
@@ -64,9 +62,11 @@ export const listCompaniesRoute = defineRoute({
         .extend(stageQuery),
     },
     responses: {
-      200: json("A page of companies, with the number of people known at each.", companyPageSchema),
-      401: errorResponse("Not signed in."),
-      403: errorResponse(`Missing \`${RESOURCES_READ}\`.`),
+      200: jsonResponse(
+        "A page of companies, with the number of people known at each.",
+        companyPageSchema,
+      ),
+      ...signInRefusals(RESOURCES_READ),
       422: errorResponse(
         "The own signal named is not in use in this workspace (`site_signal.unknown`).",
       ),
@@ -101,9 +101,8 @@ export const getCompanyRoute = defineRoute({
     summary: "One company and the people known there",
     request: { params: companyParamsSchema },
     responses: {
-      200: json("The company and its people.", companySchema),
-      401: errorResponse("Not signed in."),
-      403: errorResponse(`Missing \`${RESOURCES_READ}\`.`),
+      200: jsonResponse("The company and its people.", companySchema),
+      ...signInRefusals(RESOURCES_READ),
       404: errorResponse("No such company in this workspace (`company.not_found`)."),
     },
   }),

@@ -16,10 +16,9 @@ import { CATCHUP_SYNC_MINUTES } from "@ce/core/constants";
 import { toAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
+import { MS_PER_MINUTE } from "@ce/core/time";
 import type { EventRuntime } from "../../../events/runtime.ts";
 import type { PacingState } from "./state.ts";
-
-const MS_PER_MINUTE = 60_000;
 
 export const CATCH_UP_INTERVAL_MS = CATCHUP_SYNC_MINUTES * MS_PER_MINUTE;
 

@@ -13,6 +13,7 @@ import {
 } from "@ce/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { mainNav } from "../../config/nav.ts";
 import { THEME_CHOICES, useTheme } from "../../lib/theme.tsx";
 import { t } from "../../messages/index.ts";
@@ -64,7 +65,7 @@ export function CommandMenu({ open, onOpenChange }: CommandMenuProps) {
               onSelect={() => {
                 run(() =>
                   entry.to === undefined
-                    ? navigate({ to: "/$section", params: { section: entry.id } })
+                    ? navigate({ to: APP_ROUTES.section, params: { section: entry.id } })
                     : navigate({ to: entry.to }),
                 );
               }}
@@ -75,7 +76,7 @@ export function CommandMenu({ open, onOpenChange }: CommandMenuProps) {
           ))}
           <CommandItem
             onSelect={() => {
-              run(() => navigate({ to: "/settings" }));
+              run(() => navigate({ to: APP_ROUTES.settings }));
             }}
           >
             <Icon name="settings" />

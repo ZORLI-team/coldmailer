@@ -6,6 +6,7 @@
 import { TRACKING_ACTIVITY_EVENTS_MAX } from "@ce/core/constants";
 import { newId, type Id } from "@ce/core/ids";
 import type { TrackingLabel } from "@ce/core/tracking-signals";
+import { MS_PER_DAY } from "@ce/core/time";
 import { messages, resourceScopes, trackingEvents } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import {
@@ -19,8 +20,6 @@ import {
 } from "../../mailboxes/fixtures/mailboxes-api.ts";
 
 useMailboxesApi();
-
-const DAY = 86_400_000;
 
 async function sentMessage(workspaceId: Id<"ws">, scope: "shared" | "personal") {
   const mailboxId = newId("mbx");
@@ -85,7 +84,7 @@ async function recorded(
           row.label === null ? null : row.label === "machine" ? "vendor_network" : "browser",
         signalsVersion: row.label === null ? null : 1,
         occurredAt: clock.now() + row.after,
-        expiresAt: clock.now() + 365 * DAY,
+        expiresAt: clock.now() + 365 * MS_PER_DAY,
       }),
     ),
   );

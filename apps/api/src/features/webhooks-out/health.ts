@@ -9,12 +9,12 @@
  */
 import { WEBHOOK_OUT_MAX_HOURS } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
+import { MS_PER_HOUR } from "@ce/core/time";
 import { and, auditLog, eq, webhookEndpoints, type Database, type ScopedQuery } from "@ce/db";
 import type { AttemptOutcome } from "./deliveries.ts";
 import type { EndpointRow } from "./endpoints.ts";
 import { subjectOf } from "./model.ts";
 
-const MS_PER_HOUR = 3_600_000;
 const SYSTEM = "system";
 
 export type EndpointHealth = Pick<EndpointRow, "id" | "status" | "failingSince">;

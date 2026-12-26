@@ -7,6 +7,8 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import { isId } from "@ce/core/ids";
+import { DEAD_LETTERS_REPLAY } from "@ce/core/permissions";
+import { signInRefusals } from "../platform/responses.ts";
 import { and, deadLetters, eq } from "@ce/db";
 import { createEventRuntime } from "../../../events/runtime.ts";
 import { replayDeadLetter } from "../../../events/dead-letters.ts";
@@ -15,8 +17,6 @@ import { errorResponse } from "../platform/error-schema.ts";
 import { callerOf } from "./caller.ts";
 import { EVENT_EXPLORER_ERRORS } from "./errors.ts";
 import { DEAD_LETTER_ID_SEPARATOR, deadLetterRecord, deadLetterSchema } from "./schemas.ts";
-
-export const DEAD_LETTERS_REPLAY = "dead_letters.replay";
 
 const HANDLER_NAME = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/;
 
@@ -53,8 +53,7 @@ export const replayDeadLetterRoute = defineRoute({
         content: { "application/json": { schema: z.object({ deadLetter: deadLetterSchema }) } },
       },
       400: errorResponse("The id is not a dead letter id."),
-      401: errorResponse("Not signed in."),
-      403: errorResponse("Missing the `dead_letters.replay` permission."),
+      ...signInRefusals(DEAD_LETTERS_REPLAY),
       404: errorResponse("No such dead letter in this workspace."),
       409: errorResponse("Already replayed, or there is no readable event to send."),
     },

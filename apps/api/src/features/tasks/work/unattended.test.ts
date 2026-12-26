@@ -5,6 +5,7 @@ import type { EventEnvelope } from "@ce/core/events";
 import { eq, outboxEvents } from "@ce/db";
 import { createLogger } from "@ce/core/logger";
 import { newId, type Id } from "@ce/core/ids";
+import { MS_PER_HOUR } from "@ce/core/time";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { createEventRuntime } from "../../../events/runtime.ts";
@@ -27,10 +28,8 @@ import { tellUnattended } from "./unattended.ts";
 
 useTasksApi();
 
-const HOUR = 3_600_000;
-
 async function look(hoursLater: number): Promise<void> {
-  clock.advance(hoursLater * HOUR);
+  clock.advance(hoursLater * MS_PER_HOUR);
   const runtime = createEventRuntime(env, { now: () => clock.now(), producers: queues.producers });
   await tellUnattended(
     runtime,
@@ -80,7 +79,7 @@ describe("work that waits with no agent", () => {
   it("CR-186 nobody is told while an agent asks for work", async () => {
     const { workspaceId, person } = await team();
     await addTask(person);
-    clock.advance(1.5 * HOUR);
+    clock.advance(1.5 * MS_PER_HOUR);
     await new Worker(person).take();
     await addTask(person, { title: "Another" });
     await look(1);
@@ -95,7 +94,7 @@ describe("work that waits with no agent", () => {
     await new Worker(person).take();
     await addTask(person, { title: "Another" });
     expect(await agents()).toMatchObject({ connected: true, waiting: 0 });
-    clock.advance(3 * HOUR);
+    clock.advance(3 * MS_PER_HOUR);
     expect((await agents()).connected).toBe(true);
     expect((await agents()).waiting).toBeGreaterThan(0);
   });

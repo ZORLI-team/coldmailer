@@ -4,10 +4,9 @@
  * the sum. Every day of the period is in the answer, quiet ones with zeros.
  */
 import { and, eq, gte, resultCounts, type ScopedRepository } from "@ce/db";
+import { MS_PER_DAY } from "@ce/core/time";
 import { ALL_CAMPAIGNS, dayOf } from "./keys.ts";
 import type { ResultsQuery } from "./view.ts";
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export interface DayCounts {
   /** The UTC day, `YYYY-MM-DD`. */

@@ -6,12 +6,14 @@
  * rejecting and undoing a rejection, settling a stuck message and taking a
  * domain off do-not-contact are an agent's too (CR-125).
  */
+import { APP_ROUTES } from "@ce/core/app-routes";
+import { screenOf } from "./links.ts";
 import { action, link, read, tool, write, WHY, type AgentDecision } from "./decision-kinds.ts";
 import { TASKS } from "./decisions-tasks.ts";
 
-const PERSONA = "/personas/{id}";
-const REVIEW = "/review";
-const DNC = "/campaigns/do-not-contact";
+const PERSONA = screenOf(APP_ROUTES.persona);
+const REVIEW = APP_ROUTES.review;
+const DNC = APP_ROUTES.doNotContact;
 const REJECTION = {
   name: "reject_angle",
   title: "Reject a contact's angle, or undo your rejection",
@@ -51,17 +53,17 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   createOffer: tool("write", "create_offer"),
   getOffer: tool("read", "get_offer"),
   saveOfferVersion: tool("write", "update_offer"),
-  addApprovedAnswer: write("/offers/{id}", { group: action(ANSWERS, "add") }),
-  removeApprovedAnswer: write("/offers/{id}", { group: action(ANSWERS, "remove") }),
+  addApprovedAnswer: write(screenOf(APP_ROUTES.offer), { group: action(ANSWERS, "add") }),
+  removeApprovedAnswer: write(screenOf(APP_ROUTES.offer), { group: action(ANSWERS, "remove") }),
   // Archiving (CR-123, FLOW-9): hidden from lists, kept whole, refused while in use.
-  archiveOffer: archiving("/offers/{id}", "archive_offer"),
-  restoreOffer: archiving("/offers/{id}", "restore_offer"),
+  archiveOffer: archiving(screenOf(APP_ROUTES.offer), "archive_offer"),
+  restoreOffer: archiving(screenOf(APP_ROUTES.offer), "restore_offer"),
   archivePersona: archiving(PERSONA, "archive_persona"),
   restorePersona: archiving(PERSONA, "restore_persona"),
-  archiveSequence: archiving("/sequences/{id}", "archive_sequence"),
-  restoreSequence: archiving("/sequences/{id}", "restore_sequence"),
-  archiveCompany: archiving("/companies/{id}", "archive_company"),
-  restoreCompany: archiving("/companies/{id}", "restore_company"),
+  archiveSequence: archiving(screenOf(APP_ROUTES.sequence), "archive_sequence"),
+  restoreSequence: archiving(screenOf(APP_ROUTES.sequence), "restore_sequence"),
+  archiveCompany: archiving(screenOf(APP_ROUTES.company), "archive_company"),
+  restoreCompany: archiving(screenOf(APP_ROUTES.company), "restore_company"),
   // Personas (T-044).
   listPersonas: tool("read", "list_personas"),
   createPersona: tool("write", "create_persona"),
@@ -77,9 +79,9 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   createSequence: tool("write", "create_sequence"),
   getSequence: tool("read", "get_sequence"),
   saveSequenceVersion: tool("write", "update_sequence"),
-  enrolContact: link("/sequences", WHY.sends),
+  enrolContact: link(APP_ROUTES.sequences, WHY.sends),
   listEnrollments: read({ name: "list_sequence_contacts" }),
-  stopEnrollment: write("/sequences", { name: "stop_sequence_contact" }),
+  stopEnrollment: write(APP_ROUTES.sequences, { name: "stop_sequence_contact" }),
   // Companies and imports (T-047).
   listCompanies: tool("read", "list_companies"),
   getCompany: tool("read", "get_company"),
@@ -94,10 +96,10 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   // Fit scoring (T-049).
   listRejectedCompanies: read(),
   getCompanyFit: read(),
-  moveBackCompany: write("/companies/{companyId}", { name: "move_back_company" }),
+  moveBackCompany: write(screenOf(APP_ROUTES.company, "companyId"), { name: "move_back_company" }),
   // Contact finding (T-050).
   listContactEmails: read(),
-  updateContact: write("/companies", { name: "update_contact" }),
+  updateContact: write(APP_ROUTES.companies, { name: "update_contact" }),
   // Review (T-052): approving enrols contacts, a person's click; rejecting sends nothing (CR-125),
   // nor does improving the email first (CR-163), which still waits for that click.
   listReviewQueue: tool("read", "list_review_queue"),
@@ -153,13 +155,17 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   getSendSchedule: read({ name: "list_planned_emails" }),
   // Stuck sends (Needs a look): settled either way, a message is never sent again automatically.
   listStuckSends: read({ name: "list_stuck_messages" }),
-  settleStuckSend: write("/campaigns", { name: "settle_stuck_message" }),
+  settleStuckSend: write(APP_ROUTES.campaigns, { name: "settle_stuck_message" }),
   // Results (T-054).
   getResults: tool("read", "get_results"),
   listResultThreads: read(),
   // Link and open tracking (T-058).
   listTrackingControls: read(),
-  setCampaignTracking: write("/campaigns/{campaignId}", { group: action(TRACKING, "campaign") }),
-  setStepTracking: write("/sequences/{sequenceId}", { group: action(TRACKING, "step") }),
+  setCampaignTracking: write(screenOf(APP_ROUTES.campaign, "campaignId"), {
+    group: action(TRACKING, "campaign"),
+  }),
+  setStepTracking: write(screenOf(APP_ROUTES.sequence, "sequenceId"), {
+    group: action(TRACKING, "step"),
+  }),
   getMessageTrackingActivity: read(),
 });

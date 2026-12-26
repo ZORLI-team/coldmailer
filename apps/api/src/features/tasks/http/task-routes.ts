@@ -1,6 +1,8 @@
 /** Tasks for people and the app (CR-185), under `/v1/tasks`: list, add, read, edit and decide. */
 import { createRoute } from "@hono/zod-openapi";
 import { AppError } from "@ce/core/errors";
+import { DRAFTS_APPROVE, OFFERS_UPDATE, RESOURCES_READ } from "@ce/core/permissions";
+import { jsonResponse, jsonBody, signInRefusals } from "../../../http/routes/platform/responses.ts";
 import { defineRoute, type ApiRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { findTask } from "../change.ts";
@@ -11,19 +13,7 @@ import { TASK_ERRORS } from "../errors.ts";
 import { countTasks, listTasks } from "../list.ts";
 import { requestOf, rightsOf } from "./context.ts";
 import { decisionSchema, finishSchema } from "./decision-schemas.ts";
-import {
-  body,
-  DECIDE,
-  forbidden,
-  invalid,
-  json,
-  noTask,
-  READ,
-  signedOut,
-  TAGS,
-  taskChanged,
-  WORK,
-} from "./parts.ts";
+import { invalid, noTask, TAGS, taskChanged } from "./parts.ts";
 import {
   createdTaskSchema,
   createTaskSchema,
@@ -44,7 +34,7 @@ async function viewOf(context: TaskContext, task: TaskRow) {
 }
 
 const listRoute = defineRoute({
-  permission: READ,
+  permission: RESOURCES_READ,
   route: createRoute({
     method: "get",
     path: "/",
@@ -55,10 +45,9 @@ const listRoute = defineRoute({
       "Waiting tasks come in the order they are given out, the others newest first. A task that uses a mailbox's mail is listed only for people who may read that mailbox.",
     request: { query: listQuerySchema },
     responses: {
-      200: json("One page.", taskPageSchema),
+      200: jsonResponse("One page.", taskPageSchema),
       400: invalid,
-      401: signedOut,
-      403: forbidden(READ),
+      ...signInRefusals(RESOURCES_READ),
     },
   }),
   handler: async (c) => {
@@ -71,14 +60,17 @@ const listRoute = defineRoute({
 });
 
 const summaryRoute = defineRoute({
-  permission: READ,
+  permission: RESOURCES_READ,
   route: createRoute({
     method: "get",
     path: "/summary",
     operationId: "countTasks",
     tags: TAGS,
     summary: "Count the tasks in each group",
-    responses: { 200: json("The counts.", summarySchema), 401: signedOut, 403: forbidden(READ) },
+    responses: {
+      200: jsonResponse("The counts.", summarySchema),
+      ...signInRefusals(RESOURCES_READ),
+    },
   }),
   handler: async (c) => {
     const { context, viewer } = await requestOf(c);
@@ -97,7 +89,7 @@ const summaryRoute = defineRoute({
 
 const createTaskRoute = defineRoute({
   idempotent: true,
-  permission: WORK,
+  permission: OFFERS_UPDATE,
   route: createRoute({
     method: "post",
     path: "/",
@@ -106,13 +98,12 @@ const createTaskRoute = defineRoute({
     summary: "Add a task for the agents",
     description:
       "The same type, subject and cause are listed once: asking again answers the unfinished task, or a result of the last TASK_RESULT_REUSE_DAYS days.",
-    request: { body: body(createTaskSchema) },
+    request: { body: jsonBody(createTaskSchema) },
     responses: {
-      200: json("The same work was there already.", createdTaskSchema),
-      201: json("The task.", createdTaskSchema),
+      200: jsonResponse("The same work was there already.", createdTaskSchema),
+      201: jsonResponse("The task.", createdTaskSchema),
       400: invalid,
-      401: signedOut,
-      403: forbidden(WORK),
+      ...signInRefusals(OFFERS_UPDATE),
       404: errorResponse("No such task type (`task_type.not_found`)."),
       409: errorResponse("The type is switched off (`task_type.switched_off`)."),
       422: errorResponse(
@@ -130,7 +121,7 @@ const createTaskRoute = defineRoute({
 });
 
 const readRoute = defineRoute({
-  permission: READ,
+  permission: RESOURCES_READ,
   route: createRoute({
     method: "get",
     path: "/{taskId}",
@@ -139,10 +130,9 @@ const readRoute = defineRoute({
     summary: "Read a task: its details, its result so far and its history",
     request: { params: taskParamsSchema },
     responses: {
-      200: json("The task.", taskDetailSchema),
+      200: jsonResponse("The task.", taskDetailSchema),
       400: invalid,
-      401: signedOut,
-      403: forbidden(READ),
+      ...signInRefusals(RESOURCES_READ),
       404: noTask,
     },
   }),
@@ -155,7 +145,7 @@ const readRoute = defineRoute({
 });
 
 const editRoute = defineRoute({
-  permission: WORK,
+  permission: OFFERS_UPDATE,
   route: createRoute({
     method: "patch",
     path: "/{taskId}",
@@ -163,12 +153,11 @@ const editRoute = defineRoute({
     tags: TAGS,
     summary: "Change what an unfinished task says, its priority or its due time",
     description: "`top` puts it before every other task. A priority you set stays as you set it.",
-    request: { params: taskParamsSchema, body: body(editTaskSchema) },
+    request: { params: taskParamsSchema, body: jsonBody(editTaskSchema) },
     responses: {
-      200: json("The task.", taskSchema),
+      200: jsonResponse("The task.", taskSchema),
       400: invalid,
-      401: signedOut,
-      403: forbidden(WORK),
+      ...signInRefusals(OFFERS_UPDATE),
       404: noTask,
       409: taskChanged,
     },
@@ -182,7 +171,7 @@ const editRoute = defineRoute({
 });
 
 const decideRoute = defineRoute({
-  permission: DECIDE,
+  permission: DRAFTS_APPROVE,
   route: createRoute({
     method: "post",
     path: "/{taskId}/decision",
@@ -191,12 +180,11 @@ const decideRoute = defineRoute({
     summary: "Decide on a task: approve, ask for changes, reject, try again, take over or cancel",
     description:
       "`approve`, `ask_changes` and `reject` are for a result that waits for you; `try_again` for a task that stopped, with your answer in `note`; `do_it_myself`, `take_back` and `cancel` for one that is not finished; `reopen` for one that is.",
-    request: { params: taskParamsSchema, body: body(decisionSchema) },
+    request: { params: taskParamsSchema, body: jsonBody(decisionSchema) },
     responses: {
-      200: json("The task.", taskSchema),
+      200: jsonResponse("The task.", taskSchema),
       400: invalid,
-      401: signedOut,
-      403: forbidden(DECIDE),
+      ...signInRefusals(DRAFTS_APPROVE),
       404: noTask,
       409: taskChanged,
       422: errorResponse(
@@ -213,7 +201,7 @@ const decideRoute = defineRoute({
 });
 
 const finishRoute = defineRoute({
-  permission: DECIDE,
+  permission: DRAFTS_APPROVE,
   route: createRoute({
     method: "post",
     path: "/{taskId}/finish",
@@ -222,12 +210,11 @@ const finishRoute = defineRoute({
     summary: "Finish a task yourself with your own result",
     description:
       "Fields an agent already filled in need not be sent. Your own answers need no source.",
-    request: { params: taskParamsSchema, body: body(finishSchema) },
+    request: { params: taskParamsSchema, body: jsonBody(finishSchema) },
     responses: {
-      200: json("The task.", taskSchema),
+      200: jsonResponse("The task.", taskSchema),
       400: invalid,
-      401: signedOut,
-      403: forbidden(DECIDE),
+      ...signInRefusals(DRAFTS_APPROVE),
       404: noTask,
       409: taskChanged,
       422: errorResponse("Some fields need fixing (`task.result_needs_fixing`)."),

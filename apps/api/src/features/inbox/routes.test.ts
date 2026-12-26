@@ -1,14 +1,14 @@
 // T-034: the inbox API end to end in the Workers pool, with BuildBase (the
 // fake) deciding each caller's keys: the thread list over visible mailboxes
 // (AC-F028-1), counts from counters (AC-F028-2), search (AC-F028-3), a
-// thread's content behind `authorizeContentRead` (CR-028) and a person
-// picking the intent (CR-052).
+// thread's content behind `authorizeContentRead`, and a person picking the intent.
 import { INBOX_PAGE_SIZE } from "@ce/core/constants";
+import { MS_PER_HOUR } from "@ce/core/time";
 import { asc, auditLog, eq, outboxEvents, triageResults } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import { useWebhooksApi } from "../../http/routes/webhooks/buildbase/fixtures/webhooks-api.ts";
 import { isSuppressed } from "../suppression/index.ts";
-import { database, HOUR, mailboxOf, T0, team, type Team } from "./fixtures/inbox.ts";
+import { database, mailboxOf, T0, team, type Team } from "./fixtures/inbox.ts";
 import { consume, labelled, storedThread } from "./fixtures/threads.ts";
 
 const api = useWebhooksApi();
@@ -35,7 +35,7 @@ async function replyIn(
   text = "What does it cost?",
 ) {
   const thread = await storedThread(t.workspaceId, mailbox, `Hello from ${from}`, [
-    { direction: "outbound", from: mailbox.address, to: from, at: at - HOUR, text: "Hi" },
+    { direction: "outbound", from: mailbox.address, to: from, at: at - MS_PER_HOUR, text: "Hi" },
     { direction: "inbound", from, to: mailbox.address, at, text },
   ]);
   await consume(thread.matched);
@@ -50,8 +50,8 @@ describe("GET /v1/threads", () => {
     const mine = await mailboxOf(t.workspaceId, t.member, "personal");
     const theirs = await mailboxOf(t.workspaceId, t.colleague, "personal");
     const older = await replyIn(t, shared, "ana@fieldnote.co", T0);
-    const newer = await replyIn(t, mine, "tom@harbor.co", T0 + HOUR);
-    const hidden = await replyIn(t, theirs, "lena@lumen.co", T0 + 2 * HOUR);
+    const newer = await replyIn(t, mine, "tom@harbor.co", T0 + MS_PER_HOUR);
+    const hidden = await replyIn(t, theirs, "lena@lumen.co", T0 + 2 * MS_PER_HOUR);
 
     expect(ids(await page(t, t.member, "/v1/threads"))).toEqual([newer.threadId, older.threadId]);
     expect(ids(await page(t, t.member, "/v1/threads?view=mine"))).toEqual([newer.threadId]);
@@ -140,7 +140,7 @@ describe("GET /v1/threads/counts", () => {
     const shared = await mailboxOf(t.workspaceId, t.colleague, "shared");
     const mine = await mailboxOf(t.workspaceId, t.member, "personal");
     const one = await replyIn(t, shared, "ana@fieldnote.co", T0);
-    await replyIn(t, mine, "tom@harbor.co", T0 + HOUR);
+    await replyIn(t, mine, "tom@harbor.co", T0 + MS_PER_HOUR);
     await consume([
       await labelled(t.workspaceId, one, { status: "completed", intent: "interested" }),
     ]);

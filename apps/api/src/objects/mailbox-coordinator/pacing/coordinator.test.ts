@@ -9,6 +9,7 @@ import {
   SEND_SPACING_MIN_SECONDS,
 } from "@ce/core/constants";
 import { newId } from "@ce/core/ids";
+import { MS_PER_DAY, MS_PER_HOUR, MS_PER_SECOND } from "@ce/core/time";
 import { runInDurableObject } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import {
@@ -16,8 +17,6 @@ import {
   connect,
   eventsOf,
   fireAlarm,
-  MS_PER_HOUR,
-  MS_PER_SECOND,
   provisionedWorkspace,
   providerApp,
   queues,
@@ -25,7 +24,7 @@ import {
   useCoordinator,
 } from "../fixtures/coordinator.ts";
 import { idsOf, nextMorning, untrackedMailbox } from "./fixtures/pacing.ts";
-import { MS_PER_DAY, type SlotAnswer } from "./slots.ts";
+import { type SlotAnswer } from "./slots.ts";
 
 useCoordinator();
 

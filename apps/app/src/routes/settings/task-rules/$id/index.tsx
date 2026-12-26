@@ -2,9 +2,11 @@
 import { Loading, Notice, toast } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { APP_ROUTES } from "@ce/core/app-routes";
+import { OFFERS_UPDATE } from "@ce/core/permissions";
 import { PageHeader } from "../../../../components/layout/page-header.tsx";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
-import { OFFERS_UPDATE, useHolds } from "../../../../lib/access.ts";
+import { useHolds } from "../../../../lib/access.ts";
 import { formatDate } from "../../../../lib/format.ts";
 import { useTaskTypesStyles } from "../../../../styles/screens/task-types.ts";
 import { useTaskTypes, type TaskType } from "../../../tasks/queries.ts";
@@ -28,13 +30,13 @@ function EditRule({ rule, types }: { rule: TaskRule; types: readonly TaskType[] 
   const done = (words: string) => ({
     onSuccess: () => {
       toast(words);
-      void navigate({ to: "/settings/task-rules" });
+      void navigate({ to: APP_ROUTES.taskRules });
     },
   });
   return (
     <>
       <PageHeader
-        back={<Link to="/settings/task-rules">{trw("back")}</Link>}
+        back={<Link to={APP_ROUTES.taskRules}>{trw("back")}</Link>}
         title={rule.name}
         text={trw("edit.text", { date: formatDate(rule.changedAt) })}
         actions={
@@ -88,7 +90,7 @@ function TaskRuleScreen() {
     body = (
       <>
         <PageHeader
-          back={<Link to="/settings/task-rules">{trw("back")}</Link>}
+          back={<Link to={APP_ROUTES.taskRules}>{trw("back")}</Link>}
           title={trw("title")}
         />
         <ApiProblem

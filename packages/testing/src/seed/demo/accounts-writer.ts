@@ -12,6 +12,7 @@
  * changed and a promise removed. Rewritten on every seed.
  */
 import { createIdFactory } from "@ce/core/ids";
+import { MS_PER_DAY } from "@ce/core/time";
 import {
   accountCommitmentSuggestions,
   accountCommitments,
@@ -27,8 +28,6 @@ import { DEMO_EPOCH } from "./build.ts";
 import { historyRows } from "./history-rows.ts";
 import { demoMailboxId } from "./writers.ts";
 import type { DemoWriteContext, DemoWriter } from "./writers.ts";
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export const accountsWriter: DemoWriter = {
   name: "accounts",

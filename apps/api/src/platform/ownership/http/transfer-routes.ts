@@ -9,6 +9,13 @@
  */
 import { createRoute } from "@hono/zod-openapi";
 import { AppError } from "@ce/core/errors";
+import { OWNERSHIP_MANAGE } from "@ce/core/permissions";
+import {
+  jsonResponse,
+  jsonBody,
+  NOT_SIGNED_IN,
+  signInRefusals,
+} from "../../../http/routes/platform/responses.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { createEventRuntime } from "../../../events/runtime.ts";
@@ -23,7 +30,7 @@ import {
   transferPageSchema,
   transferQuerySchema,
 } from "./schemas.ts";
-import { OWNERSHIP_MANAGE, signedInUser } from "./viewer.ts";
+import { signedInUser } from "./viewer.ts";
 
 export const listTransfersRoute = defineRoute({
   permission: OWNERSHIP_MANAGE,
@@ -35,13 +42,9 @@ export const listTransfersRoute = defineRoute({
     summary: "List the items of members who left, waiting for a new owner",
     request: { query: transferQuerySchema },
     responses: {
-      200: {
-        description: "A page of items waiting for a new owner, by id.",
-        content: { "application/json": { schema: transferPageSchema } },
-      },
+      200: jsonResponse("A page of items waiting for a new owner, by id.", transferPageSchema),
       400: errorResponse("The cursor is invalid."),
-      401: errorResponse("Not signed in."),
-      403: errorResponse("Missing the `ownership.manage` permission."),
+      ...signInRefusals(OWNERSHIP_MANAGE),
     },
   }),
   handler: async (c) => {
@@ -67,15 +70,12 @@ export const transferItemsRoute = defineRoute({
     tags: ["ownership"],
     summary: "Give a departed member's items to another member",
     request: {
-      body: { required: true, content: { "application/json": { schema: transferBodySchema } } },
+      body: jsonBody(transferBodySchema),
     },
     responses: {
-      200: {
-        description: "The items now owned by the recipient.",
-        content: { "application/json": { schema: transferAnswerSchema } },
-      },
+      200: jsonResponse("The items now owned by the recipient.", transferAnswerSchema),
       400: errorResponse("The body is invalid."),
-      401: errorResponse("Not signed in."),
+      401: NOT_SIGNED_IN,
       403: errorResponse("Missing the `ownership.manage` permission, or not signed in recently."),
       404: errorResponse("That person has no items waiting for a new owner."),
       422: errorResponse("The recipient is the person who left, or left too."),

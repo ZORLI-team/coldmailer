@@ -18,6 +18,7 @@ import {
   TextLink,
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { useState } from "react";
 import { ShowArchived } from "../../components/archive-control.tsx";
@@ -56,7 +57,7 @@ function SequencesScreen() {
             <TableRow key={sequence.id}>
               <TableCell>
                 <TextLink asChild>
-                  <Link to="/sequences/$id" params={{ id: sequence.id }}>
+                  <Link to={APP_ROUTES.sequence} params={{ id: sequence.id }}>
                     {sequence.name}
                   </Link>
                 </TextLink>
@@ -75,7 +76,7 @@ function SequencesScreen() {
         text={sqw("sequences.text")}
         actions={
           <Button asChild variant="primary">
-            <Link to="/sequences/new">{sqw("sequences.new")}</Link>
+            <Link to={APP_ROUTES.newSequence}>{sqw("sequences.new")}</Link>
           </Button>
         }
       />

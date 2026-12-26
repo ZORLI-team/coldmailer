@@ -10,6 +10,7 @@ import { defineRoute, PUBLIC } from "../../registry.ts";
 import { errorResponse } from "../platform/error-schema.ts";
 import { currentSession, facadeFor } from "./current.ts";
 import { sessionAnswerSchema } from "./schemas.ts";
+import { jsonResponse } from "../platform/responses.ts";
 
 export function sessionAnswer(session: Session, instanceAdmin: boolean) {
   return {
@@ -32,10 +33,7 @@ export const readSessionRoute = defineRoute({
     tags: ["auth"],
     summary: "Read the signed-in session",
     responses: {
-      200: {
-        description: "The signed-in person and their session.",
-        content: { "application/json": { schema: sessionAnswerSchema } },
-      },
+      200: jsonResponse("The signed-in person and their session.", sessionAnswerSchema),
       401: errorResponse("Nobody is signed in, or BuildBase ended the session."),
       503: errorResponse("BuildBase did not answer."),
     },

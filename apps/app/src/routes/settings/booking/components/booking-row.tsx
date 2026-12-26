@@ -1,6 +1,7 @@
 /** The settings page's way to Settings: booked meetings (CR-158). */
 import { Button } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { bkw } from "./messages.ts";
 import { SettingsRow } from "../../components/settings-row.tsx";
 
@@ -14,7 +15,7 @@ export function BookingSettings() {
           text={bkw("settings.booking.text")}
           action={
             <Button asChild>
-              <Link to="/settings/booking">{bkw("settings.booking.action")}</Link>
+              <Link to={APP_ROUTES.booking}>{bkw("settings.booking.action")}</Link>
             </Button>
           }
         />

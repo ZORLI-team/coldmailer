@@ -9,6 +9,7 @@ import { defineRoute, PUBLIC } from "../../registry.ts";
 import { errorResponse } from "../platform/error-schema.ts";
 import { assertRecoveryScope, buildBaseAccess, statusOf } from "./access.ts";
 import { buildBaseBodySchema, setupAnswerSchema } from "./schemas.ts";
+import { jsonResponse, jsonBody, INVALID_BODY } from "../platform/responses.ts";
 
 export const saveBuildBaseRoute = defineRoute({
   permission: PUBLIC,
@@ -19,14 +20,11 @@ export const saveBuildBaseRoute = defineRoute({
     tags: ["setup"],
     summary: "Test and save BuildBase details",
     request: {
-      body: { required: true, content: { "application/json": { schema: buildBaseBodySchema } } },
+      body: jsonBody(buildBaseBodySchema),
     },
     responses: {
-      200: {
-        description: "BuildBase accepted the details and they are saved.",
-        content: { "application/json": { schema: setupAnswerSchema } },
-      },
-      400: errorResponse("The body is not valid."),
+      200: jsonResponse("BuildBase accepted the details and they are saved.", setupAnswerSchema),
+      400: INVALID_BODY,
       401: errorResponse("The setup code is wrong, or nobody is signed in."),
       403: errorResponse(
         "The setup code stopped working (after the first admin only SETUP_TOKEN opens this route), or the caller is not an instance admin, or an admin's sign-in is not recent enough.",

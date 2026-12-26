@@ -15,7 +15,7 @@
 export { recheckSendingDomains } from "./recheck.ts";
 export { DOMAIN_ERRORS } from "./errors.ts";
 export { sendingAllowed, type SendingRequest, type SendPurpose } from "./gate.ts";
-export { domainRoutes, DOMAINS_READ, DOMAINS_UPDATE, setDomainsClock } from "./http/index.ts";
+export { domainRoutes, setDomainsClock } from "./http/index.ts";
 export { setDomainsFetch } from "./network.ts";
 export { dnsResolverSection, domainSettings, sendingDomainsSection } from "./settings.ts";
 export type { DnsAnswer, DnsRecordType, DnsResolver } from "./dns/resolver.ts";

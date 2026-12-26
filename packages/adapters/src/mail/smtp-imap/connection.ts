@@ -14,11 +14,11 @@
  */
 import { MAIL_SERVER_TIMEOUT_SECONDS } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { MAIL_ERRORS } from "../contract/errors.ts";
 import type { MailServerAddress, TcpConnect, TcpSocket } from "../contract/types.ts";
 import { answerTooLarge, type AnswerBudget } from "./limits.ts";
 
-const MS_PER_SECOND = 1000;
 const CR = 13;
 const LF = 10;
 /** The buffer's first size; it doubles as answers need. */

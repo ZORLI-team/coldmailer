@@ -12,6 +12,7 @@
  */
 import { COOLDOWN_AFTER_SEQUENCE_DAYS } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
+import { MS_PER_DAY } from "@ce/core/time";
 import {
   and,
   desc,
@@ -27,7 +28,6 @@ import {
 } from "@ce/db";
 import { CAMPAIGN_ERRORS } from "../errors.ts";
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const COOLDOWN_MS = COOLDOWN_AFTER_SEQUENCE_DAYS * MS_PER_DAY;
 /** The latest enrolments looked at for a first email that was never counted. */
 const UNSENT_ENROLMENTS_READ = 20;

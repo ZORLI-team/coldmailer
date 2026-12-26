@@ -6,6 +6,8 @@
  */
 import { createRoute } from "@hono/zod-openapi";
 import { AppError } from "@ce/core/errors";
+import { RESOURCES_READ } from "@ce/core/permissions";
+import { jsonResponse, signInRefusals } from "../../../../http/routes/platform/responses.ts";
 import { eq, messages } from "@ce/db";
 import { createEventRuntime } from "../../../../events/runtime.ts";
 import { defineRoute } from "../../../../http/registry.ts";
@@ -16,10 +18,8 @@ import { messageActivity } from "../activity.ts";
 import { CLASSIFY_ERRORS } from "../errors.ts";
 import { activityParamsSchema, activityQuerySchema, activitySchema } from "./schemas.ts";
 
-export const ACTIVITY_READ = "resources.read";
-
 export const messageActivityRoute = defineRoute({
-  permission: ACTIVITY_READ,
+  permission: RESOURCES_READ,
   route: createRoute({
     method: "get",
     path: "/messages/{messageId}/activity",
@@ -30,13 +30,9 @@ export const messageActivityRoute = defineRoute({
       "Only opens and clicks labelled A person or Likely a person unless `include=all`. Opens are never used for decisions.",
     request: { params: activityParamsSchema, query: activityQuerySchema },
     responses: {
-      200: {
-        description: "The message's opens and clicks, newest first.",
-        content: { "application/json": { schema: activitySchema } },
-      },
+      200: jsonResponse("The message's opens and clicks, newest first.", activitySchema),
       400: errorResponse("The query is not valid."),
-      401: errorResponse("Not signed in."),
-      403: errorResponse("Missing the `resources.read` permission."),
+      ...signInRefusals(RESOURCES_READ),
       404: errorResponse("No message the member may see has this id."),
     },
   }),

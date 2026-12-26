@@ -5,6 +5,7 @@
  */
 import { EmptyState, Loading } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { ListPage } from "../../../components/layout/list-page.tsx";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
@@ -32,7 +33,7 @@ function RejectedScreen() {
       <PageHeader
         title={rjw("rejected.title")}
         text={rjw("rejected.text")}
-        back={<Link to="/companies">{cow("companies.back")}</Link>}
+        back={<Link to={APP_ROUTES.companies}>{cow("companies.back")}</Link>}
       />
       {body}
     </ListPage>

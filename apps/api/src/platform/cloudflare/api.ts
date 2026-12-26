@@ -7,12 +7,12 @@
  */
 import { DNS_LOOKUP_TIMEOUT_SECONDS } from "@ce/core/constants";
 import { AppError, type ErrorCode } from "@ce/core/errors";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { z } from "zod";
 import type { Fetcher } from "../../features/domains/dns/doh.ts";
 
 export const CLOUDFLARE_API = "https://api.cloudflare.com/client/v4";
 
-const MS_PER_SECOND = 1000;
 const HTTP_NOT_FOUND = 404;
 const HTTP_SERVER_ERROR = 500;
 

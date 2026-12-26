@@ -10,6 +10,7 @@
  */
 import { RETRY_DELAYS_SECONDS } from "@ce/core/constants";
 import { parseWith } from "@ce/core/validation";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from "cloudflare:workers";
 import { loggerFor } from "../../events/runtime.ts";
 import { coordinatorOverrides } from "../../objects/mailbox-coordinator/overrides.ts";
@@ -22,7 +23,6 @@ import {
 } from "../../features/sequences/runs.ts";
 import { runSequence, type SequenceRunOutcome, type StepRunner } from "./run.ts";
 
-const MS_PER_SECOND = 1000;
 const [FIRST_RETRY_SECONDS = 1] = RETRY_DELAYS_SECONDS;
 
 /** A check that throws (D1 or a binding unavailable) is retried by the Workflow. */

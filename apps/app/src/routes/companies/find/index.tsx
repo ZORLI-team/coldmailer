@@ -7,6 +7,7 @@
 import { Button, Loading, Notice } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { APP_ROUTES } from "@ce/core/app-routes";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { useCompaniesStyles } from "../../../styles/screens/companies.ts";
@@ -35,7 +36,7 @@ function FindCompaniesScreen() {
         </Notice>
         <div className="ce-app-form__actions">
           <Button asChild variant="primary">
-            <Link to="/companies/import">{fcw("find.offImport")}</Link>
+            <Link to={APP_ROUTES.importCompanies}>{fcw("find.offImport")}</Link>
           </Button>
         </div>
       </>
@@ -61,7 +62,7 @@ function FindCompaniesScreen() {
   return (
     <div className="ce-app-page">
       <PageHeader
-        back={<Link to="/companies">{cow("companies.back")}</Link>}
+        back={<Link to={APP_ROUTES.companies}>{cow("companies.back")}</Link>}
         title={fcw("find.title")}
         text={fcw("find.text")}
       />

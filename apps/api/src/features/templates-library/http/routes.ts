@@ -5,6 +5,8 @@
  * (AC-F035-2): a personal persona, or a sequence they created.
  */
 import type { Logger } from "@ce/core/logger";
+import { CAMPAIGNS_LAUNCH, OFFERS_UPDATE, RESOURCES_READ } from "@ce/core/permissions";
+import { jsonResponse, jsonBody, signInRefusals } from "../../../http/routes/platform/responses.ts";
 import { createRoute } from "@hono/zod-openapi";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
@@ -15,7 +17,7 @@ import { sequenceView } from "../../sequences/http/views.ts";
 import type { TemplateList } from "../library.ts";
 import type { Template, TemplateKind } from "../model.ts";
 import { startPersona, startSequence } from "../start.ts";
-import { CAMPAIGNS_LAUNCH, libraryOf, PERSONAS_UPDATE, RESOURCES_READ } from "./context.ts";
+import { libraryOf } from "./context.ts";
 import {
   libraryQuerySchema,
   personaTemplateListSchema,
@@ -26,15 +28,6 @@ import {
 } from "./schemas.ts";
 
 const TAGS = ["template-library"];
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-const body = <Schema>(schema: Schema) => ({
-  required: true,
-  content: { "application/json": { schema } },
-});
-const signedOut = errorResponse("Not signed in.");
 const notFound = errorResponse("No such template in the library (`template_library.not_found`).");
 const unusable = errorResponse(
   "The template fails its check (`template_library.template_invalid`), or the offer named is not in this workspace (`persona.offer_not_found`).",
@@ -60,9 +53,11 @@ export const listPersonaTemplatesRoute = defineRoute({
     summary: "The persona templates every workspace may start from",
     request: { query: libraryQuerySchema },
     responses: {
-      200: json("The persona templates, in the library's order.", personaTemplateListSchema),
-      401: signedOut,
-      403: errorResponse(`Missing \`${RESOURCES_READ}\`.`),
+      200: jsonResponse(
+        "The persona templates, in the library's order.",
+        personaTemplateListSchema,
+      ),
+      ...signInRefusals(RESOURCES_READ),
       503: unavailable,
     },
   }),
@@ -74,19 +69,18 @@ export const listPersonaTemplatesRoute = defineRoute({
 });
 
 export const startPersonaTemplateRoute = defineRoute({
-  permission: PERSONAS_UPDATE,
+  permission: OFFERS_UPDATE,
   route: createRoute({
     method: "post",
     path: "/personas/{id}/start",
     operationId: "startLibraryPersona",
     tags: TAGS,
     summary: "Copy a persona template into the workspace as your own personal persona",
-    request: { params: templateParamsSchema, body: body(startPersonaSchema) },
+    request: { params: templateParamsSchema, body: jsonBody(startPersonaSchema) },
     responses: {
-      201: json("The new persona at version 1, personal.", personaSchema),
+      201: jsonResponse("The new persona at version 1, personal.", personaSchema),
       400: errorResponse("A field is missing, too long, or out of range."),
-      401: signedOut,
-      403: errorResponse(`Missing \`${PERSONAS_UPDATE}\`.`),
+      ...signInRefusals(OFFERS_UPDATE),
       404: notFound,
       422: unusable,
       503: unavailable,
@@ -114,9 +108,11 @@ export const listSequenceTemplatesRoute = defineRoute({
     summary: "The sequence templates every workspace may start from",
     request: { query: libraryQuerySchema },
     responses: {
-      200: json("The sequence templates, in the library's order.", sequenceTemplateListSchema),
-      401: signedOut,
-      403: errorResponse(`Missing \`${RESOURCES_READ}\`.`),
+      200: jsonResponse(
+        "The sequence templates, in the library's order.",
+        sequenceTemplateListSchema,
+      ),
+      ...signInRefusals(RESOURCES_READ),
       503: unavailable,
     },
   }),
@@ -135,12 +131,11 @@ export const startSequenceTemplateRoute = defineRoute({
     operationId: "startLibrarySequence",
     tags: TAGS,
     summary: "Copy a sequence template into the workspace as a new sequence of yours",
-    request: { params: templateParamsSchema, body: body(startSequenceSchema) },
+    request: { params: templateParamsSchema, body: jsonBody(startSequenceSchema) },
     responses: {
-      201: json("The new sequence at version 1.", sequenceSchema),
+      201: jsonResponse("The new sequence at version 1.", sequenceSchema),
       400: errorResponse("A field is missing or too long."),
-      401: signedOut,
-      403: errorResponse(`Missing \`${CAMPAIGNS_LAUNCH}\`.`),
+      ...signInRefusals(CAMPAIGNS_LAUNCH),
       404: notFound,
       422: errorResponse("The template fails its check (`template_library.template_invalid`)."),
       503: unavailable,

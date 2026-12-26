@@ -6,6 +6,13 @@
  * bounce limits (`settings.update`, as the workspace's; CR-183).
  */
 import { parseId } from "@ce/core/ids";
+import { MAILBOXES_CONNECT, RESOURCES_READ, SETTINGS_UPDATE } from "@ce/core/permissions";
+import {
+  jsonResponse,
+  jsonBody,
+  NOT_SIGNED_IN,
+  signInRefusals,
+} from "../../../http/routes/platform/responses.ts";
 import { createRoute } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { workerEnv } from "../../../config/index.ts";
@@ -27,15 +34,6 @@ import {
   saveBounceLimitsSchema,
 } from "./schemas.ts";
 
-export const MAILBOXES_READ = "resources.read";
-export const MAILBOXES_CONNECT = "mailboxes.connect";
-export const SETTINGS_UPDATE = "settings.update";
-
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-
 export type HealthViewerResolver = (c: Context<AppEnv>) => Promise<Viewer>;
 
 let resolveViewer: HealthViewerResolver = viewerOf;
@@ -56,7 +54,7 @@ async function healthOf(c: Context<AppEnv>): Promise<HealthContext> {
 }
 
 export const listMailboxHealthRoute = defineRoute({
-  permission: MAILBOXES_READ,
+  permission: RESOURCES_READ,
   route: createRoute({
     method: "get",
     path: "/health",
@@ -69,9 +67,8 @@ export const listMailboxHealthRoute = defineRoute({
       "BOUNCE_PAUSE_WINDOW_DAYS with the rate and the fewest bounces that pause the mailbox, " +
       "with the emails refused by spam filters or reported as spam.",
     responses: {
-      200: json("The mailboxes, by address.", mailboxHealthListSchema),
-      401: errorResponse("Not signed in."),
-      403: errorResponse("Missing the `resources.read` permission."),
+      200: jsonResponse("The mailboxes, by address.", mailboxHealthListSchema),
+      ...signInRefusals(RESOURCES_READ),
     },
   }),
   handler: async (c) => {
@@ -93,8 +90,8 @@ export const pauseMailboxRoute = defineRoute({
       "Its sequences wait, and its replies are still read. A mailbox that is already paused is answered as it is.",
     request: { params: mailboxIdParamsSchema },
     responses: {
-      200: json("The mailbox's health after the pause.", pausedSchema),
-      401: errorResponse("Not signed in."),
+      200: jsonResponse("The mailbox's health after the pause.", pausedSchema),
+      401: NOT_SIGNED_IN,
       403: errorResponse(
         "Missing `mailboxes.connect`, or neither its owner nor an Owner or Admin.",
       ),
@@ -122,8 +119,8 @@ export const resumeMailboxRoute = defineRoute({
       "A mailbox that is not paused is answered as it is; one that needs reconnecting stays paused.",
     request: { params: mailboxIdParamsSchema },
     responses: {
-      200: json("The mailbox's health after the resume.", resumedSchema),
-      401: errorResponse("Not signed in."),
+      200: jsonResponse("The mailbox's health after the resume.", resumedSchema),
+      401: NOT_SIGNED_IN,
       403: errorResponse(
         "Missing `mailboxes.connect`, or neither its owner nor an Owner or Admin.",
       ),
@@ -151,16 +148,12 @@ export const saveBounceLimitsRoute = defineRoute({
       "Null follows the workspace's `sending` setting. Used from the next bounce on; a paused mailbox stays paused.",
     request: {
       params: mailboxIdParamsSchema,
-      body: {
-        required: true,
-        content: { "application/json": { schema: saveBounceLimitsSchema } },
-      },
+      body: jsonBody(saveBounceLimitsSchema),
     },
     responses: {
-      200: json("The mailbox's health with its limits.", limitedSchema),
+      200: jsonResponse("The mailbox's health with its limits.", limitedSchema),
       400: errorResponse("A value is out of range."),
-      401: errorResponse("Not signed in."),
-      403: errorResponse("Missing the `settings.update` permission."),
+      ...signInRefusals(SETTINGS_UPDATE),
       404: errorResponse("The workspace has no such mailbox you may see."),
       422: errorResponse("The rate goes past the limit set for the instance."),
     },

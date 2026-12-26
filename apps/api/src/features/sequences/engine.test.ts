@@ -4,6 +4,7 @@
 import { SEND_SPACING_MAX_SECONDS, SEQUENCE_BLOCKED_RETRY_HOURS } from "@ce/core/constants";
 import { eq, sendingDomains, settings as settingRows } from "@ce/db";
 import { newId } from "@ce/core/ids";
+import { MS_PER_DAY, MS_PER_HOUR, MS_PER_SECOND } from "@ce/core/time";
 import { describe, expect, it } from "vitest";
 import { coordinatorFor } from "../../objects/mailbox-coordinator/client.ts";
 import { complianceFooterFor, WORKSPACE_FOOTER } from "./fixtures/footer.ts";
@@ -19,7 +20,6 @@ import {
   env,
   logger,
   moveToMonday,
-  MS_PER_HOUR,
   prospectAt,
   provisionedWorkspace,
   replyTo,
@@ -31,11 +31,8 @@ import {
 } from "./fixtures/sequences.ts";
 import { testModeSection } from "./settings.ts";
 import { stopEnrollment } from "./transitions.ts";
-import { MS_PER_DAY } from "./timing.ts";
 
 useSend();
-
-const MS_PER_SECOND = 1000;
 
 async function setup() {
   const { workspaceId, archive } = await provisionedWorkspace();

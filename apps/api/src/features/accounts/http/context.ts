@@ -13,9 +13,6 @@ import { visibleMailboxes } from "../../inbox/index.ts";
 import type { EditContext } from "../edits.ts";
 import { fromMailboxes } from "../store.ts";
 
-export const RESOURCES_READ = "resources.read";
-export const ACCOUNT_UPDATE = "threads.label";
-
 export async function accountsOf(c: Context<AppEnv>) {
   const viewer = await viewerOf(c);
   const runtime = createEventRuntime(c.env);

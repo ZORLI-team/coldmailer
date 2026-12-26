@@ -5,13 +5,14 @@
  * catch-up sync that records what it was asked. Fake values only.
  */
 import { newId, type Id } from "@ce/core/ids";
+import { MS_PER_DAY, MS_PER_HOUR } from "@ce/core/time";
 import { runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { afterAll, afterEach } from "vitest";
 import { coordinatorFor } from "../../client.ts";
-import { clock, MS_PER_HOUR } from "../../fixtures/coordinator.ts";
+import { clock } from "../../fixtures/coordinator.ts";
 import { catchUpSyncs, type CatchUpRequest } from "../catch-up.ts";
-import { dayOf, MS_PER_DAY } from "../slots.ts";
+import { dayOf } from "../slots.ts";
 
 const MORNING_HOURS = 9;
 

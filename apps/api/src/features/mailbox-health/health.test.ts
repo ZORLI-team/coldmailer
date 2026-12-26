@@ -5,6 +5,7 @@
 import { newId, type Id } from "@ce/core/ids";
 import { and, eq, mailboxSyncs, resourceScopes, sendingDomains } from "@ce/db";
 import { BOUNCE_PAUSE_RATE, DAILY_CAP_WARMED, RAMP_START_PER_DAY } from "@ce/core/constants";
+import { MS_PER_MINUTE } from "@ce/core/time";
 import { env } from "cloudflare:workers";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { errorOf } from "../../http/fixtures/http.ts";
@@ -63,8 +64,6 @@ interface Health {
   reading: { lastReadAt: number | null; failingSince: number | null; errorCode: string | null };
 }
 
-const MINUTE = 60_000;
-
 async function healthOf(as: As): Promise<Health[]> {
   const response = await call("/v1/mailboxes/health", as);
   expect(response.status).toBe(200);
@@ -82,7 +81,7 @@ async function pauseByBounce(workspaceId: Id<"ws">, mailboxId: Id<"mbx">): Promi
   const key = `test:${crypto.randomUUID()}`;
   const slot = await stub.reserveSlot({ mailboxId, workspaceId, key });
   expect(slot.ok).toBe(true);
-  clock.advance(MINUTE);
+  clock.advance(MS_PER_MINUTE);
   const status = await stub.recordBounce({
     mailboxId,
     workspaceId,
@@ -161,14 +160,14 @@ describe("the mailboxes' health", () => {
         lastResyncAt: null,
         watchExpiresAt: null,
         watchRenewAt: null,
-        failingSince: readAt + MINUTE,
+        failingSince: readAt + MS_PER_MINUTE,
         lastErrorCode: "mail.unavailable",
       }),
     ]);
     const [failing] = await healthOf(as);
     expect(failing?.reading).toEqual({
       lastReadAt: readAt,
-      failingSince: readAt + MINUTE,
+      failingSince: readAt + MS_PER_MINUTE,
       errorCode: "mail.unavailable",
     });
   });

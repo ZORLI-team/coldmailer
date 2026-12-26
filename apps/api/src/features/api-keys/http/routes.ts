@@ -5,6 +5,8 @@
  * one. Admins only (`settings.update`).
  */
 import { API_KEYS_MAX } from "@ce/core/constants";
+import { SETTINGS_UPDATE } from "@ce/core/permissions";
+import { jsonResponse, jsonBody, signInRefusals } from "../../../http/routes/platform/responses.ts";
 import { createRoute } from "@hono/zod-openapi";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
@@ -20,20 +22,10 @@ import {
   newKeySchema,
 } from "./schemas.ts";
 
-export const API_KEYS_PERMISSION = "settings.update";
-
 const TAGS = ["api-keys"];
-const json = <Schema>(description: string, schema: Schema) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-const common = {
-  401: errorResponse("Not signed in."),
-  403: errorResponse("Missing the `settings.update` permission."),
-};
 
 export const listKeysRoute = defineRoute({
-  permission: API_KEYS_PERMISSION,
+  permission: SETTINGS_UPDATE,
   route: createRoute({
     method: "get",
     path: "/",
@@ -41,8 +33,8 @@ export const listKeysRoute = defineRoute({
     tags: TAGS,
     summary: "List the workspace's API keys and the roles a new key may take",
     responses: {
-      200: json("The keys, oldest first, revoked ones included.", apiKeyListSchema),
-      ...common,
+      200: jsonResponse("The keys, oldest first, revoked ones included.", apiKeyListSchema),
+      ...signInRefusals(SETTINGS_UPDATE),
     },
   }),
   handler: async (c) => {
@@ -55,7 +47,7 @@ export const listKeysRoute = defineRoute({
 });
 
 export const createKeyRoute = defineRoute({
-  permission: API_KEYS_PERMISSION,
+  permission: SETTINGS_UPDATE,
   recentSignIn: true,
   route: createRoute({
     method: "post",
@@ -65,12 +57,12 @@ export const createKeyRoute = defineRoute({
     summary: "Make an API key for one role of the workspace",
     description: "Answers the key once; only its hash is kept.",
     request: {
-      body: { required: true, content: { "application/json": { schema: newKeySchema } } },
+      body: jsonBody(newKeySchema),
     },
     responses: {
-      201: json("The key's details and the key itself.", newKeyAnswerSchema),
+      201: jsonResponse("The key's details and the key itself.", newKeyAnswerSchema),
       400: errorResponse("The role is not one the workspace defines."),
-      ...common,
+      ...signInRefusals(SETTINGS_UPDATE),
       422: errorResponse("The workspace holds the most API keys it may."),
     },
   }),
@@ -87,7 +79,7 @@ export const createKeyRoute = defineRoute({
 });
 
 export const revokeKeyRoute = defineRoute({
-  permission: API_KEYS_PERMISSION,
+  permission: SETTINGS_UPDATE,
   route: createRoute({
     method: "delete",
     path: "/{id}",
@@ -96,8 +88,8 @@ export const revokeKeyRoute = defineRoute({
     summary: "Revoke an API key; it stops working at once",
     request: { params: keyIdParamsSchema },
     responses: {
-      200: json("The key as revoked.", apiKeyAnswerSchema),
-      ...common,
+      200: jsonResponse("The key as revoked.", apiKeyAnswerSchema),
+      ...signInRefusals(SETTINGS_UPDATE),
       404: errorResponse("The workspace has no such API key."),
     },
   }),

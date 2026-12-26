@@ -18,6 +18,7 @@ import {
 import { toAppError } from "@ce/core/errors";
 import { parseId, type Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
+import { MS_PER_DAY } from "@ce/core/time";
 import {
   asc,
   eq,
@@ -31,7 +32,6 @@ import {
 } from "@ce/db";
 import type { EventRuntime } from "../../events/runtime.ts";
 
-const MS_PER_DAY = 86_400_000;
 const RETENTION_MS = WEBHOOK_DELIVERY_RETENTION_DAYS * MS_PER_DAY;
 
 export interface WebhookPurgeResult {

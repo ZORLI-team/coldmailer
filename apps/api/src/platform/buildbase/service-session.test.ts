@@ -6,6 +6,7 @@ import { BUILDBASE_SERVICE_SESSION_SECONDS, SESSION_CACHE_SECONDS } from "@ce/co
 import { AppError } from "@ce/core/errors";
 import { newId } from "@ce/core/ids";
 import { createLogger } from "@ce/core/logger";
+import { MS_PER_SECOND } from "@ce/core/time";
 import { createFakeBuildBase } from "@ce/testing/buildbase";
 import { FakeClock } from "@ce/testing/clock";
 import { afterEach, describe, expect, it } from "vitest";
@@ -19,8 +20,6 @@ import {
   serviceCallRefused,
 } from "./service-session.ts";
 import { buildBaseOf, setBuildBaseClock } from "./worker.ts";
-
-const MS_PER_SECOND = 1000;
 
 afterEach(() => {
   forgetServiceSessions();

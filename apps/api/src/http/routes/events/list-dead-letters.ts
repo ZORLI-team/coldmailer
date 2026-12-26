@@ -16,11 +16,12 @@ import {
   type ScopedRepository,
   type SelectOptions,
 } from "@ce/db";
+import { EVENTS_READ } from "@ce/core/permissions";
+import { jsonResponse, signInRefusals } from "../platform/responses.ts";
 import { defineRoute } from "../../registry.ts";
 import { errorResponse } from "../platform/error-schema.ts";
 import { callerOf } from "./caller.ts";
 import { decodeCursor, pageOf } from "./cursor.ts";
-import { EVENTS_READ } from "./list-events.ts";
 import {
   DEAD_LETTER_ID_SEPARATOR,
   deadLetterId,
@@ -82,13 +83,9 @@ export const listDeadLettersRoute = defineRoute({
     summary: "List the workspace's dead letters",
     request: { query: deadLetterQuerySchema },
     responses: {
-      200: {
-        description: "A page of dead letters, newest first.",
-        content: { "application/json": { schema: deadLetterPageSchema } },
-      },
+      200: jsonResponse("A page of dead letters, newest first.", deadLetterPageSchema),
       400: errorResponse("A filter or the cursor is invalid."),
-      401: errorResponse("Not signed in."),
-      403: errorResponse("Missing the `events.read` permission."),
+      ...signInRefusals(EVENTS_READ),
     },
   }),
   handler: async (c) => {

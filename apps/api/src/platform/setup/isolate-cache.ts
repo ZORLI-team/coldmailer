@@ -8,9 +8,8 @@
  * namespace, so two bindings never share entries.
  */
 import { SETUP_STATE_CACHE_SECONDS } from "@ce/core/constants";
+import { MS_PER_SECOND } from "@ce/core/time";
 import type { SettingsCache, StoredLayer } from "../settings/index.ts";
-
-const MS_PER_SECOND = 1000;
 
 interface Entry {
   readonly layer: StoredLayer | null;

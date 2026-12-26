@@ -12,10 +12,11 @@
  * calls a tool, signs anyone in or changes anything.
  */
 import { AppError, defineErrorCode, toAppError } from "@ce/core/errors";
+import { RESOURCES_READ } from "@ce/core/permissions";
+import { jsonResponse, signInRefusals } from "../http/routes/platform/responses.ts";
 import { createRoute, z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { defineRoute, type ApiRoute } from "../http/registry.ts";
-import { errorResponse } from "../http/routes/platform/error-schema.ts";
 import type { Api, AppEnv } from "../http/types.ts";
 import { SETUP_ERRORS } from "../platform/setup/index.ts";
 import { placeOf, savedAgentClient } from "./agent-client.ts";
@@ -36,8 +37,6 @@ export const MCP_ERRORS = Object.freeze({
       "The protected-resource metadata does not name this MCP endpoint and an authorization server; check the app addresses and BuildBase's details.",
   }),
 });
-
-const RESOURCES_READ = "resources.read";
 
 const metadataSchema = z.object({
   resource: z.string(),
@@ -124,12 +123,11 @@ export function mcpConnectionRoutes(api: Api): ApiRoute[] {
         tags: ["mcp"],
         summary: "The MCP URL and whether agents can sign in to it",
         responses: {
-          200: {
-            description: "Where agents connect, and whether that works now.",
-            content: { "application/json": { schema: agentConnectionSchema } },
-          },
-          401: errorResponse("Not signed in."),
-          403: errorResponse("Missing the `resources.read` permission."),
+          200: jsonResponse(
+            "Where agents connect, and whether that works now.",
+            agentConnectionSchema,
+          ),
+          ...signInRefusals(RESOURCES_READ),
         },
       }),
       handler: async (c) => {

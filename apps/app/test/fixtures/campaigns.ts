@@ -1,4 +1,5 @@
 /** The campaign screens' answers in jsdom: the demo's campaign, its enrolments, the do-not-contact list. */
+import { MS_PER_DAY } from "@ce/core/time";
 import { API, json, type Routes } from "./fake-api.ts";
 import { NEW_PEOPLE, newPeople, PERSONA_ID, personaResearch, RESEARCH } from "./personas.ts";
 import { enrolment, MAILBOX_ID, SEQUENCE_ID, sequenceRoutes } from "./sequences.ts";
@@ -19,7 +20,6 @@ export const DNC_IMPORT = `POST ${API}/v1/campaigns/do-not-contact/import`;
 export const PERSONAS = `GET ${API}/v1/personas`;
 export const OFFERS = `GET ${API}/v1/offers`;
 
-const DAY = 24 * 60 * 60 * 1000;
 export const NOW = Date.UTC(2026, 10, 17);
 
 export const FOOTER = {
@@ -35,11 +35,11 @@ export function campaignSummary(overrides: Record<string, unknown> = {}) {
     offer: { id: "ofr_01JD0000000000000000000001", name: "InvoiceBot" },
     persona: { id: PERSONA_ID, name: "Agency finance lead", version: 3 },
     sequence: { id: SEQUENCE_ID, name: "Agency finance leads", version: 2 },
-    launchedAt: NOW - 2 * DAY,
+    launchedAt: NOW - 2 * MS_PER_DAY,
     pausedAt: null,
     archivedAt: null,
-    createdAt: NOW - 3 * DAY,
-    updatedAt: NOW - 2 * DAY,
+    createdAt: NOW - 3 * MS_PER_DAY,
+    updatedAt: NOW - 2 * MS_PER_DAY,
     ...overrides,
   };
 }
@@ -94,7 +94,7 @@ export function campaignRoutes(extra: Routes = {}): Routes {
             purpose: "cold",
             idempotencyKey: "enr_01JD0000000000000000000002:2",
             status: "sending",
-            createdAt: NOW - DAY,
+            createdAt: NOW - MS_PER_DAY,
           },
         ],
       }),
@@ -103,8 +103,8 @@ export function campaignRoutes(extra: Routes = {}): Routes {
     [DNC]: () =>
       json(200, {
         items: [
-          { domain: "brightlinestudio.example", source: "csv", addedAt: NOW - DAY },
-          { domain: "orbitalpr.example", source: "crm", addedAt: NOW - DAY },
+          { domain: "brightlinestudio.example", source: "csv", addedAt: NOW - MS_PER_DAY },
+          { domain: "orbitalpr.example", source: "crm", addedAt: NOW - MS_PER_DAY },
         ],
         next: null,
       }),

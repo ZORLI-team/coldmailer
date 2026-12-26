@@ -10,6 +10,7 @@ import { defineRoute, PUBLIC } from "../../registry.ts";
 import { errorResponse } from "../platform/error-schema.ts";
 import { setupAccess, statusOf } from "./access.ts";
 import { setupAnswerSchema, verifyBodySchema } from "./schemas.ts";
+import { jsonResponse, jsonBody, INVALID_BODY } from "../platform/responses.ts";
 
 export const verifySetupRoute = defineRoute({
   permission: PUBLIC,
@@ -20,14 +21,14 @@ export const verifySetupRoute = defineRoute({
     tags: ["setup"],
     summary: "Check the setup code and read where setup stands",
     request: {
-      body: { required: true, content: { "application/json": { schema: verifyBodySchema } } },
+      body: jsonBody(verifyBodySchema),
     },
     responses: {
-      200: {
-        description: "The token (or the instance admin) is accepted; where setup stands.",
-        content: { "application/json": { schema: setupAnswerSchema } },
-      },
-      400: errorResponse("The body is not valid."),
+      200: jsonResponse(
+        "The token (or the instance admin) is accepted; where setup stands.",
+        setupAnswerSchema,
+      ),
+      400: INVALID_BODY,
       401: errorResponse("The setup code is wrong, or nobody is signed in."),
       403: errorResponse("The setup code stopped working, or the caller is not an instance admin."),
       503: errorResponse("No setup code has been issued yet."),

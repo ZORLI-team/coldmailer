@@ -18,13 +18,13 @@ import { AppError, defineErrorCode } from "@ce/core/errors";
 import { createEvent, getEvent, type EventInput } from "@ce/core/events";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
+import { MS_PER_MINUTE } from "@ce/core/time";
 import { and, eq, inJsonList, lte, messages, type Database, type Row } from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 
 type MessageRow = Row<typeof messages>;
 
-const MS_PER_MINUTE = 60 * 1000;
 export const MARKED_FAILED = "send.marked_failed";
 
 export const STUCK_ERRORS = Object.freeze({
