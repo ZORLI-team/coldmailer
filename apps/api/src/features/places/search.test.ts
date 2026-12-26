@@ -72,6 +72,13 @@ describe("searching people (CR-230)", () => {
     expect(await found("field dent")).toEqual([byCompany]);
     expect(await found(neither)).toEqual([neither]);
     expect(await found("om")).toEqual([neither]);
+    // Two letters: within a word, in a company, at the end of an address, and nowhere.
+    // Each has one that no id has, since the addresses are made of ids.
+    expect(await found("EL")).toEqual(both);
+    expect(await found("ir")).toEqual([byName]);
+    expect(await found("le")).toEqual([neither, byName, byCompany]);
+    expect(await found("%_")).toEqual([]);
+    expect(await found("uq")).toEqual([]);
     expect(await found("nobody here")).toEqual([]);
 
     await fillIndex(newId("ws"));

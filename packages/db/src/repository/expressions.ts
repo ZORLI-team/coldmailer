@@ -46,14 +46,30 @@ export function matchesFullText(column: SQLiteColumn, ftsTable: string, query: s
   return sql`${column} in (select rowid from ${fts} where ${fts} match ${query})`;
 }
 
+type Columns = SQLiteColumn | readonly SQLiteColumn[];
+
+/** The text of the columns, a line each. */
+function textOf(columns: Columns): SQL {
+  if (!Array.isArray(columns)) return sql`${columns}`;
+  const texts = (columns as readonly SQLiteColumn[]).map((column) => sql`coalesce(${column}, '')`);
+  return sql.join(texts, sql` || char(10) || `);
+}
+
 /**
- * Whether `column`'s text contains any of `values`, ignoring case, with the
- * values bound as one JSON parameter: `exists (select 1 from json_each(?)
- * where instr(lower(column), lower(value)) > 0)`. For finding rows that
- * mention a person (data rights, T-065); never for hot paths.
+ * Whether the text of one of `columns` contains any of `values`, ignoring
+ * case, with the values bound as one JSON parameter: `exists (select 1 from
+ * json_each(?) where instr(lower(column), lower(value)) > 0)`. Several
+ * columns are compared as one text, so a row is looked at once for each value
+ * however many there are (CR-235); a value has no line break. For finding
+ * rows that mention a person (data rights, T-065); never for hot paths.
  */
-export function containsAny(column: SQLiteColumn, values: readonly string[]): SQL {
-  return sql`exists (select 1 from json_each(${JSON.stringify(values)}) where instr(lower(${column}), lower(value)) > 0)`;
+export function containsAny(columns: Columns, values: readonly string[]): SQL {
+  return sql`exists (select 1 from json_each(${JSON.stringify(values)}) where instr(lower(${textOf(columns)}), lower(value)) > 0)`;
+}
+
+/** `containsAny` for email addresses: a text without an @ is passed over at once (CR-235). */
+export function containsAddress(columns: Columns, addresses: readonly string[]): SQL {
+  return sql`(instr(${textOf(columns)}, '@') > 0 and ${containsAny(columns, addresses)})`;
 }
 
 const TRIGRAM = 3;

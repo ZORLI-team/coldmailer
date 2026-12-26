@@ -11,6 +11,7 @@ export {
   lessThan,
   nextAfter,
   countDistinct,
+  containsAddress,
   containsAny,
   countAll,
   daysAfter,

@@ -16,6 +16,8 @@ import {
   drafts,
   enrollments,
   inJsonList,
+  isNull,
+  mailboxes,
   messages,
   ne,
   or,
@@ -103,6 +105,45 @@ async function threadsOf(
   });
 }
 
+/**
+ * The messages from or addressed to `addresses`, and those with `ids`. No
+ * index says who a message is from or to, so only the ones that may name them
+ * are read (CR-235): a thread keeps everyone in it but the mailbox itself as
+ * a participant, which leaves the messages in no thread yet and those of a
+ * mailbox of theirs.
+ */
+async function messagesOf(
+  repository: ScopedRepository,
+  addresses: readonly string[],
+  ids: readonly string[],
+) {
+  const [participants, own] = await Promise.all([
+    repository.select(threadParticipants, {
+      where: inJsonList(threadParticipants.address, addresses),
+    }),
+    repository.select(mailboxes, { where: inJsonList(mailboxes.address, addresses) }),
+  ]);
+  const quoted = addresses.map((address) => JSON.stringify(address));
+  const threadIds = unique(participants.map((row) => row.threadId));
+  const mailboxIds = own.map((row) => row.id);
+  const named = or(
+    inJsonList(messages.fromAddress, addresses),
+    quoted.length === 0 ? undefined : containsAny(messages.addresses, quoted),
+  );
+  const listed = [
+    { list: ids, where: inJsonList(messages.id, ids) },
+    { list: threadIds, where: and(inJsonList(messages.threadId, threadIds), named) },
+    { list: mailboxIds, where: and(inJsonList(messages.mailboxId, mailboxIds), named) },
+  ];
+  const direct = await Promise.all(
+    [
+      and(isNull(messages.threadId), named),
+      ...listed.flatMap(({ list, where }) => (list.length === 0 ? [] : [where])),
+    ].map((where) => repository.select(messages, { where })),
+  );
+  return [...new Map(direct.flat().map((row) => [row.id, row])).values()];
+}
+
 /** The subject lines in results that only their own enrolments were sent. */
 async function subjectKeysOf(
   repository: ScopedRepository,
@@ -144,17 +185,10 @@ export async function findPerson(
   const sends = await repository.select(resultSends, {
     where: inJsonList(resultSends.enrollmentId, enrollmentIds),
   });
-  const quoted = addresses.map((address) => JSON.stringify(address));
-  const direct = await repository.select(messages, {
-    where: or(
-      inJsonList(messages.fromAddress, addresses),
-      inJsonList(messages.id, [
-        ...sends.map((row) => row.messageId),
-        ...enrolled.flatMap((row) => (row.firstMessageId === null ? [] : [row.firstMessageId])),
-      ]),
-      ...(quoted.length === 0 ? [] : [containsAny(messages.addresses, quoted)]),
-    ),
-  });
+  const direct = await messagesOf(repository, addresses, [
+    ...sends.map((row) => row.messageId),
+    ...enrolled.flatMap((row) => (row.firstMessageId === null ? [] : [row.firstMessageId])),
+  ]);
   // Messages they wrote, were sent or were addressed to; one they were only copied on stays.
   const mine = new Set(addresses);
   const sent = new Set([
