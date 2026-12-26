@@ -6,6 +6,7 @@
  * desktop breakpoint the context pane opens as a drawer from here; on
  * phones a link goes back to the list.
  */
+import { PaneHeading } from "../../../components/layout/pane-heading.tsx";
 import { Button, Icon, Loading, Sheet, SheetContent, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -56,7 +57,7 @@ export function ThreadPane({ search, threadId }: { search: InboxSearch; threadId
         {back}
         <div className="ce-inbox__thread-head ce-app-pane__head">
           <div className="ce-inbox__title">
-            <h2 className="ui-title">{subject}</h2>
+            <PaneHeading>{subject}</PaneHeading>
             <p className="ce-inbox__muted">
               {thread.participants.length === 0
                 ? iw("inbox.row.nobody")

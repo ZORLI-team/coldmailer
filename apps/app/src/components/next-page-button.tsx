@@ -25,7 +25,7 @@ export function NextPageButton({ pages, area, children }: NextPageButtonProps) {
       {pages.hasNextPage ? (
         <div>
           <Button
-            disabled={pages.isFetchingNextPage}
+            busy={pages.isFetchingNextPage}
             onClick={() => {
               pages.fetchNextPage();
             }}

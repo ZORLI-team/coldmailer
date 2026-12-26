@@ -23,6 +23,8 @@ import {
   FileDrop,
   Label,
   Meter,
+  Sheet,
+  SheetContent,
   type ColumnDef,
 } from "../src/index.ts";
 import { Gallery } from "../src/gallery/index.ts";
@@ -244,5 +246,37 @@ describe("overlays and inputs", () => {
     ).toBe("true");
     await user.click(screen.getByRole("button", { name: "Approve reply" }));
     expect(await screen.findByText("Reply approved")).toBeDefined();
+  });
+});
+
+describe("Sheet", () => {
+  it("CR-227 opened without a trigger, it gives focus back to what opened it", async () => {
+    function Row() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(true);
+            }}
+          >
+            Open the task
+          </button>
+          <Sheet open={open} onOpenChange={setOpen}>
+            <SheetContent title="Task" closeLabel="Close">
+              Text
+            </SheetContent>
+          </Sheet>
+        </>
+      );
+    }
+    render(<Row />);
+    const opener = screen.getByRole("button", { name: "Open the task" });
+    await userEvent.click(opener);
+    await userEvent.click(await screen.findByRole("button", { name: "Close" }));
+    await waitFor(() => {
+      expect(document.activeElement).toBe(opener);
+    });
   });
 });

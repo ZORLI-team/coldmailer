@@ -40,6 +40,9 @@ export function Proposals({
               </span>
               <span className="ce-calibration__call" hidden={!mayChange}>
                 <Button
+                  busy={
+                    changes.apply.isPending && changes.apply.variables.body.key === proposal.key
+                  }
                   disabled={busy || unsaved}
                   onClick={() => {
                     changes.apply.mutate(
@@ -55,6 +58,9 @@ export function Proposals({
                 </Button>
                 <Button
                   variant="quiet"
+                  busy={
+                    changes.dismiss.isPending && changes.dismiss.variables.body.key === proposal.key
+                  }
                   disabled={busy}
                   onClick={() => {
                     changes.dismiss.mutate({

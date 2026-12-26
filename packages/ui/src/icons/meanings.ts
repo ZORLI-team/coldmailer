@@ -1,9 +1,10 @@
 /**
- * The 38 meanings in design/system/components/Icons/README.md and the Lucide
+ * The 41 meanings in design/system/components/Icons/README.md and the Lucide
  * 1.64.0 icon each one uses (decision D-023).
  */
 import {
   Activity,
+  Ban,
   Bell,
   Building2,
   Calendar,
@@ -25,6 +26,7 @@ import {
   KeyRound,
   Link,
   ListChecks,
+  ListTodo,
   LogOut,
   Mail,
   Pause,
@@ -40,6 +42,7 @@ import {
   Undo2,
   Upload,
   UserRound,
+  Users,
   X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -52,6 +55,9 @@ export const iconMeanings = {
   campaigns: { label: "Campaigns", lucide: "send", component: Send },
   personas: { label: "Personas", lucide: "user-round", component: UserRound },
   mailboxes: { label: "Mailboxes", lucide: "mail", component: Mail },
+  tasks: { label: "Tasks", lucide: "list-todo", component: ListTodo },
+  people: { label: "People", lucide: "users", component: Users },
+  doNotContact: { label: "Do not contact", lucide: "ban", component: Ban },
   results: { label: "Results", lucide: "chart-column", component: ChartColumn },
   activity: { label: "Activity", lucide: "activity", component: Activity },
   settings: { label: "Settings", lucide: "settings", component: Settings },

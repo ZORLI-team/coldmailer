@@ -64,7 +64,7 @@ export const mainNav: readonly NavEntry[] = [
   { id: "home", icon: "activity", label: "nav.home", to: "/", tab: true },
   { id: "inbox", icon: "inbox", label: "nav.inbox", to: APP_ROUTES.inbox, tab: true },
   { id: "review", icon: "review", label: "nav.review", to: APP_ROUTES.review, tab: true },
-  { id: "tasks", icon: "agentAction", label: "nav.tasks", to: APP_ROUTES.tasks },
+  { id: "tasks", icon: "tasks", label: "nav.tasks", to: APP_ROUTES.tasks },
   {
     id: "campaigns",
     icon: "campaigns",
@@ -81,7 +81,7 @@ export const mainNav: readonly NavEntry[] = [
     to: APP_ROUTES.companies,
     group: "audience",
   },
-  { id: "people", icon: "filter", label: "nav.people", to: APP_ROUTES.people, group: "audience" },
+  { id: "people", icon: "people", label: "nav.people", to: APP_ROUTES.people, group: "audience" },
   {
     id: "personas",
     icon: "personas",
@@ -113,7 +113,7 @@ export const mainNav: readonly NavEntry[] = [
   },
   {
     id: "do-not-contact",
-    icon: "verified",
+    icon: "doNotContact",
     label: "nav.doNotContact",
     to: APP_ROUTES.doNotContact,
     group: "sending",

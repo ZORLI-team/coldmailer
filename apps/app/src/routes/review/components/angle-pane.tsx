@@ -7,6 +7,7 @@
  * angle says what was decided instead of offering the actions. An email
  * rewritten since research says so, and by whom (CR-163).
  */
+import { PaneHeading } from "../../../components/layout/pane-heading.tsx";
 import { Button, Icon, Loading, Notice, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -114,7 +115,7 @@ function Body({ item, group }: { item: ReviewItem; group: EmailGroup | undefined
       <UnsavedGuard dirty={open && edited && !deciding} />
       <div className="ce-review__head ce-app-pane__head">
         <div className="ce-review__title">
-          <h2 className="ui-title">{item.company.name}</h2>
+          <PaneHeading>{item.company.name}</PaneHeading>
           <p className="ce-review__muted">{fitLine(item)}</p>
         </div>
         {open ? (

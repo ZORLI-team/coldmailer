@@ -2,7 +2,7 @@
 
 A field pairs a visible label with an input, select or textarea, plus an optional hint or error.
 
-**Markup:** `<label class="ce-field">Label<input class="ce-input"></label>`. Put hints in `ce-field__hint` and errors in `ce-field__error` under the control, and set `aria-invalid="true"` on the control when it has an error.
+**Markup:** `<label class="ce-field">Label<input class="ce-input"></label>`. Put hints in `ce-field__hint` and errors in `ce-field__error` under the control, and set `aria-invalid="true"` on the control when it has an error. Set `disabled` on a control that cannot be changed now, and say why beside it.
 
 **Rules**
 

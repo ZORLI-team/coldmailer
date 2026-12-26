@@ -31,7 +31,10 @@ function Conversations({ account }: { account: Account }) {
         {aw("account.threads.title")}
       </h3>
       {account.threads.length === 0 ? (
-        <EmptyState title={aw("account.threads.title")} text={aw("account.threads.emptyText")} />
+        <EmptyState
+          title={aw("account.threads.emptyTitle")}
+          text={aw("account.threads.emptyText")}
+        />
       ) : (
         <ul className="ce-account__list">
           {account.threads.map((thread) => (

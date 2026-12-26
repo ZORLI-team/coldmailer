@@ -2,6 +2,16 @@
 
 The system follows semantic versioning. **Major:** a class, token or component is renamed or removed (the old name stays as an alias for one minor version first). **Minor:** something is added. **Patch:** a value is corrected without changing its meaning.
 
+## 4.4 (25 December 2026)
+
+Fields and icons that say what they are (CR-227).
+
+- Field: a disabled input, select or textarea is sunken with secondary ink. Selects and textareas show an error border too.
+- FilterPill and SegmentedControl: a disabled one is faded.
+- On a touch screen a field's text is 16px, so a phone does not zoom in when it is tapped.
+- Icons: Tasks (`list-todo`), People (`users`) and Do not contact (`ban`), so no two sections share an icon.
+- Drawer: when it closes, focus goes back to what opened it, as a Dialog's does.
+
 ## 4.3 (25 December 2026)
 
 The right view for each kind of data, and a calmer layout (CR-205, CR-206).

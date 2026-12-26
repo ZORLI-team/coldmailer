@@ -12,6 +12,9 @@ In React use `lucide-react` with `size={18}` and `strokeWidth={1.75}`; elsewhere
 | Campaigns | `send` |
 | Personas | `user-round` |
 | Mailboxes | `mail` |
+| Tasks | `list-todo` |
+| People | `users` |
+| Do not contact | `ban` |
 | Results | `chart-column` |
 | Activity | `activity` |
 | Settings | `settings` |

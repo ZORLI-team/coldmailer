@@ -53,6 +53,7 @@
   "account.people.pendingText": "Linked as soon as someone with that name writes in, research finds them or an import adds them.",
   "account.people.pending": "Introduced by {person}: “{name}” (no contact yet)",
   "account.threads.title": "Conversations",
+  "account.threads.emptyTitle": "No conversations yet",
   "account.threads.noSubject": "No subject",
   "account.threads.emptyText": "No conversations with this company in mailboxes you can read.",
   "account.edit": "Edit",

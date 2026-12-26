@@ -7,6 +7,7 @@ import * as SheetPrimitive from "@radix-ui/react-dialog";
 import type { ComponentProps, ReactNode } from "react";
 import { Icon } from "../icons/index.ts";
 import { cn } from "../lib/cn.ts";
+import { useReturnFocus } from "../lib/return-focus.ts";
 import { Button } from "./button.tsx";
 import { DialogOverlay } from "./dialog.tsx";
 
@@ -34,8 +35,11 @@ export function SheetContent({
   description,
   className,
   children,
+  onOpenAutoFocus,
+  onCloseAutoFocus,
   ...props
 }: SheetContentProps) {
+  const focus = useReturnFocus({ onOpenAutoFocus, onCloseAutoFocus });
   return (
     <SheetPrimitive.Portal>
       <DialogOverlay />
@@ -43,6 +47,7 @@ export function SheetContent({
         data-slot="sheet-content"
         className={cn("ce-drawer ce-ui-sheet", className)}
         {...(description === undefined ? { "aria-describedby": undefined } : {})}
+        {...focus}
         {...props}
       >
         <div className="ce-drawer__head">

@@ -137,7 +137,7 @@ export function ThreadList({ filters, search }: ThreadListProps) {
       {pages.hasNextPage ? (
         <Button
           className="ce-inbox__more"
-          disabled={pages.isFetchingNextPage}
+          busy={pages.isFetchingNextPage}
           onClick={() => void pages.fetchNextPage()}
         >
           {iw("inbox.list.older")}

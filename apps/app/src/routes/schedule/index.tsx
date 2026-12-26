@@ -6,6 +6,7 @@
  */
 import { PEOPLE_PAGE_SIZE } from "@ce/core/constants";
 import { APP_ROUTES } from "@ce/core/app-routes";
+import { DAYS_PER_WEEK } from "@ce/core/time";
 import { Button, EmptyState, Loading, Notice } from "@ce/ui";
 import { ColumnChart } from "@ce/ui/views";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -31,6 +32,8 @@ export const Route = createFileRoute("/schedule/")({
 
 function Load({ days, people }: { days: readonly ShownDay[]; people: readonly PlacedPerson[] }) {
   const load = loadOf(people.map((each) => each.emails));
+  // Every other day is named where the names would run into each other.
+  const apart = useViewport() === "phone" && days.length > DAYS_PER_WEEK ? 2 : 1;
   return (
     <ColumnChart
       className="ce-schedule__load"
@@ -43,7 +46,7 @@ function Load({ days, people }: { days: readonly ShownDay[]; people: readonly Pl
       columns={days.map((day, at) => ({
         key: day.key,
         label: `${day.weekday} ${day.label}`,
-        tick: day.weekday,
+        tick: at % apart === 0 ? day.weekday : undefined,
         values: [load[at]?.first ?? 0, load[at]?.followUps ?? 0],
       }))}
       format={formatCount}

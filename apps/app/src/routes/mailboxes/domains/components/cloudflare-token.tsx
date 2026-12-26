@@ -40,7 +40,7 @@ export function CloudflareToken({ connection, save, forget }: CloudflareTokenPro
             {mxw("sendingDomains.cloudflare.connected", { masked: connection.masked ?? "" })}
           </span>
           <Button
-            disabled={forget.isPending}
+            busy={forget.isPending}
             onClick={() => {
               forget.mutate(
                 {},

@@ -37,7 +37,7 @@ export function AddPerson({ suppress }: { suppress: DoNotContactChanges["suppres
           />
         </Field>
         <div>
-          <Button type="submit" disabled={suppress.isPending || address === ""}>
+          <Button type="submit" busy={suppress.isPending} disabled={address === ""}>
             {lw("campaigns.dnc.personAdd")}
           </Button>
         </div>
