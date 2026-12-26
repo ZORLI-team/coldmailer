@@ -24,7 +24,7 @@ function RejectedScreen() {
   const first = useRejectedPage(null);
   let body;
   if (first.isPending) body = <Loading shape="list" label={rjw("rejected.loading")} />;
-  else if (first.isError) body = <ApiProblem area="companies" error={first.error} />;
+  else if (first.isLoadingError) body = <ApiProblem area="companies" error={first.error} />;
   else if (first.data.items.length === 0)
     body = <EmptyState title={rjw("rejected.emptyTitle")} text={rjw("rejected.emptyText")} />;
   else body = <RejectedRows first={first.data} />;

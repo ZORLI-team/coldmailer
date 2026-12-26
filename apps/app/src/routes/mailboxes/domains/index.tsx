@@ -35,7 +35,8 @@ function SendingDomainsScreen() {
 
   let body;
   if (domains.isPending) body = <Loading shape="list" label={mxw("sendingDomains.loading")} />;
-  else if (domains.isError) body = <ApiProblem area="sendingDomains" error={domains.error} />;
+  else if (domains.isLoadingError)
+    body = <ApiProblem area="sendingDomains" error={domains.error} />;
   else
     body = (
       <>

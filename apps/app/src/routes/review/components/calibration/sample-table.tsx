@@ -35,10 +35,13 @@ export function SampleTable({
   personaId,
   sample,
   mark,
+  mayMark,
 }: {
   personaId: string;
   sample: readonly SampleCompany[];
   mark: CalibrationChanges["mark"];
+  /** Whether the person may say who fits; the marks are read only otherwise. */
+  mayMark: boolean;
 }) {
   return (
     <Table>
@@ -52,6 +55,7 @@ export function SampleTable({
       </TableHeader>
       <TableBody>
         {sample.map((company) => {
+          const marking = mark.isPending && mark.variables.path.companyId === company.companyId;
           const ready = !["running", "waiting", null].includes(company.research);
           return (
             <TableRow key={company.companyId}>
@@ -67,7 +71,8 @@ export function SampleTable({
                     <Button
                       key={each.mark}
                       aria-pressed={company.mark === each.mark}
-                      disabled={!ready || mark.isPending}
+                      busy={marking && mark.variables.body.mark === each.mark}
+                      disabled={!ready || !mayMark || mark.isPending}
                       onClick={() => {
                         mark.mutate({
                           path: { id: personaId, companyId: company.companyId },

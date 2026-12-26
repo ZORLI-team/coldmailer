@@ -15,6 +15,7 @@ import {
   DialogTitle,
   EmptyState,
   Field,
+  Notice,
   Textarea,
   WhyDisclosure,
 } from "@ce/ui";
@@ -22,8 +23,9 @@ import { useState, type SyntheticEvent } from "react";
 import { formatDate } from "../../lib/format.ts";
 import { t } from "../../messages/index.ts";
 import { ConfirmDialog } from "../confirm-dialog.tsx";
+import { ApiProblem } from "../problem/api-problem.tsx";
 import { aw } from "./messages.ts";
-import type { Account, AccountChanges, Note } from "./queries.ts";
+import { useMayChangeAccount, type Account, type AccountChanges, type Note } from "./queries.ts";
 
 interface NoteDialogProps {
   account: Account;
@@ -34,6 +36,10 @@ interface NoteDialogProps {
 
 function NoteDialog({ account, changes, editing, onClose }: NoteDialogProps) {
   const [text, setText] = useState(editing?.text ?? "");
+  // A teammate's newer version, shown here: saving then replaces it, knowingly.
+  const latest = account.notes.find((note) => note.id === editing?.id);
+  const newer =
+    editing !== null && latest !== undefined && latest.version > editing.version ? latest : null;
   const busy = changes.addNote.isPending || changes.updateNote.isPending;
   const done = { onSuccess: onClose };
   const submit = (event: SyntheticEvent) => {
@@ -47,7 +53,7 @@ function NoteDialog({ account, changes, editing, onClose }: NoteDialogProps) {
       changes.updateNote.mutate(
         {
           path: { id: account.companyId, noteId: editing.id },
-          body: { text: text.trim(), version: editing.version },
+          body: { text: text.trim(), version: (newer ?? editing).version },
         },
         done,
       );
@@ -74,9 +80,17 @@ function NoteDialog({ account, changes, editing, onClose }: NoteDialogProps) {
                 }}
               />
             </Field>
-            {changes.addNote.isError || changes.updateNote.isError ? (
-              <p role="alert">{aw("account.failed")}</p>
-            ) : null}
+            {newer === null ? (
+              <ApiProblem
+                area="account"
+                error={changes.addNote.error ?? changes.updateNote.error}
+              />
+            ) : (
+              <Notice tone="caution" title={aw("account.notes.newerTitle")} role="alert">
+                {aw("account.notes.newerText")}
+                <p className="ce-account__note">{newer.text}</p>
+              </Notice>
+            )}
           </DialogBody>
           <DialogFooter>
             <DialogClose asChild>
@@ -103,21 +117,31 @@ export function Notes({ account, changes }: { account: Account; changes: Account
   const [editing, setEditing] = useState<Note | null>(null);
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<Note | null>(null);
+  const mayChange = useMayChangeAccount();
+  // An earlier try's problem is not carried into the next dialog.
+  const clear = () => {
+    changes.addNote.reset();
+    changes.updateNote.reset();
+    changes.removeNote.reset();
+  };
   return (
     <section className="ce-account__section" aria-labelledby="account-notes">
       <div className="ce-account__head">
         <h3 id="account-notes" className="ui-heading">
           {aw("account.notes.title")}
         </h3>
-        <Button
-          size="sm"
-          variant="add"
-          onClick={() => {
-            setAdding(true);
-          }}
-        >
-          {aw("account.notes.add")}
-        </Button>
+        {mayChange ? (
+          <Button
+            size="sm"
+            variant="add"
+            onClick={() => {
+              clear();
+              setAdding(true);
+            }}
+          >
+            {aw("account.notes.add")}
+          </Button>
+        ) : null}
       </div>
       {account.notes.length === 0 ? (
         <EmptyState title={aw("account.notes.emptyTitle")} text={aw("account.notes.emptyText")} />
@@ -149,11 +173,12 @@ export function Notes({ account, changes }: { account: Account; changes: Account
                   </ul>
                 </WhyDisclosure>
               )}
-              <div className="ce-account__actions">
+              <div className="ce-account__actions" hidden={!mayChange}>
                 <Button
                   size="sm"
                   variant="quiet"
                   onClick={() => {
+                    clear();
                     setEditing(note);
                   }}
                 >
@@ -163,6 +188,7 @@ export function Notes({ account, changes }: { account: Account; changes: Account
                   size="sm"
                   variant="quiet"
                   onClick={() => {
+                    clear();
                     setRemoving(note);
                   }}
                 >
@@ -195,6 +221,7 @@ export function Notes({ account, changes }: { account: Account; changes: Account
         confirmLabel={aw("account.remove")}
         caution
         busy={changes.removeNote.isPending}
+        problem={<ApiProblem area="account" error={changes.removeNote.error} />}
         onConfirm={() => {
           if (removing === null) return;
           changes.removeNote.mutate(

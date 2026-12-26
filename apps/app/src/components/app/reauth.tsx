@@ -15,13 +15,23 @@ import { pendingRedirect } from "../../lib/pending-redirect.ts";
 import { onReauth } from "../../lib/reauth.ts";
 import { signInFailure } from "../../lib/sign-in-failure.ts";
 
-let last = 0;
+const KEY = "ce-reauth-at";
 
-/** True when a fresh sign-in may start now; false within the quiet time of the last one. */
+/**
+ * True when a fresh sign-in may start now; false within the quiet time of the
+ * last one. Kept in the tab, not in memory: signing in leaves the page, and a
+ * browser that keeps no cookie would otherwise go round for ever (CR-225).
+ */
 export function reauthAllowed(now: number): boolean {
-  if (now - last < REAUTH_QUIET_SECONDS * MS_PER_SECOND) return false;
-  last = now;
-  return true;
+  try {
+    const last = Number(window.sessionStorage.getItem(KEY) ?? 0);
+    if (now - last < REAUTH_QUIET_SECONDS * MS_PER_SECOND) return false;
+    window.sessionStorage.setItem(KEY, String(now));
+    return true;
+  } catch {
+    // Without storage a loop cannot be told: the screens say that the session ended.
+    return false;
+  }
 }
 
 export default function ReauthOnRequest() {

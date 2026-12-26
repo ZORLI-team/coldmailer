@@ -20,6 +20,7 @@ import { EmailSection } from "./email-section.tsx";
 import { useApproveInGroup } from "./groups/approve-in-group.ts";
 import { REASON_KEYS, WHY_NOW_KEYS } from "./labels.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
+import { UnsavedGuard } from "../../../components/unsaved/unsaved-guard.tsx";
 import { RejectPicker } from "./reject-picker.tsx";
 import { Sources } from "./sources.tsx";
 import { unsourced } from "./unsourced.ts";
@@ -105,8 +106,12 @@ function Body({ item, group }: { item: ReviewItem; group: EmailGroup | undefined
     : null;
   const shown = withChanges(item, slots);
   const open = item.review === null;
+  const deciding = [decisions.approve, decisions.reject].some(
+    (each) => each.isPending || each.isSuccess,
+  );
   return (
     <>
+      <UnsavedGuard dirty={open && edited && !deciding} />
       <div className="ce-review__head ce-app-pane__head">
         <div className="ce-review__title">
           <h2 className="ui-title">{item.company.name}</h2>
@@ -142,6 +147,7 @@ function Body({ item, group }: { item: ReviewItem; group: EmailGroup | undefined
           {rw("review.skipped.text", { why: item.skipped })}
         </Notice>
       )}
+      {open && edited && !editing ? <Notice>{rw("review.edit.pending")}</Notice> : null}
       <ApiProblem area="review" error={decisions.reject.error} />
       {inGroup === null ? null : <ApiProblem area="review" error={decisions.approve.error} />}
       <div className="ce-review__columns">
@@ -206,7 +212,7 @@ export function AnglePane({ contactId, runId, group }: AnglePaneProps) {
       </TextLink>
       {item.isPending ? (
         <Loading shape="page" label={rw("review.loadingOne")} />
-      ) : item.isError ? (
+      ) : item.isLoadingError ? (
         <ApiProblem area="review" error={item.error} />
       ) : (
         <Body

@@ -15,6 +15,8 @@ export function useHomeOnWorkspaceSwitch(): void {
   useEffect(() => {
     const before = previous.current;
     previous.current = id;
-    if (before !== null && id !== null && before !== id) void navigate({ to: "/" });
+    if (before !== null && id !== null && before !== id)
+      // Asked before the switch (lib/leaving.ts): the old workspace's page never stays open.
+      void navigate({ to: "/", ignoreBlocker: true });
   }, [id, navigate]);
 }

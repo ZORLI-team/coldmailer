@@ -27,11 +27,13 @@ import { useState, type SyntheticEvent } from "react";
 import { t } from "../../messages/index.ts";
 import { PersonAttributes } from "../attributes/person-attributes.tsx";
 import { ConfirmDialog } from "../confirm-dialog.tsx";
+import { ApiProblem } from "../problem/api-problem.tsx";
 import { aw } from "./messages.ts";
 import { Pending } from "./pending.tsx";
 import {
   nameOf,
   peopleById,
+  useMayChangeAccount,
   type Account,
   type AccountChanges,
   type Person,
@@ -131,11 +133,13 @@ function RelationshipDialog(props: {
               value={related}
               onChange={setRelated}
             />
-            {changes.addRelationship.isError ? <p role="alert">{aw("account.failed")}</p> : null}
+            <ApiProblem area="account" error={changes.addRelationship.error} />
           </DialogBody>
           <DialogFooter>
             <DialogClose asChild>
-              <Button type="button">{t("app.cancel")}</Button>
+              <Button type="button" disabled={changes.addRelationship.isPending}>
+                {t("app.cancel")}
+              </Button>
             </DialogClose>
             <Button
               busy={changes.addRelationship.isPending}
@@ -168,17 +172,19 @@ export function People({ account, changes }: { account: Account; changes: Accoun
   const [removing, setRemoving] = useState<Relationship | null>(null);
   const people = peopleById(account);
   const total = people.size;
+  const mayChange = useMayChangeAccount();
   return (
     <section className="ce-account__section" aria-labelledby="account-people">
       <div className="ce-account__head">
         <h3 id="account-people" className="ui-heading">
           {aw("account.people.title")}
         </h3>
-        {total < 2 ? null : (
+        {total < 2 || !mayChange ? null : (
           <Button
             size="sm"
             variant="add"
             onClick={() => {
+              changes.addRelationship.reset();
               setAdding(true);
             }}
           >
@@ -207,10 +213,12 @@ export function People({ account, changes }: { account: Account; changes: Accoun
                         <Button
                           size="sm"
                           variant="quiet"
+                          hidden={!mayChange}
                           aria-label={aw("account.people.removeLink", {
                             line: lineOf(link, people),
                           })}
                           onClick={() => {
+                            changes.removeRelationship.reset();
                             setRemoving(link);
                           }}
                         >
@@ -243,6 +251,7 @@ export function People({ account, changes }: { account: Account; changes: Accoun
         confirmLabel={aw("account.remove")}
         caution
         busy={changes.removeRelationship.isPending}
+        problem={<ApiProblem area="account" error={changes.removeRelationship.error} />}
         onConfirm={() => {
           if (removing === null) return;
           changes.removeRelationship.mutate(

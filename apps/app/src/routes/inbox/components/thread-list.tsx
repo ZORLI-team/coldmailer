@@ -113,7 +113,7 @@ export function ThreadList({ filters, search }: ThreadListProps) {
   const pages = useThreadPages(filters, search.assigned === "me");
   const prospects = useProspects(pages.data?.pages.flatMap((page) => page.items) ?? []);
   if (pages.isPending) return <Loading shape="list" label={iw("inbox.loading")} />;
-  if (pages.isError) return <ApiProblem area="inbox" error={pages.error} />;
+  if (pages.isLoadingError) return <ApiProblem area="inbox" error={pages.error} />;
   const threads = pages.data.pages.flatMap((page) => page.items);
   if (threads.length === 0) return <EmptyList filters={filters} search={search} />;
   return (

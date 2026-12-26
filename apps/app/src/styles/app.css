@@ -2,6 +2,11 @@
    Tokens only. The three shapes of the redesign (phone, tablet, desktop) and
    the page rules are in shell.css (T-090, CR-114). */
 
+/* What is hidden stays hidden, whatever display its class gives it. */
+[hidden]:not([hidden="until-found"]) {
+  display: none;
+}
+
 .ce-app {
   display: flex;
   min-height: 100vh;

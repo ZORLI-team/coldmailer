@@ -27,7 +27,7 @@ export function StepTracking({ sequenceId, version, steps }: StepTrackingProps) 
   const mayChange = useHolds(CAMPAIGNS_LAUNCH) !== false;
   let body;
   if (controls.isPending) body = <Loading shape="row" label={tw("tracking.loading")} />;
-  else if (controls.isError) body = <ApiProblem area="sequences" error={controls.error} />;
+  else if (controls.isLoadingError) body = <ApiProblem area="sequences" error={controls.error} />;
   else {
     const all = controls.data.controls;
     body = Array.from({ length: steps }, (_, index) => {

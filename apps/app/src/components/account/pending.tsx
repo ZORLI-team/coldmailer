@@ -7,9 +7,11 @@
 import { Button } from "@ce/ui";
 import { useState } from "react";
 import { ConfirmDialog } from "../confirm-dialog.tsx";
+import { ApiProblem } from "../problem/api-problem.tsx";
 import { aw } from "./messages.ts";
 import {
   nameOf,
+  useMayChangeAccount,
   type Account,
   type AccountChanges,
   type Introduction,
@@ -34,6 +36,7 @@ export function Pending({
 }) {
   // Removing cannot be undone, so it asks first, as notes and commitments do (CR-139).
   const [removing, setRemoving] = useState<Introduction | null>(null);
+  const mayChange = useMayChangeAccount();
   if (account.introductions.length === 0) return null;
   return (
     <div className="ce-account__group">
@@ -53,8 +56,10 @@ export function Pending({
                   size="sm"
                   variant="quiet"
                   aria-label={aw("account.people.removeLink", { line })}
+                  hidden={!mayChange}
                   disabled={changes.removeIntroduction.isPending}
                   onClick={() => {
+                    changes.removeIntroduction.reset();
                     setRemoving(introduction);
                   }}
                 >
@@ -75,6 +80,7 @@ export function Pending({
         confirmLabel={aw("account.remove")}
         caution
         busy={changes.removeIntroduction.isPending}
+        problem={<ApiProblem area="account" error={changes.removeIntroduction.error} />}
         onConfirm={() => {
           if (removing === null) return;
           changes.removeIntroduction.mutate(

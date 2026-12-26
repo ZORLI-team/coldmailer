@@ -62,7 +62,7 @@ export function WaitingEmails() {
   const [all, setAll] = useState(false);
   let body;
   if (waiting.isPending) body = <Loading shape="list" label={wtw("waiting.loading")} />;
-  else if (waiting.isError) body = <ApiProblem area="mailboxes" error={waiting.error} />;
+  else if (waiting.isLoadingError) body = <ApiProblem area="mailboxes" error={waiting.error} />;
   else if (waiting.data.items.length === 0) body = <p>{wtw("waiting.none")}</p>;
   else {
     const { items, complete } = waiting.data;

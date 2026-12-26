@@ -36,13 +36,18 @@ import { useDraftActions } from "./use-draft-actions.ts";
 
 export interface DraftEditorProps {
   draft: Draft;
+  /** What is in the box, kept above so that a newer version does not take it away (CR-225). */
+  text: string;
+  onText: (text: string) => void;
+  /** A rewrite was asked for, so its version replaces what is in the box. */
+  onRewrite: () => void;
   from: string | null;
   messages: readonly InboxMessage[];
 }
 
-export function DraftEditor({ draft, from, messages }: DraftEditorProps) {
+export function DraftEditor(props: DraftEditorProps) {
+  const { draft, text, onText, onRewrite, from, messages } = props;
   const { changes, approve } = useDraftActions(draft);
-  const [text, setText] = useState(draft.body ?? "");
   const [rewriting, setRewriting] = useState(false);
   const [discarding, setDiscarding] = useState(false);
   const textId = useId();
@@ -70,21 +75,25 @@ export function DraftEditor({ draft, from, messages }: DraftEditorProps) {
     changes.discard.error;
 
   const saveEdit = () => {
-    changes.edit.mutate(
-      { path: { id: draft.id }, body: { version: draft.version, body: text.trim() } },
-      { onSuccess: () => toast(iw("inbox.composer.saved")) },
-    );
+    // Promises, not callbacks of `mutate`: the new version replaces this editor first (CR-225).
+    changes.edit
+      .mutateAsync({ path: { id: draft.id }, body: { version: draft.version, body: text.trim() } })
+      .then(
+        () => toast(iw("inbox.composer.saved")),
+        () => undefined,
+      );
   };
   const rewrite = (instruction: string) => {
-    changes.rewrite.mutate(
-      { path: { id: draft.id }, body: { version: draft.version, instruction } },
-      {
-        onSuccess: () => {
+    changes.rewrite
+      .mutateAsync({ path: { id: draft.id }, body: { version: draft.version, instruction } })
+      .then(
+        () => {
+          onRewrite();
           setRewriting(false);
           toast(iw("inbox.composer.rewritten"));
         },
-      },
-    );
+        () => undefined,
+      );
   };
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
@@ -226,7 +235,7 @@ export function DraftEditor({ draft, from, messages }: DraftEditorProps) {
           readOnly={!allowed}
           maxLength={DRAFT_BODY_MAX_CHARACTERS}
           onChange={(event) => {
-            setText(event.target.value);
+            onText(event.target.value);
           }}
         />
         {bar ? null : actions}
@@ -255,15 +264,15 @@ export function DraftEditor({ draft, from, messages }: DraftEditorProps) {
           caution
           busy={changes.discard.isPending}
           onConfirm={() => {
-            changes.discard.mutate(
-              { path: { id: draft.id }, body: { version: draft.version } },
-              {
-                onSettled: () => {
-                  setDiscarding(false);
-                },
-                onSuccess: () => toast(iw("inbox.composer.discarded")),
-              },
-            );
+            changes.discard
+              .mutateAsync({ path: { id: draft.id }, body: { version: draft.version } })
+              .then(
+                () => toast(iw("inbox.composer.discarded")),
+                () => undefined,
+              )
+              .finally(() => {
+                setDiscarding(false);
+              });
           }}
         />
       </form>

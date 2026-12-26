@@ -24,7 +24,9 @@ function storage(): Storage | null {
 export const pendingRedirect = {
   save(path: string | undefined): void {
     const safe = safePath(path);
-    if (safe !== null) storage()?.setItem(KEY, safe);
+    // None asked for: a page kept by a sign-in that was given up is not where to go.
+    if (safe === null) storage()?.removeItem(KEY);
+    else storage()?.setItem(KEY, safe);
   },
   /** Read without clearing: React's strict mode runs effects twice in development. */
   peek(): string {

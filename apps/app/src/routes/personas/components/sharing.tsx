@@ -4,11 +4,14 @@
  * ownership routes (F-013); nothing is copied.
  */
 import { Button, StatusChip, toast } from "@ce/ui";
+import { RESOURCES_SHARE } from "@ce/core/permissions";
+import { useHolds } from "../../../lib/access.ts";
 import { pew } from "./messages.ts";
 import type { Persona, PersonaChanges } from "../queries.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
 export function Sharing({ persona, share }: { persona: Persona; share: PersonaChanges["share"] }) {
+  const mayShare = useHolds(RESOURCES_SHARE) !== false;
   const shared = persona.scope === "shared";
   let text = pew("personas.share.personal");
   if (shared)
@@ -19,9 +22,10 @@ export function Sharing({ persona, share }: { persona: Persona; share: PersonaCh
         {pew(shared ? "personas.shared" : "personas.personal")}
       </StatusChip>
       <span className="ui-small">{text}</span>
-      {persona.mine ? (
+      {persona.mine && mayShare ? (
         <Button
           size="sm"
+          busy={share.isPending}
           disabled={share.isPending}
           onClick={() => {
             const scope = shared ? "personal" : "shared";

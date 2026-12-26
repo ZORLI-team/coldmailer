@@ -15,11 +15,13 @@ import {
   useRestoreSequence,
   type ApiError,
 } from "@ce/client";
-import { Button, toast } from "@ce/ui";
+import { Button, EmptyState, toast } from "@ce/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { t, type MessageKey } from "../messages/index.ts";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
+import { problemText } from "./problem/api-problem.tsx";
+import type { ProblemArea } from "./problem/problems.ts";
 
 export type ArchiveKind = "offer" | "persona" | "sequence" | "company";
 
@@ -54,8 +56,15 @@ const IN_USE: Readonly<Record<string, MessageKey>> = {
   enrollments: "archive.inUse.enrollments",
 };
 
-function problemText(error: ApiError): string {
-  if (error.code !== "archive.in_use") return error.message;
+const AREA: Readonly<Record<ArchiveKind, ProblemArea>> = {
+  offer: "offers",
+  persona: "personas",
+  sequence: "sequences",
+  company: "companies",
+};
+
+function whyNot(error: ApiError, kind: ArchiveKind): string {
+  if (error.code !== "archive.in_use") return problemText(error, AREA[kind]);
   const reason = String(error.details["reason"] ?? "");
   return t(IN_USE[reason] ?? "archive.inUse.campaign");
 }
@@ -83,11 +92,16 @@ export function ArchiveControl({
   if (archivedAt !== undefined)
     return (
       <Button
-        disabled={busy}
+        busy={busy}
         onClick={() => {
           restore.mutate(
             { path: { id } },
-            { onSuccess: () => toast(t("archive.restored", { name })) },
+            {
+              onSuccess: () => toast(t("archive.restored", { name })),
+              onError: (error) => {
+                toast(t("archive.notRestored"), { description: whyNot(error, kind) });
+              },
+            },
           );
         }}
       >
@@ -97,7 +111,7 @@ export function ArchiveControl({
   return (
     <>
       <Button
-        disabled={busy}
+        busy={busy}
         onClick={() => {
           setOpen(true);
         }}
@@ -122,7 +136,7 @@ export function ArchiveControl({
               },
               onError: (error) => {
                 setOpen(false);
-                toast(t("archive.problemTitle"), { description: problemText(error) });
+                toast(t("archive.problemTitle"), { description: whyNot(error, kind) });
               },
             },
           );
@@ -130,6 +144,11 @@ export function ArchiveControl({
       />
     </>
   );
+}
+
+/** What a list says when nothing in it is archived. */
+export function NothingArchived() {
+  return <EmptyState title={t("archive.emptyTitle")} text={t("archive.emptyText")} />;
 }
 
 /** The list's Show archived switch: the archived items instead of the others. */

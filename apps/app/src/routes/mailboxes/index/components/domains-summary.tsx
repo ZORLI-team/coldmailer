@@ -56,7 +56,7 @@ export function DomainsSummary() {
   const domains = useSendingDomains();
   let body;
   if (domains.isPending) body = <Loading shape="row" label={t("app.loading")} />;
-  else if (domains.isError) body = <ApiProblem area="mailboxes" error={domains.error} />;
+  else if (domains.isLoadingError) body = <ApiProblem area="mailboxes" error={domains.error} />;
   else if (domains.data.items.length === 0)
     body = (
       <EmptyState

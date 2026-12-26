@@ -22,6 +22,9 @@ import {
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { APP_ROUTES } from "@ce/core/app-routes";
+import { OFFERS_UPDATE } from "@ce/core/permissions";
+import { useHolds } from "../../../lib/access.ts";
+import { t } from "../../../messages/index.ts";
 import { AgentFill } from "../../../components/guide/agent-fill.tsx";
 import { gt } from "../../../components/guide/messages.ts";
 import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
@@ -52,6 +55,12 @@ const TABS: readonly [ScreenTab<TabId>, ...ScreenTab<TabId>[]] = [
   { id: "fits", label: pew("personas.tab.fits") },
   { id: "signals", label: pew("personas.tab.signals") },
   { id: "versions", label: pew("personas.tab.versions") },
+];
+
+/** For who may not change it: the whole persona to read, in one tab. */
+const READ_TABS: readonly [ScreenTab<TabId>, ...ScreenTab<TabId>[]] = [
+  TABS[0],
+  ...TABS.slice(1).filter((tab) => tab.id !== "signals"),
 ];
 
 export const Route = createFileRoute("/personas/$id/")({
@@ -137,7 +146,7 @@ function Versions({ persona }: { persona: Persona }) {
       )}
       {shown !== undefined ? (
         <PersonaView persona={shown} />
-      ) : older.isError ? (
+      ) : older.isLoadingError ? (
         <ApiProblem area="personas" error={older.error} />
       ) : (
         <Loading shape="row" label={pew("personas.loading")} />
@@ -150,42 +159,58 @@ function Versions({ persona }: { persona: Persona }) {
 function PersonaTabs({ persona }: { persona: Persona }) {
   const { id } = persona;
   const navigate = Route.useNavigate();
-  const open = useOpenTab(TABS, Route.useSearch().tab);
+  const mayEdit = useHolds(OFFERS_UPDATE) !== false;
+  const tabs = mayEdit ? TABS : READ_TABS;
+  const open = useOpenTab(tabs, Route.useSearch().tab);
   const changes = usePersonaChanges();
   const saved = usePersona(id, undefined);
+  const [unsaved, setUnsaved] = useState(false);
+  // The version being edited. A newer one a teammate saved waits while there is typing to lose.
+  const [base, setBase] = useState(persona);
+  if (persona.version > base.version && !unsaved) setBase(persona);
   const editing = open === "fits" || open === "signals";
   return (
     <>
-      <ScreenTabs label={pew("personas.tabs")} tabs={TABS} open={open} />
+      <ScreenTabs label={pew("personas.tabs")} tabs={tabs} open={open} />
       <ScreenPart shown={open === "calibrate"}>
-        <CalibrationPanel personaId={id} />
+        <CalibrationPanel personaId={id} unsaved={unsaved} />
         <ResearchPanel personaId={id} />
       </ScreenPart>
       <ScreenPart shown={editing}>
-        <PersonaEditor
-          key={persona.version}
-          section={open === "signals" ? "signals" : "fits"}
-          onProblemIn={(tab) => void navigate({ search: { tab }, resetScroll: false })}
-          onDiscard={() => {
-            changes.save.reset();
-            void saved.refetch();
-          }}
-          initial={draftOf(persona)}
-          offer={persona.offer}
-          saveLabel={pew("personas.editor.save", { version: persona.version + 1 })}
-          saving={changes.save.isPending}
-          error={changes.save.error}
-          onSave={(draft) => {
-            changes.save.mutate(
-              { path: { id }, body: { ...bodyOf(draft), version: persona.version } },
-              {
-                onSuccess: (next) => {
-                  toast(pew("personas.editor.saved", { version: next.version }));
+        {mayEdit ? null : (
+          <>
+            <Notice>{t("personas.forbidden")}</Notice>
+            <PersonaView persona={persona} />
+          </>
+        )}
+        {mayEdit ? (
+          <PersonaEditor
+            key={base.version}
+            onDirty={setUnsaved}
+            section={open === "signals" ? "signals" : "fits"}
+            onProblemIn={(tab) => void navigate({ search: { tab }, resetScroll: false })}
+            onDiscard={() => {
+              changes.save.reset();
+              void saved.refetch();
+            }}
+            initial={draftOf(base)}
+            offer={base.offer}
+            saveLabel={pew("personas.editor.save", { version: base.version + 1 })}
+            saving={changes.save.isPending}
+            error={changes.save.error}
+            onSave={(draft) => {
+              changes.save.mutate(
+                { path: { id }, body: { ...bodyOf(draft), version: base.version } },
+                {
+                  onSuccess: (next) => {
+                    setBase(next);
+                    toast(pew("personas.editor.saved", { version: next.version }));
+                  },
                 },
-              },
-            );
-          }}
-        />
+              );
+            }}
+          />
+        ) : null}
       </ScreenPart>
       <ScreenPart shown={open === "versions"}>
         <Versions key={persona.version} persona={persona} />
@@ -200,11 +225,11 @@ function PersonaScreen() {
   const current = usePersona(id, undefined);
   const changes = usePersonaChanges();
   const back = <Link to={APP_ROUTES.personas}>{pew("personas.back")}</Link>;
-  if (!current.isSuccess)
+  if (current.data === undefined)
     return (
       <div className="ce-app-page">
         <BackLink>{back}</BackLink>
-        {current.isPending ? (
+        {!current.isLoadingError ? (
           <Loading shape="page" label={pew("personas.loading")} />
         ) : (
           <ApiProblem area="personas" error={current.error} />

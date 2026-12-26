@@ -23,7 +23,7 @@ export const Route = createFileRoute("/settings/booking/")({ component: BookingS
 function Connected({ onRemove }: { onRemove: (connection: BookingConnection) => void }) {
   const connections = useBookingConnections();
   if (connections.isPending) return <Loading shape="list" label={bkw("booking.loading")} />;
-  if (connections.isError) return <ApiProblem area="booking" error={connections.error} />;
+  if (connections.isLoadingError) return <ApiProblem area="booking" error={connections.error} />;
   const { items } = connections.data;
   if (items.length === 0)
     return <EmptyState title={bkw("booking.emptyTitle")} text={bkw("booking.emptyText")} />;

@@ -27,10 +27,12 @@ import { useState, type SyntheticEvent } from "react";
 import { formatDate } from "../../lib/format.ts";
 import { t } from "../../messages/index.ts";
 import { ConfirmDialog } from "../confirm-dialog.tsx";
+import { ApiProblem } from "../problem/api-problem.tsx";
 import { aw, type AccountWord } from "./messages.ts";
 import {
   nameOf,
   peopleById,
+  useMayChangeAccount,
   type Account,
   type AccountChanges,
   type Commitment,
@@ -137,9 +139,10 @@ function CommitmentDialog({ account, changes, editing, open, onOpenChange }: Dia
                 </Select>
               )}
             </Field>
-            {changes.addCommitment.isError || changes.updateCommitment.isError ? (
-              <p role="alert">{aw("account.failed")}</p>
-            ) : null}
+            <ApiProblem
+              area="account"
+              error={changes.addCommitment.error ?? changes.updateCommitment.error}
+            />
           </DialogBody>
           <DialogFooter>
             <DialogClose asChild>
@@ -167,21 +170,31 @@ export function Commitments({ account, changes }: { account: Account; changes: A
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<Commitment | null>(null);
   const people = peopleById(account);
+  const mayChange = useMayChangeAccount();
+  // An earlier try's problem is not carried into the next dialog.
+  const clear = () => {
+    changes.addCommitment.reset();
+    changes.updateCommitment.reset();
+    changes.removeCommitment.reset();
+  };
   return (
     <section className="ce-account__section" aria-labelledby="account-told">
       <div className="ce-account__head">
         <h3 id="account-told" className="ui-heading">
           {aw("account.told.title")}
         </h3>
-        <Button
-          size="sm"
-          variant="add"
-          onClick={() => {
-            setAdding(true);
-          }}
-        >
-          {aw("account.told.add")}
-        </Button>
+        {mayChange ? (
+          <Button
+            size="sm"
+            variant="add"
+            onClick={() => {
+              clear();
+              setAdding(true);
+            }}
+          >
+            {aw("account.told.add")}
+          </Button>
+        ) : null}
       </div>
       {account.commitments.length === 0 ? (
         <EmptyState title={aw("account.told.emptyTitle")} text={aw("account.told.emptyText")} />
@@ -211,11 +224,12 @@ export function Commitments({ account, changes }: { account: Account; changes: A
                   .filter((part) => part !== null)
                   .join(" · ")}
               </p>
-              <div className="ce-account__actions">
+              <div className="ce-account__actions" hidden={!mayChange}>
                 <Button
                   size="sm"
                   variant="quiet"
                   onClick={() => {
+                    clear();
                     setEditing(item);
                   }}
                 >
@@ -225,6 +239,7 @@ export function Commitments({ account, changes }: { account: Account; changes: A
                   size="sm"
                   variant="quiet"
                   onClick={() => {
+                    clear();
                     setRemoving(item);
                   }}
                 >
@@ -259,6 +274,7 @@ export function Commitments({ account, changes }: { account: Account; changes: A
         confirmLabel={aw("account.remove")}
         caution
         busy={changes.removeCommitment.isPending}
+        problem={<ApiProblem area="account" error={changes.removeCommitment.error} />}
         onConfirm={() => {
           if (removing === null) return;
           changes.removeCommitment.mutate(

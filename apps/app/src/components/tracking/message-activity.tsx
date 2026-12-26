@@ -17,7 +17,7 @@ export function MessageActivity({ messageId }: { messageId: string }) {
   const activity = useMessageActivity(messageId, all, open);
   let body;
   if (!open || activity.isPending) body = null;
-  else if (activity.isError) body = <ApiProblem area="inbox" error={activity.error} />;
+  else if (activity.isLoadingError) body = <ApiProblem area="inbox" error={activity.error} />;
   else {
     const { opens, clicks, events } = activity.data;
     body = (

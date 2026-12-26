@@ -222,7 +222,7 @@ export function Agents({ nameOf }: { nameOf: PersonName }) {
   const { pause, limit } = useAgentChanges();
   const [choosing, setChoosing] = useState<TaskAgent | null>(null);
   if (agents.isPending) return <Loading shape="list" label={tkw("agents.loading")} />;
-  if (agents.isError) return <ApiProblem area="tasks" error={agents.error} />;
+  if (agents.isLoadingError) return <ApiProblem area="tasks" error={agents.error} />;
   const { items, pauses } = agents.data;
   const mine = items.some((agent) => agent.userId === myId);
   const minePaused = myId !== undefined && pauses.people.includes(myId);

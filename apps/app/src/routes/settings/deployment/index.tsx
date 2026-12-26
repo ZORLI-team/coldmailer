@@ -64,7 +64,7 @@ function DeploymentScreen() {
         {dt("notAdmin.text")}
       </Notice>
     );
-  else if (overview.isError)
+  else if (overview.isLoadingError)
     body = <ApiProblem area="deployment" title={dt("loadFailed")} error={overview.error} />;
   else if (overview.data === undefined) body = <Loading shape="row" label={dt("loading")} />;
   else {

@@ -1,7 +1,7 @@
 // CR-139: the figure of a commitment reads numbers typed in either
 // convention, so "49,90" is 49.9 and not 4990.
 import { describe, expect, it } from "vitest";
-import { numberOf } from "../src/components/account/figure.ts";
+import { numberOf } from "../src/lib/number-of.ts";
 
 describe("numberOf", () => {
   it.each([

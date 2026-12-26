@@ -9,6 +9,8 @@ import { Button, EmptyState, Loading, toast, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { APP_ROUTES } from "@ce/core/app-routes";
+import { THREADS_LABEL } from "@ce/core/permissions";
+import { useHolds } from "../../lib/access.ts";
 import { ApiProblem } from "../problem/api-problem.tsx";
 import { useAttributeStyles } from "../../styles/screens/attributes.ts";
 import { atw, type AttributeWord } from "./messages.ts";
@@ -56,10 +58,12 @@ export function AttributeValues(props: AttributeValuesProps) {
   const values = useAttributeValues(target, entityId);
   const changes = useValueChanges();
   const [editing, setEditing] = useState<AttributeValue | null>(null);
+  // Setting a value needs the same permission as the rest of the account.
+  const mayChange = useHolds(THREADS_LABEL) !== false;
   const headingId = `attributes-${target}-${entityId}`;
   let body;
   if (values.isPending) body = <Loading shape="row" label={atw("attributes.loading")} />;
-  else if (values.isError) body = <ApiProblem area="companies" error={values.error} />;
+  else if (values.isLoadingError) body = <ApiProblem area="companies" error={values.error} />;
   else if (values.data.items.length === 0)
     body = (
       <EmptyState
@@ -85,7 +89,7 @@ export function AttributeValues(props: AttributeValuesProps) {
             <dd className="ce-attributes__value" data-set={item.value === null ? "false" : "true"}>
               {shownValue(item)}
             </dd>
-            <dd className="ce-attributes__actions">
+            <dd className="ce-attributes__actions" hidden={!mayChange}>
               <Button
                 size="sm"
                 variant="quiet"
@@ -138,6 +142,7 @@ export function AttributeValues(props: AttributeValuesProps) {
       )}
       {text === undefined ? null : <p className="ui-small ce-attributes__text">{text}</p>}
       {body}
+      <ApiProblem area="account" error={changes.clear.error} />
       {editing === null ? null : (
         <ValueDialog
           target={target}

@@ -25,6 +25,8 @@ interface SdkState {
   user: { id: string; name: string; email: string } | undefined;
   workspaces: FakeWorkspace[];
   currentWorkspace: FakeWorkspace | null;
+  /** Why the list of workspaces could not be read. */
+  error: string | null;
   /** The current workspace's members, for `getUsers`. */
   members: FakeMember[];
 }
@@ -41,6 +43,7 @@ function initialState(): SdkState {
     user: { id: "u1", name: "Fran Founder", email: "founder@example.com" },
     workspaces: WORKSPACES,
     currentWorkspace: null,
+    error: null,
     members: [],
   };
 }
@@ -171,6 +174,8 @@ export const sdkModule = {
       workspaces: current.workspaces,
       currentWorkspace: current.currentWorkspace,
       loading: false,
+      loaded: true,
+      error: current.error,
       fetchWorkspaces: sdkActions.fetchWorkspaces,
       createWorkspace: sdkActions.createWorkspace,
       setCurrentWorkspace: sdkActions.setCurrentWorkspace,

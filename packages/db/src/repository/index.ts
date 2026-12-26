@@ -33,6 +33,7 @@ export {
   siteSignalIs,
 } from "./expressions.ts";
 export {
+  companyOnDoNotContact,
   companyPlace,
   enrolledPlace,
   enrolledStranger,

@@ -37,7 +37,8 @@ export function TrackingSwitches() {
 
   let rows;
   if (setting.isPending) rows = <Loading shape="list" label={tdw("tracking.loading")} />;
-  else if (setting.isError) rows = <ApiProblem area="trackingDomains" error={setting.error} />;
+  else if (setting.isLoadingError)
+    rows = <ApiProblem area="trackingDomains" error={setting.error} />;
   else {
     const stored = setting.data.setting;
     const on = (flag: Flag) => stored.value[flag] === true;

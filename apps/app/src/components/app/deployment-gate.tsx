@@ -20,7 +20,11 @@ import { StartError } from "./start-error.tsx";
  */
 let providerModule: Promise<typeof import("./buildbase-provider.tsx")> | null = null;
 function loadProvider() {
-  providerModule ??= import("./buildbase-provider.tsx");
+  providerModule ??= import("./buildbase-provider.tsx").catch((error: unknown) => {
+    // Not kept, so mounting the gate again asks again.
+    providerModule = null;
+    throw error;
+  });
   return providerModule;
 }
 
@@ -31,7 +35,8 @@ const BuildBaseProvider = lazy(() =>
 export function DeploymentGate({ api }: { api: ApiClient }) {
   const queryClient = useQueryClient();
   useEffect(() => {
-    void loadProvider();
+    // A download that fails is told where the provider is drawn (StartBoundary).
+    loadProvider().catch(() => undefined);
   }, []);
   const config = useGetConfig(undefined, { retry: false, staleTime: Infinity });
   const session = useMemo(() => createSessionStore(api), [api]);

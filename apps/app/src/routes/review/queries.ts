@@ -137,7 +137,8 @@ export function useCalibration(personaId: string) {
       enabled: useWorkspaceChosen(),
       refetchInterval: (query) =>
         query.state.data?.calibration?.sample.some(
-          (company) => company.research === "running" || company.research === null,
+          // `waiting` is a task an agent has still to do (CR-186).
+          ({ research }) => research === "running" || research === "waiting" || research === null,
         ) === true
           ? RESEARCH_PROGRESS_REFRESH_SECONDS * MS_PER_SECOND
           : false,
@@ -165,7 +166,8 @@ export function usePersonaResearch(personaId: string, enabled = true) {
     {
       enabled: useWorkspaceChosen() && enabled,
       refetchInterval: (query) =>
-        query.state.data?.batch?.status === "running"
+        query.state.data?.batch?.status === "running" ||
+        (query.state.data?.batch?.counts.waiting ?? 0) > 0
           ? RESEARCH_PROGRESS_REFRESH_SECONDS * MS_PER_SECOND
           : false,
     },

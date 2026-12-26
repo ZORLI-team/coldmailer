@@ -19,9 +19,11 @@ import {
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
+import { OFFERS_UPDATE } from "@ce/core/permissions";
+import { useHolds } from "../../lib/access.ts";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { useState } from "react";
-import { ShowArchived } from "../../components/archive-control.tsx";
+import { NothingArchived, ShowArchived } from "../../components/archive-control.tsx";
 import { pew } from "./components/messages.ts";
 import { usePersonasStyles } from "../../styles/screens/personas.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
@@ -46,12 +48,17 @@ function offerOf(persona: PersonaSummary) {
 function PersonasScreen() {
   usePersonasStyles();
   const [archived, setArchived] = useState(false);
+  const mayAdd = useHolds(OFFERS_UPDATE) !== false;
   const personas = usePersonas(archived);
   let body;
   if (personas.isPending) body = <Loading shape="list" label={pew("personas.loading")} />;
-  else if (personas.isError) body = <ApiProblem area="personas" error={personas.error} />;
+  else if (personas.isLoadingError) body = <ApiProblem area="personas" error={personas.error} />;
   else if (personas.data.items.length === 0)
-    body = <EmptyState title={pew("personas.emptyTitle")} text={pew("personas.emptyText")} />;
+    body = archived ? (
+      <NothingArchived />
+    ) : (
+      <EmptyState title={pew("personas.emptyTitle")} text={pew("personas.emptyText")} />
+    );
   else
     body = (
       <Table>
@@ -100,9 +107,11 @@ function PersonasScreen() {
             <Button asChild>
               <Link to={APP_ROUTES.offers}>{pew("personas.offers")}</Link>
             </Button>
-            <Button asChild variant="primary">
-              <Link to={APP_ROUTES.newPersona}>{pew("personas.new")}</Link>
-            </Button>
+            {mayAdd ? (
+              <Button asChild variant="primary">
+                <Link to={APP_ROUTES.newPersona}>{pew("personas.new")}</Link>
+              </Button>
+            ) : null}
           </>
         }
       />

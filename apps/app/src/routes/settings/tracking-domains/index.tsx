@@ -40,7 +40,8 @@ function TrackingDomainsScreen() {
 
   let body;
   if (domains.isPending) body = <Loading shape="list" label={tdw("trackingDomains.loading")} />;
-  else if (domains.isError) body = <ApiProblem area="trackingDomains" error={domains.error} />;
+  else if (domains.isLoadingError)
+    body = <ApiProblem area="trackingDomains" error={domains.error} />;
   else {
     const { items, setup } = domains.data;
     body = (

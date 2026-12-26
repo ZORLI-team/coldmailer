@@ -16,7 +16,8 @@
 import { Loading } from "@ce/ui";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { PageWithHelp } from "../../../components/layout/page-with-help.tsx";
-import { useConnectsMailboxes, useHomeReads, useNoWorkspace, useSetsUp } from "../queries.ts";
+import { useConnectsMailboxes, useHomeReads, useSetsUp } from "../queries.ts";
+import { useNoWorkspace, useWorkspacesFailed } from "../../../lib/workspace-chosen.ts";
 import { AgentCard } from "./agent-card.tsx";
 import { needsAttention } from "./attention.ts";
 import { Checklist } from "./checklist.tsx";
@@ -78,6 +79,8 @@ export function HomeScreen() {
   const setsUp = useSetsUp();
   const connects = useConnectsMailboxes();
   const noWorkspace = useNoWorkspace();
+  // The shell says why, above (WorkspaceNotice): Home waits for no answer that never comes.
+  const unread = useWorkspacesFailed();
   const answered = allAnswered(reads) && setsUp !== null;
   const all = answered ? homeSteps(reads) : [];
   const steps =
@@ -96,6 +99,7 @@ export function HomeScreen() {
         : headline(steps, ready);
   let body;
   if (noWorkspace) body = <FirstWorkspace />;
+  else if (unread) body = null;
   else if (!answered) body = <Loading shape="row" label={ht("loading")} />;
   else
     body = (

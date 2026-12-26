@@ -21,7 +21,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { useState } from "react";
-import { ShowArchived } from "../../components/archive-control.tsx";
+import { NothingArchived, ShowArchived } from "../../components/archive-control.tsx";
 import { sqw } from "./components/messages.ts";
 import { dateOf } from "./components/labels.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
@@ -38,9 +38,13 @@ function SequencesScreen() {
   const sequences = useSequences(archived);
   let body;
   if (sequences.isPending) body = <Loading shape="list" label={sqw("sequences.loading")} />;
-  else if (sequences.isError) body = <ApiProblem area="sequences" error={sequences.error} />;
+  else if (sequences.isLoadingError) body = <ApiProblem area="sequences" error={sequences.error} />;
   else if (sequences.data.items.length === 0)
-    body = <EmptyState title={sqw("sequences.emptyTitle")} text={sqw("sequences.emptyText")} />;
+    body = archived ? (
+      <NothingArchived />
+    ) : (
+      <EmptyState title={sqw("sequences.emptyTitle")} text={sqw("sequences.emptyText")} />
+    );
   else
     body = (
       <Table>

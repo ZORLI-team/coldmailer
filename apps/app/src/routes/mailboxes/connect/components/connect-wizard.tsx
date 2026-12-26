@@ -49,7 +49,8 @@ export function ConnectWizard({ search, go }: ConnectWizardProps) {
 
   let body;
   if (options.isPending) body = <Loading shape="row" label={mt("mailboxConnect.loading")} />;
-  else if (options.isError) body = <ApiProblem area="mailboxConnect" error={options.error} />;
+  else if (options.isLoadingError)
+    body = <ApiProblem area="mailboxConnect" error={options.error} />;
   else if (current === "provider")
     body = (
       <ProviderStep

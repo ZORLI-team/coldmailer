@@ -73,6 +73,23 @@ const SETUP_CODES: Readonly<Record<string, WordKey>> = {
 };
 
 export const PROBLEMS = {
+  account: {
+    title: "companies.problemTitle",
+    codes: {
+      "account.note_changed": "account.problem.noteChanged",
+      "account.relationship_exists": "account.problem.relationshipExists",
+      "account.suggestion_decided": "account.problem.suggestionDecided",
+      "account.contact_not_at_company": "account.problem.notAtCompany",
+      "account.note_not_found": "errors.problem.notFound",
+      "account.commitment_not_found": "errors.problem.notFound",
+      "account.relationship_not_found": "errors.problem.notFound",
+      "account.introduction_not_found": "errors.problem.notFound",
+      "account.suggestion_not_found": "errors.problem.notFound",
+      "attribute.archived": "account.problem.attributeArchived",
+      "attribute.not_found": "account.problem.attributeArchived",
+      "attribute.invalid_value": "account.problem.attributeValue",
+    },
+  },
   campaigns: {
     title: "campaigns.problemTitle",
     codes: {

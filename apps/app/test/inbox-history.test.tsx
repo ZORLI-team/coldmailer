@@ -111,7 +111,7 @@ describe("a thread's history", () => {
           json(200, {
             items: [
               version(2, { instruction: "Shorter, and mention the pilot." }),
-              version(1, { status: "failed", failedChecks: ["unsupported_claim"] }),
+              version(1, { status: "failed", failedChecks: ["unsupported_figure"] }),
             ],
             next: null,
             nextCursor: null,
@@ -128,7 +128,7 @@ describe("a thread's history", () => {
     expect(
       await within(form).findByText(/when asked: Shorter, and mention the pilot\./),
     ).toBeTruthy();
-    expect(within(form).getByText("Did not pass: unsupported_claim")).toBeTruthy();
+    expect(within(form).getByText("Did not pass: It uses a number no source gives.")).toBeTruthy();
     expect(within(form).getByText("Version 1 of the reply.")).toBeTruthy();
   });
 });

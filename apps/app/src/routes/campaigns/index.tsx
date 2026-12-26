@@ -59,7 +59,7 @@ function CampaignsScreen() {
   );
   let body;
   if (campaigns.isPending) body = <Loading shape="list" label={lw("campaigns.loading")} />;
-  else if (campaigns.isError) body = <ApiProblem area="campaigns" error={campaigns.error} />;
+  else if (campaigns.isLoadingError) body = <ApiProblem area="campaigns" error={campaigns.error} />;
   else if (campaigns.data.items.length === 0)
     body = (
       <TwoWays

@@ -25,6 +25,7 @@ import {
 } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../messages/index.ts";
+import { ApiProblem } from "../problem/api-problem.tsx";
 import { atw } from "./messages.ts";
 import type { AttributeTarget, AttributeValue, ValueChanges } from "./queries.ts";
 
@@ -152,7 +153,7 @@ export function ValueDialog({ target, entityId, item, changes, onClose }: ValueD
               {atw("attributes.dialogText", { description: item.description })}
             </DialogDescription>
             <Control item={item} draft={draft} onChange={setDraft} />
-            {changes.set.isError ? <p role="alert">{atw("attributes.failed")}</p> : null}
+            <ApiProblem area="account" error={changes.set.error} />
           </DialogBody>
           <DialogFooter>
             <DialogClose asChild>

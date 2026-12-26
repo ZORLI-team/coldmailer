@@ -10,6 +10,7 @@ import { useState } from "react";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { formatMoment } from "../../../lib/format.ts";
 import { useDraftVersions } from "../queries.ts";
+import { checkKey } from "./labels.ts";
 import { LetterText } from "./letter-text.tsx";
 import { iw } from "./messages.ts";
 
@@ -20,7 +21,7 @@ export function DraftVersions({ draftId }: { draftId: string }) {
   let body;
   if (!open) body = null;
   else if (versions.isPending) body = <Loading shape="row" label={iw("inbox.versions.loading")} />;
-  else if (versions.isError) body = <ApiProblem area="inbox" error={versions.error} />;
+  else if (versions.isLoadingError) body = <ApiProblem area="inbox" error={versions.error} />;
   else if (versions.data.items.length <= 1 && cursor === null)
     body = <p>{iw("inbox.versions.none")}</p>;
   else {
@@ -46,7 +47,9 @@ export function DraftVersions({ draftId }: { draftId: string }) {
               </p>
               {version.status === "failed" ? (
                 <p className="ui-small">
-                  {iw("inbox.versions.failed", { checks: version.failedChecks.join(", ") })}
+                  {iw("inbox.versions.failed", {
+                    checks: version.failedChecks.map((check) => iw(checkKey(check))).join(" "),
+                  })}
                 </p>
               ) : null}
               <LetterText text={version.body} />

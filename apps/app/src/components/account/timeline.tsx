@@ -247,7 +247,7 @@ function Page({
   const page = useTimeline(companyId, cursor);
   const me = useSaaSAuth().user?.id ?? null;
   if (page.isPending) return <Loading shape="list" label={aw("account.timeline.loading")} />;
-  if (page.isError) return <ApiProblem area="companies" error={page.error} />;
+  if (page.isLoadingError) return <ApiProblem area="companies" error={page.error} />;
   if (cursor === undefined && page.data.items.length === 0)
     return (
       <EmptyState

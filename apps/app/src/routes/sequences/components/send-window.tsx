@@ -65,7 +65,7 @@ export function SendWindow({ save }: { save: SequenceChanges["saveWindow"] }) {
   const setting = useSendWindow();
   const [editing, setEditing] = useState<Window | null>(null);
   if (setting.isPending) return <Loading shape="row" label={t("app.loading")} />;
-  if (setting.isError) return <ApiProblem area="sequences" error={setting.error} />;
+  if (setting.isLoadingError) return <ApiProblem area="sequences" error={setting.error} />;
   const current = windowOf(setting.data.setting.value);
   const summary = sqw("sequences.window.text", {
     days: daysText(current.days),

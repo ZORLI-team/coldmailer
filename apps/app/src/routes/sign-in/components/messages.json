@@ -5,5 +5,9 @@
   "clientRefused.text": "BuildBase refused the client secret saved on this instance (it was probably rotated in the BuildBase console), so nobody can sign in until it is replaced. Signing in again will not help.",
   "clientRefused.fix": "To fix it: in the Cloudflare dashboard, set a SETUP_TOKEN secret on the API Worker (any long random value) and deploy, then open the setup page's recovery link below, enter that token and BuildBase's current details (with a new client secret from the auth client's edit sheet), and press Test and save. Remove the SETUP_TOKEN secret afterwards.",
   "clientRefused.link": "Open setup recovery",
-  "retry": "Try again"
+  "retry": "Try again",
+  "signOut.title": "You may still be signed in on this browser.",
+  "signOut.text": "The server did not confirm that you signed out. On a computer other people use, sign out again.",
+  "signOut.again": "Sign out again",
+  "signOut.failed": "It did not work this time either. Check your connection and try again."
 }

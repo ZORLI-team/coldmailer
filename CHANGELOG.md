@@ -126,6 +126,13 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Fixed
 
+- The daily screens keep your work and say what is going on (CR-225).
+  - What you typed stays when a teammate or an agent changes the same reply, note or persona. You choose which text to go on with.
+  - If a screen cannot refresh, it keeps what it shows and says it may be out of date. If it cannot start, it says so and offers to try again.
+  - Signing out, pausing all sending, archiving, approving and account notes say when they are working and why they failed.
+  - You no longer see buttons your role cannot use, such as importing companies as a Reviewer.
+  - Research handed to your agents is no longer called finished. Research also leaves out subdomains of a do-not-contact domain.
+  - "49,90" in a task's number field is read as 49.90, not 4990. Self-hosters: nothing to do.
 - Your agent gets the full picture (CR-224).
   - When you ask what needs you, it also names tasks that wait for your decision or are stuck. Before, it could say that all was clear.
   - Its tools now say what each field means, so it guesses less. It can find archived offers, personas, sequences and companies to bring them back.

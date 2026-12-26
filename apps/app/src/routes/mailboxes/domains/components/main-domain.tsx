@@ -14,7 +14,7 @@ export function MainDomain({ save }: { save: DomainChanges["saveMainDomain"] }) 
   const setting = useMainDomainSetting();
   const [draft, setDraft] = useState<string | null>(null);
   if (setting.isPending) return <Loading shape="row" label={t("app.loading")} />;
-  if (setting.isError) return <ApiProblem area="sendingDomains" error={setting.error} />;
+  if (setting.isLoadingError) return <ApiProblem area="sendingDomains" error={setting.error} />;
   const stored = setting.data.setting.value["mainDomain"];
   const current = typeof stored === "string" ? stored : null;
   const value = draft ?? current ?? "";

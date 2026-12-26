@@ -28,7 +28,8 @@ function ContactFindingScreen() {
 
   let body;
   if (setting.isPending) body = <Loading shape="list" label={cfw("contactFinding.loading")} />;
-  else if (setting.isError) body = <ApiProblem area="contactFinding" error={setting.error} />;
+  else if (setting.isLoadingError)
+    body = <ApiProblem area="contactFinding" error={setting.error} />;
   else {
     const stored = setting.data.setting;
     body = (

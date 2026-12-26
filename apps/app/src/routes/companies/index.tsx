@@ -12,10 +12,12 @@
 import { Button, EmptyState, Loading } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
+import { CAMPAIGNS_LAUNCH } from "@ce/core/permissions";
+import { useHolds } from "../../lib/access.ts";
 import { ListPage, ListToolbar } from "../../components/layout/list-page.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { useState } from "react";
-import { ShowArchived } from "../../components/archive-control.tsx";
+import { NothingArchived, ShowArchived } from "../../components/archive-control.tsx";
 import { cow } from "./components/messages.ts";
 import { rjw } from "./rejected/components/messages.ts";
 import { CompanyRows } from "./components/company-rows.tsx";
@@ -60,17 +62,20 @@ function ImportButton() {
 
 function CompaniesScreen() {
   useCompaniesStyles();
-  const { stage } = Route.useSearch();
+  const { stage: chosenStage } = Route.useSearch();
+  const mayAdd = useHolds(CAMPAIGNS_LAUNCH) !== false;
   const navigate = useNavigate();
   const counts = usePlaceCounts().data?.companies;
   const [archived, setArchived] = useState(false);
+  // The archived list has no stages, so the one in the address waits.
+  const stage = archived ? undefined : chosenStage;
   const [signals, setSignals] = useState<SignalChoice>(ANY_SIGNAL);
   const [search, setSearch] = useState("");
   const filtered = signals.signal !== null || signals.withoutSignal !== null;
   const first = useCompanyPage(null, true, archived, signals, search, stage);
   let body;
   if (first.isPending) body = <Loading shape="list" label={cow("companies.loading")} />;
-  else if (first.isError) body = <ApiProblem area="companies" error={first.error} />;
+  else if (first.isLoadingError) body = <ApiProblem area="companies" error={first.error} />;
   else if (first.data.items.length === 0 && search !== "")
     body = (
       <EmptyState
@@ -92,16 +97,19 @@ function CompaniesScreen() {
         text={cow("companies.signals.emptyText")}
       />
     );
+  else if (first.data.items.length === 0 && archived) body = <NothingArchived />;
   else if (first.data.items.length === 0)
     body = (
       <EmptyState
         title={cow("companies.emptyTitle")}
         text={cow("companies.emptyText")}
         action={
-          <>
-            <FindButton />
-            <ImportButton />
-          </>
+          mayAdd ? (
+            <>
+              <FindButton />
+              <ImportButton />
+            </>
+          ) : undefined
         }
       />
     );
@@ -124,8 +132,12 @@ function CompaniesScreen() {
         actions={
           <>
             <RejectedLink />
-            <FindButton />
-            <ImportButton />
+            {mayAdd ? (
+              <>
+                <FindButton />
+                <ImportButton />
+              </>
+            ) : null}
           </>
         }
       />

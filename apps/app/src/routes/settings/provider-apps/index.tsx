@@ -71,7 +71,7 @@ function ProviderAppsScreen() {
       />
       {apps.isPending ? (
         <Loading shape="list" label={paw("providerApps.loading")} />
-      ) : apps.isError ? (
+      ) : apps.isLoadingError ? (
         <ApiProblem area="providerApps" error={apps.error} />
       ) : apps.data.items.length === 0 ? (
         <EmptyState

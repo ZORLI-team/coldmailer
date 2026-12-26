@@ -126,7 +126,7 @@ function MailboxesScreen() {
 
   let body;
   if (health.isPending) body = <Loading shape="list" label={mxw("mailboxes.loading")} />;
-  else if (health.isError) body = <ApiProblem area="mailboxes" error={health.error} />;
+  else if (health.isLoadingError) body = <ApiProblem area="mailboxes" error={health.error} />;
   else if (health.data.items.length === 0)
     body = <EmptyState title={mxw("mailboxes.emptyTitle")} text={mxw("mailboxes.emptyText")} />;
   else

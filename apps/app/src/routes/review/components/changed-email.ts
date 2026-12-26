@@ -17,7 +17,8 @@ export const isUsed = ({ email, followUps, slots }: ReviewItem, name: string): b
 
 /** The item as it reads with `changed` in place of the texts it came with. */
 export function withChanges(item: ReviewItem, changed: Slots): ReviewItem {
-  if (item.email === null) return item;
+  // Nothing was written, so there is no email to change, only its parts (CR-225).
+  if (item.email === null) return { ...item, slots: { ...item.slots, ...changed } };
   let { subject, body } = item.email;
   let { followUps } = item;
   for (const [name, text] of Object.entries(item.slots)) {

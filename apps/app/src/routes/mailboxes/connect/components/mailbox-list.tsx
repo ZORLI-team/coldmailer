@@ -47,7 +47,7 @@ export function MailboxList() {
 
   let body;
   if (mailboxes.isPending) body = <Loading shape="list" label={t("app.loading")} />;
-  else if (mailboxes.isError)
+  else if (mailboxes.isLoadingError)
     body = (
       <Notice tone="caution" role="alert">
         {mt("mailboxConnect.connected.loadProblem")}

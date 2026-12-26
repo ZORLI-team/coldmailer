@@ -44,7 +44,8 @@ export function SequenceEditor({
   const [submitted, setSubmitted] = useState<string | null>(null);
   const problems = problemsOf(draft);
   const changed = JSON.stringify(draft) !== JSON.stringify(initial);
-  const dirty = changed && JSON.stringify(draft) !== submitted;
+  // A refused save saved nothing, so leaving asks again.
+  const dirty = changed && (error !== null || JSON.stringify(draft) !== submitted);
   const onSubmit = (event: SyntheticEvent) => {
     event.preventDefault();
     setTried(true);

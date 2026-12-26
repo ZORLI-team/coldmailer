@@ -6,6 +6,8 @@
  * of the same screen (CR-153) keeps what was typed, so it is not asked about.
  */
 import { useBlocker } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { askBeforeLeaving } from "../../lib/leaving.ts";
 import { ConfirmDialog } from "../confirm-dialog.tsx";
 import { uw } from "./messages.ts";
 
@@ -26,11 +28,28 @@ export function UnsavedGuard({ dirty }: { dirty: boolean }) {
     enableBeforeUnload: dirty,
     withResolver: true,
   });
+  // A workspace switch is no navigation, so it asks through lib/leaving.ts (CR-225).
+  const [answer, setAnswer] = useState<((leave: boolean) => void) | null>(null);
+  useEffect(() => {
+    if (!dirty) return undefined;
+    return askBeforeLeaving(
+      () =>
+        new Promise((resolve) => {
+          setAnswer(() => resolve);
+        }),
+    );
+  }, [dirty]);
+  const settle = (leave: boolean) => {
+    answer?.(leave);
+    setAnswer(null);
+  };
   return (
     <ConfirmDialog
-      open={blocker.status === "blocked"}
+      open={blocker.status === "blocked" || answer !== null}
       onOpenChange={(open) => {
-        if (!open) blocker.reset?.();
+        if (open) return;
+        blocker.reset?.();
+        settle(false);
       }}
       title={uw("unsaved.title")}
       text={uw("unsaved.text")}
@@ -38,6 +57,7 @@ export function UnsavedGuard({ dirty }: { dirty: boolean }) {
       caution
       onConfirm={() => {
         blocker.proceed?.();
+        settle(true);
       }}
     />
   );

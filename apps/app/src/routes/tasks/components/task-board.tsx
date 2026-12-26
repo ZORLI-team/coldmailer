@@ -58,7 +58,7 @@ function Column({ group, search, nameOf }: BoardProps & { group: TaskGroup }) {
   const count = search.type === undefined ? countOf(counts, group) : undefined;
   let body;
   if (tasks.isPending) body = <Loading shape="list" label={tkw("loading")} />;
-  else if (tasks.isError) body = <ApiProblem area="tasks" error={tasks.error} />;
+  else if (tasks.isLoadingError) body = <ApiProblem area="tasks" error={tasks.error} />;
   else if (tasks.data.items.length === 0)
     body = <p className="ui-small">{tkw(`board.empty.${group}`)}</p>;
   else

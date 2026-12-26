@@ -242,7 +242,7 @@ describe("Pause all sending", () => {
     await menu.getByRole("button", { name: "Pause all sending" }).click();
     const confirm = page.getByRole("dialog", { name: "Pause all sending?" });
     await confirm.getByRole("button", { name: "Pause all" }).click();
-    await page.getByText("All sending is paused. Nothing leaves until you resume.").waitFor();
+    await page.getByText("Sending is paused. Replies you approve still go.").waitFor();
     // The server holds the stop: a fresh load still offers to resume.
     await page.reload();
     await page.getByRole("button", { name: "More" }).click();

@@ -26,7 +26,7 @@ export function InstanceSetup({ changes }: { changes: TrackingChanges }) {
   const { saveSetup, forgetSetup } = changes;
   let body;
   if (setup.isPending) body = <Loading shape="row" label={t("app.loading")} />;
-  else if (setup.isError) body = <ApiProblem area="trackingDomains" error={setup.error} />;
+  else if (setup.isLoadingError) body = <ApiProblem area="trackingDomains" error={setup.error} />;
   else if (setup.data.configured)
     body = (
       <div className="ce-app-settings__row">

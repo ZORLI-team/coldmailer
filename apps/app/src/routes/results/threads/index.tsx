@@ -75,7 +75,7 @@ function Page({ search, cursor }: { search: ThreadsSearch; cursor: string | null
   const page = useResultThreads(search, search, cursor);
   const names = useNames(page.data?.items);
   if (page.isPending) return <Loading shape="list" label={rsw("results.threads.loading")} />;
-  if (page.isError) return <ApiProblem area="results" error={page.error} />;
+  if (page.isLoadingError) return <ApiProblem area="results" error={page.error} />;
   if (page.data.items.length === 0 && cursor === null)
     return (
       <EmptyState

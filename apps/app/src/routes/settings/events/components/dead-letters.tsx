@@ -105,7 +105,7 @@ export function DeadLetters({ canReplay }: { canReplay: boolean }) {
   const dismiss = useDismiss();
   let body;
   if (letters.isPending) body = <Loading shape="list" label={evw("events.loading")} />;
-  else if (letters.isError) body = <ApiProblem area="events" error={letters.error} />;
+  else if (letters.isLoadingError) body = <ApiProblem area="events" error={letters.error} />;
   else if (letters.data.items.length === 0)
     body = <EmptyState title={evw("events.dead.emptyTitle")} text={evw("events.dead.emptyText")} />;
   else

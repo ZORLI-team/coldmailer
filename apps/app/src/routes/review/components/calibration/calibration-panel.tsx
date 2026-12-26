@@ -9,6 +9,8 @@ import { CALIBRATION_SAMPLE_SIZE } from "@ce/core/constants";
 import { Button, Loading, Notice } from "@ce/ui";
 import { fillMessage } from "../../../../messages/fill.ts";
 import { useArriveAt } from "../../../../lib/arrive-at.ts";
+import { OFFERS_UPDATE } from "@ce/core/permissions";
+import { useHolds } from "../../../../lib/access.ts";
 import { rw } from "../messages.ts";
 import { useCalibration, useCalibrationChanges } from "../../queries.ts";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
@@ -17,16 +19,25 @@ import stale from "./stale.json";
 import { SampleTable } from "./sample-table.tsx";
 import "../../../../styles/screens/calibration.css";
 
-export function CalibrationPanel({ personaId }: { personaId: string }) {
+export function CalibrationPanel({
+  personaId,
+  unsaved = false,
+}: {
+  personaId: string;
+  /** The persona is being edited: applying a suggestion would save around those edits. */
+  unsaved?: boolean;
+}) {
   const calibration = useCalibration(personaId);
   const changes = useCalibrationChanges();
   useArriveAt("calibration", !calibration.isPending);
+  const mayChange = useHolds(OFFERS_UPDATE) !== false;
   const start = () => {
     changes.start.mutate({ path: { id: personaId } });
   };
   let body;
   if (calibration.isPending) body = <Loading shape="row" label={rw("calibration.loading")} />;
-  else if (calibration.isError) body = <ApiProblem area="review" error={calibration.error} />;
+  else if (calibration.isLoadingError)
+    body = <ApiProblem area="review" error={calibration.error} />;
   else {
     const sample = calibration.data.calibration;
     const current = calibration.data.personaVersion;
@@ -45,11 +56,17 @@ export function CalibrationPanel({ personaId }: { personaId: string }) {
             {rw("calibration.text", { size: CALIBRATION_SAMPLE_SIZE })}
           </p>
         ) : (
-          <SampleTable personaId={personaId} sample={sample.sample} mark={changes.mark} />
+          <SampleTable
+            personaId={personaId}
+            sample={sample.sample}
+            mark={changes.mark}
+            mayMark={mayChange}
+          />
         )}
-        <div className="ce-calibration__start">
+        <div className="ce-calibration__start" hidden={!mayChange}>
           <Button
             variant={sample === null ? "primary" : "secondary"}
+            busy={changes.start.isPending}
             disabled={changes.start.isPending}
             onClick={start}
           >
@@ -60,7 +77,13 @@ export function CalibrationPanel({ personaId }: { personaId: string }) {
           <span className="ce-calibration__muted ui-small">{rw("calibration.cost")}</span>
         </div>
         <ApiProblem area="review" error={changes.start.error ?? changes.mark.error} />
-        <Proposals personaId={personaId} proposals={calibration.data.proposals} changes={changes} />
+        <Proposals
+          personaId={personaId}
+          proposals={calibration.data.proposals}
+          changes={changes}
+          mayChange={mayChange}
+          unsaved={unsaved}
+        />
       </>
     );
   }

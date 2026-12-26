@@ -13,10 +13,14 @@ export function Proposals({
   personaId,
   proposals,
   changes,
+  mayChange,
+  unsaved,
 }: {
   personaId: string;
   proposals: readonly Proposal[];
   changes: CalibrationChanges;
+  mayChange: boolean;
+  unsaved: boolean;
 }) {
   const busy = changes.apply.isPending || changes.dismiss.isPending;
   return (
@@ -34,9 +38,9 @@ export function Proposals({
                   {rw("calibration.signals", { count: proposal.signals })}
                 </span>
               </span>
-              <span className="ce-calibration__call">
+              <span className="ce-calibration__call" hidden={!mayChange}>
                 <Button
-                  disabled={busy}
+                  disabled={busy || unsaved}
                   onClick={() => {
                     changes.apply.mutate(
                       { path: { id: personaId }, body: { key: proposal.key } },
@@ -66,6 +70,9 @@ export function Proposals({
           ))}
         </ul>
       )}
+      {unsaved && mayChange && proposals.length > 0 ? (
+        <p className="ce-calibration__muted ui-small">{rw("calibration.unsaved")}</p>
+      ) : null}
       <ApiProblem area="review" error={changes.apply.error ?? changes.dismiss.error} />
     </div>
   );

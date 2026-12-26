@@ -78,7 +78,7 @@ function OfferScreen() {
   const back = <Link to={APP_ROUTES.offers}>{ofw("offers.back")}</Link>;
   let body;
   if (current.isPending) body = <Loading shape="page" label={ofw("offers.loading")} />;
-  else if (current.isError) body = <ApiProblem area="offers" error={current.error} />;
+  else if (current.isLoadingError) body = <ApiProblem area="offers" error={current.error} />;
   else {
     const offer = current.data;
     const shown = viewing === undefined ? offer : older.data;
@@ -147,7 +147,7 @@ function OfferScreen() {
             </Notice>
             {older.isPending ? (
               <Loading shape="row" label={ofw("offers.loading")} />
-            ) : older.isError ? (
+            ) : older.isLoadingError ? (
               <ApiProblem area="offers" error={older.error} />
             ) : (
               <div className="ce-offer__layout">

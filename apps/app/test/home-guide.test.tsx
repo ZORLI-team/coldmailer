@@ -75,6 +75,13 @@ describe("Home as the guide", () => {
     expect(within(next).getByText("Check this step")).toBeTruthy();
   });
 
+  it("CR-225 personas that cannot be read leave their own steps unchecked, never Home waiting", async () => {
+    installNetwork(readyWorkspace({ [HOME.personas]: () => apiError(500, "internal.error") }));
+    renderAppAt("/");
+    expect((await screen.findAllByText("Check this step")).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Checking what is set up")).toBeNull();
+  });
+
   it("CR-126 a reviewer, whose role connects no mailbox, is told they are set up and where they work", async () => {
     installNetwork(
       emptyWorkspace({
