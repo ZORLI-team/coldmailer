@@ -225,6 +225,8 @@ export const POLICY_CONSTANTS = Object.freeze({
   VISIBLE_MAILBOX_CACHE_SECONDS: policy(60, "seconds", "fixed"),
   INBOX_PAGE_SIZE: policy(50, "threads", "fixed"),
   EVENT_PURGE_HOUR_UTC: policy(3, "hour", "fixed"),
+  EVENT_PURGE_ROWS: policy(1000, "rows", "fixed"),
+  EVENT_PURGE_PARTS_MAX: policy(100, "parts", "fixed"),
   LIVE_REFRESH_COALESCE_MS: policy(1000, "ms", "fixed"),
   LIVE_RENEW_CLOSE_CODE: policy(4001, "close code", "fixed"),
   THREAD_READ_CONCURRENCY: policy(6, "messages", "fixed"),

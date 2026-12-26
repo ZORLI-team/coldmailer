@@ -193,6 +193,16 @@ export const tasks = sqliteTable(
     index("tasks_open_age")
       .on(table.workspaceId, table.createdAt)
       .where(sql`status = 'open'`),
+    // Tasks by a list of ids: with no index on both, every task of the workspace was read (CR-229).
+    index("tasks_workspace_id").on(table.workspaceId, table.id),
+    // One workspace's due tasks, looked for each time an agent finds nothing to take (CR-229).
+    index("tasks_workspace_wake")
+      .on(table.workspaceId, table.wakeAt)
+      .where(sql`wake_at is not null`),
+    // The tasks made for a message, as the inbox shows its replies (CR-229).
+    index("tasks_workspace_message")
+      .on(table.workspaceId, table.messageId)
+      .where(sql`message_id is not null`),
     index("tasks_wake")
       .on(table.wakeAt)
       .where(sql`wake_at is not null`),

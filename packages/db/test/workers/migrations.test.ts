@@ -226,6 +226,7 @@ describe("migrations on local D1", () => {
       "0078_nudges.sql",
       "0079_place_lookups.sql",
       "0080_list_indexes.sql",
+      "0081_scale_indexes.sql",
     ]);
   });
 

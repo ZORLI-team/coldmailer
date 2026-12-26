@@ -72,6 +72,8 @@ export const threads = sqliteTable(
     ),
     // A company's threads: the account page, its timeline and data rights (CR-139).
     index("threads_workspace_company").on(table.workspaceId, table.companyId, table.lastMessageAt),
+    // A person's threads: whether they answered, and data rights (CR-229).
+    index("threads_workspace_contact").on(table.workspaceId, table.contactId),
   ],
 );
 

@@ -220,20 +220,22 @@ export class ScopedRepository {
   }
 
   /**
-   * Deletes at most `limit` matching rows, in the order they were written:
-   * for purging a large table a part at a time. Answers one entry per row.
+   * Deletes at most `limit` matching rows, in the order they were written, or
+   * by `orderBy` when an index answers it: for purging a large table a part at
+   * a time. Answers one entry per row.
    */
   deleteSome(
     table: ScopedTable,
     limit: number,
     where?: SQL,
+    orderBy: SQL | SQLiteColumn = sql`rowid`,
   ): ScopedQuery<{ createdAt: unknown }[]> {
     const { db, registry } = this.#context;
     const some = db
       .select({ row: sql`rowid` })
       .from(table)
       .where(this.#filter(table, where))
-      .orderBy(sql`rowid`)
+      .orderBy(orderBy)
       .limit(limit);
     return registry.track(
       db

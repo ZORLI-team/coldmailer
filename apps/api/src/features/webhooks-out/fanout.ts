@@ -13,7 +13,7 @@
  */
 import type { EventEnvelope } from "@ce/core/events";
 import type { Id } from "@ce/core/ids";
-import { and, eq, resourceScopes, webhookDeliveries } from "@ce/db";
+import { and, eq, isNull, resourceScopes, webhookDeliveries } from "@ce/db";
 import type { EventHandler, HandlerContext } from "../../events/registry.ts";
 import { MAILBOX_RESOURCE } from "../mailboxes/model.ts";
 import { isDeliverable } from "./catalog.ts";
@@ -57,9 +57,10 @@ export function webhookDeliverer(
       const { db } = webhooks.runtime;
       const done = new Set(
         (
-          await db
-            .forWorkspace(workspaceId)
-            .select(webhookDeliveries, { where: eq(webhookDeliveries.eventId, event.id) })
+          await db.forWorkspace(workspaceId).select(webhookDeliveries, {
+            // First deliveries only: a replay has one, and the index holds those (CR-229).
+            where: and(eq(webhookDeliveries.eventId, event.id), isNull(webhookDeliveries.replayOf)),
+          })
         ).map((row) => row.endpointId),
       );
       const endpoints = (await listEndpoints(db, workspaceId)).filter(

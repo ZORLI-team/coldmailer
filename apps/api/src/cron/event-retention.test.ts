@@ -5,6 +5,7 @@
 import {
   D1_BOUND_PARAMETERS_MAX,
   EVENT_PURGE_HOUR_UTC,
+  EVENT_PURGE_ROWS,
   EVENT_RETENTION_DAYS,
 } from "@ce/core/constants";
 import { createLogger } from "@ce/core/logger";
@@ -83,5 +84,46 @@ describe("event retention", () => {
     const left = (await instance.select(outboxEvents)).map((row) => row.id).sort();
     expect(left).toEqual([owed.id, failed.id, recent.id].sort());
     expect(await instance.select(processedEvents)).toEqual([]);
+  });
+
+  it("CR-229 deletes a backlog larger than one part, and leaves other accounts' events", async () => {
+    const test = testRuntime();
+    const { db } = test.runtime;
+    const repository = db.forInstance();
+    const other = db.forWorkspace(newId("ws"));
+    const event = () => ({
+      id: newId("evt"),
+      type: "test.happened",
+      version: 1,
+      occurredAt: test.runtime.now(),
+      subject: null,
+      actor: null,
+      correlationId: newId("cor"),
+      causationId: null,
+      payload: {},
+      dispatchedAt: test.runtime.now(),
+    });
+    const others = event();
+    const marks = Array.from({ length: EVENT_PURGE_ROWS + 1 }, () => ({
+      eventId: newId("evt"),
+      handler: "h",
+    }));
+    await db.batch([
+      repository.insert(outboxEvents, event()),
+      other.insert(outboxEvents, others),
+      ...repository.insertMany(processedEvents, marks),
+    ]);
+    test.clock.advance((EVENT_RETENTION_DAYS + 1) * MS_PER_DAY);
+    const now = new Date(test.runtime.now());
+    const hour = Date.UTC(
+      now.getUTCFullYear(),
+      now.getUTCMonth(),
+      now.getUTCDate() + 1,
+      EVENT_PURGE_HOUR_UTC,
+    );
+    test.clock.advance(hour - test.runtime.now());
+    expect(await purgeOldEvents(test.runtime, logger)).toMatchObject({ ran: true });
+    expect(await repository.select(processedEvents)).toEqual([]);
+    expect((await other.select(outboxEvents)).map(({ id }) => id)).toEqual([others.id]);
   });
 });

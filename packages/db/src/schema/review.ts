@@ -63,6 +63,8 @@ export const angleReviews = sqliteTable(
       table.personaId,
       table.reviewedAt,
     ),
+    // The approval an enrolment came from, read as its emails are counted (CR-229).
+    index("angle_reviews_workspace_enrollment").on(table.workspaceId, table.enrollmentId),
   ],
 );
 

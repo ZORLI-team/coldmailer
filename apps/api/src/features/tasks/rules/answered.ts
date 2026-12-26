@@ -3,6 +3,7 @@ import {
   and,
   eq,
   gt,
+  inArray,
   inJsonList,
   messages,
   threads,
@@ -17,14 +18,12 @@ export async function answeredSince(
   since: number,
 ): Promise<boolean> {
   if (contactId === null) return false;
+  const inThread = eq(threads.contactId, contactId);
   const rows = await repository.select(messages, {
     where: and(
       eq(messages.direction, "inbound"),
       gt(messages.createdAt, since),
-      repository.exists(
-        threads,
-        and(eq(threads.id, messages.threadId), eq(threads.contactId, contactId)),
-      ),
+      inArray(messages.threadId, repository.values(threads, threads.id, inThread)),
     ),
   });
   if (rows.length === 0) return false;

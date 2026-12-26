@@ -4,13 +4,49 @@
 
 This is a review of how the system would behave with 100 million leads across all workspaces, and what would have to change. Nothing here is a task yet. The work will come later as change requests and tasks in `TASKS.md`. Until then, `FEATURES.md`, `TASKS.md` and `DECISIONS.md` remain the contract, and agents working on a task should not act on this file.
 
+**Measured again on 26 December 2026 (CR-229).** [What was measured](#what-was-measured-on-26-december-2026) has real sizes and times, and corrects the estimates below where they differ.
+
 ## Summary
 
-The current design serves a few customers with tens of thousands of leads each. It cannot reach 100 million leads. The first wall is the database: every workspace shares one D1 database, which is capped at 10 GB and runs one query at a time. The instance would fill at about 230,000 fully worked leads across all customers combined, or about 6 million leads that are only imported.
+The current design serves a few customers with tens of thousands of leads each. It cannot reach 100 million leads. The first wall is the database: every workspace shares one D1 database, which is capped at 10 GB and runs one query at a time. The instance would fill at about 230,000 fully worked leads across all customers combined, or about 15 million leads that are only imported (measured; first estimated at 6 million).
 
 After the database, the limits are the shared Workers AI rate limit, the human review step, import size, and a set of small per-minute sweeps. Sending volume is limited by design (human-volume pacing). That limit should be explained to users, not removed.
 
 Much of the design already scales: keyset paging, one coordinator per mailbox, email bodies in R2, idempotent handlers, batched fan-out, and results built from counters.
+
+## What was measured on 26 December 2026
+
+The product's own queries ran on databases with the real schema and made-up data, in SQLite on one computer. They were not run on Cloudflare, so times there will differ; what matters is whether a time grows with the data. Event rows (60 per worked contact) are an assumption.
+
+**Size.** One D1 database holds 10 GB, and that cannot be raised.
+
+| Contacts | Per contact | Fit in one database | 100M need |
+| --- | ---: | ---: | ---: |
+| Imported only, with their companies | 0.67 KB | about 15 million | 67 GB |
+| Researched, written to and emailed | 28 KB | about 350,000 | 2.8 TB |
+
+About three quarters of a worked contact is event log rows. Message text in the search index and quoted evidence come on top.
+
+**Time.**
+
+| What | 1M contacts | 10M contacts | Grows |
+| --- | ---: | ---: | --- |
+| Companies, first page | 13 ms | 6 ms | no |
+| Companies, a page in the middle | 5 ms | 3 ms | no |
+| People, first page (CR-229) | 12 ms | 8 ms | no |
+| Review queue, first page (CR-229; 4,560 ms before) | 26 ms | not measured | no |
+| Companies, `include=total` | 39 ms | 200 ms | with every company |
+| Companies, search with no match | 0.5 s | 3.9 s | with every company |
+| People, search by exact address | 3.6 to 8 s | 24 s | with every person |
+| Import, preview of 1,000 rows | 92 ms | not measured | no |
+| Stage counts on **Home**, **Companies** and **People** | 52 s | not measured | with every person |
+| People at one stage | 47 s | not measured | with every person |
+
+D1 stops a query at 30 seconds and runs one at a time, so a slow one holds up every customer.
+
+**Fixed in CR-229:** queries that read every running enrolment for each person or company (People, the review queue, the stage counts), seven missing indexes, and the event log's daily delete, which ran as one statement for the whole backlog.
+
+**Also found:** SCALE-12, SCALE-13 and SCALE-14 below.
 
 ## Assumptions
 
@@ -69,6 +105,7 @@ Severity: **Blocker** stops the product before 100M. **High** badly hurts users 
 - **What breaks:** the database fills its 10 GB cap at about 230,000 fully worked leads across every workspace. D1 runs one query at a time per database (roughly 1,000 simple queries a second), so one customer's big import or research batch slows everyone's inbox and handlers. When the queue fills, D1 answers "overloaded".
 - **Who feels it:** everyone at once. The inbox and lists slow down, then writes fail instance-wide. A send that cannot record itself stops.
 - **Fix:** give each workspace its own D1 database. Cloudflare allows up to 1M databases per account, with 100,000 included. `ScopedRepository` (`db.forWorkspace(workspaceId)`) is already the seam. Keep a small instance database for the workspace directory, suppressions, provider apps and instance settings. Move cold data (old evidence, old messages' metadata, events) to R2. Very large workspaces may later need a second split, by time.
+- **Which kind of database (26 December):** a Worker can hold about 5,000 D1 bindings, and each new one needs a deploy. A SQLite Durable Object per workspace has the same 10 GB, no limit on their number and no binding or deploy for each. It needs a D1-shaped layer under `ScopedRepository`, migrations that run when an object wakes, and its own backups and exports. One workspace past 10 GB needs parts of its own, split by company so a company's people, research and enrolments stay together.
 - **Touches:** `packages/db` repository and migrations runner, `wrangler.jsonc` (bindings or the D1 HTTP API for dynamic databases), provisioning (create a database on `workspace.created`), cross-workspace sweeps in `src/cron/`.
 
 ### SCALE-2 · Blocker · The event log is kept 365 days in D1
@@ -79,6 +116,8 @@ Severity: **Blocker** stops the product before 100M. **High** badly hurts users 
 - **Touches:** `src/cron/event-retention.ts`, the event explorer reads, `CONSTANTS.md`.
 
 ### SCALE-3 · Blocker · One AI rate limit shared by the whole account
+
+**No longer applies.** The built-in AI was removed (CR-186): each customer's own agents do this work.
 
 - **What breaks:** Workers AI allows 300 text-generation calls a minute per account by default (20 for models that need the Paid plan). Research (extract, fit, contacts, angles), triage, drafting and the commitment suggestion on every sent message (CR-131) all share it.
 - **Who feels it:** every customer. Research queues stall, and reply drafts arrive late, which is worse than slow research.
@@ -105,6 +144,7 @@ Severity: **Blocker** stops the product before 100M. **High** badly hurts users 
 
 - **What breaks:** about 280,000 hours of review for 100M angles. Autopilot is described in REFERENCE.md but not built (CR-138).
 - **Who feels it:** reviewers and agency clients. The review queue never empties, so campaigns never reach their list.
+- **Since then:** groups of similar first emails can be approved together (CR-185).
 - **Fix:** bulk approve by campaign with a random sample to read. Once a persona is calibrated, auto-approve angles that pass every check. Make review keyboard-first. Reply approval stays human by default.
 
 ### SCALE-7 · High · Stop-on-reply depends on a healthy D1
@@ -144,6 +184,23 @@ Severity: **Blocker** stops the product before 100M. **High** badly hurts users 
 - **Who feels it:** users who expect blasts.
 - **Fix:** keep the limit, since it protects deliverability. Show a time-to-finish forecast on the campaign screen so expectations are right. Consider a higher per-campaign mailbox cap for agency plans.
 
+### SCALE-12 · Blocker · Stages are worked out from every person, each time
+
+- **What breaks:** **Home**, **Companies** and **People** count everyone at each stage by working out each person's stage from about 20 lookups. That is about 50 seconds at 1M contacts, past D1's 30-second limit, and it holds up every other query while it runs. People at one rare stage take as long.
+- **Who feels it:** everyone on the instance, from a few hundred thousand contacts.
+- **Fix:** keep each person's and company's stage in a column that events update, with an index and counters, as Results does.
+- **Touches:** `packages/db/src/repository/places.ts`, `apps/api/src/features/places/`.
+
+### SCALE-13 · High · Search reads every row
+
+- **What breaks:** searching companies and people compares the text with every row: 4 seconds for companies and 24 for people at 10M contacts. Agents use the same search.
+- **Fix:** look up an exact address or domain by its index first, and give names an index of their own (by prefix, or full text per workspace).
+
+### SCALE-14 · High · The workspace export slows down with each page
+
+- **What breaks:** `features/data-rights/export.ts` pages with OFFSET. A page in the middle of 1M contacts takes 0.6 seconds and there are 2,000 of them, in one queue message.
+- **Fix:** page by a unique index of each table, in one queue message per part (with SCALE-10).
+
 ## Who it affects
 
 | Who | What they feel |
@@ -157,7 +214,7 @@ Severity: **Blocker** stops the product before 100M. **High** badly hurts users 
 
 ## Already built to scale
 
-- **Keyset paging everywhere.** No query uses OFFSET, so page 1,000 costs the same as page 1.
+- **Keyset paging on every list.** With `cursor`, page 1,000 costs the same as page 1. The workspace export still pages with OFFSET (SCALE-14), as do the deprecated `offset` and `page` fields.
 - **One coordinator per mailbox.** Sending, pacing and sync spread across Durable Objects.
 - **Bodies kept out of D1.** Raw mail is in R2, queues carry ids, and the search copy is cleared after indexing.
 - **Idempotent handlers.** Retries and redeliveries never double-send or double-count.
@@ -167,18 +224,22 @@ Severity: **Blocker** stops the product before 100M. **High** badly hurts users 
 
 ## Suggested order
 
-1. Split D1 per workspace and trim the event log (SCALE-1, SCALE-2). This lifts the 10 GB wall and the shared-queries ceiling together, and it shrinks SCALE-4.
-2. Put an AI scheduler in front of every model call: replies first, fair shares per workspace, customer keys preferred (SCALE-3).
-3. Guard stop-on-reply: sync gets priority, and sends hold while a mailbox's sync is stale (SCALE-7).
-4. Add bulk import through R2 and a queue, and batches that continue on their own (SCALE-5, SCALE-8).
-5. Review at scale: bulk approve with sampling, then auto-approve once a persona is calibrated (SCALE-6).
-6. Replace small per-minute sweeps with queued due items, uncap exports, and add the campaign forecast (SCALE-9, 10, 11).
+Changed on 26 December 2026.
+
+1. Store stages and count them from counters (SCALE-12), and look exact addresses up by index (SCALE-13). These hurt first, and need no new storage.
+2. Keep events in D1 for weeks rather than a year, with the older ones in R2 (SCALE-2). One database then holds about three times as many worked contacts.
+3. Give each workspace its own database (SCALE-1), and split a workspace that outgrows one. This lifts the 10 GB wall and keeps one customer from slowing the others.
+4. Guard stop-on-reply: sync gets priority, and sends hold while a mailbox's sync is stale (SCALE-7).
+5. Add bulk import through R2 and a queue, batches that continue on their own, and exports in parts (SCALE-5, 8, 10, 14).
+6. Move search to an index per workspace (SCALE-4, 13), replace small per-minute sweeps with queued due items, and add the campaign forecast (SCALE-9, 11).
 
 Each step becomes a change request in `CHANGE-REQUESTS.md` and then tasks in `TASKS.md` when it is picked up. Step 1 also needs a decision in `DECISIONS.md` (database per workspace, and how migrations run across many databases).
 
 ## Sources
 
 - [Cloudflare D1 limits](https://developers.cloudflare.com/d1/platform/limits/): 10 GB per database, one query at a time, 100 bound parameters, 30-second queries.
+- [D1 query result size](https://developers.cloudflare.com/changelog/post/2026-10-30-query-result-size-limit/): 50 MB for one query since 4 November 2026.
+- [Durable Objects limits](https://developers.cloudflare.com/durable-objects/platform/limits/): 10 GB for each SQLite object, any number of objects.
 - [Workers AI limits](https://developers.cloudflare.com/workers-ai/platform/limits/): text generation 300 requests a minute per account by default.
 - [Queues limits](https://developers.cloudflare.com/queues/platform/limits/): 5,000 messages a second per queue, 128 KB messages.
 - [Workflows limits](https://developers.cloudflare.com/workflows/reference/limits/): 100 starts a second per Workflow, 2M queued, 50,000 running.

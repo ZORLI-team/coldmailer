@@ -126,6 +126,8 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Fixed
 
+- **Review**, **People** and agents' tasks stay fast in a workspace with many contacts (CR-229). The review queue took seconds with a million contacts and now takes milliseconds. Old events are deleted in small parts, so the nightly clean-up no longer holds up the rest.
+  - Self-hosters: migration `0081_scale_indexes` adds seven indexes. No new resource, permission or console step.
 - A mailbox now has the same status words on every screen, and copy buttons look and work the same everywhere (CR-228). Behind the scenes, repeated and unused code is gone. Self-hosters: nothing to do.
 - Clearer on phones, with a keyboard and for screen readers (CR-227).
   - A phone no longer zooms in when you tap a field, and messages no longer cover its buttons.
