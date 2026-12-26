@@ -92,14 +92,18 @@ export function companyPlace(): SQL<string> {
 export function personPlace(): SQL<string> {
   const workspace = "contacts.workspace_id";
   const company = companyLines("contacts.company_id", workspace);
-  const theirs = "(e.contact_id = contacts.id or e.address = contacts.email)";
+  // Two lookups rather than an "or": without table statistics SQLite answers an "or" beside
+  // `e.status` from the status index, and reads every live enrolment for each person (CR-229).
+  const theirs = `e.id in (select i.id ${rows("enrollments", "i", workspace)} and i.contact_id = contacts.id
+    union all select i.id ${rows("enrollments", "i", workspace)} and i.address = contacts.email)`;
   const enrolment = (where: string) =>
     `(select ${ENROLMENT} ${rows("enrollments", "e", workspace)} and ${theirs} and ${where} order by e.id desc limit 1)`;
   /** The run whose first emails count: the one that found the company fits. */
   const fittingRun = (run: string) =>
     `exists (select 1 ${rows("fit_scores", "f", workspace)} and f.company_id = contacts.company_id and f.run_id = ${run} and f.status = 'accepted')`;
+  // The `+` keeps SQLite off the index of runs, which holds every task of the workspace (CR-229).
   const task = (place: string, where: string) =>
-    `(select ${place} ${rows("tasks", "t", workspace)} and t.contact_id = contacts.id and t.run_id is not null and ${where} order by t.id desc limit 1)`;
+    `(select ${place} ${rows("tasks", "t", workspace)} and t.contact_id = contacts.id and +t.run_id is not null and ${where} order by t.id desc limit 1)`;
   const inReview = `(select 'in_review:' || case
       when contacts.email is null then 'address_needed'
       when a.status = 'flagged' then 'flagged' else 'ready' end

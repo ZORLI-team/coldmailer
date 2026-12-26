@@ -19,6 +19,7 @@ export {
   matchesFullText,
   maxOf,
   minOf,
+  notIndexed,
   rowOrder,
   sumOf,
   coalesceOf,

@@ -11,30 +11,38 @@ import {
   enrollments,
   eq,
   inArray,
+  notIndexed,
   or,
   type ScopedRepository,
+  type SQL,
 } from "@ce/db";
 
-const live = () => inArray(enrollments.status, ["active", "paused"]);
+const live = () => inArray(notIndexed(enrollments.status), ["active", "paused"]);
+
+/**
+ * Whether a running or waiting enrolment matches either condition: a lookup
+ * for each, since SQLite answers one lookup with an "or" by reading every
+ * live enrolment of the workspace (CR-229).
+ */
+function eitherExists(workspace: ScopedRepository, one: SQL, other: SQL): SQL {
+  const first = workspace.exists(enrollments, and(one, live()));
+  return or(first, workspace.exists(enrollments, and(other, live()))) ?? first;
+}
 
 /** A running or waiting enrolment of the contact (the outer query's `contacts` row), by id or address. */
 export function contactBeingEmailed(workspace: ScopedRepository) {
-  return workspace.exists(
-    enrollments,
-    and(
-      or(eq(enrollments.contactId, contacts.id), eq(enrollments.address, contacts.email)),
-      live(),
-    ),
+  return eitherExists(
+    workspace,
+    eq(enrollments.contactId, contacts.id),
+    eq(enrollments.address, contacts.email),
   );
 }
 
 /** A running or waiting enrolment at the company (the outer query's `companies` row), by id or domain. */
 export function companyBeingEmailed(workspace: ScopedRepository) {
-  return workspace.exists(
-    enrollments,
-    and(
-      or(eq(enrollments.companyId, companies.id), eq(enrollments.companyDomain, companies.domain)),
-      live(),
-    ),
+  return eitherExists(
+    workspace,
+    eq(enrollments.companyId, companies.id),
+    eq(enrollments.companyDomain, companies.domain),
   );
 }

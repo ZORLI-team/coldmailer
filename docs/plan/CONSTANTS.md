@@ -255,6 +255,8 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `VISIBLE_MAILBOX_CACHE_SECONDS`   | `60`     | seconds       | fixed | Cache lifetime of a member's visible mailbox list.                                                                               |
 | `INBOX_PAGE_SIZE`                 | `50`     | threads       | fixed | Threads per inbox page.                                                                                                          |
 | `EVENT_PURGE_HOUR_UTC`            | `3`      | hour          | fixed | The UTC hour the event retention job spreads its workspaces over (CR-123).                                                       |
+| `EVENT_PURGE_ROWS`                | `1000`   | rows          | fixed | Most old events, and most processed marks, the event retention job deletes in one statement (CR-229).                            |
+| `EVENT_PURGE_PARTS_MAX`           | `100`    | parts         | fixed | Most parts of EVENT_PURGE_ROWS it deletes from one workspace a day; the rest go the next day (CR-229).                           |
 | `LIVE_REFRESH_COALESCE_MS`        | `1000`   | ms            | fixed | Live inbox changes arriving within this time refresh the inbox once (CR-123).                                                    |
 | `LIVE_RENEW_CLOSE_CODE`           | `4001`   | close code    | fixed | WebSocket close code that asks the inbox to open live updates again with a new ticket.                                           |
 | `THREAD_READ_CONCURRENCY`         | `6`      | messages      | fixed | Raw copies an open thread reads and parses at once (CR-123).                                                                     |

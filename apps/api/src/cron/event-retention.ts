@@ -4,7 +4,8 @@
  * EVENT_PURGE_HOUR_UTC each day. Each minute it takes the workspaces whose
  * place in the directory falls on that minute (so a large instance is spread
  * over the hour; the instance's own events go at minute 0) and deletes their
- * dispatched events and processed marks older than EVENT_RETENTION_DAYS.
+ * dispatched events and processed marks older than EVENT_RETENTION_DAYS, a
+ * part at a time (CR-229).
  * An event a dead letter still waits on is kept, so it can be replayed.
  * Undispatched events are never deleted: the outbox sweep still owes them.
  * Expired idempotency keys of create requests go in the same pass.
@@ -12,6 +13,8 @@
 import {
   ADDRESS_CHECK_SENDS_WINDOW_MINUTES,
   EVENT_PURGE_HOUR_UTC,
+  EVENT_PURGE_PARTS_MAX,
+  EVENT_PURGE_ROWS,
   EVENT_RETENTION_DAYS,
   IDEMPOTENCY_KEY_TTL_SECONDS,
 } from "@ce/core/constants";
@@ -66,6 +69,38 @@ export async function workspaceIds(runtime: EventRuntime): Promise<Id<"ws">[]> {
   });
 }
 
+/**
+ * The account's old events and marks, oldest first, EVENT_PURGE_ROWS of each at
+ * a time: one statement for all of them would hold the database for minutes,
+ * or be refused, once there are millions (CR-229). Answers how many events went.
+ */
+async function purgeLog(
+  runtime: EventRuntime,
+  repository: ScopedRepository,
+  cutoff: number,
+  kept: readonly string[],
+): Promise<number> {
+  const oldEvents = and(
+    isNotNull(outboxEvents.dispatchedAt),
+    lt(outboxEvents.createdAt, cutoff),
+    kept.length === 0 ? undefined : not(inJsonList(outboxEvents.id, kept)),
+  );
+  const oldMarks = and(
+    lt(processedEvents.createdAt, cutoff),
+    kept.length === 0 ? undefined : not(inJsonList(processedEvents.eventId, kept)),
+  );
+  let deleted = 0;
+  for (let part = 0; part < EVENT_PURGE_PARTS_MAX; part += 1) {
+    const [events, marks] = await runtime.db.batch([
+      repository.deleteSome(outboxEvents, EVENT_PURGE_ROWS, oldEvents, outboxEvents.createdAt),
+      repository.deleteSome(processedEvents, EVENT_PURGE_ROWS, oldMarks, processedEvents.createdAt),
+    ]);
+    deleted += events.length;
+    if (events.length < EVENT_PURGE_ROWS && marks.length < EVENT_PURGE_ROWS) break;
+  }
+  return deleted;
+}
+
 async function purgeAccount(
   runtime: EventRuntime,
   repository: ScopedRepository,
@@ -73,22 +108,7 @@ async function purgeAccount(
 ): Promise<number> {
   const waiting = await repository.select(deadLetters, { where: isNull(deadLetters.replayedAt) });
   const kept = waiting.map((letter) => letter.eventId);
-  const [events] = await runtime.db.batch([
-    repository.delete(
-      outboxEvents,
-      and(
-        isNotNull(outboxEvents.dispatchedAt),
-        lt(outboxEvents.createdAt, cutoff),
-        kept.length === 0 ? undefined : not(inJsonList(outboxEvents.id, kept)),
-      ),
-    ),
-    repository.delete(
-      processedEvents,
-      and(
-        lt(processedEvents.createdAt, cutoff),
-        kept.length === 0 ? undefined : not(inJsonList(processedEvents.eventId, kept)),
-      ),
-    ),
+  await runtime.db.batch([
     // Idempotency keys past IDEMPOTENCY_KEY_TTL_SECONDS (CR-123, API-3); a create clears its own too.
     repository.delete(
       idempotencyKeys,
@@ -106,7 +126,7 @@ async function purgeAccount(
       ),
     ),
   ]);
-  return events.length;
+  return await purgeLog(runtime, repository, cutoff, kept);
 }
 
 export async function purgeOldEvents(runtime: EventRuntime, logger: Logger): Promise<EventPurge> {

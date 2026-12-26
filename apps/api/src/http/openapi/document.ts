@@ -12,7 +12,7 @@ export const OPENAPI_INFO = Object.freeze({
   version: "0.1.0",
   description: [
     `The ${BRAND.name} API Worker. Every operation names its permission in \`x-permission\` (\`public\` or a permission key).`,
-    "Paging: a list answers `{ items, next }`, a page at a time of a size the route fixes. Pass `next` back unchanged as the query parameter the route names (`after` or `before` for a cursor, `offset` for a numbered page) to read the next page; `next: null` means there is none.",
+    "Paging: a list answers `{ items, nextCursor }`, `limit` items at a time. Pass `nextCursor` back unchanged as `cursor` to read the next page; `nextCursor: null` means there is none. `next`, `before`, `after`, `offset` and `page` still work where a route lists them, and are deprecated.",
     "Retries: create routes that list the `Idempotency-Key` header accept a key you choose; the same key and body within its time answer the first answer again instead of creating twice.",
   ].join("\n\n"),
 });

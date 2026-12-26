@@ -134,6 +134,8 @@ export const enrollments = sqliteTable(
       .on(table.workspaceId, table.address)
       .where(sql`${table.status} in ('active', 'paused')`),
     index("enrollments_workspace_company").on(table.workspaceId, table.companyDomain),
+    // Whether a company is being emailed, by its record (CR-229).
+    index("enrollments_workspace_company_id").on(table.workspaceId, table.companyId),
     index("enrollments_workspace_first_message").on(table.workspaceId, table.firstMessageId),
     // Someone's enrolments, whatever address they had then (CR-204).
     index("enrollments_workspace_contact").on(table.workspaceId, table.contactId),

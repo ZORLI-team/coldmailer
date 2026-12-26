@@ -5,8 +5,11 @@ import { env } from "cloudflare:workers";
 import { newId } from "@ce/core/ids";
 import {
   and,
+  angleReviews,
   campaigns,
   companies,
+  contactEmails,
+  contacts,
   createDatabase,
   deadLetters,
   dncDomains,
@@ -15,9 +18,17 @@ import {
   enrollments,
   eq,
   fitScores,
+  inJsonList,
+  isNull,
+  lte,
   offers,
+  or,
   outboxEvents,
+  personPlace,
+  placeIsAt,
   sequences,
+  tasks,
+  threads,
   webhookDeliveries,
   type ScopedTable,
   type SQL,
@@ -30,6 +41,7 @@ import { CAMPAIGNS, DNC_DOMAINS } from "../../features/campaigns/store.ts";
 import { REJECTED } from "../../features/fit/store.ts";
 import { COMPANIES } from "../../features/import/companies.ts";
 import { OFFERS } from "../../features/offers/store.ts";
+import { companyBeingEmailed, contactBeingEmailed } from "../../features/review/live.ts";
 import { REVIEW } from "../../features/review/store.ts";
 import { ENROLLMENTS, SEQUENCES } from "../../features/sequences/store.ts";
 import { DELIVERIES } from "../../features/webhooks-out/list.ts";
@@ -171,5 +183,84 @@ describe("query plans (CR-210)", () => {
     expect(lines[0]).toBe(
       "SEARCH companies USING INDEX companies_workspace_name (workspace_id=? AND <expr>>?)",
     );
+  });
+});
+
+/** What SQLite does for one read, without table statistics, as on a new instance. */
+async function steps(query: { toSQL(): { sql: string; params: unknown[] } }): Promise<string[]> {
+  const { sql, params } = query.toSQL();
+  const { results } = await env.DB.prepare(`explain query plan ${sql}`)
+    .bind(...params)
+    .all<{ detail: string }>();
+  return results.map(({ detail }) => detail);
+}
+
+/** The steps that read all of the workspace's rows of a table, or all of one status. */
+const wide = (lines: readonly string[], table: string) =>
+  lines.filter((line) =>
+    new RegExp(
+      `^(SCAN|SEARCH) ${table}\\b(?!.*workspace_id=\\? AND (?!status=)|.*\\((id|rowid)=)`,
+    ).test(line),
+  );
+
+describe("a person's and a company's rows (CR-229)", () => {
+  it("a person's place reads that person's enrolments and tasks, not everybody's", async () => {
+    const lines = await steps(
+      workspace.select(contacts, {
+        where: placeIsAt(personPlace(), "replied"),
+        orderBy: [contacts.id],
+        limit: 1,
+      }),
+    );
+    expect(lines.filter((line) => line.endsWith("(workspace_id=? AND status=?)"))).toEqual([]);
+    expect(lines.filter((line) => line.includes("run_id>?"))).toEqual([]);
+  });
+
+  it("the review queue looks a company's and a person's running emails up", async () => {
+    const lines = [
+      ...(await steps(workspace.select(companies, { where: companyBeingEmailed(workspace) }))),
+      ...(await steps(workspace.select(contacts, { where: contactBeingEmailed(workspace) }))),
+    ];
+    const lookups = lines.filter((line) => line.includes(" enrollments "));
+    expect(lookups).toHaveLength(4);
+    expect(wide(lookups, "enrollments")).toEqual([]);
+  });
+
+  it.each([
+    [
+      "contact_emails",
+      workspace.select(contactEmails, { where: inJsonList(contactEmails.contactId, ["ctc_1"]) }),
+    ],
+    ["threads", workspace.select(threads, { where: eq(threads.contactId, "ctc_1") })],
+    [
+      "angle_reviews",
+      workspace.select(angleReviews, { where: eq(angleReviews.enrollmentId, "enr_1") }),
+    ],
+    [
+      "enrollments",
+      workspace.select(enrollments, { where: inJsonList(enrollments.companyId, ["co_1"]) }),
+    ],
+    [
+      "tasks",
+      workspace.select(tasks, {
+        where: and(
+          inJsonList(tasks.id, ["tsk_1"]),
+          or(isNull(tasks.mailboxId), eq(tasks.mailboxId, "mbx_1")),
+        ),
+      }),
+    ],
+    [
+      "tasks",
+      workspace.select(tasks, { where: lte(tasks.wakeAt, 1), orderBy: [tasks.wakeAt], limit: 1 }),
+    ],
+    ["tasks", workspace.select(tasks, { where: eq(tasks.messageId, "msg_1") })],
+    [
+      "webhook_deliveries",
+      workspace.select(webhookDeliveries, {
+        where: and(eq(webhookDeliveries.eventId, "evt_1"), isNull(webhookDeliveries.replayOf)),
+      }),
+    ],
+  ])("%s are looked up by an index on what is asked", async (table, query) => {
+    expect(wide(await steps(query), table)).toEqual([]);
   });
 });

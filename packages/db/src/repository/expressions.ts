@@ -27,6 +27,16 @@ export function inJsonList(column: SQLiteColumn, values: readonly string[]): SQL
 }
 
 /**
+ * `column`, kept from choosing the index: SQLite then looks the rows up by the
+ * other conditions. For a column with few values, such as a status, beside an
+ * id: without table statistics SQLite may otherwise read every row of that
+ * status (CR-229).
+ */
+export function notIndexed(column: SQLiteColumn): SQL {
+  return sql`+${column}`;
+}
+
+/**
  * `column in (the rowids an FTS5 table matches)`: `column` holds the rowid
  * of each row's entry in the full-text index `ftsTable`; `query` is an FTS5
  * query, bound as a parameter.

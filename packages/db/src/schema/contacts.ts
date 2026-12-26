@@ -73,5 +73,7 @@ export const contactEmails = sqliteTable(
     uniqueIndex("contact_emails_workspace_address").on(table.workspaceId, table.address),
     index("contact_emails_workspace_company").on(table.workspaceId, table.companyId),
     index("contact_emails_workspace_checked").on(table.workspaceId, table.checkedAt),
+    // A person's addresses, for the review queue and data rights (CR-229).
+    index("contact_emails_workspace_contact").on(table.workspaceId, table.contactId),
   ],
 );
