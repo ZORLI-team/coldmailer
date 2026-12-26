@@ -8,11 +8,17 @@
  * anything. The same key with another route or body is refused
  * (`idempotency.key_reused`), and while the first request runs a repeat is
  * refused (`idempotency.in_progress`). A request that fails gives the key
- * back, so the caller may retry with it. Without the header nothing changes.
+ * back, so the caller may retry with it. One that never answered (the Worker
+ * stopped) is said to be so after IDEMPOTENCY_RUNNING_MINUTES
+ * (`idempotency.unanswered`, CR-223). Without the header nothing changes.
  */
-import { IDEMPOTENCY_KEY_MAX_CHARACTERS, IDEMPOTENCY_KEY_TTL_SECONDS } from "@ce/core/constants";
+import {
+  IDEMPOTENCY_KEY_MAX_CHARACTERS,
+  IDEMPOTENCY_KEY_TTL_SECONDS,
+  IDEMPOTENCY_RUNNING_MINUTES,
+} from "@ce/core/constants";
 import { AppError, CORE_ERRORS, isAppError } from "@ce/core/errors";
-import { MS_PER_SECOND } from "@ce/core/time";
+import { MS_PER_MINUTE, MS_PER_SECOND } from "@ce/core/time";
 import { and, eq, idempotencyKeys, lt, type Database, type ScopedRepository } from "@ce/db";
 import type { Context, MiddlewareHandler } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
@@ -76,7 +82,12 @@ async function claim(
   if (first === undefined) throw new AppError(HTTP_ERRORS.idempotencyInProgress);
   if (first.route !== entry.route || first.bodyHash !== entry.bodyHash)
     throw new AppError(HTTP_ERRORS.idempotencyKeyReused);
-  if (first.status === null) throw new AppError(HTTP_ERRORS.idempotencyInProgress);
+  if (first.status === null)
+    throw new AppError(
+      now() - first.createdAt < IDEMPOTENCY_RUNNING_MINUTES * MS_PER_MINUTE
+        ? HTTP_ERRORS.idempotencyInProgress
+        : HTTP_ERRORS.idempotencyUnanswered,
+    );
   c.header(REPLAYED_HEADER, "true");
   return c.json(first.response, first.status as ContentfulStatusCode);
 }

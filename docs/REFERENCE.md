@@ -177,6 +177,8 @@ Views: My inbox (owned mailboxes plus assigned threads), Team (shared mailboxes)
 | Export data                                        | Yes   | Yes          | No            | No       |
 | Members and billing                                | Yes   | Members only | No            | No       |
 
+An export leaves out the text of other members' private mailboxes and holds the requester's own, so only its requester downloads it (CR-223). Deleting a person removes what names them: contact, threads, messages, drafts, tasks, notes with their versions, research briefs, evidence, follow-ups and every export file. A conversation of others they were only copied on stays, without them being made a contact again.
+
 ## Delivery problems
 
 What went wrong with an email after it was sent (CR-169), read from the reports that come back to the workspace's mailboxes. Each is kept once per email and person in `delivery_problems`, without the address or the report's text.
@@ -232,7 +234,7 @@ Only A person triggers automations. Opens are never used for decisions.
 
 ## Webhook delivery log
 
-Each outgoing webhook delivery (first attempt, replay or test) stays in its endpoint's delivery log for WEBHOOK_DELIVERY_RETENTION_DAYS after it was made; failed deliveries are retried for WEBHOOK_OUT_MAX_HOURS. The `webhook_retention` job of the every-minute Cron Trigger then deletes it with any retry left for it, up to WEBHOOK_PURGE_WORKSPACES_PER_SWEEP workspaces a run. A deleted delivery is no longer listed, and replaying it answers 404 `webhook.not_found`; a replay is a new delivery and is kept for its own time. Removing an endpoint deletes its whole log at once.
+Each outgoing webhook delivery (first attempt, replay or test) stays in its endpoint's delivery log for WEBHOOK_DELIVERY_RETENTION_DAYS after it was made; failed deliveries are retried for WEBHOOK_OUT_MAX_HOURS. Retries go by workspace, WEBHOOK_RETRY_LANES side by side, and an endpoint that fails is asked once a run, so a dead one delays nobody else; an endpoint that is turned off ends its deliveries without another attempt (CR-223). The `webhook_retention` job of the every-minute Cron Trigger then deletes it with any retry left for it, up to WEBHOOK_PURGE_WORKSPACES_PER_SWEEP workspaces a run. A deleted delivery is no longer listed, and replaying it answers 404 `webhook.not_found`; a replay is a new delivery and is kept for its own time. Removing an endpoint deletes its whole log at once.
 
 ## Tasks for agents (CR-185)
 

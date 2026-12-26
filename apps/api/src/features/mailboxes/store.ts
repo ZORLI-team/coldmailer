@@ -22,16 +22,21 @@ export type CredentialRow = Row<typeof mailboxCredentials>;
 
 const connected = isNull(mailboxes.removedAt);
 
+/** The query for the workspace's connected mailbox with this address, to batch with others. */
+export function byAddressQuery(db: Database, workspaceId: Id<"ws">, address: string) {
+  return db.forWorkspace(workspaceId).select(mailboxes, {
+    where: and(eq(mailboxes.address, address), connected),
+    limit: 1,
+  });
+}
+
 /** The workspace's connected mailbox with this address, or null. */
 export async function findByAddress(
   db: Database,
   workspaceId: Id<"ws">,
   address: string,
 ): Promise<MailboxRow | null> {
-  const [row] = await db.forWorkspace(workspaceId).select(mailboxes, {
-    where: and(eq(mailboxes.address, address), connected),
-    limit: 1,
-  });
+  const [row] = await byAddressQuery(db, workspaceId, address);
   return row ?? null;
 }
 

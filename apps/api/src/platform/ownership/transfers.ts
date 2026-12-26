@@ -74,9 +74,9 @@ export interface TransferRequest {
   readonly correlationId: Id<"cor">;
 }
 
-/** Refuses a recipient who is the leaver, or who left with items still waiting. */
-export function assertRecipient(request: TransferRequest, recipientLeft: boolean): void {
-  if (request.toUserId === request.fromUserId || recipientLeft)
+/** Refuses a recipient who is the leaver, or who is not a member now (CR-223). */
+export function assertRecipient(request: TransferRequest, notMember: boolean): void {
+  if (request.toUserId === request.fromUserId || notMember)
     throw new AppError(OWNERSHIP_ERRORS.invalidRecipient, {
       details: { toUserId: request.toUserId },
     });

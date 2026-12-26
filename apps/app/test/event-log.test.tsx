@@ -120,6 +120,28 @@ describe("Settings: event log", () => {
     expect(await within(failed).findByText("No failed events")).toBeTruthy();
   });
 
+  it("CR-223 a failed event that cannot be read any more is dismissed", async () => {
+    const dismiss = `DELETE ${API}/v1/dead-letters/${encodeURIComponent(LETTER_ID)}`;
+    const network = installNetwork(
+      routes({
+        [DEAD]: () =>
+          json(200, { items: [letter({ replayable: false })], next: null, nextCursor: null }),
+        [dismiss]: () => new Response(null, { status: 204 }),
+      }),
+    );
+    renderAppAt("/settings/events");
+    const failed = await screen.findByRole("region", { name: "Failed events" });
+    const button = await within(failed).findByRole("button", {
+      name: "Dismiss message.received in inbox.thread_updater",
+    });
+    network.routes[DEAD] = () => json(200, { items: [], next: null, nextCursor: null });
+    await userEvent.click(button);
+    await waitFor(() => {
+      expect(network.sent(dismiss)).toHaveLength(1);
+    });
+    expect(await within(failed).findByText("No failed events")).toBeTruthy();
+  });
+
   it("CR-145 events are searched by type, and an event's chain shows the whole chain", async () => {
     const network = installNetwork(routes());
     renderAppAt("/settings/events");

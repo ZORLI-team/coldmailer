@@ -38,7 +38,7 @@ describe("createHealthReader(env.DB)", () => {
     });
     const [query] = statements;
     expect(query?.sql).toMatch(
-      /from "dead_letters" where \("dead_letters"\."replayed_at" is null and "dead_letters"\."created_at" <= \?\)$/,
+      /from "dead_letters" where \("dead_letters"\."replayed_at" is null and "dead_letters"\."last_failed_at" <= \?\)$/,
     );
     expect(query?.sql).not.toMatch(/workspace_id/);
     expect(query?.params).toEqual([2_000]);

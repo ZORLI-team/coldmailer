@@ -589,6 +589,18 @@ export interface Operations {
     output: Schemas.AccountCommitmentSuggestion;
     errorStatus: 401 | 403 | 404 | 409;
   };
+  /** Dismiss a dead letter: its event is not sent again: `DELETE /v1/dead-letters/{id}`, needs `dead_letters.replay`. */
+  dismissDeadLetter: {
+    input: {
+      path: {
+        /** `<event id>:<handler>`, as listed. */
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: undefined;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
   /** Dismiss a proposed persona change; it is not proposed again: `POST /v1/personas/{id}/proposals/dismiss`, needs `offers.update`. */
   dismissPersonaProposal: {
     input: {
@@ -4311,6 +4323,17 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "threads.label",
+    recentSignIn: false,
+  },
+  dismissDeadLetter: {
+    method: "DELETE",
+    path: "/v1/dead-letters/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 204,
+    permission: "dead_letters.replay",
     recentSignIn: false,
   },
   dismissPersonaProposal: {

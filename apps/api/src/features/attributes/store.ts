@@ -14,6 +14,7 @@ import {
   asc,
   attributeDefinitions,
   eq,
+  isNull,
   type AttributeTarget,
   type AttributeValue,
   type AttributeValueType,
@@ -91,7 +92,18 @@ async function keyFree(
     where: and(eq(attributeDefinitions.appliesTo, appliesTo), eq(attributeDefinitions.key, key)),
     limit: 1,
   });
-  if (row !== undefined && row.id !== except) throw new AppError(ATTRIBUTE_ERRORS.keyTaken);
+  if (row === undefined || row.id === except) return;
+  throw new AppError(
+    row.archivedAt === null ? ATTRIBUTE_ERRORS.keyTaken : ATTRIBUTE_ERRORS.keyArchived,
+  );
+}
+
+/** Archived attributes hold no place (CR-223). */
+async function placeLeft(repository: ScopedRepository) {
+  const inUse = await repository.select(attributeDefinitions, {
+    where: isNull(attributeDefinitions.archivedAt),
+  });
+  if (inUse.length >= ATTRIBUTES_MAX) throw new AppError(ATTRIBUTE_ERRORS.tooMany);
 }
 
 export async function createDefinition(
@@ -100,8 +112,7 @@ export async function createDefinition(
 ): Promise<DefinitionRow> {
   const repository = context.db.forWorkspace(context.workspaceId);
   const choices = checkChoices(input.valueType, input.choices ?? null);
-  const existing = await repository.select(attributeDefinitions);
-  if (existing.length >= ATTRIBUTES_MAX) throw new AppError(ATTRIBUTE_ERRORS.tooMany);
+  await placeLeft(repository);
   await keyFree(repository, input.appliesTo, input.key, null);
   const [row] = await repository.insert(
     attributeDefinitions,
@@ -159,6 +170,7 @@ export async function setDefinitionArchived(
   const repository = context.db.forWorkspace(context.workspaceId);
   const current = await definitionOf(repository, id);
   if ((current.archivedAt !== null) === archive) return current;
+  if (!archive) await placeLeft(repository);
   const [row] = await repository.update(
     attributeDefinitions,
     { archivedAt: archive ? context.now() : null, changedBy: context.actor },

@@ -46,11 +46,16 @@ export interface PeoplePlan {
   readonly companyIds: ReadonlyMap<string, string>;
 }
 
+/** Those of `addresses` whose person was deleted from the instance (F-052). */
+export type DeletedAmong = (addresses: readonly string[]) => Promise<ReadonlySet<string>>;
+
 export interface PeopleRequest {
   readonly addresses: readonly string[];
   /** Make a company from this domain when the workspace has none. */
   readonly makeCompanyFor: string | null;
   readonly names: ReadonlyMap<string, string>;
+  /** Which of these addresses belong to deleted people, who are never made a contact again (CR-223). */
+  readonly deleted?: DeletedAmong | undefined;
 }
 
 /** The companies and contacts `addresses` need, added to `add`; reads first, writes in the batch. */
@@ -101,7 +106,13 @@ export async function planPeople(
   }
   const contactIds = new Map(known.map((contact) => [contact.email ?? "", contact.id]));
   const invented = new Map<string, string>();
-  for (const address of business) {
+  const fresh = business.filter((address) => !contactIds.has(address));
+  const deleted =
+    request.deleted === undefined || fresh.length === 0
+      ? new Set<string>()
+      : await request.deleted(fresh);
+  for (const address of fresh) {
+    if (deleted.has(address)) continue;
     const companyId = companyIds.get(companyDomainOf(address) ?? "");
     if (contactIds.has(address) || companyId === undefined) continue;
     const id = newId("ct");

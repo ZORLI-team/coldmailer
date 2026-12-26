@@ -122,7 +122,7 @@ Acceptance criteria:
 
 - Cloudflare: Workers Logs, Workers traces, Analytics Engine
 - Emits: `alert.raised`
-- API: `GET /v1/events`, `GET /v1/events/{id}`, `GET /v1/dead-letters`, `POST /v1/dead-letters/{id}/replay`
+- API: `GET /v1/events`, `GET /v1/events/{id}`, `GET /v1/dead-letters`, `DELETE /v1/dead-letters/{id}`, `POST /v1/dead-letters/{id}/replay`
 
 Testing: Integration: one inbound message produces a linked timeline.
 
@@ -221,7 +221,7 @@ Acceptance criteria:
 - [ ] `AC-F011-1` `POST /v1/auth/verify` swaps the hosted sign-in code for a session and sets an HttpOnly, Secure, SameSite=Lax cookie.
 - [ ] `AC-F011-2` Each request validates the session with BuildBase at most once per SESSION_CACHE_SECONDS; a 401 from BuildBase signs the user out.
 - [ ] `AC-F011-3` Background work uses a service session from the org-token exchange, cached and renewed, never a user's session.
-- [ ] `AC-F011-4` Sensitive routes (connect mailbox, export, sending rules) require a sign-in within RECENT_SIGNIN_FOR_SENSITIVE_MINUTES.
+- [ ] `AC-F011-4` Sensitive routes (connect mailbox, export, deleting a person, secrets) require a sign-in within RECENT_SIGNIN_FOR_SENSITIVE_MINUTES.
 
 - BuildBase: Authentication, Server SDK
 - API: `POST /v1/auth/verify`, `GET /v1/auth/session`, `POST /v1/auth/signout`

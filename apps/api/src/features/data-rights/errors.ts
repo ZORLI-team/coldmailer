@@ -7,6 +7,12 @@ export const DATA_RIGHTS_ERRORS = Object.freeze({
     status: 404,
     description: "No export with this id in the workspace.",
   }),
+  exportNotYours: defineErrorCode("data_rights.export_not_yours", {
+    kind: "permanent",
+    status: 403,
+    description:
+      "Only who asked for an export may download it, since it holds their own private mailboxes. Ask for your own.",
+  }),
   exportNotReady: defineErrorCode("data_rights.export_not_ready", {
     kind: "permanent",
     status: 409,

@@ -4,7 +4,7 @@
  * entry through the migration's trigger, CR-053), then their messages, delivery problems (CR-169),
  * triage labels, tracked links and tracking events (CR-087, CR-088), drafts and their versions,
  * approvals and reminders, enrolments and their instance-wide address rows, results rows, meetings
- * they booked (CR-158), angles and reviews, evidence that quotes them, what the account memory
+ * they booked (CR-158), angles and reviews, evidence, notes and research that name them (CR-223), follow-ups due to them, what the account memory
  * recorded as said to them or as their introductions (CR-124; by name only, CR-128), the attributes
  * set on their contact (CR-127), what the account history kept about them (CR-133), the tasks that
  * name them (CR-185), contact and addresses, threads and the webhook deliveries whose body names
@@ -34,8 +34,7 @@ import {
   eq,
   emailGroupItems,
   enrollments,
-  evidence,
-  siteSignals,
+  followUps,
   inboxSearchDocuments,
   inboxThreads,
   inJsonList,
@@ -58,6 +57,7 @@ import {
   type ScopedRepository,
 } from "@ce/db";
 import { reindexThread } from "../inbox/index.ts";
+import { eraseMentions } from "./erase-mentions.ts";
 import { eraseTasks } from "./erase-tasks.ts";
 import type { Person } from "./person.ts";
 
@@ -150,6 +150,13 @@ export function eraseStatements(
       and(
         eq(draftReminders.draftWorkspaceId, workspaceId),
         inJsonList(draftReminders.draftId, draftIds),
+      ),
+    ),
+    instance.delete(
+      followUps, // Else a not-now reply still told its owner to write again (CR-223).
+      and(
+        eq(followUps.threadWorkspaceId, workspaceId),
+        or(inJsonList(followUps.threadId, threadIds), inJsonList(followUps.contactId, contactIds)),
       ),
     ),
     repository.update(
@@ -270,12 +277,7 @@ export function eraseStatements(
       ),
     ),
     ...eraseTasks(repository, { contactIds, threadIds, quotes }),
-    ...(quotes.length === 0
-      ? []
-      : [
-          repository.delete(evidence, containsAny(evidence.snippet, quotes)),
-          repository.delete(siteSignals, containsAny(siteSignals.snippet, quotes)),
-        ]),
+    ...eraseMentions(repository, person),
     repository.delete(
       contactEmails,
       or(

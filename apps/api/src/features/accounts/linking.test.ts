@@ -5,10 +5,19 @@
 // colleague records who introduced them, and what we write becomes
 // commitments. Against local D1 and R2 and the fake mail servers.
 import type { Id } from "@ce/core/ids";
-import { accountCommitments, accountRelationships, asc, companies, contacts, eq } from "@ce/db";
+import {
+  accountCommitments,
+  accountRelationships,
+  asc,
+  companies,
+  contacts,
+  eq,
+  suppressions,
+} from "@ce/db";
 import { gmailReply } from "@ce/testing/fixtures/mime";
 import { describe, expect, it } from "vitest";
 import { servers } from "../send/fixtures/send.ts";
+import { addressHashOf } from "../suppression/index.ts";
 import {
   clock,
   connectedSmtp,
@@ -178,5 +187,27 @@ describe("same domain, same company", () => {
     const [thread, ...others] = await threadsOf(workspaceId);
     expect(others).toEqual([]);
     expect(thread?.lastMessageAt).toBeGreaterThan(opened?.lastMessageAt ?? 0);
+  });
+
+  it("CR-223 someone deleted from the instance is not made a contact again when a colleague copies them in", async () => {
+    const { workspaceId, mailbox, rows } = await workspace();
+    const acme = company();
+    const sent = await writeTo(mailbox, acme.raj, "Hi Raj,\n\nWorth a short call?");
+    const data = db();
+    await data.batch([
+      data.forInstance().insert(suppressions, {
+        addressHash: await addressHashOf(acme.ana.address),
+        reason: "deleted",
+        sourceWorkspaceId: workspaceId,
+        suppressedAt: clock.now(),
+      }),
+    ]);
+    await replyFrom(mailbox, sent, acme.raj, "Copying in my colleagues.", [acme.ana, acme.kim]);
+    await settle(workspaceId);
+    const people = await rows.select(contacts);
+    expect(people.map((person) => person.email).sort()).toEqual([
+      acme.kim.address,
+      acme.raj.address,
+    ]);
   });
 });

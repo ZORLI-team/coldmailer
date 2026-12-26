@@ -15,7 +15,7 @@ import {
   BUILDBASE_API_TOKEN,
   BUILDBASE_CLIENT_SECRET,
   savedSecret,
-  storeSecret,
+  withSecrets,
 } from "./secrets.ts";
 import type { SetupStore, StoredSetup } from "./store.ts";
 
@@ -58,11 +58,17 @@ export function createAfterSetup(options: AfterSetupOptions): AfterSetup {
       const credentials = { ...changes, clientSecret, apiToken };
       await credentialTest(credentials, { fetch: options.fetch, returnUrl });
       const change = { actor, correlationId: logger.correlationId };
-      if (changes.clientSecret !== undefined)
-        await storeSecret(vault, BUILDBASE_CLIENT_SECRET, clientSecret, change);
-      if (changes.apiToken !== undefined)
-        await storeSecret(vault, BUILDBASE_API_TOKEN, apiToken, change);
-      const stored = await store.saveBuildBase(publicPart(credentials), change);
+      const stored = await withSecrets(
+        vault,
+        {
+          ...(changes.clientSecret === undefined
+            ? {}
+            : { [BUILDBASE_CLIENT_SECRET]: clientSecret }),
+          ...(changes.apiToken === undefined ? {} : { [BUILDBASE_API_TOKEN]: apiToken }),
+        },
+        change,
+        () => store.saveBuildBase(publicPart(credentials), change),
+      );
       logger.info("BuildBase details changed after setup", {
         via,
         version: stored.version,

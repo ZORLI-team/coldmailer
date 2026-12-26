@@ -70,6 +70,7 @@ describe("the OpenAPI document", () => {
       "/v1/contacts/emails",
       "/v1/contacts/{id}",
       "/v1/dead-letters",
+      "/v1/dead-letters/{id}",
       "/v1/dead-letters/{id}/replay",
       "/v1/deployment",
       "/v1/deployment/agent-client",

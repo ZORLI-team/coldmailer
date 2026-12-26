@@ -34,4 +34,12 @@ describe("importing again", () => {
     expect(again).toMatchObject({ contactsAdded: 0 });
     expect(again.skipped).toEqual([{ row: 1, part: "company", reason: "company_archived" }]);
   });
+
+  it("CR-223 the same person written twice in one file is added once", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const twice = `${FILE}\r\nkilnandco.example,owen price `;
+    const outcome = await imported(member(workspaceId), csv(twice));
+    expect(outcome).toMatchObject({ contactsAdded: 1 });
+    expect(await db().forWorkspace(workspaceId).select(contacts)).toHaveLength(1);
+  });
 });

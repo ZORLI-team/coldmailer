@@ -6,6 +6,7 @@ import {
   TRACKING_DOMAIN_PENDING_CHECK_MINUTES,
   TRACKING_DOMAIN_PENDING_EXPIRY_DAYS,
   TRACKING_DOMAIN_RECHECK_HOURS,
+  TRACKING_DOMAIN_REMOVED_KEEP_DAYS,
 } from "@ce/core/constants";
 import { MS_PER_MINUTE } from "@ce/core/time";
 import { describe, expect, it } from "vitest";
@@ -121,11 +122,15 @@ describe("tracking domain checks", () => {
     expect(entry?.dueAt).toBe(clock.now() + TRACKING_DOMAIN_RECHECK_HOURS * HOUR);
   });
 
-  it("T-057 CR-139 a domain whose workspace is archived leaves the schedule, and Cloudflare, once Cloudflare answers", async () => {
+  it("T-057 CR-139 CR-223 an archived workspace's domain is kept for the mail it sent, then leaves the schedule and Cloudflare", async () => {
     const { workspaceId, hostname, archive } = await activeDomain();
     await archive();
-    saas.down = true;
     clock.advance(TRACKING_DOMAIN_RECHECK_HOURS * HOUR);
+    expect(await checkDueTrackingDomains(jobContext())).toBe(0);
+    expect((await trackingRowsOf(workspaceId)).hostnames).toHaveLength(1);
+    expect(saas.hostnames.map((each) => each.hostname)).toContain(hostname);
+    saas.down = true;
+    clock.advance(TRACKING_DOMAIN_REMOVED_KEEP_DAYS * DAY);
     expect(await checkDueTrackingDomains(jobContext())).toBe(0);
     expect((await trackingRowsOf(workspaceId)).hostnames).toHaveLength(1);
     saas.down = false;
@@ -154,5 +159,18 @@ describe("tracking domain checks", () => {
 
   it("T-057 the checks run as the tracking_domains job of the every-minute Cron Trigger", () => {
     expect(CRON_JOBS["* * * * *"]?.["tracking_domains"]).toBe(checkTrackingDomains);
+  });
+
+  it("CR-223 an archived workspace's domain that never tracked anything is let go at once", async () => {
+    const { workspaceId, archive } = await provisionedWorkspace();
+    const as = member(workspaceId);
+    await connectInstance(as);
+    const hostname = uniqueHostname();
+    await send("POST", "/v1/tracking-domains", as, { hostname });
+    await archive();
+    clock.advance(TRACKING_DOMAIN_PENDING_CHECK_MINUTES * MS_PER_MINUTE);
+    await checkDueTrackingDomains(jobContext());
+    expect((await trackingRowsOf(workspaceId)).hostnames).toEqual([]);
+    expect(saas.hostnames.map((each) => each.hostname)).not.toContain(hostname);
   });
 });

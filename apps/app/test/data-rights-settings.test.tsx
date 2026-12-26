@@ -26,6 +26,7 @@ const READY = {
   rows: 1200,
   bytes: 3 * 1024 * 1024,
   failureCode: null,
+  file: "ready",
 };
 
 const DELETED = {
@@ -71,6 +72,25 @@ describe("the data and privacy settings", () => {
     await waitFor(() => {
       expect(network.sent(`POST ${EXPORTS}`)).toHaveLength(1);
     });
+  });
+
+  it("CR-223 says whose an export is, and that a deleted one is gone, instead of a download that fails", async () => {
+    const latest = { ...READY, file: "not_yours" };
+    installNetwork({
+      ...readyRoutes(),
+      [ACCESS]: access(["data.export"]),
+      [`GET ${EXPORTS}`]: () => json(200, { items: [latest] }),
+    });
+    const { unmount } = renderAppAt("/settings");
+    let section = await dataSection();
+    expect(await section.findByText(/Only they can download that file/)).toBeTruthy();
+    expect(section.queryByRole("button", { name: "Download" })).toBeNull();
+    unmount();
+    latest.file = "gone";
+    renderAppAt("/settings");
+    section = await dataSection();
+    expect(await section.findByText(/The file of the last export was deleted/)).toBeTruthy();
+    expect(section.queryByRole("button", { name: "Download" })).toBeNull();
   });
 
   it("CR-139 deletes a person only after the confirmation", async () => {

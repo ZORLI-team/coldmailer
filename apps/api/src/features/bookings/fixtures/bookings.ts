@@ -148,7 +148,10 @@ export async function calendlySignature(key: string, body: string, at = clock.no
 }
 
 export async function meetingsIn(workspaceId: Id<"ws">) {
-  return await db().forWorkspace(workspaceId).select(meetings);
+  // A row without an address only remembers that a booking ended before it was heard of.
+  return (await db().forWorkspace(workspaceId).select(meetings)).filter(
+    (row) => row.address !== "",
+  );
 }
 
 export async function meetingEvents(workspaceId: Id<"ws">) {

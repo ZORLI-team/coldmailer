@@ -27,7 +27,10 @@ interface ContentColumns {
 }
 
 export const PRIVATE_CONTENT_COLUMNS: Readonly<Record<string, ContentColumns>> = Object.freeze({
-  messages: { by: "mailboxId", columns: ["subject", "addresses", "inReplyTo", "references"] },
+  messages: {
+    by: "mailboxId",
+    columns: ["subject", "fromAddress", "addresses", "inReplyTo", "references"],
+  },
   threads: { by: "mailboxId", columns: ["subject", "subjectKey"] },
   thread_participants: { by: "mailboxId", columns: ["address"] },
   inbox_threads: { by: "mailboxId", columns: ["subject", "participants"] },
@@ -38,8 +41,14 @@ export const PRIVATE_CONTENT_COLUMNS: Readonly<Record<string, ContentColumns>> =
   triage_results: { by: "mailboxId", columns: ["summary", "details", "actions"] },
   draft_approvals: { by: "mailboxId", columns: ["diff"] },
   draft_versions: { by: "draftId", columns: ["body", "details", "trims", "instruction"] },
-  account_commitments: { by: "mailboxId", columns: ["text", "value"] },
-  account_history: { by: "mailboxId", columns: ["detail", "beforeValue", "afterValue"] },
+  account_commitments: { by: "mailboxId", columns: ["text", "value", "toAddress"] },
+  // CR-223: what an agent read in the mail, and who it named.
+  account_commitment_suggestions: { by: "mailboxId", columns: ["text", "value", "toAddress"] },
+  account_introductions: { by: "mailboxId", columns: ["name", "nameKey"] },
+  account_history: {
+    by: "mailboxId",
+    columns: ["detail", "beforeValue", "afterValue", "toAddress", "nameKey"],
+  },
   // CR-185: a task may quote the conversation it is about.
   tasks: {
     by: "mailboxId",
@@ -47,6 +56,27 @@ export const PRIVATE_CONTENT_COLUMNS: Readonly<Record<string, ContentColumns>> =
   },
   task_history: { by: "mailboxId", columns: ["note", "answers"] },
 });
+
+/** Tables whose rows name a mailbox and hold nothing of its mail (CR-223); a new one is listed here or above. */
+export const NO_PRIVATE_CONTENT: readonly string[] = Object.freeze([
+  "account_relationships",
+  "angle_reviews",
+  "campaign_mailboxes",
+  "delivery_problems",
+  "drafts",
+  "enrollments",
+  "follow_ups",
+  "mailbox_app_links",
+  "mailbox_bounce_limits",
+  "mailbox_credentials",
+  "mailbox_sender_details",
+  "mailbox_syncs",
+  "provider_app_refresh_failures",
+  "result_drafts",
+  "result_sends",
+  "signatures",
+  "thread_counters",
+]);
 
 export type Redact = (table: string, row: Row) => Row;
 

@@ -5,6 +5,7 @@
  * the sheet, then a confirmation). Both need a recent sign-in.
  */
 import { BRAND } from "@ce/brand";
+import { EXPORT_RETENTION_DAYS } from "@ce/core/constants";
 import {
   Button,
   CheckboxField,
@@ -39,6 +40,8 @@ function exportText(latest: DataExport | undefined): string {
   if (latest.status === "pending") return drw("rights.export.pending");
   const date = formatDate(latest.completedAt ?? latest.requestedAt);
   if (latest.status === "failed") return drw("rights.export.failed", { date });
+  if (latest.file === "gone") return drw("rights.export.gone", { days: EXPORT_RETENTION_DAYS });
+  if (latest.file === "not_yours") return drw("rights.export.notYours", { date });
   return drw("rights.export.ready", {
     date,
     rows: formatCount(latest.rows ?? 0),
@@ -75,7 +78,7 @@ function ExportRow() {
       text={text}
       action={
         <>
-          {latest?.status === "ready" ? (
+          {latest?.file === "ready" ? (
             <Button busy={saving} onClick={() => void download(latest)}>
               {drw("rights.export.download")}
             </Button>

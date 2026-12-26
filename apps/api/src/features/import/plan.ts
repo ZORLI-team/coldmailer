@@ -12,12 +12,11 @@ import {
   companies,
   contacts,
   isNull,
-  suppressions,
   type Database,
   type ImportSkip,
   inJsonList,
 } from "@ce/db";
-import { addressHashOf } from "../suppression/index.ts";
+import { suppressedAmong } from "../suppression/index.ts";
 import { slices } from "./chunks.ts";
 import { doNotContactLists, type DoNotContactLists } from "./dnc.ts";
 import { skip, type Candidates, type CompanyCandidate, type ContactCandidate } from "./rows.ts";
@@ -76,27 +75,6 @@ async function existingEmails(db: Database, workspaceId: Id<"ws">, emails: reado
       limit: slice.length,
     });
     for (const row of rows) if (row.email !== null) found.add(row.email);
-  }
-  return found;
-}
-
-/** Which of these addresses the account-wide suppression list holds, in any workspace. */
-export async function suppressedAmong(
-  db: Database,
-  emails: readonly string[],
-): Promise<ReadonlySet<string>> {
-  const byHash = new Map<string, string>();
-  for (const email of emails) byHash.set(await addressHashOf(email), email);
-  const found = new Set<string>();
-  for (const slice of slices([...byHash.keys()])) {
-    const rows = await db.forInstance().select(suppressions, {
-      where: inJsonList(suppressions.addressHash, slice),
-      limit: slice.length,
-    });
-    for (const row of rows) {
-      const email = byHash.get(row.addressHash);
-      if (email !== undefined) found.add(email);
-    }
   }
   return found;
 }

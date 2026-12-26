@@ -22,6 +22,7 @@ import { createEventRuntime } from "../../../events/runtime.ts";
 import { OWNERSHIP_ERRORS } from "../errors.ts";
 import { labelsOf } from "../labels.ts";
 import { RESOURCES, awaitingTransfer, hasItemsAwaitingTransfer } from "../store.ts";
+import { isMember } from "./members.ts";
 import { assertRecipient, transferQueries } from "../transfers.ts";
 import {
   resourceRecord,
@@ -81,7 +82,7 @@ export const transferItemsRoute = defineRoute({
       401: NOT_SIGNED_IN,
       403: errorResponse("Missing the `ownership.manage` permission, or not signed in recently."),
       404: errorResponse("That person has no items waiting for a new owner."),
-      422: errorResponse("The recipient is the person who left, or left too."),
+      422: errorResponse("The recipient is the person who left, left too, or is no member here."),
     },
   }),
   handler: async (c) => {
@@ -91,7 +92,11 @@ export const transferItemsRoute = defineRoute({
     if (!(await hasItemsAwaitingTransfer(db, workspaceId, fromUserId)))
       throw new AppError(OWNERSHIP_ERRORS.notAwaitingTransfer, { details: { fromUserId } });
     const request = { fromUserId, toUserId, actor: userId, correlationId: c.get("correlationId") };
-    assertRecipient(request, await hasItemsAwaitingTransfer(db, workspaceId, toUserId));
+    assertRecipient(
+      request,
+      (await hasItemsAwaitingTransfer(db, workspaceId, toUserId)) ||
+        !(await isMember(c, toUserId, userId)),
+    );
     const [mailboxes, others] = await db.batch(
       transferQueries(db.forWorkspace(workspaceId), request),
     );

@@ -9,9 +9,11 @@
  * section.
  */
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import type { WorkerEnv } from "../../../config/index.ts";
 import type { Actor, TrackingContext } from "../context.ts";
 import { TRACKING_DOMAIN_ERRORS } from "../errors.ts";
 import { normalizeHostname } from "../model.ts";
+import { servedWith } from "../own-host.ts";
 import { TRACKING_SECTION, trackingSettings, zoneOf, type SaasZone } from "../settings.ts";
 import { cloudflareSaas, type CloudflareSaas } from "./client.ts";
 
@@ -71,6 +73,8 @@ export async function connectSaas(
   context: TrackingContext,
   input: { zoneId: string; token: string; cnameTarget?: string | null | undefined },
   actor: Actor,
+  /** Where the admin reaches the API now: it must still answer there afterwards (CR-223). */
+  at: { readonly host: string; readonly env: Pick<WorkerEnv, "API_BASE_URL"> },
 ): Promise<SaasConnection> {
   let named: string | null = null;
   if (input.cnameTarget != null && input.cnameTarget.trim() !== "") {
@@ -88,6 +92,10 @@ export async function connectSaas(
   const zone = await client.zone();
   const cnameTarget = named ?? (await client.fallbackOrigin());
   if (cnameTarget === null) throw new AppError(TRACKING_DOMAIN_ERRORS.noCnameTarget);
+  if (!servedWith(at.host, { zoneName: zone.name, cnameTarget }, at.env))
+    throw new AppError(TRACKING_DOMAIN_ERRORS.wouldLockOut, {
+      details: { host: at.host, zone: zone.name },
+    });
   const vault = context.vault.forInstance();
   const who = { actor: actor.actor, correlationId: actor.correlationId };
   if ((await maskedToken(context)) === null) await vault.put(SAAS_TOKEN, input.token, who);

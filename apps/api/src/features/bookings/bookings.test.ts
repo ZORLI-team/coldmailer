@@ -205,4 +205,19 @@ describe("booked meetings", () => {
     await archive();
     expect((await calcomDelivers(calcom, "PING")).status).toBe(404);
   });
+
+  it("CR-223 a cancellation that arrives before its booking wins, and a moved booking's old notice books nothing", async () => {
+    const t = await setUp();
+    const dana = await enrolled(t.mailbox, t.sequenceId);
+    await calcomDelivers(t.calcom, "BOOKING_CANCELLED", { uid: "late" });
+    await t.booked("late", dana.address);
+    expect(await meetingsIn(t.workspaceId)).toEqual([]);
+    expect(await meetingEvents(t.workspaceId)).toEqual([]);
+
+    const moved = { ...booking("b2", dana.address), rescheduleUid: "b1" };
+    await calcomDelivers(t.calcom, "BOOKING_RESCHEDULED", moved);
+    await t.booked("b1", dana.address);
+    expect(await meetingsIn(t.workspaceId)).toMatchObject([{ externalId: "b2", status: "booked" }]);
+    expect(await meetingEvents(t.workspaceId)).toHaveLength(1);
+  });
 });

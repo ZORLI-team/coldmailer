@@ -55,6 +55,8 @@ export interface Billing {
 export interface BillingDeps {
   readonly mode: () => Promise<BillingMode>;
   readonly buildBase: () => Promise<BuildBaseBilling>;
+  /** Told when a hold could not be settled or released, after the work was done. */
+  readonly notClosed: (error: unknown, work: { key: string; credits: number }) => void;
   /** The workspace's BuildBase id, or null when it is not provisioned. */
   readonly buildBaseIdOf: (workspaceId: Id<"ws">) => Promise<string | null>;
   readonly now: () => number;
@@ -114,20 +116,18 @@ export function createBilling(deps: BillingDeps): Billing {
       throw new AppError(BILLING_ERRORS.insufficientCredits, {
         details: { needed: work.credits, available: hold.available },
       });
-    const close = async () => {
-      const used = creditsOf(meter);
-      if (used === 0) await buildBase.release(id, hold.holdId);
-      else await buildBase.settle(id, hold, used);
-    };
-    let result: T;
     try {
-      result = await run(charged);
-    } catch (error) {
-      await close();
-      throw error;
+      return await run(charged);
+    } finally {
+      const used = creditsOf(meter);
+      try {
+        if (used === 0) await buildBase.release(id, hold.holdId);
+        else await buildBase.settle(id, hold, used);
+      } catch (error) {
+        // The work stands, or its own error does (CR-223); BuildBase lets the hold go by itself.
+        deps.notClosed(error, { key: work.key, credits: used });
+      }
     }
-    await close();
-    return result;
   }
 
   return Object.freeze({

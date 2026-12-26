@@ -152,6 +152,9 @@ export const useDiscardDraft = createMutationHook("discardDraft");
 /** Dismiss a suggested commitment: it is never used, nor suggested again: `POST /v1/companies/{id}/account/suggestions/{suggestionId}/dismiss`, needs `threads.label`. */
 export const useDismissAccountSuggestion = createMutationHook("dismissAccountSuggestion");
 
+/** Dismiss a dead letter: its event is not sent again: `DELETE /v1/dead-letters/{id}`, needs `dead_letters.replay`. */
+export const useDismissDeadLetter = createMutationHook("dismissDeadLetter");
+
 /** Dismiss a proposed persona change; it is not proposed again: `POST /v1/personas/{id}/proposals/dismiss`, needs `offers.update`. */
 export const useDismissPersonaProposal = createMutationHook("dismissPersonaProposal");
 

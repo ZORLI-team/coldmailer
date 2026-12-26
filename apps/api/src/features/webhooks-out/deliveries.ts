@@ -150,7 +150,9 @@ export function settle(
   sink: OutcomeSink,
   failure: "gave_up" | "endpoint_disabled" = "gave_up",
 ): DeliveryRow["status"] {
-  const attempts = delivery.attempts + 1;
+  // An endpoint that is off was not posted to (CR-223).
+  const posted = failure !== "endpoint_disabled";
+  const attempts = delivery.attempts + (posted ? 1 : 0);
   const next =
     outcome.ok || failure !== "gave_up" ? null : nextAttemptAt(attempts, now, delivery.giveUpAt);
   const status = outcome.ok ? "delivered" : next === null ? "failed" : "retrying";
@@ -163,7 +165,7 @@ export function settle(
         attempts,
         responseStatus: outcome.responseStatus,
         error: outcome.error,
-        lastAttemptAt: now,
+        ...(posted ? { lastAttemptAt: now } : {}),
         nextAttemptAt: next,
         deliveredAt: outcome.ok ? now : null,
       },

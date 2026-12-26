@@ -147,9 +147,6 @@ export function ApproveDialog({ open, onOpenChange, item, slots, approve }: Appr
               options={campaigns}
               empty={rw("review.approve.noCampaign")}
             />
-            {campaign === "" || campaign === item.sentBy?.campaignId ? null : (
-              <OtherWording item={item} campaignId={campaign} />
-            )}
             {holder !== null && holder.id !== campaign ? (
               <Notice tone="caution" title={rw("review.approve.heldTitle")}>
                 {rw("review.approve.heldText", {
@@ -166,6 +163,10 @@ export function ApproveDialog({ open, onOpenChange, item, slots, approve }: Appr
               value={timeZone}
               onChange={setTimeZone}
             />
+            {/* Below every choice: it loads after one is made, and must not move the others away. */}
+            {campaign === "" || campaign === item.sentBy?.campaignId ? null : (
+              <OtherWording item={item} campaignId={campaign} />
+            )}
             {running ? <SendEstimate campaignId={campaign} count={1} timeZone={timeZone} /> : null}
             <ApiProblem area="review" error={approve.error} />
           </DialogBody>

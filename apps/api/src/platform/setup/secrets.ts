@@ -38,3 +38,27 @@ export async function savedSecret(vault: Vault, name: string): Promise<string | 
     throw error;
   }
 }
+
+/**
+ * Stores the secrets, then runs `save`; when it fails the secrets of before
+ * come back, so new ones never stay beside the old details (CR-223).
+ */
+export async function withSecrets<T>(
+  vault: Vault,
+  secrets: Readonly<Record<string, string>>,
+  change: SettingChange,
+  save: () => Promise<T>,
+): Promise<T> {
+  const before = new Map<string, string | null>();
+  try {
+    for (const [name, value] of Object.entries(secrets)) {
+      before.set(name, await savedSecret(vault, name));
+      await storeSecret(vault, name, value, change);
+    }
+    return await save();
+  } catch (error) {
+    for (const [name, value] of before)
+      if (value !== null) await storeSecret(vault, name, value, change);
+    throw error;
+  }
+}

@@ -194,4 +194,43 @@ describe("the alert check", () => {
       expect.objectContaining({ level: "warn", msg: "alert raised", job: "alert_check" }),
     );
   });
+
+  it("CR-223 a check that did not run for a while still tells what crossed the age meanwhile", async () => {
+    const test = runtimeOnDay(9);
+    await deadLetter(test);
+    test.clock.advance((DLQ_ALERT_MINUTES + 7) * MS_PER_MINUTE);
+    expect(await check(test)).toMatchObject([{ alert: "dead_letters_unresolved", count: 1 }]);
+    test.clock.advance(MS_PER_MINUTE);
+    expect(await check(test)).toEqual([]);
+  });
+
+  it("CR-223 a dead letter sent again that fails again is told again", async () => {
+    const handlers = createHandlerRegistry().on("test_order.placed", {
+      name: "test.poisoned",
+      handle() {
+        throw new AppError(CORE_ERRORS.malformedMessage);
+      },
+    });
+    const test = observedRuntime(handlers, START + 10 * DAY_MS);
+    const workspaceId = workspace();
+    const event = orderPlaced(workspaceId, newId("cor"));
+    await commitOnly(test, [event]);
+    await deliver(test.runtime, event);
+    test.clock.advance(DLQ_ALERT_MINUTES * MS_PER_MINUTE);
+    const told = (await check(test)).filter((each) => each.alert === "dead_letters_unresolved");
+    expect(told).toHaveLength(1);
+    const logger = createLogger({ correlationId: newId("cor"), sink: () => undefined });
+    await replayDeadLetter(
+      test.runtime,
+      {
+        ...{ workspaceId, eventId: event.id, handler: "test.poisoned" },
+        correlationId: newId("cor"),
+      },
+      logger,
+    );
+    await deliver(test.runtime, event);
+    test.clock.advance(DLQ_ALERT_MINUTES * MS_PER_MINUTE);
+    const again = (await check(test)).filter((each) => each.alert === "dead_letters_unresolved");
+    expect(again).toMatchObject([{ count: 1 }]);
+  });
 });

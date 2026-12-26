@@ -1,7 +1,7 @@
 // T-064: hosted mode's rules (F-050) over the fake BuildBase. Work is charged
 // by holding credits first and settling at its Browser Run time, and refused
 // before it starts without credits. Plans gate features and count limits. In self-host mode nothing reaches BuildBase.
-import { AppError } from "@ce/core/errors";
+import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import { fakeBrowserRun } from "@ce/testing/browser";
 import { createFakeBuildBase } from "@ce/testing/buildbase";
@@ -9,7 +9,7 @@ import { FakeClock } from "@ce/testing/clock";
 import { seedWorkspace } from "@ce/testing/seed";
 import { describe, expect, it } from "vitest";
 import type { BrowserQuickActions } from "../../workflows/research/fetch/browser.ts";
-import { createBilling, forgetPlans } from "./billing.ts";
+import { createBilling, forgetPlans, type BillingDeps } from "./billing.ts";
 import { FULL_PLAN, hostedOn } from "./fixtures/hosted.ts";
 import { creditsOf, meteredBrowser, newMeter } from "./meter.ts";
 import type { BillingMode } from "./mode.ts";
@@ -23,13 +23,14 @@ function billed(mode: BillingMode = "hosted") {
   const seeded = seedWorkspace(fake, { name: "Brightside", owner: { email: "sam@example.com" } });
   const hosted = hostedOn(fake, clock, seeded.workspace._id);
   fake.setPlan(hosted.buildBaseId, FULL_PLAN);
-  const billing = createBilling({
+  const deps: BillingDeps = {
     mode: () => Promise.resolve(mode),
     buildBase: () => Promise.resolve(hosted.buildBase),
     buildBaseIdOf: () => Promise.resolve(hosted.buildBaseId),
     now: () => clock.now(),
-  });
-  return { ...hosted, billing };
+    notClosed: () => undefined,
+  };
+  return { ...hosted, deps, billing: createBilling(deps) };
 }
 
 const PAGE = "https://northwind.example/";
@@ -201,5 +202,31 @@ describe("self-host mode", () => {
     await t.billing.claim(WORKSPACE, "mailboxes", "mbx_1");
     await t.billing.release(WORKSPACE, "mailboxes", "mbx_1");
     expect(t.fake.state.requests).toEqual([]);
+  });
+
+  it("CR-223 work that was done stands when its credits cannot be settled, and its own failure is not hidden", async () => {
+    const t = billed();
+    t.credits(100);
+    const settled: unknown[] = [];
+    const billing = createBilling({
+      ...t.deps,
+      buildBase: () =>
+        Promise.resolve({
+          ...t.buildBase,
+          release: () => Promise.reject(new AppError(CORE_ERRORS.unavailable)),
+        }),
+      notClosed: (_error, closed) => settled.push(closed),
+    });
+    await expect(billing.charge(WORKSPACE, work, () => Promise.resolve("done"))).resolves.toBe(
+      "done",
+    );
+    const own = billing.charge(WORKSPACE, { ...work, key: "research:run:2" }, () =>
+      Promise.reject(new AppError(CORE_ERRORS.conflict)),
+    );
+    expect(await codeOf(own)).toBe(CORE_ERRORS.conflict.code);
+    expect(settled).toEqual([
+      { key: work.key, credits: 0 },
+      { key: "research:run:2", credits: 0 },
+    ]);
   });
 });

@@ -15,6 +15,7 @@
  * - imports (T-047) skip addresses `isSuppressed` answers true for.
  */
 export { addressHashOf, addressHashSchema, normalizeAddress, type AddressHash } from "./address.ts";
+export { suppressedAmong } from "./among.ts";
 export { assertNotSuppressed, isSuppressed, suppressionOf, type SuppressionRow } from "./check.ts";
 export { SUPPRESSION_ERRORS } from "./errors.ts";
 export {

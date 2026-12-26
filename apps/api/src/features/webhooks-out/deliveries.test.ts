@@ -214,4 +214,37 @@ describe("deliveries", () => {
     const [delivery] = await deliveriesOf(as, endpoint.id);
     expect(delivery).toMatchObject({ status: "delivered", attempts: 2 });
   });
+
+  it("CR-223 an endpoint that fails is asked once a run and holds up no other workspace", async () => {
+    const [dead, well] = [await setUp(), await setUp()];
+    const [broken, working] = [
+      await added(dead.as, ["campaign.launched"], "https://dead.example/hook"),
+      await added(well.as),
+    ];
+    receiver.byHost.set("dead.example", 500).set(new URL(HOOK).hostname, 500);
+    for (const { workspaceId } of [dead, dead, dead, well])
+      await deliver(campaignLaunched(workspaceId));
+    clock.advance((RETRY_DELAYS_SECONDS[0] ?? 0) * 1000);
+    receiver.received.length = 0;
+    receiver.byHost.delete(new URL(HOOK).hostname);
+    await retryWebhookDeliveries(webhookContext());
+    const hosts = receiver.received.map((request) => new URL(request.url).hostname);
+    expect(hosts.filter((host) => host === "dead.example")).toHaveLength(1);
+    const [done] = await deliveriesOf(well.as, working.endpoint.id);
+    expect(done).toMatchObject({ status: "delivered", attempts: 2 });
+    const waiting = await deliveriesOf(dead.as, broken.endpoint.id);
+    const attempts = (list: { attempts: number }[]) =>
+      list.reduce((sum, each) => sum + each.attempts, 0);
+    expect(waiting).toHaveLength(3);
+    // Once at the first event, and once in the run.
+    expect(attempts(waiting)).toBe(2);
+
+    // Turning the endpoint off ends them without counting a request nobody made.
+    await send("PATCH", `/v1/webhook-endpoints/${broken.endpoint.id}`, dead.as, { enabled: false });
+    clock.advance(MS_PER_HOUR);
+    await retryWebhookDeliveries(webhookContext());
+    const ended = await deliveriesOf(dead.as, broken.endpoint.id);
+    expect(ended.map((each) => each.status)).toEqual(["failed", "failed", "failed"]);
+    expect(attempts(ended)).toBe(2);
+  });
 });

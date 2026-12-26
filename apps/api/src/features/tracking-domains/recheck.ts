@@ -8,7 +8,8 @@
  * certificate pauses tracking for new emails within a day. A domain which
  * is gone leaves the schedule; one still Pending after
  * TRACKING_DOMAIN_PENDING_EXPIRY_DAYS is removed (CR-139); one whose workspace is archived has its
- * Cloudflare custom hostname deleted first (CR-139), so no hostname is left
+ * Cloudflare custom hostname deleted (CR-139), after TRACKING_DOMAIN_REMOVED_KEEP_DAYS when
+ * mail was sent through it (CR-223), so no hostname is left
  * behind serving or held for nobody. A check
  * that cannot run (Cloudflare did not answer or refused, or the instance is
  * not set up) is logged by code and tried again at the domain's next due
@@ -19,6 +20,7 @@
 import {
   TRACKING_DOMAIN_CHECKS_PER_SWEEP,
   TRACKING_DOMAIN_PENDING_EXPIRY_DAYS,
+  TRACKING_DOMAIN_REMOVED_KEEP_DAYS,
 } from "@ce/core/constants";
 import { toAppError } from "@ce/core/errors";
 import { parseId, type Id } from "@ce/core/ids";
@@ -27,7 +29,7 @@ import { MS_PER_DAY } from "@ce/core/time";
 import { trackingHostnames, eq } from "@ce/db";
 import { workerEnv, workerSecretsOf } from "../../config/index.ts";
 import { loggerFor, type EventRuntime } from "../../events/runtime.ts";
-import { isWorkspaceActive } from "../../platform/provisioning/directory.ts";
+import { workspaceRecord } from "../../platform/provisioning/records.ts";
 import { createVault } from "../../platform/vault/index.ts";
 import { removeTrackingDomain } from "./changes.ts";
 import { runCheck } from "./check.ts";
@@ -74,15 +76,17 @@ async function releaseArchived(
   await db.batch([forget(context, due)]);
 }
 
+const KEEP_MS = TRACKING_DOMAIN_REMOVED_KEEP_DAYS * MS_PER_DAY;
 const PENDING_EXPIRY_MS = TRACKING_DOMAIN_PENDING_EXPIRY_DAYS * MS_PER_DAY;
 
 /**
  * A domain still Pending after TRACKING_DOMAIN_PENDING_EXPIRY_DAYS is
  * removed, which frees its hostname (unique across the instance) for
- * whoever owns it (CR-139); a failed removal is tried at the next sweep.
+ * whoever owns it (CR-139); a failed removal is tried again a day later.
  */
-async function expire(context: TrackingContext, id: string, workspaceId: Id<"ws">) {
+async function expire(context: TrackingContext, due: HostnameRow, workspaceId: Id<"ws">) {
   const { runtime } = context;
+  const id = due.domainId;
   const correlationId = runtime.newId("cor");
   try {
     await removeTrackingDomain(context, id, { actor: SYSTEM_ACTOR, workspaceId, correlationId });
@@ -90,6 +94,11 @@ async function expire(context: TrackingContext, id: string, workspaceId: Id<"ws"
   } catch (error) {
     const { code, kind } = toAppError(error);
     context.logger.warn("pending tracking domain not expired yet", { domainId: id, code, kind });
+    // Later, so ten of these cannot keep every other domain from its check (CR-223).
+    const { db } = runtime;
+    await db.batch([
+      scheduleCheck(db, due.hostname, nextCheckAt(runtime.now(), "active"), due.websiteUrl),
+    ]);
   }
   return false;
 }
@@ -103,8 +112,13 @@ async function checkOne(context: TrackingContext, due: HostnameRow): Promise<boo
   }
   const workspaceId = parseId(due.domainWorkspaceId, "ws");
   const row = await findTrackingDomain(db, workspaceId, due.domainId);
-  if (row !== null && !(await isWorkspaceActive(db, workspaceId))) {
-    await releaseArchived(context, due, row.customHostnameId);
+  const record = (await workspaceRecord(db, workspaceId))?.record;
+  if (row !== null && record?.status !== "active") {
+    // Mail it sent can still be unsubscribed from for as long as a removed domain's (CR-223).
+    const keepUntil = (record?.archivedAt ?? 0) + KEEP_MS;
+    if (row.activeSince !== null && runtime.now() < keepUntil)
+      await db.batch([scheduleCheck(db, due.hostname, keepUntil, due.websiteUrl)]);
+    else await releaseArchived(context, due, row.customHostnameId);
     return false;
   }
   if (row === null) {
@@ -112,7 +126,7 @@ async function checkOne(context: TrackingContext, due: HostnameRow): Promise<boo
     return false;
   }
   if (row.activeSince === null && runtime.now() - row.createdAt >= PENDING_EXPIRY_MS)
-    return expire(context, row.id, workspaceId);
+    return expire(context, due, workspaceId);
   try {
     const { client } = await saasClient(context);
     const correlationId = runtime.newId("cor");

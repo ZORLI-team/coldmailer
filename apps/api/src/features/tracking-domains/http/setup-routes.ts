@@ -68,7 +68,13 @@ export const saveSetupRoute = defineRoute({
     },
   }),
   handler: async (c) =>
-    c.json(await connectSaas(trackingOf(c), c.req.valid("json"), await actorOf(c)), 200),
+    c.json(
+      await connectSaas(trackingOf(c), c.req.valid("json"), await actorOf(c), {
+        host: new URL(c.req.url).hostname.toLowerCase(),
+        env: c.env,
+      }),
+      200,
+    ),
 });
 
 export const forgetSetupRoute = defineRoute({

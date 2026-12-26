@@ -50,6 +50,7 @@ export const SETTINGS_PROBLEMS = {
     codes: {
       "auth.forbidden": "dataRights.forbidden",
       "data_rights.person_not_found": "dataRights.personNotFound",
+      "data_rights.export_not_yours": "dataRights.exportNotYours",
       "data_rights.export_not_ready": "dataRights.exportNotReady",
     },
   },

@@ -18,6 +18,8 @@
   "events.dead.replayOne": "Send {event} to {handler} again",
   "events.dead.replayDone": "The event was sent again.",
   "events.dead.notReplayable": "Its event can no longer be read, so it cannot be sent again.",
+  "events.dead.dismiss": "Dismiss",
+  "events.dead.dismissOne": "Dismiss {event} in {handler}",
   "events.dead.emptyTitle": "No failed events",
   "events.dead.emptyText": "Every event was handled.",
   "events.list.heading": "Events",

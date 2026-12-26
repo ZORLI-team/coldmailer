@@ -33,6 +33,8 @@ export const WEBHOOK_EVENTS = Object.freeze({
     1,
     z.strictObject({
       ...delivery,
+      /** 0 when the endpoint was turned off before the first attempt. */
+      attempts: z.number().int().nonnegative(),
       reason: z.enum(["gave_up", "endpoint_disabled"]),
       error: z
         .string()

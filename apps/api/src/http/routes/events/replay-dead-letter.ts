@@ -21,7 +21,7 @@ import { DEAD_LETTER_ID_SEPARATOR } from "./lists.ts";
 
 const HANDLER_NAME = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/;
 
-const deadLetterIdSchema = z
+export const deadLetterIdSchema = z
   .string()
   .transform((value, context) => {
     const split = value.indexOf(DEAD_LETTER_ID_SEPARATOR);

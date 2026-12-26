@@ -186,4 +186,20 @@ describe("the service credential on the Worker", () => {
       setBuildBaseClock(previous);
     }
   });
+
+  it("CR-223 a session kept for a while that is refused has ended, so the call may be made again; a fresh one's refusal is final", async () => {
+    const { clock, sessions } = standalone();
+    await sessions.current();
+    expect(serviceCallRefused("workspace", 401)).toMatchObject({
+      code: "buildbase.api_token_refused",
+      kind: "permanent",
+    });
+    const first = await sessions.current();
+    clock.set(first.expiresAt);
+    await sessions.current();
+    expect(serviceCallRefused("workspace", 401)).toMatchObject({
+      code: "buildbase.session_ended",
+      kind: "retryable",
+    });
+  });
 });

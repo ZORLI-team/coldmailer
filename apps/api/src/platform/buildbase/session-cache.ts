@@ -13,6 +13,7 @@ import {
   KV_TTL_MIN_SECONDS,
   RECENT_SIGNIN_FOR_SENSITIVE_MINUTES,
   SESSION_CACHE_SECONDS,
+  SESSION_STALE_GRACE_SECONDS,
 } from "@ce/core/constants";
 import { MS_PER_SECOND, SECONDS_PER_MINUTE } from "@ce/core/time";
 import { z } from "zod";
@@ -42,13 +43,18 @@ const accessEntrySchema = z.strictObject({
   checkedAt: z.number().int(),
 });
 
+export interface AccessEntry {
+  readonly access: MemberAccess;
+  readonly checkedAt: number;
+}
+
 export interface SessionCache {
   /** The entry, fresh or not (callers decide with `isFresh`), or null on a miss. */
   read(sessionId: string): Promise<SessionEntry | null>;
   write(sessionId: string, entry: SessionEntry): Promise<void>;
   clear(sessionId: string): Promise<void>;
-  /** What the session's person may do in a BuildBase workspace, when checked recently. */
-  readAccess(sessionId: string, workspaceId: string): Promise<MemberAccess | null>;
+  /** What the session's person may do in a BuildBase workspace, and when it was checked. */
+  readAccess(sessionId: string, workspaceId: string): Promise<AccessEntry | null>;
   writeAccess(sessionId: string, workspaceId: string, access: MemberAccess): Promise<void>;
   isFresh(checkedAt: number): boolean;
 }
@@ -68,7 +74,12 @@ export function kvSessionCache(kv: KVNamespace, now: () => number): SessionCache
     SESSION_CACHE_SECONDS,
     RECENT_SIGNIN_FOR_SENSITIVE_MINUTES * SECONDS_PER_MINUTE,
   );
-  const keepAccess = Math.max(KV_TTL_MIN_SECONDS, SESSION_CACHE_SECONDS);
+  // As long as a session is trusted without BuildBase, or the grace would end with this (CR-223).
+  const keepAccess = Math.max(
+    KV_TTL_MIN_SECONDS,
+    SESSION_CACHE_SECONDS,
+    SESSION_STALE_GRACE_SECONDS,
+  );
   const sessionKey = async (id: string) => `${SESSION_KEY_PREFIX}${await sessionDigest(id)}`;
   const accessKey = async (id: string, workspaceId: string) =>
     `${await sessionKey(id)}:workspace:${workspaceId}`;
@@ -100,7 +111,7 @@ export function kvSessionCache(kv: KVNamespace, now: () => number): SessionCache
     async readAccess(sessionId, workspaceId) {
       const raw = await kv.get(await accessKey(sessionId, workspaceId), "json");
       const parsed = accessEntrySchema.safeParse(raw);
-      return parsed.success && isFresh(parsed.data.checkedAt) ? parsed.data.access : null;
+      return parsed.success ? parsed.data : null;
     },
     async writeAccess(sessionId, workspaceId, access) {
       const entry = { access, checkedAt: now() };

@@ -98,6 +98,9 @@ export async function keepSuggestion(
   ]);
   const [commitment] = inserted;
   const [suggestion] = updated;
+  if (commitment !== undefined && suggestion === undefined)
+    // Dismissed by someone else in the same moment: their answer stands (CR-223).
+    await repository.delete(accountCommitments, eq(accountCommitments.id, commitmentId));
   if (commitment === undefined || suggestion === undefined)
     throw new AppError(ACCOUNT_ERRORS.suggestionDecided);
   return { commitment, suggestion };

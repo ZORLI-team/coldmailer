@@ -2,8 +2,13 @@
 // body within IDEMPOTENCY_KEY_TTL_SECONDS answer the first answer again and
 // create nothing more; the same key with another body is refused; after the
 // time is up the key is free again; without the header nothing changes.
-import { IDEMPOTENCY_KEY_MAX_CHARACTERS, IDEMPOTENCY_KEY_TTL_SECONDS } from "@ce/core/constants";
-import { createDatabase, idempotencyKeys, offers } from "@ce/db";
+import {
+  IDEMPOTENCY_KEY_MAX_CHARACTERS,
+  IDEMPOTENCY_KEY_TTL_SECONDS,
+  IDEMPOTENCY_RUNNING_MINUTES,
+} from "@ce/core/constants";
+import { MS_PER_MINUTE } from "@ce/core/time";
+import { createDatabase, eq, idempotencyKeys, offers } from "@ce/db";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { call } from "../mailboxes/fixtures/mailboxes-api.ts";
@@ -89,5 +94,25 @@ describe("Idempotency-Key on create routes", () => {
     expect((await create(as, null)).status).toBe(201);
     expect((await create(as, null)).status).toBe(201);
     expect(await offerCount(as)).toBe(2);
+  });
+
+  it("CR-223 a first request that never answered is said to be so, not running for good", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const as = member(workspaceId);
+    expect((await create(as, "lost")).status).toBe(201);
+    const database = db();
+    const kept = database.forWorkspace(workspaceId);
+    const unanswered = { status: null, response: null };
+    await database.batch([
+      kept.update(idempotencyKeys, unanswered, eq(idempotencyKeys.key, "lost")),
+    ]);
+    const running = await create(as, "lost");
+    expect(await running.json()).toMatchObject({ error: { code: "idempotency.in_progress" } });
+    const createdAt = Date.now() - IDEMPOTENCY_RUNNING_MINUTES * MS_PER_MINUTE - 1000;
+    await env.DB.prepare("UPDATE idempotency_keys SET created_at = ? WHERE key = 'lost'")
+      .bind(createdAt)
+      .run();
+    const lost = await create(as, "lost");
+    expect(await lost.json()).toMatchObject({ error: { code: "idempotency.unanswered" } });
   });
 });
