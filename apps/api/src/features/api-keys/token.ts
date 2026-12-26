@@ -4,6 +4,7 @@
  * its row; only the SHA-256 hash of the secret is stored, and a presented
  * key is compared with it in constant time.
  */
+import { toBase64Url } from "@ce/core/base64";
 import { idSchema, type Id } from "@ce/core/ids";
 import { API_KEY_SHOWN_CHARACTERS } from "@ce/core/constants";
 
@@ -17,12 +18,6 @@ export interface ParsedKey {
   secret: string;
 }
 
-function base64Url(bytes: Uint8Array): string {
-  let text = "";
-  for (const byte of bytes) text += String.fromCharCode(byte);
-  return btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
 export async function hashOf(secret: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret));
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -30,7 +25,7 @@ export async function hashOf(secret: string): Promise<string> {
 
 /** A new key for `keyId` in `workspaceId`, its secret's hash and the characters shown later. */
 export async function newKey(workspaceId: Id<"ws">, keyId: Id<"key">) {
-  const secret = base64Url(crypto.getRandomValues(new Uint8Array(SECRET_BYTES)));
+  const secret = toBase64Url(crypto.getRandomValues(new Uint8Array(SECRET_BYTES)));
   return {
     token: [KEY_PREFIX, workspaceId, keyId, secret].join("."),
     secretHash: await hashOf(secret),

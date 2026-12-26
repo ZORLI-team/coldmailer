@@ -6,6 +6,7 @@
  * boundary is derived from the Message-ID, so a message renders the same
  * bytes every time (an idempotent retry sends the same message).
  */
+import { toBase64 } from "@ce/core/base64";
 import type { MailAddress, OutgoingMail } from "./types.ts";
 import { outgoingMailSchema } from "./types.ts";
 
@@ -100,11 +101,11 @@ function encodeWord(text: string): string {
     chunk += char;
   }
   if (chunk !== "") words.push(chunk);
-  return words.map((word) => `=?UTF-8?B?${base64(encoder.encode(word))}?=`).join(`${CRLF} `);
+  return words.map((word) => `=?UTF-8?B?${toBase64(encoder.encode(word))}?=`).join(`${CRLF} `);
 }
 
 function textPart(subtype: "plain" | "html", body: string): string[] {
-  const encoded = base64(new TextEncoder().encode(body));
+  const encoded = toBase64(new TextEncoder().encode(body));
   const lines: string[] = [];
   for (let start = 0; start < encoded.length; start += BASE64_LINE)
     lines.push(encoded.slice(start, start + BASE64_LINE));
@@ -114,12 +115,6 @@ function textPart(subtype: "plain" | "html", body: string): string[] {
     "",
     ...lines,
   ];
-}
-
-function base64(bytes: Uint8Array): string {
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary);
 }
 
 /** A short, stable hex digest (FNV-1a) of the Message-ID, for the boundary. */

@@ -10,6 +10,7 @@
  * same value finds nothing. The expiry is also checked against the clock,
  * since KV removes entries only eventually.
  */
+import { toBase64Url } from "@ce/core/base64";
 import { OAUTH_STATE_TTL_SECONDS } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import { idSchema } from "@ce/core/ids";
@@ -36,14 +37,8 @@ export const oauthStateSchema = z.strictObject({
 });
 export type OAuthState = z.infer<typeof oauthStateSchema>;
 
-function base64url(bytes: Uint8Array): string {
-  let text = "";
-  for (const byte of bytes) text += String.fromCharCode(byte);
-  return btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
 function randomValue(): string {
-  return base64url(crypto.getRandomValues(new Uint8Array(RANDOM_BYTES)));
+  return toBase64Url(crypto.getRandomValues(new Uint8Array(RANDOM_BYTES)));
 }
 
 async function sha256(text: string): Promise<Uint8Array> {
@@ -52,7 +47,7 @@ async function sha256(text: string): Promise<Uint8Array> {
 
 /** PKCE's S256 challenge of `verifier`. */
 export async function codeChallengeOf(verifier: string): Promise<string> {
-  return base64url(await sha256(verifier));
+  return toBase64Url(await sha256(verifier));
 }
 
 /** The stored text as JSON; null when it is not JSON (then the schema refuses it). */
@@ -65,7 +60,7 @@ function parseJson(text: string): unknown {
 }
 
 async function keyOf(state: string): Promise<string> {
-  return `${KEY_PREFIX}${base64url(await sha256(state))}`;
+  return `${KEY_PREFIX}${toBase64Url(await sha256(state))}`;
 }
 
 export type NewOAuthState = Omit<OAuthState, "codeVerifier" | "expiresAt">;

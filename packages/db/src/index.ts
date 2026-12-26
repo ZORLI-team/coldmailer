@@ -22,3 +22,5 @@ export {
   notInArray,
   or,
 } from "drizzle-orm";
+export type { SQL } from "drizzle-orm";
+export type { SQLiteColumn } from "drizzle-orm/sqlite-core";

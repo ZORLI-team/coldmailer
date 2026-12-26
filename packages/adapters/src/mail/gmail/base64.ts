@@ -1,11 +1,6 @@
 /** Base64url, as the Gmail API carries raw messages and JWTs carry their parts. */
 
-/** Bytes as base64url without padding. */
-export function toBase64Url(bytes: Uint8Array): string {
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
+export { toBase64Url } from "@ce/core/base64";
 
 /** Base64url (or plain base64) text as bytes; null when it is not base64. */
 export function fromBase64Url(text: string): Uint8Array | null {

@@ -8,6 +8,7 @@
  *
  * Form: `1.<workspace id>.<hash, base64url>.<message id or ->.<signature, base64url>`.
  */
+import { fromBase64Url, toBase64Url } from "@ce/core/base64";
 import { UNSUBSCRIBE_TOKEN_MAX_CHARACTERS } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import { idSchema, type Id } from "@ce/core/ids";
@@ -25,23 +26,6 @@ export interface UnsubscribeToken {
   workspaceId: Id<"ws">;
   addressHash: AddressHash;
   messageId: Id<"msg"> | null;
-}
-
-function toBase64Url(bytes: Uint8Array): string {
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-function fromBase64Url(text: string): Uint8Array<ArrayBuffer> | null {
-  if (!/^[A-Za-z0-9_-]*$/.test(text)) return null;
-  const padded = text.replace(/-/g, "+").replace(/_/g, "/");
-  try {
-    const binary = atob(padded + "=".repeat((4 - (padded.length % 4)) % 4));
-    return Uint8Array.from(binary, (char) => char.charCodeAt(0));
-  } catch {
-    return null;
-  }
 }
 
 const keys = new Map<string, Promise<CryptoKey>>();

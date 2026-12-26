@@ -11,6 +11,7 @@
  * Forms: `<message id>.<position>.<signature>` and `<message id>.<signature>`,
  * the signature base64url of the first TOKEN_SIGNATURE_BYTES bytes.
  */
+import { toBase64Url } from "@ce/core/base64";
 import { AppError } from "@ce/core/errors";
 import { idSchema, type Id } from "@ce/core/ids";
 import { fromBase64, KEY_BYTES } from "../../platform/vault/crypto.ts";
@@ -27,12 +28,6 @@ const SIGNATURE = /^[A-Za-z0-9_-]{22}$/;
 export interface ClickToken {
   messageId: Id<"msg">;
   position: number;
-}
-
-function toBase64Url(bytes: Uint8Array): string {
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
 const keys = new Map<string, Promise<CryptoKey>>();

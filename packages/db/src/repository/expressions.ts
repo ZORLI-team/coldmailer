@@ -85,6 +85,55 @@ export function olderThanCursor(
 }
 
 /**
+ * `column`, with `value` where it is null, to order and page by. The value is
+ * written into the SQL rather than bound, as an index on the same expression
+ * is used only for the same text.
+ */
+export function emptyAs(column: SQLiteColumn, value: number | ""): SQL {
+  return sql`coalesce(${column}, ${sql.raw(value === "" ? "''" : String(value))})`;
+}
+
+/** One column a list is ordered by. Its values must never be null: a comparison with null matches no row. */
+export interface OrderColumn {
+  readonly column: SQL | SQLiteColumn;
+  readonly descending: boolean;
+}
+
+/**
+ * Keyset paging (CR-208): the rows that come after `values` in this order.
+ * The last column must be unique, so that no row is skipped or repeated.
+ * Columns that all go one way are compared as one row value, which an index
+ * on them answers directly; when they go both ways, the first column bounds
+ * the read and the rest is compared column by column.
+ */
+export function rowsAfter(
+  order: readonly OrderColumn[],
+  values: readonly (string | number)[],
+): SQL | undefined {
+  const parts = order.map((each, index) => ({ ...each, value: values[index] ?? "" }));
+  const [first] = parts;
+  if (first === undefined) return undefined;
+  const beyond = (descending: boolean) => sql.raw(descending ? "<" : ">");
+  if (parts.every(({ descending }) => descending === first.descending)) {
+    const columns = sql.join(
+      parts.map(({ column }) => sql`${column}`),
+      sql`, `,
+    );
+    const bounds = sql.join(
+      parts.map(({ value }) => sql`${value}`),
+      sql`, `,
+    );
+    return sql`(${columns}) ${beyond(first.descending)} (${bounds})`;
+  }
+  const after = parts.reduceRight<SQL>(
+    (rest, { column, descending, value }) =>
+      sql`(${column} ${beyond(descending)} ${value} or (${column} = ${value} and ${rest}))`,
+    sql`0`,
+  );
+  return sql`(${first.column} ${beyond(first.descending)}= ${first.value} and ${after})`;
+}
+
+/**
  * Whether the company in `company` (a `co_` id column of a row whose
  * workspace is in `workspace`) has the site signal `code` present (or, with
  * `present` false, absent) in the latest research run that observed it
