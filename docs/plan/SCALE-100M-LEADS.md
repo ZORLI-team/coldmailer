@@ -37,10 +37,10 @@ About three quarters of a worked contact is event log rows. Message text in the 
 | Review queue, first page (CR-229; 4,560 ms before) | 26 ms | not measured | no |
 | Companies, `include=total` | 39 ms | 200 ms | with every company |
 | Companies, search with no match | 0.5 s | 3.9 s | with every company |
-| People, search by exact address | 3.6 to 8 s | 24 s | with every person |
+| People, search by exact address | 1.9 s | 24 s | with every person |
 | Import, preview of 1,000 rows | 92 ms | not measured | no |
-| Stage counts on **Home**, **Companies** and **People** | 52 s | not measured | with every person |
-| People at one stage | 47 s | not measured | with every person |
+| Stage counts on **Home**, **Companies** and **People** | 47 s | not measured | with every person |
+| People at one stage | 44 s | not measured | with every person |
 
 D1 stops a query at 30 seconds and runs one at a time, so a slow one holds up every customer.
 
