@@ -2,7 +2,8 @@
  * Asking to research a persona's companies beyond calibration (CR-121):
  * the companies named, or every company still waiting for research for the
  * persona's current version (newest first), at most
- * RESEARCH_BATCH_MAX_COMPANIES a request. Only in an active workspace, one
+ * RESEARCH_BATCH_MAX_COMPANIES at a time, and with `untilDone` the next ones
+ * after those (CR-233). Only in an active workspace, one
  * running batch per persona. A named company is skipped when it is not in
  * the workspace, is archived, its domain is on the do-not-contact list, a run is going
  * for it, or it was researched for this version already. The batch row
@@ -11,11 +12,10 @@
  * at a time from the research queue, so a request never starts hundreds of
  * Workflows itself.
  */
-import { RESEARCH_BATCH_MAX_COMPANIES } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import { createEvent, getEvent } from "@ce/core/events";
 import type { Logger } from "@ce/core/logger";
-import { companies, desc, researchBatches, type ScopedRepository } from "@ce/db";
+import { researchBatches, type ScopedRepository } from "@ce/db";
 import { commitAndDispatch } from "../../../events/publish.ts";
 import type { EventRuntime } from "../../../events/runtime.ts";
 import { isWorkspaceActive } from "../../../platform/provisioning/index.ts";
@@ -31,7 +31,7 @@ import {
   companiesOf,
   isResearchedFor,
   latestBatch,
-  waitingFilter,
+  waitingItems,
   type BatchItem,
   type BatchRow,
 } from "./store.ts";
@@ -40,21 +40,9 @@ export interface ResearchRequest {
   readonly personaId: string;
   /** The companies to research; every waiting company (up to the cap) when left out. */
   readonly companyIds?: readonly string[] | undefined;
+  /** Goes on with the next waiting companies until none is left (CR-233); not with `companyIds`. */
+  readonly untilDone?: boolean | undefined;
   readonly correlationId: string;
-}
-
-/** Companies waiting for research for the persona version, newest first; `limit` of them. */
-export async function waitingCompanies(
-  workspace: ScopedRepository,
-  personaId: string,
-  personaVersion: number,
-  limit: number,
-) {
-  return await workspace.select(companies, {
-    where: waitingFilter(workspace, personaId, personaVersion),
-    orderBy: [desc(companies.id)],
-    limit,
-  });
 }
 
 async function namedItems(
@@ -86,32 +74,6 @@ async function namedItems(
   });
 }
 
-async function pickedItems(
-  workspace: ScopedRepository,
-  personaId: string,
-  personaVersion: number,
-): Promise<BatchItem[]> {
-  const rows = await waitingCompanies(
-    workspace,
-    personaId,
-    personaVersion,
-    RESEARCH_BATCH_MAX_COMPANIES,
-  );
-  const blocked = await doNotContactLists.blocked(
-    workspace,
-    rows.map((row) => row.domain),
-  );
-  return rows.map((row) => {
-    const skipped = blocked.has(row.domain);
-    return {
-      companyId: row.id,
-      state: skipped ? "skipped" : "queued",
-      runId: null,
-      reason: skipped ? "do_not_contact" : null,
-    };
-  });
-}
-
 /** Records the batch and asks the batch handler to start it; answers the batch row. */
 export async function requestResearch(
   context: { readonly runtime: EventRuntime; readonly logger: Logger },
@@ -129,7 +91,7 @@ export async function requestResearch(
     throw new AppError(REVIEW_ERRORS.researchRunning);
   const items =
     request.companyIds === undefined
-      ? await pickedItems(workspace, personaId, personaVersion)
+      ? await waitingItems(workspace, personaId, personaVersion)
       : await namedItems(workspace, request.companyIds, personaId, personaVersion);
   const queued = items.filter((item) => item.state === "queued").length;
   if (queued === 0)
@@ -163,6 +125,9 @@ export async function requestResearch(
     revision: 1,
     requestedBy: member.userId,
     finishedAt: null,
+    untilDone: request.untilDone === true && request.companyIds === undefined,
+    startedBefore: 0,
+    skippedBefore: 0,
   };
   await commitAndDispatch(
     runtime,

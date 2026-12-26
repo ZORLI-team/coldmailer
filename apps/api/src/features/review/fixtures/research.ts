@@ -47,6 +47,9 @@ export interface Research {
     id: string;
     status: string;
     stopReason: string | null;
+    untilDone: boolean;
+    startedBefore: number;
+    skippedBefore: number;
     counts: Record<"queued" | "running" | "researched" | "failed" | "skipped", number>;
     items: { companyId: string; outcome: string; reason: string | null }[];
   } | null;

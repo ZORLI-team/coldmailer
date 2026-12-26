@@ -7,7 +7,8 @@
  * `startResearch` under the batch's correlation id. A company whose run
  * started meanwhile, that is gone or that joined the do-not-contact list is
  * skipped with that reason. Once nothing is queued and none of its runs is
- * going the batch is `finished`; it is `stopped` early when a run finds no
+ * going, a batch asked to go on until none waits takes the next companies
+ * (CR-233), after the last it had, so none comes twice; else it is `finished`; it is `stopped` early when a run finds no
  * credits (hosted mode, F-050), the workspace is archived, the persona
  * version is gone, or a person stops it: its queued companies are skipped
  * with that reason. Either way `research.batch_finished` says how it ended.
@@ -33,6 +34,7 @@ import {
   batchById,
   briefsFor,
   changeBatch,
+  waitingItems,
   withItem,
   writeIfUnchanged,
   type BatchItem,
@@ -60,8 +62,10 @@ async function goingIds(workspace: ScopedRepository, items: readonly BatchItem[]
 
 type Clocked = Pick<BatchContext, "runtime" | "logger">;
 
+const startedOf = ({ items }: BatchRow) => items.filter((item) => item.state === "started").length;
+
 function endEvent(context: Clocked, row: BatchRow) {
-  const started = row.items.filter((item) => item.state === "started").length;
+  const started = startedOf(row);
   return createEvent(
     getEvent("research.batch_finished", 1),
     {
@@ -75,8 +79,8 @@ function endEvent(context: Clocked, row: BatchRow) {
         personaVersion: row.personaVersion,
         outcome: row.status === "stopped" ? "stopped" : "finished",
         reason: row.stopReason,
-        started,
-        skipped: row.items.length - started,
+        started: row.startedBefore + started,
+        skipped: row.skippedBefore + row.items.length - started,
       },
     },
     { newId: context.runtime.newId, now: context.runtime.now },
@@ -198,6 +202,28 @@ async function startClaimed(
   }
 }
 
+/** Gives a batch that goes on its next companies; false when it does not, or none is left. */
+async function refill(workspace: ScopedRepository, batchId: string): Promise<boolean> {
+  const batch = await batchById(workspace, batchId);
+  const last = batch?.items.at(-1);
+  if (batch?.status !== "running" || !batch.untilDone || last === undefined) return false;
+  const items = await waitingItems(
+    workspace,
+    batch.personaId,
+    batch.personaVersion,
+    last.companyId,
+  );
+  if (items.length === 0) return false;
+  const started = startedOf(batch);
+  // Another run that ended at the same moment may have done so already: the revision says.
+  await writeIfUnchanged(workspace, batch, {
+    items,
+    startedBefore: batch.startedBefore + started,
+    skippedBefore: batch.skippedBefore + batch.items.length - started,
+  });
+  return true;
+}
+
 /** Starts queued companies while there is room, and ends the batch once it is done. */
 export async function advanceBatch(
   context: BatchContext,
@@ -212,6 +238,7 @@ export async function advanceBatch(
     const claim = await claimNext(context, workspaceId, batchId);
     if (claim.kind === "wait") return;
     if (claim.kind === "done") {
+      if (await refill(context.runtime.db.forWorkspace(workspaceId), batchId)) continue;
       await endBatch(context, workspaceId, batchId, null);
       return;
     }

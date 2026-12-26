@@ -1,7 +1,7 @@
 /**
  * Researching the rest of a persona's companies (CR-121): how many still
  * wait for research with its current version, a button that researches
- * them (up to the request cap, a few runs at a time), and the latest
+ * them (up to the request cap, or until none waits, a few runs at a time), and the latest
  * request: progress while it runs, then how it ended, with the companies
  * it skipped and why, and the way to Review. The persona screen shows it
  * under calibration; the campaign wizard's companies step too.
@@ -86,6 +86,9 @@ function Progress({ batch }: { batch: ResearchBatch }) {
           queued: counts.queued,
         })}
         {withAgents}
+        {batch.untilDone
+          ? ` ${rw("research.goesOn", { count: batch.startedBefore + batch.skippedBefore })}`
+          : null}
       </p>
     );
   // The batch hands its last companies over and ends; they are not researched yet.
@@ -126,9 +129,9 @@ export function ResearchBody({ personaId }: { personaId: string }) {
   const { batch } = research.data;
   const running = batch?.status === "running";
   const count = research.data.waitingMore ? research.data.perRequest : research.data.waiting;
-  const start = () => {
+  const start = (untilDone: boolean) => {
     changes.start.mutate(
-      { path: { id: personaId }, body: {} },
+      { path: { id: personaId }, body: untilDone ? { untilDone } : {} },
       {
         onSuccess: (answer) => {
           const queued = answer.batch?.counts.queued ?? count;
@@ -168,14 +171,28 @@ export function ResearchBody({ personaId }: { personaId: string }) {
               {rw("research.stop")}
             </Button>
           ) : (
-            <Button
-              busy={changes.start.isPending}
-              variant="primary"
-              disabled={changes.start.isPending}
-              onClick={start}
-            >
-              {startLabel(count)}
-            </Button>
+            <>
+              <Button
+                busy={changes.start.isPending}
+                variant="primary"
+                disabled={changes.start.isPending}
+                onClick={() => {
+                  start(false);
+                }}
+              >
+                {startLabel(count)}
+              </Button>
+              {research.data.waitingMore ? (
+                <Button
+                  disabled={changes.start.isPending}
+                  onClick={() => {
+                    start(true);
+                  }}
+                >
+                  {rw("research.startAll")}
+                </Button>
+              ) : null}
+            </>
           )}
           <span className="ui-small ce-research__muted">
             {rw("research.cost", { pace: RESEARCH_BATCH_CONCURRENCY })}

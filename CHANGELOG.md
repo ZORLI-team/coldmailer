@@ -6,6 +6,9 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- Research all of a persona's companies in one go (CR-233). When more than 100 wait, **Research all, one after another** goes on with the next ones until none waits, three at a time as before; **Stop research** ends it. In hosted mode each company still uses one research run, and it stops when they run out.
+  - API and agents: `untilDone` on `POST /v1/personas/{id}/research` and `research_companies`.
+  - Self-hosters: migration `0085_research_until_done` adds three columns. Nothing else to do.
 - Import up to 50,000 rows in one file or list, 50 times as many as before (CR-232). Above 1,000 rows the import goes on in the background; its screen shows how far it is, and you can leave the page. If it stops part way, what it added stays, and importing the file again adds the rest.
   - API: `POST /v1/imports` answers `status: "running"` for such a file; read `GET /v1/imports/{id}` until it is `done` or `failed`. Imports and previews also answer `skippedCount`, and list the first 2,000 skipped rows.
   - Self-hosters: migration `0084_import_parts` adds five columns to `imports`. While an import runs, its rows are in your bucket under `imports/`, and go when it ends. No new resource, permission or console step.

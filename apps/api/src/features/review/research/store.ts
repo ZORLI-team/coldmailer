@@ -11,6 +11,7 @@ import {
   companyOnDoNotContact,
   desc,
   eq,
+  lt,
   inArray,
   isNull,
   not,
@@ -23,7 +24,9 @@ import {
   type ScopedRepository,
   inJsonList,
 } from "@ce/db";
+import { RESEARCH_BATCH_MAX_COMPANIES } from "@ce/core/constants";
 import { slices } from "../../import/chunks.ts";
+import { doNotContactLists } from "../../import/dnc.ts";
 
 export type BatchRow = Row<typeof researchBatches>;
 export type BatchItem = ResearchBatchItem;
@@ -156,6 +159,52 @@ export function waitingFilter(
     not(inArray(companies.id, workspace.values(researchBriefs, researchBriefs.companyId, done))),
     not(companyOnDoNotContact()),
   );
+}
+
+/**
+ * Companies waiting for research for the persona version, newest first,
+ * `limit` of them; with `after`, only those that come after that company.
+ */
+export async function waitingCompanies(
+  workspace: ScopedRepository,
+  personaId: string,
+  personaVersion: number,
+  { limit, after }: { readonly limit: number; readonly after?: string | undefined },
+) {
+  return await workspace.select(companies, {
+    where: and(
+      waitingFilter(workspace, personaId, personaVersion),
+      after === undefined ? undefined : lt(companies.id, after),
+    ),
+    orderBy: [desc(companies.id)],
+    limit,
+  });
+}
+
+/** The next waiting companies as a batch's items: those on the do-not-contact list skipped. */
+export async function waitingItems(
+  workspace: ScopedRepository,
+  personaId: string,
+  personaVersion: number,
+  after?: string,
+): Promise<BatchItem[]> {
+  const rows = await waitingCompanies(workspace, personaId, personaVersion, {
+    limit: RESEARCH_BATCH_MAX_COMPANIES,
+    after,
+  });
+  const blocked = await doNotContactLists.blocked(
+    workspace,
+    rows.map((row) => row.domain),
+  );
+  return rows.map((row) => {
+    const skipped = blocked.has(row.domain);
+    return {
+      companyId: row.id,
+      state: skipped ? "skipped" : "queued",
+      runId: null,
+      reason: skipped ? "do_not_contact" : null,
+    };
+  });
 }
 
 /** Whether a brief counts as researched for this persona version. */

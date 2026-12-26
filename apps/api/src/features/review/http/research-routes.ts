@@ -57,7 +57,7 @@ export const researchCompaniesRoute = defineRoute({
     tags: TAGS,
     summary: "Research companies for the persona's current version, a few at a time",
     description:
-      "Queues the companies named, or every company that still waits for research for the persona's current version (newest first), at most RESEARCH_BATCH_MAX_COMPANIES. Companies not in the workspace, on the do-not-contact list, with a run going or researched for this version already are skipped with the reason. The runs start from the research queue, RESEARCH_BATCH_CONCURRENCY at a time; in hosted mode each costs credits, and the request stops (`no_credits`) when they run out.",
+      "Queues the companies named, or every company that still waits for research for the persona's current version (newest first), at most RESEARCH_BATCH_MAX_COMPANIES; with `untilDone` it goes on with the next ones until none waits. Companies not in the workspace, on the do-not-contact list, with a run going or researched for this version already are skipped with the reason. The runs start from the research queue, RESEARCH_BATCH_CONCURRENCY at a time; in hosted mode each costs credits, and the request stops (`no_credits`) when they run out.",
     request: {
       params: personaParamsSchema,
       body: { required: false, content: { "application/json": { schema: researchInputSchema } } },
@@ -81,7 +81,7 @@ export const researchCompaniesRoute = defineRoute({
     const personaId = c.req.valid("param").id;
     await requestResearch(context, context.member, {
       personaId,
-      companyIds: c.req.valid("json").companyIds,
+      ...c.req.valid("json"),
       correlationId: context.correlationId,
     });
     return c.json(await researchView(context.runtime.db, context.member, personaId), 202);

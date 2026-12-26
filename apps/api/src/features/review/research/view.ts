@@ -11,9 +11,15 @@ import type { Database } from "@ce/db";
 import { personaDefinition } from "../../personas/index.ts";
 import type { PersonaViewer } from "../../personas/visible.ts";
 import type { BriefRow } from "../store.ts";
-import { waitingCompanies } from "./request.ts";
 import type { BatchStopReason, ItemOutcome } from "./outcomes.ts";
-import { briefsFor, companiesOf, latestBatch, type BatchItem, type BatchRow } from "./store.ts";
+import {
+  briefsFor,
+  companiesOf,
+  latestBatch,
+  waitingCompanies,
+  type BatchItem,
+  type BatchRow,
+} from "./store.ts";
 
 function outcomeOf(
   batch: BatchRow,
@@ -83,6 +89,9 @@ export async function batchView(db: Database, workspaceId: Id<"ws">, batch: Batc
     stopReason: batch.stopReason as BatchStopReason | null,
     requestedAt: batch.createdAt,
     finishedAt: batch.finishedAt,
+    untilDone: batch.untilDone,
+    startedBefore: batch.startedBefore,
+    skippedBefore: batch.skippedBefore,
     counts,
     items,
   };
@@ -93,7 +102,9 @@ export async function researchView(db: Database, member: PersonaViewer, personaI
   const version = definition.persona.version;
   const workspace = db.forWorkspace(member.workspaceId);
   const [waiting, batch] = await Promise.all([
-    waitingCompanies(workspace, personaId, version, RESEARCH_BATCH_MAX_COMPANIES + 1),
+    waitingCompanies(workspace, personaId, version, {
+      limit: RESEARCH_BATCH_MAX_COMPANIES + 1,
+    }),
     latestBatch(workspace, personaId),
   ]);
   return {
