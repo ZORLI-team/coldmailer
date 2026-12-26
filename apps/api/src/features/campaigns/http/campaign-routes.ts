@@ -3,7 +3,6 @@
  * them. Reading needs `resources.read`; creating and changing need
  * `campaigns.launch` (Launch or pause campaigns, docs/REFERENCE.md).
  */
-import { CAMPAIGNS_PAGE_SIZE } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import { CAMPAIGNS_LAUNCH, RESOURCES_READ } from "@ce/core/permissions";
 import {
@@ -18,7 +17,7 @@ import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { launchChecks } from "../checks.ts";
 import { createCampaign, updateCampaign } from "../definitions.ts";
 import { CAMPAIGN_ERRORS } from "../errors.ts";
-import { campaignPage, findCampaign } from "../store.ts";
+import { CAMPAIGNS, findCampaign } from "../store.ts";
 import { campaignSummary, campaignView, namesFor } from "../view.ts";
 import { campaignContextOf } from "./context.ts";
 import {
@@ -27,8 +26,10 @@ import {
   campaignPageSchema,
   campaignParamsSchema,
   campaignSchema,
-  pageQuerySchema,
+  campaignsQuerySchema,
 } from "./schemas.ts";
+import { listRead } from "../../../http/lists/index.ts";
+import { campaigns } from "@ce/db";
 
 export const TAGS = ["campaigns"];
 export const notFound = errorResponse("No such campaign in this workspace (`campaign.not_found`).");
@@ -41,7 +42,7 @@ export const listCampaignsRoute = defineRoute({
     operationId: "listCampaigns",
     tags: TAGS,
     summary: "The workspace's campaigns, newest first",
-    request: { query: pageQuerySchema },
+    request: { query: campaignsQuerySchema },
     responses: {
       200: jsonResponse("A page of campaigns.", campaignPageSchema),
       ...signInRefusals(RESOURCES_READ),
@@ -49,15 +50,12 @@ export const listCampaignsRoute = defineRoute({
   }),
   handler: async (c) => {
     const { runtime, member } = await campaignContextOf(c);
-    const rows = await campaignPage(
-      runtime.db,
-      member.workspaceId,
-      c.req.valid("query").before ?? null,
+    const read = listRead(CAMPAIGNS, c.req.valid("query"));
+    const { rows, ...next } = read.pageOf(
+      await runtime.db.forWorkspace(member.workspaceId).select(campaigns, read),
     );
     const names = await namesFor(runtime.db, member.workspaceId, rows);
-    const last = rows.at(-1);
-    const next = rows.length === CAMPAIGNS_PAGE_SIZE && last !== undefined ? last.id : null;
-    return c.json({ items: rows.map((row) => campaignSummary(row, names)), next }, 200);
+    return c.json({ items: rows.map((row) => campaignSummary(row, names)), ...next }, 200);
   },
 });
 

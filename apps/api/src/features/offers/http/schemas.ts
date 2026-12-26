@@ -8,6 +8,8 @@ import {
 } from "@ce/core/constants";
 import { idPattern } from "@ce/core/ids";
 import { isReadableAddress } from "../page/address.ts";
+import { listAnswer, listQuery } from "../../../http/lists/index.ts";
+import { OFFERS } from "../store.ts";
 
 const OFFER_ID = idPattern("ofr");
 const DRAFT_ID = idPattern("drf");
@@ -25,13 +27,7 @@ export const answerParamsSchema = z.object({
   id: z.string().regex(OFFER_ID),
   number: z.coerce.number().int().positive(),
 });
-export const pageQuerySchema = z.object({
-  before: z
-    .string()
-    .regex(OFFER_ID)
-    .optional()
-    .openapi({ description: "The `next` of the previous page." }),
-});
+export const offersQuerySchema = z.object(listQuery(OFFERS));
 export const versionQuerySchema = z.object({
   version: z.coerce.number().int().positive().optional().openapi({
     description: "A version to read; the current one by default.",
@@ -144,6 +140,4 @@ export const offerSummarySchema = z
   })
   .openapi("OfferSummary");
 
-export const offerPageSchema = z
-  .object({ items: z.array(offerSummarySchema), next: z.string().nullable() })
-  .openapi("OfferPage");
+export const offerPageSchema = listAnswer("OfferPage", offerSummarySchema, z.string());

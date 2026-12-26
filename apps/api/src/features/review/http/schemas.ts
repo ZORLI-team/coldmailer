@@ -12,6 +12,8 @@ import { isTimeZone } from "../../sequences/window.ts";
 import { CALIBRATION_MARKS, REJECT_REASONS } from "../events.ts";
 import { PROPOSAL_KINDS } from "../proposals/propose.ts";
 import { followUpsSchema } from "./follow-up-schema.ts";
+import { listAnswer, listQuery } from "../../../http/lists/index.ts";
+import { REVIEW } from "../store.ts";
 
 const id = (prefix: IdPrefix) => z.string().regex(idPattern(prefix));
 
@@ -24,11 +26,7 @@ export const itemQuerySchema = z.object({
 });
 export const personaParamsSchema = z.object({ id: id("prs") });
 export const markParamsSchema = z.object({ id: id("prs"), companyId: id("co") });
-export const queueQuerySchema = z.object({
-  offset: z.coerce.number().int().min(0).optional().openapi({
-    description: "The `next` of the previous page.",
-  }),
-});
+export const queueQuerySchema = z.object(listQuery(REVIEW));
 
 const addressSchema = z
   .object({
@@ -69,9 +67,7 @@ export const queueItemSchema = z
   })
   .openapi("ReviewQueueItem");
 
-export const queuePageSchema = z
-  .object({ items: z.array(queueItemSchema), next: z.number().int().nullable() })
-  .openapi("ReviewQueue");
+export const queuePageSchema = listAnswer("ReviewQueue", queueItemSchema, z.number().int());
 
 export const decisionSchema = z
   .object({

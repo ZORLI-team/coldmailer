@@ -4,44 +4,14 @@
  * and small facts only (CL-EVENT-02), so they are returned as stored.
  */
 import { z } from "@hono/zod-openapi";
-import { EVENTS_PAGE_SIZE } from "@ce/core/constants";
-import { EVENT_TYPE_PATTERN } from "@ce/core/events";
 import type { deadLetters, outboxEvents, processedEvents, Row } from "@ce/db";
-
-/** Ids and correlation ids as they appear in the outbox: letters, digits, `_` and `-`. */
-const ID_TEXT = /^[A-Za-z0-9_-]{1,64}$/;
+import { listAnswer, listQuery } from "../../lists/index.ts";
+import { DEAD_LETTER_ID_SEPARATOR, DEAD_LETTERS, EVENTS } from "./lists.ts";
 
 const time = z.iso.datetime().openapi({ example: "2026-11-15T09:30:00.000Z" });
-const idText = z.string().regex(ID_TEXT);
 
-export const pageQuerySchema = z.object({
-  before: z.string().min(1).optional().openapi({ description: "The `next` of the previous page." }),
-  limit: z.coerce
-    .number()
-    .int()
-    .min(1)
-    .max(EVENTS_PAGE_SIZE)
-    .default(EVENTS_PAGE_SIZE)
-    .openapi({ description: "Rows per page, at most EVENTS_PAGE_SIZE." }),
-});
-
-export const eventQuerySchema = pageQuerySchema.extend({
-  correlationId: idText.optional().openapi({ description: "Only this chain of events." }),
-  subject: idText.optional().openapi({ description: "Only events about this id." }),
-  type: z.string().regex(EVENT_TYPE_PATTERN).optional().openapi({ example: "message.received" }),
-  since: z.iso
-    .datetime({ offset: true })
-    .optional()
-    .openapi({ description: "Recorded at or after." }),
-  until: z.iso.datetime({ offset: true }).optional().openapi({ description: "Recorded before." }),
-});
-
-export const deadLetterQuerySchema = pageQuerySchema.extend({
-  status: z
-    .enum(["unresolved", "replayed", "all"])
-    .default("unresolved")
-    .openapi({ description: "Unresolved dead letters have not been replayed." }),
-});
+export const eventQuerySchema = z.object(listQuery(EVENTS));
+export const deadLetterQuerySchema = z.object(listQuery(DEAD_LETTERS));
 
 export const eventRecordSchema = z
   .object({
@@ -90,9 +60,7 @@ export const handlerRunSchema = z
   })
   .openapi("HandlerRun");
 
-export const eventPageSchema = z
-  .object({ items: z.array(eventRecordSchema), next: z.string().nullable() })
-  .openapi("EventPage");
+export const eventPageSchema = listAnswer("EventPage", eventRecordSchema, z.string());
 
 export const eventDetailSchema = z
   .object({
@@ -102,9 +70,7 @@ export const eventDetailSchema = z
   })
   .openapi("EventDetail");
 
-export const deadLetterPageSchema = z
-  .object({ items: z.array(deadLetterSchema), next: z.string().nullable() })
-  .openapi("DeadLetterPage");
+export const deadLetterPageSchema = listAnswer("DeadLetterPage", deadLetterSchema, z.string());
 
 export type EventRecord = z.infer<typeof eventRecordSchema>;
 export type DeadLetterRecord = z.infer<typeof deadLetterSchema>;
@@ -129,9 +95,6 @@ export function eventRecord(row: Row<typeof outboxEvents>): EventRecord {
     payload: row.payload as Record<string, unknown>,
   };
 }
-
-/** The separator of a dead letter's id: handler names never contain it. */
-export const DEAD_LETTER_ID_SEPARATOR = ":";
 
 export function deadLetterId(eventId: string, handler: string): string {
   return `${eventId}${DEAD_LETTER_ID_SEPARATOR}${handler}`;

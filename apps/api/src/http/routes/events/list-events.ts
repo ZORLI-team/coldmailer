@@ -4,59 +4,23 @@
  * `outbox_events_workspace_created` index (and `..._correlation` for a chain).
  */
 import { createRoute } from "@hono/zod-openapi";
-import {
-  and,
-  createDatabase,
-  desc,
-  eq,
-  gte,
-  lt,
-  or,
-  outboxEvents,
-  type ScopedRepository,
-  type SelectOptions,
-} from "@ce/db";
+import { createDatabase, outboxEvents, type ScopedRepository } from "@ce/db";
 import { EVENTS_READ } from "@ce/core/permissions";
 import { jsonResponse, signInRefusals } from "../platform/responses.ts";
 import { defineRoute } from "../../registry.ts";
 import { errorResponse } from "../platform/error-schema.ts";
 import { callerOf } from "./caller.ts";
-import { decodeCursor, pageOf } from "./cursor.ts";
 import { eventPageSchema, eventQuerySchema, eventRecord } from "./schemas.ts";
+import { listRead } from "../../lists/index.ts";
+import { EVENTS } from "./lists.ts";
 
-type EventQuery = ReturnType<typeof eventQuerySchema.parse>;
-type SQL = NonNullable<SelectOptions["where"]>;
-
-function filtersOf(query: EventQuery): SQL[] {
-  const filters: (SQL | undefined)[] = [
-    query.correlationId === undefined
-      ? undefined
-      : eq(outboxEvents.correlationId, query.correlationId),
-    query.subject === undefined ? undefined : eq(outboxEvents.subject, query.subject),
-    query.type === undefined ? undefined : eq(outboxEvents.type, query.type),
-    query.since === undefined ? undefined : gte(outboxEvents.createdAt, Date.parse(query.since)),
-    query.until === undefined ? undefined : lt(outboxEvents.createdAt, Date.parse(query.until)),
-  ];
-  if (query.before !== undefined) {
-    const { createdAt, key } = decodeCursor(query.before);
-    filters.push(
-      or(
-        lt(outboxEvents.createdAt, createdAt),
-        and(eq(outboxEvents.createdAt, createdAt), lt(outboxEvents.id, key)),
-      ),
-    );
-  }
-  return filters.filter((filter) => filter !== undefined);
-}
-
-export async function listEvents(repository: ScopedRepository, query: EventQuery) {
-  const rows = await repository.select(outboxEvents, {
-    where: and(...filtersOf(query)),
-    orderBy: [desc(outboxEvents.createdAt), desc(outboxEvents.id)],
-    limit: query.limit + 1,
-  });
-  const page = pageOf(rows, query.limit, (row) => ({ createdAt: row.createdAt, key: row.id }));
-  return { items: page.items.map(eventRecord), next: page.next };
+async function listEvents(
+  repository: ScopedRepository,
+  query: ReturnType<typeof eventQuerySchema.parse>,
+) {
+  const read = listRead(EVENTS, query);
+  const { rows, ...next } = read.pageOf(await repository.select(outboxEvents, read));
+  return { items: rows.map(eventRecord), ...next };
 }
 
 export const listEventsRoute = defineRoute({

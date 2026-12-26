@@ -8,7 +8,7 @@ import { THREADS_READ_SHARED } from "@ce/core/permissions";
 import { jsonResponse, NOT_SIGNED_IN } from "../../../http/routes/platform/responses.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { defineRoute } from "../../../http/registry.ts";
-import { readDraft, readThreadDraft, readVersions } from "../read.ts";
+import { readDraft, readThreadDraft, DRAFT_VERSIONS, readVersions } from "../read.ts";
 import { approvalOf } from "./context.ts";
 import {
   draftAnswerSchema,
@@ -20,6 +20,7 @@ import {
   versionRecord,
   versionsQuerySchema,
 } from "./schemas.ts";
+import { listRead } from "../../../http/lists/index.ts";
 
 const forbidden = errorResponse(
   "Missing the `threads.read_shared` permission, or the mailbox is private.",
@@ -88,7 +89,7 @@ export const draftVersionsRoute = defineRoute({
       "Every version written: by an agent, a rewrite (with the instruction) or a person's edit.",
     request: { params: draftParamsSchema, query: versionsQuerySchema },
     responses: {
-      200: jsonResponse("A page of versions, INBOX_PAGE_SIZE at most.", versionPageSchema),
+      200: jsonResponse("A page of versions.", versionPageSchema),
       400: errorResponse("The id or the cursor is invalid."),
       401: NOT_SIGNED_IN,
       403: forbidden,
@@ -96,11 +97,12 @@ export const draftVersionsRoute = defineRoute({
     },
   }),
   handler: async (c) => {
-    const page = await readVersions(
+    const read = listRead(DRAFT_VERSIONS, c.req.valid("query"));
+    const { rows, ...next } = await readVersions(
       await approvalOf(c),
       c.req.valid("param").id,
-      c.req.valid("query").before ?? null,
+      read,
     );
-    return c.json({ items: page.items.map(versionRecord), next: page.next }, 200);
+    return c.json({ items: rows.map(versionRecord), ...next }, 200);
   },
 });

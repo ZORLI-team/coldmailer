@@ -16,7 +16,7 @@ import { defineRoute } from "../../../http/registry.ts";
 import { AGENT_WRITER, WRITTEN_BY_HEADER } from "../../approval/written.ts";
 import { filterCounts } from "../filter-counts.ts";
 import { pickIntent } from "../intent.ts";
-import { listThreads } from "../list.ts";
+import { listThreads, THREADS } from "../list.ts";
 import { readThread } from "../thread.ts";
 import { readable } from "../visible.ts";
 import { chosen, inboxOf } from "./context.ts";
@@ -34,6 +34,7 @@ import {
   threadViewSchema,
   triageRecord,
 } from "./schemas.ts";
+import { listRead } from "../../../http/lists/index.ts";
 
 export const listThreadsRoute = defineRoute({
   permission: THREADS_READ_SHARED,
@@ -45,7 +46,7 @@ export const listThreadsRoute = defineRoute({
     summary: "List the threads of the mailboxes you may read, newest first",
     request: { query: threadQuerySchema },
     responses: {
-      200: jsonResponse("A page of threads, INBOX_PAGE_SIZE at most.", threadPageSchema),
+      200: jsonResponse("A page of threads.", threadPageSchema),
       400: errorResponse("A filter or the cursor is invalid."),
       ...signInRefusals(THREADS_READ_SHARED),
     },
@@ -56,7 +57,7 @@ export const listThreadsRoute = defineRoute({
     const page = await listThreads(request, {
       mailboxes: readable(chosen(request, query)),
       filter: query.filter,
-      before: query.before ?? null,
+      read: listRead(THREADS, query),
       assignedTo: query.assigned === "me" ? request.viewer.userId : null,
     });
     return c.json(

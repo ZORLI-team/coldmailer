@@ -15,6 +15,7 @@ import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { timelineOf } from "../timeline.ts";
 import { accountsOf } from "./context.ts";
 import { accountParamsSchema } from "./schemas.ts";
+import { nextCursorSchema, pagingQuery } from "../../../http/lists/index.ts";
 
 const base = {
   key: z.string().openapi({ description: "Unique within the company's timeline." }),
@@ -105,18 +106,16 @@ const timelineSchema = z
   .object({
     items: z.array(entrySchema).openapi({ description: "Newest first." }),
     next: z.string().nullable().openapi({
+      description: "The same as `nextCursor`, which replaces it.",
+      deprecated: true,
+    }),
+    nextCursor: nextCursorSchema.openapi({
       description: "Send as `cursor` for the next, older page; null on the last page.",
     }),
   })
   .openapi("AccountTimeline");
 
-const querySchema = z.object({
-  cursor: z
-    .string()
-    .min(1)
-    .optional()
-    .openapi({ description: "The `next` of the previous page; left out for the newest." }),
-});
+const querySchema = z.object(pagingQuery({ pageSize: ACCOUNT_TIMELINE_PAGE_SIZE }));
 
 export const timelineRoute = defineRoute({
   permission: RESOURCES_READ,
@@ -126,7 +125,7 @@ export const timelineRoute = defineRoute({
     operationId: "getCompanyTimeline",
     tags: ["companies"],
     summary: "Who said what to whom at a company, newest first",
-    description: `Messages (subject and the start of the text), commitments made, kept, dismissed or removed, notes with their versions and removal, introductions and relationships added or removed, meetings booked or cancelled, and attribute values set (each with the value it replaced) or cleared, across every thread and mailbox you may read in full; what was removed from a mailbox you may not read stays hidden. ${String(ACCOUNT_TIMELINE_PAGE_SIZE)} a page.`,
+    description: `Messages (subject and the start of the text), commitments made, kept, dismissed or removed, notes with their versions and removal, introductions and relationships added or removed, meetings booked or cancelled, and attribute values set (each with the value it replaced) or cleared, across every thread and mailbox you may read in full; what was removed from a mailbox you may not read stays hidden. ${String(ACCOUNT_TIMELINE_PAGE_SIZE)} a page unless \`limit\` says otherwise.`,
     request: { params: accountParamsSchema, query: querySchema },
     responses: {
       200: jsonResponse("One page of the timeline.", timelineSchema),
@@ -140,8 +139,8 @@ export const timelineRoute = defineRoute({
     const page = await timelineOf(db.forWorkspace(viewer.workspaceId), c.env.BLOBS, {
       companyId: c.req.valid("param").id,
       mailboxIds,
-      cursor: c.req.valid("query").cursor,
+      ...c.req.valid("query"),
     });
-    return c.json({ items: [...page.items], next: page.next }, 200);
+    return c.json({ items: [...page.items], next: page.next, nextCursor: page.next }, 200);
   },
 });

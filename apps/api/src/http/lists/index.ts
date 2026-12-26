@@ -3,13 +3,17 @@
  * page, `sort`, named filters, and `nextCursor` in the answer. See "Lists"
  * in docs/ARCHITECTURE.md.
  */
+export { listAnswer, nextCursorSchema } from "./answer.ts";
 export {
+  byCreation,
   defineList,
   listQuery,
+  pagingQuery,
   type ListDefinition,
   type ListFilter,
   type OrderKey,
 } from "./define.ts";
 export { LIST_ERRORS } from "./errors.ts";
 export { anyOf, since, until } from "./filters.ts";
+export { afterText, afterValue, BY_OFFSET, BY_PAGE } from "./legacy.ts";
 export { listRead, type ListQuery, type ListRead, type Page } from "./read.ts";

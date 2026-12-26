@@ -3,74 +3,23 @@
  * first; unresolved (not replayed) by default.
  */
 import { createRoute } from "@hono/zod-openapi";
-import {
-  and,
-  createDatabase,
-  deadLetters,
-  desc,
-  eq,
-  isNotNull,
-  isNull,
-  lt,
-  or,
-  type ScopedRepository,
-  type SelectOptions,
-} from "@ce/db";
+import { createDatabase, deadLetters, type ScopedRepository } from "@ce/db";
 import { EVENTS_READ } from "@ce/core/permissions";
 import { jsonResponse, signInRefusals } from "../platform/responses.ts";
 import { defineRoute } from "../../registry.ts";
 import { errorResponse } from "../platform/error-schema.ts";
 import { callerOf } from "./caller.ts";
-import { decodeCursor, pageOf } from "./cursor.ts";
-import {
-  DEAD_LETTER_ID_SEPARATOR,
-  deadLetterId,
-  deadLetterPageSchema,
-  deadLetterQuerySchema,
-  deadLetterRecord,
-} from "./schemas.ts";
+import { deadLetterPageSchema, deadLetterQuerySchema, deadLetterRecord } from "./schemas.ts";
+import { listRead } from "../../lists/index.ts";
+import { DEAD_LETTERS } from "./lists.ts";
 
-type DeadLetterQuery = ReturnType<typeof deadLetterQuerySchema.parse>;
-type SQL = NonNullable<SelectOptions["where"]>;
-
-const STATUS_FILTERS: Readonly<Record<DeadLetterQuery["status"], SQL | undefined>> = {
-  unresolved: isNull(deadLetters.replayedAt),
-  replayed: isNotNull(deadLetters.replayedAt),
-  all: undefined,
-};
-
-/** After `(createdAt, eventId:handler)` in newest-first order. */
-function after(cursor: string): SQL | undefined {
-  const { createdAt, key } = decodeCursor(cursor);
-  const split = key.indexOf(DEAD_LETTER_ID_SEPARATOR);
-  const eventId = key.slice(0, split);
-  const handler = key.slice(split + 1);
-  return or(
-    lt(deadLetters.createdAt, createdAt),
-    and(
-      eq(deadLetters.createdAt, createdAt),
-      or(
-        lt(deadLetters.eventId, eventId),
-        and(eq(deadLetters.eventId, eventId), lt(deadLetters.handler, handler)),
-      ),
-    ),
-  );
-}
-
-export async function listDeadLetters(repository: ScopedRepository, query: DeadLetterQuery) {
-  const rows = await repository.select(deadLetters, {
-    where: and(
-      STATUS_FILTERS[query.status],
-      query.before === undefined ? undefined : after(query.before),
-    ),
-    orderBy: [desc(deadLetters.createdAt), desc(deadLetters.eventId), desc(deadLetters.handler)],
-    limit: query.limit + 1,
-  });
-  const page = pageOf(rows, query.limit, (row) => ({
-    createdAt: row.createdAt,
-    key: deadLetterId(row.eventId, row.handler),
-  }));
-  return { items: page.items.map(deadLetterRecord), next: page.next };
+async function listDeadLetters(
+  repository: ScopedRepository,
+  query: ReturnType<typeof deadLetterQuerySchema.parse>,
+) {
+  const read = listRead(DEAD_LETTERS, query);
+  const { rows, ...next } = read.pageOf(await repository.select(deadLetters, read));
+  return { items: rows.map(deadLetterRecord), ...next };
 }
 
 export const listDeadLettersRoute = defineRoute({

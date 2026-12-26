@@ -1,6 +1,8 @@
 // T-044: who sees a persona (AC-F034-4): a personal one only its owner,
 // admins included; a shared one everyone in the workspace; never another
 // workspace. Sharing goes through the ownership routes (F-013).
+import { createDatabase, eq, personas } from "@ce/db";
+import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import {
   CONTENT,
@@ -57,6 +59,29 @@ describe("persona visibility", () => {
     const other = member((await provisionedWorkspace()).workspaceId);
     expect(await ids(await send("GET", "/v1/personas", other))).toEqual([]);
     expect((await send("GET", `/v1/personas/${team.id}`, other)).status).toBe(404);
+  });
+
+  it("CR-209 a page is full while more follow, whatever was archived", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const owner = member(workspaceId);
+    const [first, archived, last] = [
+      await created(owner),
+      await created(owner),
+      await created(owner),
+    ];
+    await createDatabase(env.DB)
+      .forWorkspace(workspaceId)
+      .update(personas, { archivedAt: 1 }, eq(personas.id, archived.id));
+    const page = async (query: string) =>
+      await (
+        await send("GET", `/v1/personas?limit=1${query}`, owner)
+      ).json<{ items: { id: string }[]; next: string | null; nextCursor: string | null }>();
+    const one = await page("");
+    expect(one).toMatchObject({ items: [{ id: first.id }], next: first.id });
+    const rest = { items: [{ id: last.id }], next: null, nextCursor: null };
+    expect(await page(`&cursor=${String(one.nextCursor)}`)).toMatchObject(rest);
+    expect(await page(`&after=${first.id}`)).toMatchObject(rest);
+    expect((await page("&archived=true")).items).toMatchObject([{ id: archived.id }]);
   });
 
   it("AC-F034-4 only the owner may share or un-share a persona", async () => {

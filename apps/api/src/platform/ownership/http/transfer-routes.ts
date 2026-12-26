@@ -21,7 +21,7 @@ import { defineRoute } from "../../../http/registry.ts";
 import { createEventRuntime } from "../../../events/runtime.ts";
 import { OWNERSHIP_ERRORS } from "../errors.ts";
 import { labelsOf } from "../labels.ts";
-import { awaitingTransfer, hasItemsAwaitingTransfer } from "../store.ts";
+import { RESOURCES, awaitingTransfer, hasItemsAwaitingTransfer } from "../store.ts";
 import { assertRecipient, transferQueries } from "../transfers.ts";
 import {
   resourceRecord,
@@ -31,6 +31,7 @@ import {
   transferQuerySchema,
 } from "./schemas.ts";
 import { signedInUser } from "./viewer.ts";
+import { listRead } from "../../../http/lists/index.ts";
 
 export const listTransfersRoute = defineRoute({
   permission: OWNERSHIP_MANAGE,
@@ -50,13 +51,14 @@ export const listTransfersRoute = defineRoute({
   handler: async (c) => {
     const { workspaceId } = await signedInUser(c);
     const { db } = createEventRuntime(c.env);
-    const page = await awaitingTransfer(db, workspaceId, c.req.valid("query").after ?? null);
-    const labels = await labelsOf(db, workspaceId, page.items);
-    const items = page.items.map((item) => ({
+    const read = listRead(RESOURCES, c.req.valid("query"));
+    const { rows, ...next } = await awaitingTransfer(db, workspaceId, read);
+    const labels = await labelsOf(db, workspaceId, rows);
+    const items = rows.map((item) => ({
       ...resourceRecord(item),
       label: labels.get(item.resourceId) ?? null,
     }));
-    return c.json({ items, next: page.next }, 200);
+    return c.json({ items, ...next }, 200);
   },
 });
 

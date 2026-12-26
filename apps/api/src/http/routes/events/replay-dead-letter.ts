@@ -16,7 +16,8 @@ import { defineRoute } from "../../registry.ts";
 import { errorResponse } from "../platform/error-schema.ts";
 import { callerOf } from "./caller.ts";
 import { EVENT_EXPLORER_ERRORS } from "./errors.ts";
-import { DEAD_LETTER_ID_SEPARATOR, deadLetterRecord, deadLetterSchema } from "./schemas.ts";
+import { deadLetterRecord, deadLetterSchema } from "./schemas.ts";
+import { DEAD_LETTER_ID_SEPARATOR } from "./lists.ts";
 
 const HANDLER_NAME = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/;
 

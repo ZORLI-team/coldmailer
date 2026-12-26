@@ -10,8 +10,17 @@ import { migrate } from "../../events/fixtures/database.ts";
 import { auditOf, claim, database, rowsOf, userId, viewer } from "./fixtures/ownership.ts";
 import { authorizeContentRead } from "./private-mailboxes.ts";
 import { changeScope } from "./sharing.ts";
-import { awaitingTransferQuery, claimResource, visibleQueries, visibleResources } from "./store.ts";
+import {
+  awaitingTransferQuery,
+  claimResource,
+  visibleQueries,
+  RESOURCES,
+  visibleResources,
+} from "./store.ts";
 import { createUsageChecks } from "./usage.ts";
+import type { Database } from "@ce/db";
+import type { Viewer } from "./visibility.ts";
+import { listRead } from "../../http/lists/index.ts";
 
 beforeAll(() => migrate(env.DB));
 
@@ -23,6 +32,12 @@ const code = async (promise: Promise<unknown>) => {
     return error instanceof AppError ? error.code : String(error);
   }
 };
+
+/** The page after the id `after`, or the first. */
+const from = (after: string | null) =>
+  listRead(RESOURCES, { limit: RESOURCES_PAGE_SIZE, after: after ?? undefined });
+const see = (db: Database, who: Viewer, type: string, after: string | null = null) =>
+  visibleResources(db, who, { type, read: from(after) });
 
 describe("recording owners", () => {
   it("refuses a scope the kind cannot take, and instance scope inside a workspace", () => {
@@ -58,10 +73,7 @@ describe("visible resources", () => {
     const workspaceApp = await claim(ws, "provider_app", admin, "shared");
 
     const ids = async (type: string, who = viewer(ws, me)) =>
-      (await visibleResources(database(), who, type, null)).items.map((each) => [
-        each.resourceId,
-        each.access,
-      ]);
+      (await see(database(), who, type)).items.map((each) => [each.resourceId, each.access]);
     expect(await ids("mailbox")).toEqual(
       [
         [mine.resourceId, "full"],
@@ -93,10 +105,10 @@ describe("visible resources", () => {
       }),
     );
     await db.batch(claims as [(typeof claims)[number], ...typeof claims]);
-    const first = await visibleResources(db, viewer(ws, me), "offer", null);
+    const first = await see(db, viewer(ws, me), "offer");
     expect(first.items).toHaveLength(RESOURCES_PAGE_SIZE);
     expect(first.next).not.toBeNull();
-    const second = await visibleResources(db, viewer(ws, me), "offer", first.next);
+    const second = await see(db, viewer(ws, me), "offer", first.next);
     expect(second.items).toHaveLength(1);
     expect(second.next).toBeNull();
     const all = [...first.items, ...second.items].map((each) => each.resourceId);
@@ -119,7 +131,7 @@ describe("sharing", () => {
     });
     expect(shared).toMatchObject({ ...persona, scope: "shared", ownerId: me });
     expect(await rowsOf(ws)).toHaveLength(1);
-    const seen = await visibleResources(database(), viewer(ws, colleague), "persona", null);
+    const seen = await see(database(), viewer(ws, colleague), "persona");
     expect(seen.items.map((each) => each.resourceId)).toEqual([persona.resourceId]);
 
     await changeScope(database(), {
@@ -128,9 +140,7 @@ describe("sharing", () => {
       scope: "personal",
       correlationId,
     });
-    expect(
-      (await visibleResources(database(), viewer(ws, colleague), "persona", null)).items,
-    ).toEqual([]);
+    expect((await see(database(), viewer(ws, colleague), "persona")).items).toEqual([]);
     expect(
       (await auditOf(ws)).map((row) => [row.action, row.actor, row.subject, row.before, row.after]),
     ).toEqual([
@@ -272,11 +282,14 @@ describe("query plans", () => {
     const ws = newId("ws");
     const db = database();
     for (const admin of [false, true]) {
-      const [own, instance] = visibleQueries(db, viewer(ws, userId(), admin), "mailbox", "mbx_0");
+      const [own, instance] = visibleQueries(db, viewer(ws, userId(), admin), {
+        type: "mailbox",
+        read: from("mbx_0"),
+      });
       expect(await plan(own)).toMatch(/USING INDEX resource_scopes_workspace_type/);
       expect(await plan(instance)).toMatch(/USING INDEX resource_scopes_workspace_type/);
     }
-    expect(await plan(awaitingTransferQuery(db, ws, null))).toMatch(
+    expect(await plan(awaitingTransferQuery(db, ws, from(null)))).toMatch(
       /USING INDEX resource_scopes_workspace_state/,
     );
   });

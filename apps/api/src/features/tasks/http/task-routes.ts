@@ -53,9 +53,9 @@ const listRoute = defineRoute({
   handler: async (c) => {
     const { context, viewer } = await requestOf(c);
     const query = c.req.valid("query");
-    const { rows, more } = await listTasks(context, viewer, query);
+    const { rows, ...next } = await listTasks(context, viewer, query, query);
     const items = await taskViews(context, rows);
-    return c.json({ items, next: more ? query.page + 1 : null }, 200);
+    return c.json({ items, ...next }, 200);
   },
 });
 

@@ -1,8 +1,10 @@
 /** What the routes of places take and answer (CR-204). */
 import { SEARCH_QUERY_MAX_CHARACTERS } from "@ce/core/constants";
 import { COMPANY_STAGES, PERSON_STAGES } from "@ce/core/places";
-import { ID_BODY_PATTERN, idPattern } from "@ce/core/ids";
+import { idPattern } from "@ce/core/ids";
 import { z } from "@hono/zod-openapi";
+import { listAnswer, pagingQuery } from "../../../http/lists/index.ts";
+import { PEOPLE } from "../people-page.ts";
 
 export const peopleQuerySchema = z.object({
   stage: z.enum(PERSON_STAGES).optional().openapi({ description: "Only people at this stage." }),
@@ -10,11 +12,7 @@ export const peopleQuerySchema = z.object({
   q: z.string().trim().min(1).max(SEARCH_QUERY_MAX_CHARACTERS).optional().openapi({
     description: "Only people whose name, address or company contains this, in any case.",
   }),
-  before: z
-    .string()
-    .regex(new RegExp(`^(ct|enr)_${ID_BODY_PATTERN}$`))
-    .optional()
-    .openapi({ description: "The `next` of the previous page." }),
+  ...pagingQuery(PEOPLE),
 });
 
 const REASON =
@@ -50,9 +48,7 @@ export const personPlaceSchema = z
   })
   .openapi("PersonPlace");
 
-export const peoplePageSchema = z
-  .object({ items: z.array(personPlaceSchema), next: z.string().nullable() })
-  .openapi("PeoplePage");
+export const peoplePageSchema = listAnswer("PeoplePage", personPlaceSchema, z.string());
 
 const countsOf = <Stage extends string>(stages: readonly Stage[]) =>
   z.object(

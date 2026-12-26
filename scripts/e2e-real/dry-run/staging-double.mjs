@@ -163,7 +163,7 @@ export function createStagingDouble(world) {
         const items = [...state.enrolments.values()]
           .filter((item) => item.sequenceId === params.id)
           .reverse();
-        return { status: 200, body: { items, next: null } };
+        return { status: 200, body: { items, next: null, nextCursor: null } };
       }
       case "listThreads": {
         const wanted = query.get("mailboxId");
@@ -171,7 +171,7 @@ export function createStagingDouble(world) {
           .filter(() => wanted === null || wanted === state.mailbox.id)
           .map((thread) => threadAnswer(state, thread))
           .reverse();
-        return { status: 200, body: { items, next: null } };
+        return { status: 200, body: { items, next: null, nextCursor: null } };
       }
       case "getThread": {
         const thread = state.threads.get(params.id ?? "");

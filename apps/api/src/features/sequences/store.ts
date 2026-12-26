@@ -13,14 +13,21 @@ import {
   eq,
   gte,
   inArray,
-  isNotNull,
-  isNull,
-  lt,
   sequences,
   sequenceSteps,
   type Database,
   type Row,
 } from "@ce/db";
+import {
+  afterValue,
+  byCreation,
+  defineList,
+  type ListRead,
+  type Page,
+} from "../../http/lists/index.ts";
+import { archivedFilter } from "../archiving/query.ts";
+import { idPattern } from "@ce/core/ids";
+import { z } from "@hono/zod-openapi";
 
 export type SequenceRow = Row<typeof sequences>;
 export type StepRow = Row<typeof sequenceSteps>;
@@ -59,22 +66,23 @@ export async function stepsOf(
   });
 }
 
-/** A page of the workspace's sequences, newest first, before the id `before`. */
-export async function sequencePage(
-  db: Database,
-  workspaceId: Id<"ws">,
-  before: string | null,
-  archived = false,
-): Promise<SequenceRow[]> {
-  return await db.forWorkspace(workspaceId).select(sequences, {
-    where: and(
-      before === null ? undefined : lt(sequences.id, before),
-      archived ? isNotNull(sequences.archivedAt) : isNull(sequences.archivedAt),
-    ),
-    orderBy: [desc(sequences.id)],
-    limit: SEQUENCES_PAGE_SIZE,
-  });
-}
+/** The workspace's sequences, newest first. */
+export const SEQUENCES = defineList({
+  sorts: byCreation(sequences.id),
+  defaultSort: "-createdAt",
+  filters: { archived: archivedFilter(sequences.archivedAt) },
+  pageSize: SEQUENCES_PAGE_SIZE,
+  legacy: afterValue("before", z.string().regex(idPattern("seq"))),
+});
+
+/** A sequence's or campaign's enrolments, newest first. */
+export const ENROLLMENTS = defineList({
+  sorts: byCreation(enrollments.id),
+  defaultSort: "-createdAt",
+  filters: {},
+  pageSize: SEQUENCES_PAGE_SIZE,
+  legacy: afterValue("before", z.string().regex(idPattern("enr"))),
+});
 
 export async function findEnrollment(
   db: Database,
@@ -88,21 +96,18 @@ export async function findEnrollment(
   return row ?? null;
 }
 
-/** A page of a sequence's enrolments, newest first, before the id `before`. */
+/** One page of a sequence's enrolments. */
 export async function enrollmentPage(
   db: Database,
   workspaceId: Id<"ws">,
   sequenceId: string,
-  before: string | null,
-): Promise<EnrollmentRow[]> {
-  return await db.forWorkspace(workspaceId).select(enrollments, {
-    where: and(
-      eq(enrollments.sequenceId, sequenceId),
-      before === null ? undefined : lt(enrollments.id, before),
-    ),
-    orderBy: [desc(enrollments.id)],
-    limit: SEQUENCES_PAGE_SIZE,
+  read: ListRead<string>,
+): Promise<Page<EnrollmentRow, string>> {
+  const rows = await db.forWorkspace(workspaceId).select(enrollments, {
+    ...read,
+    where: and(eq(enrollments.sequenceId, sequenceId), read.where),
   });
+  return read.pageOf(rows);
 }
 
 /** A running or waiting enrolment of the address in the workspace, if any. */

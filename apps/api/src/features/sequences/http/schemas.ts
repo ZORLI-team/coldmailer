@@ -9,7 +9,9 @@ import { isReadableTemplate, SLOT_NAME_PATTERN } from "@ce/core/templates";
 import { STOP_REASONS, PAUSE_REASONS } from "../events.ts";
 import { isTimeZone } from "../window.ts";
 import { NAME_MAX_CHARACTERS } from "@ce/core/constants";
-import { ID_BODY_PATTERN, idPattern } from "@ce/core/ids";
+import { idPattern } from "@ce/core/ids";
+import { listAnswer, listQuery } from "../../../http/lists/index.ts";
+import { ENROLLMENTS, SEQUENCES } from "../store.ts";
 
 const SEQUENCE_ID = idPattern("seq");
 const ENROLLMENT_ID = idPattern("enr");
@@ -18,15 +20,8 @@ const STATUSES = ["active", "paused", "stopped", "completed"] as const;
 
 export const sequenceParamsSchema = z.object({ id: z.string().regex(SEQUENCE_ID) });
 export const enrollmentParamsSchema = z.object({ id: z.string().regex(ENROLLMENT_ID) });
-export const pageQuerySchema = z.object({
-  before: z
-    .string()
-    .regex(new RegExp(`^(seq|enr)_${ID_BODY_PATTERN}$`))
-    .optional()
-    .openapi({
-      description: "The `next` of the previous page.",
-    }),
-});
+export const sequencesQuerySchema = z.object(listQuery(SEQUENCES));
+export const enrollmentsQuerySchema = z.object(listQuery(ENROLLMENTS));
 export const versionQuerySchema = z.object({
   version: z.coerce.number().int().positive().optional().openapi({
     description: "A version to read; the current one by default.",
@@ -150,9 +145,7 @@ export const sequenceSummarySchema = z
   })
   .openapi("SequenceSummary");
 
-export const sequencePageSchema = z
-  .object({ items: z.array(sequenceSummarySchema), next: z.string().nullable() })
-  .openapi("SequencePage");
+export const sequencePageSchema = listAnswer("SequencePage", sequenceSummarySchema, z.string());
 
 export const enrollmentSchema = z
   .object({
@@ -182,6 +175,4 @@ export const enrollmentSchema = z
   })
   .openapi("Enrolment");
 
-export const enrollmentPageSchema = z
-  .object({ items: z.array(enrollmentSchema), next: z.string().nullable() })
-  .openapi("EnrolmentPage");
+export const enrollmentPageSchema = listAnswer("EnrolmentPage", enrollmentSchema, z.string());

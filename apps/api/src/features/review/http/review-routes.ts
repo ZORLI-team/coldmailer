@@ -36,6 +36,8 @@ import {
   undoneSchema,
   undoSchema,
 } from "./schemas.ts";
+import { listRead } from "../../../http/lists/index.ts";
+import { REVIEW } from "../store.ts";
 
 const TAGS = ["review"];
 const notFound = errorResponse(
@@ -58,8 +60,8 @@ export const listQueueRoute = defineRoute({
   }),
   handler: async (c) => {
     const { member, runtime } = await reviewContextOf(c);
-    const page = await reviewQueue(runtime.db, member, c.req.valid("query").offset ?? 0);
-    return c.json(page, 200);
+    const read = listRead(REVIEW, c.req.valid("query"));
+    return c.json(await reviewQueue(runtime.db, member, read), 200);
   },
 });
 

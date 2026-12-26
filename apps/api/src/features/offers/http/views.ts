@@ -1,5 +1,4 @@
 /** How offers and approved answers are answered (F-033). */
-import { OFFERS_PAGE_SIZE } from "@ce/core/constants";
 import type { z } from "@hono/zod-openapi";
 import type { AnswerRow, OfferRow } from "../store.ts";
 import type { OfferDefinition } from "../versions.ts";
@@ -51,9 +50,4 @@ export function offerSummary(
     updatedAt: row.updatedAt,
     ...(row.archivedAt === null ? {} : { archivedAt: row.archivedAt }),
   };
-}
-
-/** The cursor of the next page: the last id of a full page, else null. */
-export function nextOf(rows: readonly OfferRow[]): string | null {
-  return rows.length === OFFERS_PAGE_SIZE ? (rows.at(-1)?.id ?? null) : null;
 }

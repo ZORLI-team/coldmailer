@@ -6,7 +6,8 @@ import {
   RESULTS_PERIOD_DAYS_MAX,
 } from "@ce/core/constants";
 import { idPattern } from "@ce/core/ids";
-import { RESULT_MEASURES } from "../threads.ts";
+import { RESULT_MEASURES, RESULT_THREADS } from "../found.ts";
+import { listAnswer, pagingQuery } from "../../../http/lists/index.ts";
 
 const periodFields = {
   campaignId: z
@@ -43,9 +44,7 @@ export const resultThreadsQuerySchema = z.object({
     .max(ANGLE_TEXT_MAX_CHARACTERS)
     .openapi({ description: "The group's `key`." }),
   measure: z.enum(RESULT_MEASURES),
-  offset: z.coerce.number().int().nonnegative().default(0).openapi({
-    description: "The `next` of the previous page.",
-  }),
+  ...pagingQuery(RESULT_THREADS),
 });
 
 const count = z.number().int();
@@ -123,22 +122,19 @@ export const resultsSchema = z
   })
   .openapi("Results");
 
-export const resultThreadsSchema = z
-  .object({
-    items: z.array(
-      z
-        .object({
-          enrollmentId: z.string().nullable(),
-          threadId: z.string().nullable(),
-          contactId: z.string().nullable(),
-          companyId: z.string().nullable(),
-          mailboxId: z.string().nullable(),
-          intent: z.string().nullable(),
-          at: count,
-          readable: z.boolean(),
-        })
-        .openapi("ResultThread"),
-    ),
-    next: count.nullable(),
-  })
-  .openapi("ResultThreadPage");
+export const resultThreadsSchema = listAnswer(
+  "ResultThreadPage",
+  z
+    .object({
+      enrollmentId: z.string().nullable(),
+      threadId: z.string().nullable(),
+      contactId: z.string().nullable(),
+      companyId: z.string().nullable(),
+      mailboxId: z.string().nullable(),
+      intent: z.string().nullable(),
+      at: count,
+      readable: z.boolean(),
+    })
+    .openapi("ResultThread"),
+  count,
+);

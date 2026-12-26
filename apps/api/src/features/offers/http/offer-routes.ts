@@ -9,7 +9,7 @@ import { OFFERS_UPDATE, RESOURCES_READ } from "@ce/core/permissions";
 import { jsonResponse, jsonBody, signInRefusals } from "../../../http/routes/platform/responses.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
-import { offerPage } from "../store.ts";
+import { OFFERS } from "../store.ts";
 import { createOffer, offerDefinition, saveOfferVersion, type OfferContent } from "../versions.ts";
 import { offersOf } from "./context.ts";
 import {
@@ -18,11 +18,12 @@ import {
   offerParamsSchema,
   offerSchema,
   offerVersionInputSchema,
-  pageQuerySchema,
+  offersQuerySchema,
   versionQuerySchema,
 } from "./schemas.ts";
-import { nextOf, offerSummary, offerView } from "./views.ts";
-import { archivedQuery, wantsArchived } from "../../archiving/query.ts";
+import { offerSummary, offerView } from "./views.ts";
+import { listRead } from "../../../http/lists/index.ts";
+import { offers } from "@ce/db";
 
 const TAGS = ["offers"];
 const invalid = errorResponse(
@@ -37,7 +38,7 @@ export const listOffersRoute = defineRoute({
     operationId: "listOffers",
     tags: TAGS,
     summary: "The workspace's offers, newest first",
-    request: { query: pageQuerySchema.extend(archivedQuery) },
+    request: { query: offersQuerySchema },
     responses: {
       200: jsonResponse("A page of offers.", offerPageSchema),
       ...signInRefusals(RESOURCES_READ),
@@ -45,15 +46,13 @@ export const listOffersRoute = defineRoute({
   }),
   handler: async (c) => {
     const context = await offersOf(c);
-    const query = c.req.valid("query");
-    const [rows, used] = await Promise.all([
-      offerPage(context.workspace, query.before ?? null, wantsArchived(query)),
+    const read = listRead(OFFERS, c.req.valid("query"));
+    const [found, used] = await Promise.all([
+      context.workspace.select(offers, read),
       context.draftsOfferId(),
     ]);
-    return c.json(
-      { items: rows.map((row) => offerSummary(row, row.id === used)), next: nextOf(rows) },
-      200,
-    );
+    const { rows, ...next } = read.pageOf(found);
+    return c.json({ items: rows.map((row) => offerSummary(row, row.id === used)), ...next }, 200);
   },
 });
 

@@ -5,7 +5,6 @@
  * people gets what goes with it: the company, the campaign, when the next
  * email is due, and why in the words of whoever decided.
  */
-import { PEOPLE_PAGE_SIZE } from "@ce/core/constants";
 import { placeOf, type PersonStage } from "@ce/core/places";
 import { skipIn } from "@ce/core/tasks";
 import {
@@ -14,20 +13,14 @@ import {
   campaigns,
   companies,
   contacts,
-  containsAny,
   desc,
-  enrolledPlace,
-  enrolledStranger,
   enrollments,
   eq,
   fitScores,
   inJsonList,
   isNotNull,
-  lt,
   ne,
   or,
-  personPlace,
-  placeIsAt,
   tasks,
   type Row,
   type ScopedRepository,
@@ -35,18 +28,11 @@ import {
 import type { EventRuntime } from "../../events/runtime.ts";
 import { visiblePersonaIdsIn, type PersonaViewer } from "../personas/visible.ts";
 import { enrollmentsWithLook } from "../sequences/http/views.ts";
+import { type ListRead, type Page } from "../../http/lists/index.ts";
+import { placedPage, type PeopleQuery, type Placed } from "./people-page.ts";
 
 type EnrollmentRow = Row<typeof enrollments>;
 type ContactRow = Row<typeof contacts>;
-
-export interface PeopleQuery {
-  readonly stage?: PersonStage | undefined;
-  readonly companyId?: string | undefined;
-  /** Part of a name, address or company. */
-  readonly search?: string | undefined;
-  /** The id of the last person of the page before: `ct_`, or `enr_` for someone enrolled by address. */
-  readonly before?: string | undefined;
-}
 
 export interface PersonPlace {
   readonly id: string;
@@ -65,86 +51,6 @@ export interface PersonPlace {
   readonly campaignName: string | null;
   readonly taskId: string | null;
   readonly needsALook: boolean;
-}
-
-interface Placed {
-  readonly id: string;
-  readonly place: string;
-}
-
-const STRANGER = "enr_";
-
-async function contactPage(
-  workspace: ScopedRepository,
-  { stage, companyId, search, before }: PeopleQuery,
-  limit: number,
-): Promise<Placed[]> {
-  const place = personPlace();
-  return await workspace.aggregate(
-    contacts,
-    { id: contacts.id, place },
-    {
-      where: and(
-        before === undefined ? undefined : lt(contacts.id, before),
-        companyId === undefined ? undefined : eq(contacts.companyId, companyId),
-        search === undefined
-          ? undefined
-          : or(
-              containsAny(contacts.name, [search]),
-              containsAny(contacts.email, [search]),
-              workspace.exists(
-                companies,
-                and(
-                  eq(companies.id, contacts.companyId),
-                  or(
-                    containsAny(companies.name, [search]),
-                    containsAny(companies.domain, [search]),
-                  ),
-                ),
-              ),
-            ),
-        stage === undefined ? undefined : placeIsAt(place, stage),
-      ),
-      groupBy: [contacts.id],
-      orderBy: [desc(contacts.id)],
-      limit,
-    },
-  );
-}
-
-async function strangerPage(
-  workspace: ScopedRepository,
-  { stage, search, before }: PeopleQuery,
-  limit: number,
-): Promise<Placed[]> {
-  const place = enrolledPlace();
-  return await workspace.aggregate(
-    enrollments,
-    { id: enrollments.id, place },
-    {
-      where: and(
-        enrolledStranger(),
-        before === undefined ? undefined : lt(enrollments.id, before),
-        search === undefined
-          ? undefined
-          : or(containsAny(enrollments.name, [search]), containsAny(enrollments.address, [search])),
-        stage === undefined ? undefined : placeIsAt(place, stage),
-      ),
-      groupBy: [enrollments.id],
-      orderBy: [desc(enrollments.id)],
-      limit,
-    },
-  );
-}
-
-async function placedPage(workspace: ScopedRepository, query: PeopleQuery): Promise<Placed[]> {
-  const limit = PEOPLE_PAGE_SIZE + 1;
-  const strangersOnly = query.before?.startsWith(STRANGER) === true;
-  const known = strangersOnly ? [] : await contactPage(workspace, query, limit);
-  // Someone enrolled by address alone is at no company.
-  if (known.length === limit || query.companyId !== undefined) return known;
-  const before = strangersOnly ? query.before : undefined;
-  return [...known, ...(await strangerPage(workspace, { ...query, before }, limit - known.length))];
 }
 
 const LIVE: readonly string[] = ["active", "paused"];
@@ -221,10 +127,10 @@ export async function peoplePage(
   runtime: EventRuntime,
   member: PersonaViewer,
   query: PeopleQuery,
-): Promise<{ items: PersonPlace[]; next: string | null }> {
+  read: ListRead<string>,
+): Promise<{ items: PersonPlace[] } & Omit<Page<Placed, string>, "rows">> {
   const workspace = runtime.db.forWorkspace(member.workspaceId);
-  const placed = await placedPage(workspace, query);
-  const page = placed.slice(0, PEOPLE_PAGE_SIZE);
+  const { rows: page, ...next } = read.pageOf(await placedPage(workspace, query, read));
   const ids = page.map(({ id }) => id);
   const [people, strangers] = await Promise.all([
     workspace.select(contacts, { where: inJsonList(contacts.id, ids) }),
@@ -287,8 +193,5 @@ export async function peoplePage(
       needsALook: view?.needsALook ?? false,
     };
   });
-  return {
-    items,
-    next: placed.length > PEOPLE_PAGE_SIZE ? (page.at(-1)?.id ?? null) : null,
-  };
+  return { items, ...next };
 }

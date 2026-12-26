@@ -12,9 +12,9 @@ import type { Context } from "hono";
 import { defineRoute } from "../../../http/registry.ts";
 import type { AppEnv } from "../../../http/types.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
-import { enrollmentPageSchema } from "../../sequences/http/schemas.ts";
-import { enrollmentsWithLook, pageOf } from "../../sequences/http/views.ts";
-import { enrollmentPage } from "../../sequences/store.ts";
+import { enrollmentPageSchema, enrollmentsQuerySchema } from "../../sequences/http/schemas.ts";
+import { enrollmentsWithLook } from "../../sequences/http/views.ts";
+import { ENROLLMENTS, enrollmentPage } from "../../sequences/store.ts";
 import { CAMPAIGN_ERRORS } from "../errors.ts";
 import { changeCampaignState } from "../lifecycle.ts";
 import { findCampaign } from "../store.ts";
@@ -22,12 +22,8 @@ import { campaignView } from "../view.ts";
 import { notFound, TAGS } from "./campaign-routes.ts";
 import { campaignContextOf } from "./context.ts";
 import { contactCounts } from "../contact-counts.ts";
-import {
-  campaignParamsSchema,
-  campaignSchema,
-  contactCountsSchema,
-  enrollmentPageQuerySchema,
-} from "./schemas.ts";
+import { campaignParamsSchema, campaignSchema, contactCountsSchema } from "./schemas.ts";
+import { listRead } from "../../../http/lists/index.ts";
 
 type Action = "launch" | "pause" | "resume";
 
@@ -81,7 +77,7 @@ export const listCampaignEnrollmentsRoute = defineRoute({
     operationId: "listCampaignEnrollments",
     tags: TAGS,
     summary: "The campaign's enrolments (its sequence's), newest first",
-    request: { params: campaignParamsSchema, query: enrollmentPageQuerySchema },
+    request: { params: campaignParamsSchema, query: enrollmentsQuerySchema },
     responses: {
       200: jsonResponse("A page of enrolments.", enrollmentPageSchema),
       ...signInRefusals(RESOURCES_READ),
@@ -92,13 +88,14 @@ export const listCampaignEnrollmentsRoute = defineRoute({
     const { runtime, member } = await campaignContextOf(c);
     const campaign = await findCampaign(runtime.db, member.workspaceId, c.req.valid("param").id);
     if (campaign === null) throw new AppError(CAMPAIGN_ERRORS.notFound);
-    const rows = await enrollmentPage(
+    const { rows, ...next } = await enrollmentPage(
       runtime.db,
       member.workspaceId,
       campaign.sequenceId,
-      c.req.valid("query").before ?? null,
+      listRead(ENROLLMENTS, c.req.valid("query")),
     );
-    return c.json(pageOf(rows, await enrollmentsWithLook(runtime, member.workspaceId, rows)), 200);
+    const viewOf = await enrollmentsWithLook(runtime, member.workspaceId, rows);
+    return c.json({ items: rows.map(viewOf), ...next }, 200);
   },
 });
 

@@ -73,6 +73,7 @@ describe("drafts waiting in shared mailboxes", () => {
       expect(page).toEqual({
         items: [expect.objectContaining({ id: waiting.draftId })],
         next: null,
+        nextCursor: null,
       });
     }
     expect((await t.as(t.member, "/v1/drafts/waiting")).status).toBe(403);

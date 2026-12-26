@@ -33,6 +33,14 @@ import {
   type TypeVersionRow,
 } from "./context.ts";
 import { WORKSPACE_PAUSE } from "./work/agents.ts";
+import {
+  BY_PAGE,
+  defineList,
+  listRead,
+  type ListQuery,
+  type ListRead,
+  type Page,
+} from "../../http/lists/index.ts";
 
 type Reading = Pick<TaskContext, "repository">;
 
@@ -52,11 +60,39 @@ function inGroup(group: TaskGroup): Condition | undefined {
   }
 }
 
-/** Waiting tasks stand in the order they are given out; the others newest first. */
-const orderOf = (group: TaskGroup) =>
+const TASK_LIST = { filters: {}, pageSize: TASK_PAGE_SIZE, legacy: BY_PAGE };
+
+/** Waiting tasks stand in the order they are given out. */
+const WAITING_TASKS = defineList({
+  ...TASK_LIST,
+  sorts: {
+    given: [
+      { field: "priority", column: tasks.priority },
+      { field: "dueOrder", column: tasks.dueOrder },
+      { field: "createdAt", column: tasks.createdAt },
+      { field: "id", column: tasks.id },
+    ],
+  },
+  defaultSort: "given",
+});
+
+/** The other groups stand newest change first. */
+export const TASKS = defineList({
+  ...TASK_LIST,
+  sorts: {
+    updatedAt: [
+      { field: "updatedAt", column: tasks.updatedAt },
+      { field: "id", column: tasks.id },
+    ],
+  },
+  defaultSort: "-updatedAt",
+});
+
+/** The group decides the order, so the caller gives none. */
+const readOf = (group: TaskGroup, query: ListQuery): ListRead<number> =>
   group === "waiting"
-    ? [asc(tasks.priority), asc(tasks.dueOrder), asc(tasks.createdAt), asc(tasks.id)]
-    : [desc(tasks.updatedAt), desc(tasks.id)];
+    ? listRead(WAITING_TASKS, { ...query, sort: undefined })
+    : listRead(TASKS, { ...query, sort: undefined });
 
 export interface TaskFilter {
   readonly group: TaskGroup;
@@ -64,11 +100,9 @@ export interface TaskFilter {
   readonly companyId?: string | undefined;
   readonly contactId?: string | undefined;
   readonly threadId?: string | undefined;
-  /** From 1. */
-  readonly page: number;
 }
 
-const matching = ({ typeId, companyId, contactId, threadId }: Omit<TaskFilter, "group" | "page">) =>
+const matching = ({ typeId, companyId, contactId, threadId }: Omit<TaskFilter, "group">) =>
   and(
     typeId === undefined ? undefined : eq(tasks.typeId, typeId),
     companyId === undefined ? undefined : eq(tasks.companyId, companyId),
@@ -80,14 +114,14 @@ export async function listTasks(
   { repository }: Reading,
   viewer: TaskViewer,
   filter: TaskFilter,
-): Promise<{ rows: TaskRow[]; more: boolean }> {
+  query: ListQuery,
+): Promise<Page<TaskRow, number>> {
+  const read = readOf(filter.group, query);
   const rows = await repository.select(tasks, {
-    where: and(inGroup(filter.group), matching(filter), visibleTo(viewer)),
-    orderBy: orderOf(filter.group),
-    limit: TASK_PAGE_SIZE + 1,
-    offset: (filter.page - 1) * TASK_PAGE_SIZE,
+    ...read,
+    where: and(inGroup(filter.group), matching(filter), visibleTo(viewer), read.where),
   });
-  return { rows: rows.slice(0, TASK_PAGE_SIZE), more: rows.length > TASK_PAGE_SIZE };
+  return read.pageOf(rows);
 }
 
 /** How many tasks the person sees in each group. */

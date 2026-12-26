@@ -1,14 +1,14 @@
 /** Request and answer schemas of `/v1/fit` (F-038). */
 import { FIT_REASON_MAX_CHARACTERS, FIT_SCORE_MAX } from "@ce/core/constants";
 import { FIT_TURN_AWAY_RULES, FIT_SOURCES, FIT_STATUSES } from "@ce/core/fit";
-import { ID_BODY_PATTERN, idPattern } from "@ce/core/ids";
+import { idPattern } from "@ce/core/ids";
 import { z } from "@hono/zod-openapi";
+import { listAnswer, listQuery } from "../../../http/lists/index.ts";
+import { REJECTED } from "../store.ts";
 
 const COMPANY_ID = idPattern("co");
 
 const PERSONA_ID = idPattern("prs");
-const CURSOR = new RegExp(`^co_${ID_BODY_PATTERN}~prs_${ID_BODY_PATTERN}$`);
-
 export const companyParamsSchema = z.object({ companyId: z.string().regex(COMPANY_ID) });
 export const personaQuerySchema = z.object({
   personaId: z.string().regex(PERSONA_ID).optional().openapi({
@@ -16,13 +16,7 @@ export const personaQuerySchema = z.object({
       "The persona whose fit is meant; the one last scored (or, to move back, last rejected) when left out.",
   }),
 });
-export const rejectedQuerySchema = z.object({
-  before: z
-    .string()
-    .regex(CURSOR)
-    .optional()
-    .openapi({ description: "The `next` of the previous page." }),
-});
+export const rejectedQuerySchema = z.object(listQuery(REJECTED));
 
 export const fitSchema = z
   .object({
@@ -58,6 +52,4 @@ export const rejectedFitSchema = fitSchema
   })
   .openapi("RejectedCompany");
 
-export const rejectedPageSchema = z
-  .object({ items: z.array(rejectedFitSchema), next: z.string().nullable() })
-  .openapi("RejectedCompanies");
+export const rejectedPageSchema = listAnswer("RejectedCompanies", rejectedFitSchema, z.string());

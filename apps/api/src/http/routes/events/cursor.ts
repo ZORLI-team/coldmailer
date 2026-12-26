@@ -1,8 +1,9 @@
 /**
- * Keyset paging for the event explorer: newest first by creation time, then
- * by key. The cursor is opaque to clients (base64url of the last row's time
- * and key); a cursor that does not read back is invalid input.
+ * The `before` the event explorer's lists took before `cursor` (CR-209):
+ * base64url of the last row's time and key, opaque to clients. One that does
+ * not read back is invalid input.
  */
+import { fromBase64Url, toBase64Url } from "@ce/core/base64";
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import { z } from "zod";
 
@@ -15,13 +16,14 @@ export interface CursorPosition {
 
 export function encodeCursor(position: CursorPosition): string {
   const json = JSON.stringify([position.createdAt, position.key]);
-  return btoa(json).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+  return toBase64Url(new TextEncoder().encode(json));
 }
 
 export function decodeCursor(cursor: string): CursorPosition {
   try {
-    const json = atob(cursor.replaceAll("-", "+").replaceAll("_", "/"));
-    const [createdAt, key] = cursorSchema.parse(JSON.parse(json));
+    const bytes = fromBase64Url(cursor);
+    const json: unknown = JSON.parse(new TextDecoder().decode(bytes ?? undefined));
+    const [createdAt, key] = cursorSchema.parse(json);
     return { createdAt, key };
   } catch (error) {
     throw new AppError(CORE_ERRORS.invalidInput, {
@@ -30,19 +32,4 @@ export function decodeCursor(cursor: string): CursorPosition {
       cause: error,
     });
   }
-}
-
-/**
- * One page from rows read with `limit + 1`: the first `limit` rows, and a
- * cursor after the last of them when there are more.
- */
-export function pageOf<Row>(
-  rows: readonly Row[],
-  limit: number,
-  positionOf: (row: Row) => CursorPosition,
-): { items: Row[]; next: string | null } {
-  const items = rows.slice(0, limit);
-  const last = items.at(-1);
-  const more = rows.length > limit && last !== undefined;
-  return { items, next: more ? encodeCursor(positionOf(last)) : null };
 }

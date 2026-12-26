@@ -815,8 +815,10 @@ export interface Operations {
         id: string;
       };
       query?: {
-        /** The `next` of the previous page; left out for the newest. */
+        /** The `nextCursor` of the previous page. Keep the other fields as they were. */
         cursor?: string;
+        /** Rows on the page. */
+        limit?: number;
       };
     };
     inputRequired: true;
@@ -1233,8 +1235,14 @@ export interface Operations {
         id: string;
       };
       query?: {
-        /** The `next` of the previous page. */
+        /** The `next` of the previous page. `cursor` replaces it. */
         before?: string;
+        /** The `nextCursor` of the previous page. Keep the other fields as they were. */
+        cursor?: string;
+        /** Rows on the page. */
+        limit?: number;
+        /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
+        sort?: "createdAt" | "-createdAt";
       };
     };
     inputRequired: true;
@@ -1245,8 +1253,14 @@ export interface Operations {
   listCampaigns: {
     input: {
       query?: {
-        /** The `next` of the previous page. */
+        /** The `next` of the previous page. `cursor` replaces it. */
         before?: string;
+        /** The `nextCursor` of the previous page. Keep the other fields as they were. */
+        cursor?: string;
+        /** Rows on the page. */
+        limit?: number;
+        /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
+        sort?: "createdAt" | "-createdAt";
       };
     };
     inputRequired: false;
@@ -1257,8 +1271,14 @@ export interface Operations {
   listCompanies: {
     input: {
       query?: {
-        /** The `next` of the previous page. */
+        /** The `next` of the previous page. `cursor` replaces it. */
         before?: string;
+        /** The `nextCursor` of the previous page. Keep the other fields as they were. */
+        cursor?: string;
+        /** Rows on the page. */
+        limit?: number;
+        /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
+        sort?: "createdAt" | "-createdAt";
         /** `true` lists the archived items instead of the others. */
         archived?: "true" | "false";
         /** Only companies whose latest research saw this site signal (CR-141), such as `google_ads`, or an own signal's id (CR-180). */
@@ -1332,10 +1352,14 @@ export interface Operations {
   listDeadLetters: {
     input: {
       query?: {
-        /** The `next` of the previous page. */
+        /** The `next` of the previous page. `cursor` replaces it. */
         before?: string;
-        /** Rows per page, at most EVENTS_PAGE_SIZE. */
+        /** The `nextCursor` of the previous page. Keep the other fields as they were. */
+        cursor?: string;
+        /** Rows on the page. */
         limit?: number;
+        /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
+        sort?: "recordedAt" | "-recordedAt";
         /** Unresolved dead letters have not been replayed. */
         status?: "unresolved" | "replayed" | "all";
       };
@@ -1348,8 +1372,14 @@ export interface Operations {
   listDoNotContact: {
     input: {
       query?: {
-        /** The `next` of the previous page. */
+        /** The `next` of the previous page. `cursor` replaces it. */
         after?: string;
+        /** The `nextCursor` of the previous page. Keep the other fields as they were. */
+        cursor?: string;
+        /** Rows on the page. */
+        limit?: number;
+        /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
+        sort?: "domain" | "-domain";
       };
     };
     inputRequired: false;
@@ -1363,8 +1393,14 @@ export interface Operations {
         id: string;
       };
       query?: {
-        /** The `next` of the previous page. */
+        /** The `next` of the previous page. `cursor` replaces it. */
         before?: number;
+        /** The `nextCursor` of the previous page. Keep the other fields as they were. */
+        cursor?: string;
+        /** Rows on the page. */
+        limit?: number;
+        /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
+        sort?: "version" | "-version";
       };
     };
     inputRequired: true;
@@ -1385,8 +1421,14 @@ export interface Operations {
         id: string;
       };
       query?: {
-        /** The `next` of the previous page. */
+        /** The `next` of the previous page. `cursor` replaces it. */
         before?: string;
+        /** The `nextCursor` of the previous page. Keep the other fields as they were. */
+        cursor?: string;
+        /** Rows on the page. */
+        limit?: number;
+        /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
+        sort?: "createdAt" | "-createdAt";
       };
     };
     inputRequired: true;
@@ -1397,10 +1439,14 @@ export interface Operations {
   listEvents: {
     input: {
       query?: {
-        /** The `next` of the previous page. */
+        /** The `next` of the previous page. `cursor` replaces it. */
         before?: string;
-        /** Rows per page, at most EVENTS_PAGE_SIZE. */
+        /** The `nextCursor` of the previous page. Keep the other fields as they were. */
+        cursor?: string;
+        /** Rows on the page. */
         limit?: number;
+        /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
+        sort?: "recordedAt" | "-recordedAt";
         /** Only this chain of events. */
         correlationId?: string;
         /** Only events about this id. */
@@ -1483,8 +1529,14 @@ export interface Operations {
   listOffers: {
     input: {
       query?: {
-        /** The `next` of the previous page. */
+        /** The `next` of the previous page. `cursor` replaces it. */
         before?: string;
+        /** The `nextCursor` of the previous page. Keep the other fields as they were. */
+        cursor?: string;
+        /** Rows on the page. */
+        limit?: number;
+        /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
+        sort?: "createdAt" | "-createdAt";
         /** `true` lists the archived items instead of the others. */
         archived?: "true" | "false";
       };
@@ -1497,15 +1549,18 @@ export interface Operations {
   listPendingTransfers: {
     input: {
       query?: {
-        /** The `next` of the previous page. */
+        /** The `next` of the previous page. `cursor` replaces it. */
         after?: string;
+        /** The `nextCursor` of the previous page. Keep the other fields as they were. */
+        cursor?: string;
+        /** Rows on the page. */
+        limit?: number;
+        /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
+        sort?: "id" | "-id";
       };
     };
     inputRequired: false;
-    output: {
-      items: Schemas.AwaitingItem[];
-      next: string | null;
-    };
+    output: Schemas.TransferPage;
     errorStatus: 400 | 401 | 403;
   };
   /** Everyone the workspace knows, newest first, with where each stands and why: `GET /v1/places`, needs `resources.read`. */
@@ -1528,8 +1583,12 @@ export interface Operations {
         companyId?: string;
         /** Only people whose name, address or company contains this, in any case. */
         q?: string;
-        /** The `next` of the previous page. */
+        /** The `next` of the previous page. `cursor` replaces it. */
         before?: string;
+        /** The `nextCursor` of the previous page. Keep the other fields as they were. */
+        cursor?: string;
+        /** Rows on the page. */
+        limit?: number;
       };
     };
     inputRequired: false;
@@ -1540,8 +1599,12 @@ export interface Operations {
   listPersonas: {
     input: {
       query?: {
-        /** The `next` of the previous page. */
+        /** The `next` of the previous page. `cursor` replaces it. */
         after?: string;
+        /** The `nextCursor` of the previous page. Keep the other fields as they were. */
+        cursor?: string;
+        /** Rows on the page. */
+        limit?: number;
         /** `true` lists the archived items instead of the others. */
         archived?: "true" | "false";
       };
@@ -1561,8 +1624,14 @@ export interface Operations {
   listRejectedCompanies: {
     input: {
       query?: {
-        /** The `next` of the previous page. */
+        /** The `next` of the previous page. `cursor` replaces it. */
         before?: string;
+        /** The `nextCursor` of the previous page. Keep the other fields as they were. */
+        cursor?: string;
+        /** Rows on the page. */
+        limit?: number;
+        /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
+        sort?: "companyCreatedAt" | "-companyCreatedAt";
       };
     };
     inputRequired: false;
@@ -1575,15 +1644,16 @@ export interface Operations {
       query: {
         /** The kind of resource to list. */
         type: "mailbox" | "persona" | "offer" | "provider_app";
-        /** The `next` of the previous page. */
+        /** The `next` of the previous page. `cursor` replaces it. */
         after?: string;
+        /** The `nextCursor` of the previous page. Keep the other fields as they were. */
+        cursor?: string;
+        /** Rows on the page. */
+        limit?: number;
       };
     };
     inputRequired: true;
-    output: {
-      items: Schemas.VisibleResource[];
-      next: string | null;
-    };
+    output: Schemas.ResourcePage;
     errorStatus: 400 | 401 | 403;
   };
   /** The threads behind one result, newest first: `GET /v1/results/threads`, needs `threads.read_shared`. */
@@ -1607,8 +1677,12 @@ export interface Operations {
           | "meetings"
           | "drafts"
           | "unedited";
-        /** The `next` of the previous page. */
+        /** The `next` of the previous page. `cursor` replaces it. */
         offset?: number | null;
+        /** The `nextCursor` of the previous page. Keep the other fields as they were. */
+        cursor?: string;
+        /** Rows on the page. */
+        limit?: number;
       };
     };
     inputRequired: true;
@@ -1619,8 +1693,14 @@ export interface Operations {
   listReviewQueue: {
     input: {
       query?: {
-        /** The `next` of the previous page. */
+        /** The `next` of the previous page. `cursor` replaces it. */
         offset?: number | null;
+        /** The `nextCursor` of the previous page. Keep the other fields as they were. */
+        cursor?: string;
+        /** Rows on the page. */
+        limit?: number;
+        /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
+        sort?: "score" | "-score";
       };
     };
     inputRequired: false;
@@ -1652,8 +1732,14 @@ export interface Operations {
   listSequences: {
     input: {
       query?: {
-        /** The `next` of the previous page. */
+        /** The `next` of the previous page. `cursor` replaces it. */
         before?: string;
+        /** The `nextCursor` of the previous page. Keep the other fields as they were. */
+        cursor?: string;
+        /** Rows on the page. */
+        limit?: number;
+        /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
+        sort?: "createdAt" | "-createdAt";
         /** `true` lists the archived items instead of the others. */
         archived?: "true" | "false";
       };
@@ -1730,7 +1816,12 @@ export interface Operations {
         companyId?: string;
         contactId?: string;
         threadId?: string;
+        /** The `next` of the previous page. `cursor` replaces it. */
         page?: number;
+        /** The `nextCursor` of the previous page. Keep the other fields as they were. */
+        cursor?: string;
+        /** Rows on the page. */
+        limit?: number;
       };
     };
     inputRequired: false;
@@ -1764,8 +1855,14 @@ export interface Operations {
           | "bounce";
         /** `me`: only the threads assigned to you (the counts leave this out). */
         assigned?: "me";
-        /** The `next` of the previous page. */
+        /** The `next` of the previous page. `cursor` replaces it. */
         before?: string;
+        /** The `nextCursor` of the previous page. Keep the other fields as they were. */
+        cursor?: string;
+        /** Rows on the page. */
+        limit?: number;
+        /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
+        sort?: "lastActivityAt" | "-lastActivityAt";
       };
     };
     inputRequired: false;
@@ -1797,8 +1894,14 @@ export interface Operations {
   listWaitingSharedDrafts: {
     input: {
       query?: {
-        /** The `next` of the previous page. */
+        /** The `next` of the previous page. `cursor` replaces it. */
         before?: number | null;
+        /** The `nextCursor` of the previous page. Keep the other fields as they were. */
+        cursor?: string;
+        /** Rows on the page. */
+        limit?: number;
+        /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
+        sort?: "updatedAt" | "-updatedAt";
       };
     };
     inputRequired: false;
@@ -1812,8 +1915,14 @@ export interface Operations {
         id: string;
       };
       query?: {
-        /** The `next` of the page before. */
+        /** The `next` of the previous page. `cursor` replaces it. */
         before?: string;
+        /** The `nextCursor` of the previous page. Keep the other fields as they were. */
+        cursor?: string;
+        /** Rows on the page. */
+        limit?: number;
+        /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
+        sort?: "createdAt" | "-createdAt";
       };
     };
     inputRequired: true;
@@ -2478,8 +2587,10 @@ export interface Operations {
           | "5001-10000"
           | "10001+"
         )[];
-        /** The `next` of the previous page. */
+        /** The `nextCursor` of the previous page. Keep the other fields as they were. */
         cursor?: string;
+        /** Rows on the page. */
+        limit?: number;
       };
     };
     inputRequired: true;
@@ -2515,8 +2626,14 @@ export interface Operations {
           | "bounce";
         /** `me`: only the threads assigned to you (the counts leave this out). */
         assigned?: "me";
-        /** The `next` of the previous page. */
+        /** The `next` of the previous page. `cursor` replaces it. */
         before?: string;
+        /** The `nextCursor` of the previous page. Keep the other fields as they were. */
+        cursor?: string;
+        /** Rows on the page. */
+        limit?: number;
+        /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
+        sort?: "lastActivityAt" | "-lastActivityAt";
       };
     };
     inputRequired: true;
@@ -3797,7 +3914,7 @@ export const operations = {
     method: "GET",
     path: "/v1/companies/{id}/timeline",
     pathParams: ["id"],
-    queryParams: ["cursor"],
+    queryParams: ["cursor", "limit"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4226,7 +4343,7 @@ export const operations = {
     method: "GET",
     path: "/v1/campaigns/{id}/enrollments",
     pathParams: ["id"],
-    queryParams: ["before"],
+    queryParams: ["before", "cursor", "limit", "sort"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4237,7 +4354,7 @@ export const operations = {
     method: "GET",
     path: "/v1/campaigns",
     pathParams: [],
-    queryParams: ["before"],
+    queryParams: ["before", "cursor", "limit", "sort"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4248,7 +4365,17 @@ export const operations = {
     method: "GET",
     path: "/v1/companies",
     pathParams: [],
-    queryParams: ["before", "archived", "signal", "withoutSignal", "q", "stage"],
+    queryParams: [
+      "before",
+      "cursor",
+      "limit",
+      "sort",
+      "archived",
+      "signal",
+      "withoutSignal",
+      "q",
+      "stage",
+    ],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4270,7 +4397,7 @@ export const operations = {
     method: "GET",
     path: "/v1/dead-letters",
     pathParams: [],
-    queryParams: ["before", "limit", "status"],
+    queryParams: ["before", "cursor", "limit", "sort", "status"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4281,7 +4408,7 @@ export const operations = {
     method: "GET",
     path: "/v1/campaigns/do-not-contact",
     pathParams: [],
-    queryParams: ["after"],
+    queryParams: ["after", "cursor", "limit", "sort"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4292,7 +4419,7 @@ export const operations = {
     method: "GET",
     path: "/v1/drafts/{id}/versions",
     pathParams: ["id"],
-    queryParams: ["before"],
+    queryParams: ["before", "cursor", "limit", "sort"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4314,7 +4441,7 @@ export const operations = {
     method: "GET",
     path: "/v1/sequences/{id}/enrollments",
     pathParams: ["id"],
-    queryParams: ["before"],
+    queryParams: ["before", "cursor", "limit", "sort"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4325,7 +4452,17 @@ export const operations = {
     method: "GET",
     path: "/v1/events",
     pathParams: [],
-    queryParams: ["before", "limit", "correlationId", "subject", "type", "since", "until"],
+    queryParams: [
+      "before",
+      "cursor",
+      "limit",
+      "sort",
+      "correlationId",
+      "subject",
+      "type",
+      "since",
+      "until",
+    ],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4413,7 +4550,7 @@ export const operations = {
     method: "GET",
     path: "/v1/offers",
     pathParams: [],
-    queryParams: ["before", "archived"],
+    queryParams: ["before", "cursor", "limit", "sort", "archived"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4424,7 +4561,7 @@ export const operations = {
     method: "GET",
     path: "/v1/ownership/transfers",
     pathParams: [],
-    queryParams: ["after"],
+    queryParams: ["after", "cursor", "limit", "sort"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4435,7 +4572,7 @@ export const operations = {
     method: "GET",
     path: "/v1/places",
     pathParams: [],
-    queryParams: ["stage", "companyId", "q", "before"],
+    queryParams: ["stage", "companyId", "q", "before", "cursor", "limit"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4446,7 +4583,7 @@ export const operations = {
     method: "GET",
     path: "/v1/personas",
     pathParams: [],
-    queryParams: ["after", "archived"],
+    queryParams: ["after", "cursor", "limit", "archived"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4468,7 +4605,7 @@ export const operations = {
     method: "GET",
     path: "/v1/fit/rejected",
     pathParams: [],
-    queryParams: ["before"],
+    queryParams: ["before", "cursor", "limit", "sort"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4479,7 +4616,7 @@ export const operations = {
     method: "GET",
     path: "/v1/resources",
     pathParams: [],
-    queryParams: ["type", "after"],
+    queryParams: ["type", "after", "cursor", "limit"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4490,7 +4627,7 @@ export const operations = {
     method: "GET",
     path: "/v1/results/threads",
     pathParams: [],
-    queryParams: ["campaignId", "days", "dimension", "key", "measure", "offset"],
+    queryParams: ["campaignId", "days", "dimension", "key", "measure", "offset", "cursor", "limit"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4501,7 +4638,7 @@ export const operations = {
     method: "GET",
     path: "/v1/review",
     pathParams: [],
-    queryParams: ["offset"],
+    queryParams: ["offset", "cursor", "limit", "sort"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4545,7 +4682,7 @@ export const operations = {
     method: "GET",
     path: "/v1/sequences",
     pathParams: [],
-    queryParams: ["before", "archived"],
+    queryParams: ["before", "cursor", "limit", "sort", "archived"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4633,7 +4770,16 @@ export const operations = {
     method: "GET",
     path: "/v1/tasks",
     pathParams: [],
-    queryParams: ["group", "typeId", "companyId", "contactId", "threadId", "page"],
+    queryParams: [
+      "group",
+      "typeId",
+      "companyId",
+      "contactId",
+      "threadId",
+      "page",
+      "cursor",
+      "limit",
+    ],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4644,7 +4790,7 @@ export const operations = {
     method: "GET",
     path: "/v1/threads",
     pathParams: [],
-    queryParams: ["view", "mailboxId", "filter", "assigned", "before"],
+    queryParams: ["view", "mailboxId", "filter", "assigned", "before", "cursor", "limit", "sort"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4688,7 +4834,7 @@ export const operations = {
     method: "GET",
     path: "/v1/drafts/waiting",
     pathParams: [],
-    queryParams: ["before"],
+    queryParams: ["before", "cursor", "limit", "sort"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4699,7 +4845,7 @@ export const operations = {
     method: "GET",
     path: "/v1/webhook-endpoints/{id}/deliveries",
     pathParams: ["id"],
-    queryParams: ["before"],
+    queryParams: ["before", "cursor", "limit", "sort"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -5337,7 +5483,7 @@ export const operations = {
     method: "GET",
     path: "/v1/company-directory/{country}/companies",
     pathParams: ["country"],
-    queryParams: ["kind", "region", "town", "name", "size", "cursor"],
+    queryParams: ["kind", "region", "town", "name", "size", "cursor", "limit"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -5348,7 +5494,17 @@ export const operations = {
     method: "GET",
     path: "/v1/search",
     pathParams: [],
-    queryParams: ["q", "view", "mailboxId", "filter", "assigned", "before"],
+    queryParams: [
+      "q",
+      "view",
+      "mailboxId",
+      "filter",
+      "assigned",
+      "before",
+      "cursor",
+      "limit",
+      "sort",
+    ],
     headerParams: [],
     body: false,
     successStatus: 200,

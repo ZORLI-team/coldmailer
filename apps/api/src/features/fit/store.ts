@@ -10,12 +10,13 @@ import {
   desc,
   eq,
   fitScores,
-  lt,
-  or,
   type Row,
   type ScopedQuery,
   type ScopedRepository,
 } from "@ce/db";
+import { afterText, defineList, type ListRead, type Page } from "../../http/lists/index.ts";
+import { ID_BODY_PATTERN } from "@ce/core/ids";
+import { z } from "@hono/zod-openapi";
 
 export type FitRow = Row<typeof fitScores>;
 export type FitFields = Omit<FitRow, "workspaceId" | "createdAt" | "updatedAt">;
@@ -70,41 +71,36 @@ export function saveFitQuery(
   );
 }
 
-export interface RejectedPage {
-  readonly items: readonly FitRow[];
-  /** The `before` of the next page, or null on the last. */
-  readonly next: string | null;
-}
+const SEPARATOR = "~";
 
-/** The cursor of a page that ends at `row`: its company and persona. */
-const cursorOf = (row: FitRow) => `${row.companyId}${CURSOR_SEPARATOR}${row.personaId}`;
-const CURSOR_SEPARATOR = "~";
+/** The rejected companies (one row per persona that rejected them), newest company first. */
+export const REJECTED = defineList({
+  sorts: {
+    companyCreatedAt: [
+      { field: "companyId", column: fitScores.companyId },
+      { field: "personaId", column: fitScores.personaId },
+    ],
+  },
+  defaultSort: "-companyCreatedAt",
+  filters: {},
+  pageSize: FIT_PAGE_SIZE,
+  legacy: afterText(
+    "before",
+    z.string().regex(new RegExp(`^co_${ID_BODY_PATTERN}${SEPARATOR}prs_${ID_BODY_PATTERN}$`)),
+    (value) => value.split(SEPARATOR),
+    (last) => last.join(SEPARATOR),
+  ),
+});
 
-/** The rejected companies (one row per persona that rejected them), newest first. */
 export async function rejectedPage(
   workspace: ScopedRepository,
-  before: string | null,
-): Promise<RejectedPage> {
-  const rejected = eq(fitScores.status, "rejected");
-  const [companyId, personaId = ""] = before?.split(CURSOR_SEPARATOR) ?? [];
-  const after =
-    companyId === undefined
-      ? rejected
-      : and(
-          rejected,
-          or(
-            lt(fitScores.companyId, companyId),
-            and(eq(fitScores.companyId, companyId), lt(fitScores.personaId, personaId)),
-          ),
-        );
+  read: ListRead<string>,
+): Promise<Page<FitRow, string>> {
   const rows = await workspace.select(fitScores, {
-    where: after,
-    orderBy: [desc(fitScores.companyId), desc(fitScores.personaId)],
-    limit: FIT_PAGE_SIZE + 1,
+    ...read,
+    where: and(eq(fitScores.status, "rejected"), read.where),
   });
-  const items = rows.slice(0, FIT_PAGE_SIZE);
-  const last = items.at(-1);
-  return { items, next: rows.length > FIT_PAGE_SIZE && last ? cursorOf(last) : null };
+  return read.pageOf(rows);
 }
 
 /** Moves a rejected company back: accepted by a person, its reason and score kept. */

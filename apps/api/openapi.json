@@ -137,9 +137,17 @@
         "type": "object",
         "properties": {
           "items": { "type": "array", "items": { "$ref": "#/components/schemas/EventRecord" } },
-          "next": { "type": ["string", "null"] }
+          "next": {
+            "type": ["string", "null"],
+            "description": "The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`.",
+            "deprecated": true
+          },
+          "nextCursor": {
+            "type": ["string", "null"],
+            "description": "Send as `cursor` for the next page; null on the last page."
+          }
         },
-        "required": ["items", "next"]
+        "required": ["items", "next", "nextCursor"]
       },
       "EventRecord": {
         "type": "object",
@@ -208,9 +216,17 @@
         "type": "object",
         "properties": {
           "items": { "type": "array", "items": { "$ref": "#/components/schemas/DeadLetter" } },
-          "next": { "type": ["string", "null"] }
+          "next": {
+            "type": ["string", "null"],
+            "description": "The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`.",
+            "deprecated": true
+          },
+          "nextCursor": {
+            "type": ["string", "null"],
+            "description": "Send as `cursor` for the next page; null on the last page."
+          }
         },
-        "required": ["items", "next"]
+        "required": ["items", "next", "nextCursor"]
       },
       "DeadLetter": {
         "type": "object",
@@ -831,6 +847,22 @@
         "additionalProperties": false,
         "description": "The agent client's id and secret. Leave out the secret to keep the saved one; it is never answered."
       },
+      "ResourcePage": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/VisibleResource" } },
+          "next": {
+            "type": ["string", "null"],
+            "description": "The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`.",
+            "deprecated": true
+          },
+          "nextCursor": {
+            "type": ["string", "null"],
+            "description": "Send as `cursor` for the next page; null on the last page."
+          }
+        },
+        "required": ["items", "next", "nextCursor"]
+      },
       "VisibleResource": {
         "allOf": [
           { "$ref": "#/components/schemas/OwnedResource" },
@@ -860,6 +892,22 @@
           }
         },
         "required": ["type", "id", "scope", "ownerId", "state"]
+      },
+      "TransferPage": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/AwaitingItem" } },
+          "next": {
+            "type": ["string", "null"],
+            "description": "The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`.",
+            "deprecated": true
+          },
+          "nextCursor": {
+            "type": ["string", "null"],
+            "description": "Send as `cursor` for the next page; null on the last page."
+          }
+        },
+        "required": ["items", "next", "nextCursor"]
       },
       "AwaitingItem": {
         "allOf": [
@@ -1550,9 +1598,17 @@
         "type": "object",
         "properties": {
           "items": { "type": "array", "items": { "$ref": "#/components/schemas/InboxThread" } },
-          "next": { "type": ["string", "null"] }
+          "next": {
+            "type": ["string", "null"],
+            "description": "The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`.",
+            "deprecated": true
+          },
+          "nextCursor": {
+            "type": ["string", "null"],
+            "description": "Send as `cursor` for the next page; null on the last page."
+          }
         },
-        "required": ["items", "next"]
+        "required": ["items", "next", "nextCursor"]
       },
       "InboxThread": {
         "type": "object",
@@ -1930,9 +1986,17 @@
         "type": "object",
         "properties": {
           "items": { "type": "array", "items": { "$ref": "#/components/schemas/WaitingDraft" } },
-          "next": { "type": ["integer", "null"] }
+          "next": {
+            "type": ["integer", "null"],
+            "description": "The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`.",
+            "deprecated": true
+          },
+          "nextCursor": {
+            "type": ["string", "null"],
+            "description": "Send as `cursor` for the next page; null on the last page."
+          }
         },
-        "required": ["items", "next"]
+        "required": ["items", "next", "nextCursor"]
       },
       "WaitingDraft": {
         "type": "object",
@@ -1955,9 +2019,17 @@
         "type": "object",
         "properties": {
           "items": { "type": "array", "items": { "$ref": "#/components/schemas/DraftVersion" } },
-          "next": { "type": ["integer", "null"] }
+          "next": {
+            "type": ["integer", "null"],
+            "description": "The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`.",
+            "deprecated": true
+          },
+          "nextCursor": {
+            "type": ["string", "null"],
+            "description": "Send as `cursor` for the next page; null on the last page."
+          }
         },
-        "required": ["items", "next"]
+        "required": ["items", "next", "nextCursor"]
       },
       "DraftVersion": {
         "type": "object",
@@ -2078,9 +2150,17 @@
         "type": "object",
         "properties": {
           "items": { "type": "array", "items": { "$ref": "#/components/schemas/SequenceSummary" } },
-          "next": { "type": ["string", "null"] }
+          "next": {
+            "type": ["string", "null"],
+            "description": "The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`.",
+            "deprecated": true
+          },
+          "nextCursor": {
+            "type": ["string", "null"],
+            "description": "Send as `cursor` for the next page; null on the last page."
+          }
         },
-        "required": ["items", "next"]
+        "required": ["items", "next", "nextCursor"]
       },
       "SequenceSummary": {
         "type": "object",
@@ -2296,9 +2376,17 @@
         "type": "object",
         "properties": {
           "items": { "type": "array", "items": { "$ref": "#/components/schemas/Enrolment" } },
-          "next": { "type": ["string", "null"] }
+          "next": {
+            "type": ["string", "null"],
+            "description": "The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`.",
+            "deprecated": true
+          },
+          "nextCursor": {
+            "type": ["string", "null"],
+            "description": "Send as `cursor` for the next page; null on the last page."
+          }
         },
-        "required": ["items", "next"]
+        "required": ["items", "next", "nextCursor"]
       },
       "ArchiveState": {
         "type": "object",
@@ -2438,9 +2526,17 @@
         "type": "object",
         "properties": {
           "items": { "type": "array", "items": { "$ref": "#/components/schemas/PersonPlace" } },
-          "next": { "type": ["string", "null"] }
+          "next": {
+            "type": ["string", "null"],
+            "description": "The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`.",
+            "deprecated": true
+          },
+          "nextCursor": {
+            "type": ["string", "null"],
+            "description": "Send as `cursor` for the next page; null on the last page."
+          }
         },
-        "required": ["items", "next"]
+        "required": ["items", "next", "nextCursor"]
       },
       "PersonPlace": {
         "type": "object",
@@ -2980,9 +3076,17 @@
         "type": "object",
         "properties": {
           "items": { "type": "array", "items": { "$ref": "#/components/schemas/OfferSummary" } },
-          "next": { "type": ["string", "null"] }
+          "next": {
+            "type": ["string", "null"],
+            "description": "The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`.",
+            "deprecated": true
+          },
+          "nextCursor": {
+            "type": ["string", "null"],
+            "description": "Send as `cursor` for the next page; null on the last page."
+          }
         },
-        "required": ["items", "next"]
+        "required": ["items", "next", "nextCursor"]
       },
       "OfferSummary": {
         "type": "object",
@@ -3158,9 +3262,17 @@
         "type": "object",
         "properties": {
           "items": { "type": "array", "items": { "$ref": "#/components/schemas/PersonaSummary" } },
-          "next": { "type": ["string", "null"] }
+          "next": {
+            "type": ["string", "null"],
+            "description": "The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`.",
+            "deprecated": true
+          },
+          "nextCursor": {
+            "type": ["string", "null"],
+            "description": "Send as `cursor` for the next page; null on the last page."
+          }
         },
-        "required": ["items", "next"]
+        "required": ["items", "next", "nextCursor"]
       },
       "PersonaSummary": {
         "type": "object",
@@ -3979,9 +4091,17 @@
         "type": "object",
         "properties": {
           "items": { "type": "array", "items": { "$ref": "#/components/schemas/CompanySummary" } },
-          "next": { "type": ["string", "null"] }
+          "next": {
+            "type": ["string", "null"],
+            "description": "The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`.",
+            "deprecated": true
+          },
+          "nextCursor": {
+            "type": ["string", "null"],
+            "description": "Send as `cursor` for the next page; null on the last page."
+          }
         },
-        "required": ["items", "next"]
+        "required": ["items", "next", "nextCursor"]
       },
       "CompanySummary": {
         "type": "object",
@@ -4789,10 +4909,15 @@
           },
           "next": {
             "type": ["string", "null"],
+            "description": "The same as `nextCursor`, which replaces it.",
+            "deprecated": true
+          },
+          "nextCursor": {
+            "type": ["string", "null"],
             "description": "Send as `cursor` for the next, older page; null on the last page."
           }
         },
-        "required": ["items", "next"]
+        "required": ["items", "next", "nextCursor"]
       },
       "AccountTimelineEntry": {
         "oneOf": [
@@ -5310,10 +5435,15 @@
           },
           "next": {
             "type": ["string", "null"],
+            "description": "The same as `nextCursor`, which replaces it.",
+            "deprecated": true
+          },
+          "nextCursor": {
+            "type": ["string", "null"],
             "description": "Send it back as `cursor` to go on; null at the end. A page may hold few or none and still have a next, when the search is a long one."
           }
         },
-        "required": ["items", "next"]
+        "required": ["items", "next", "nextCursor"]
       },
       "AttributePage": {
         "type": "object",
@@ -6050,9 +6180,17 @@
         "type": "object",
         "properties": {
           "items": { "type": "array", "items": { "$ref": "#/components/schemas/Task" } },
-          "next": { "type": ["integer", "null"] }
+          "next": {
+            "type": ["integer", "null"],
+            "description": "The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`.",
+            "deprecated": true
+          },
+          "nextCursor": {
+            "type": ["string", "null"],
+            "description": "Send as `cursor` for the next page; null on the last page."
+          }
         },
-        "required": ["items", "next"]
+        "required": ["items", "next", "nextCursor"]
       },
       "Task": {
         "type": "object",
@@ -7263,9 +7401,17 @@
         "type": "object",
         "properties": {
           "items": { "type": "array", "items": { "$ref": "#/components/schemas/RejectedCompany" } },
-          "next": { "type": ["string", "null"] }
+          "next": {
+            "type": ["string", "null"],
+            "description": "The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`.",
+            "deprecated": true
+          },
+          "nextCursor": {
+            "type": ["string", "null"],
+            "description": "Send as `cursor` for the next page; null on the last page."
+          }
         },
-        "required": ["items", "next"]
+        "required": ["items", "next", "nextCursor"]
       },
       "RejectedCompany": {
         "allOf": [
@@ -7457,9 +7603,17 @@
         "type": "object",
         "properties": {
           "items": { "type": "array", "items": { "$ref": "#/components/schemas/ReviewQueueItem" } },
-          "next": { "type": ["integer", "null"] }
+          "next": {
+            "type": ["integer", "null"],
+            "description": "The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`.",
+            "deprecated": true
+          },
+          "nextCursor": {
+            "type": ["string", "null"],
+            "description": "Send as `cursor` for the next page; null on the last page."
+          }
         },
-        "required": ["items", "next"]
+        "required": ["items", "next", "nextCursor"]
       },
       "ReviewQueueItem": {
         "type": "object",
@@ -8376,9 +8530,17 @@
         "type": "object",
         "properties": {
           "items": { "type": "array", "items": { "$ref": "#/components/schemas/CampaignSummary" } },
-          "next": { "type": ["string", "null"] }
+          "next": {
+            "type": ["string", "null"],
+            "description": "The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`.",
+            "deprecated": true
+          },
+          "nextCursor": {
+            "type": ["string", "null"],
+            "description": "Send as `cursor` for the next page; null on the last page."
+          }
         },
-        "required": ["items", "next"]
+        "required": ["items", "next", "nextCursor"]
       },
       "CampaignSummary": {
         "type": "object",
@@ -8597,9 +8759,17 @@
               "required": ["domain", "source", "addedAt"]
             }
           },
-          "next": { "type": ["string", "null"] }
+          "next": {
+            "type": ["string", "null"],
+            "description": "The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`.",
+            "deprecated": true
+          },
+          "nextCursor": {
+            "type": ["string", "null"],
+            "description": "Send as `cursor` for the next page; null on the last page."
+          }
         },
-        "required": ["items", "next"]
+        "required": ["items", "next", "nextCursor"]
       },
       "DoNotContactImportResult": {
         "type": "object",
@@ -8945,9 +9115,17 @@
         "type": "object",
         "properties": {
           "items": { "type": "array", "items": { "$ref": "#/components/schemas/ResultThread" } },
-          "next": { "type": ["integer", "null"] }
+          "next": {
+            "type": ["integer", "null"],
+            "description": "The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`.",
+            "deprecated": true
+          },
+          "nextCursor": {
+            "type": ["string", "null"],
+            "description": "Send as `cursor` for the next page; null on the last page."
+          }
         },
-        "required": ["items", "next"]
+        "required": ["items", "next", "nextCursor"]
       },
       "ResultThread": {
         "type": "object",
@@ -9448,9 +9626,17 @@
         "type": "object",
         "properties": {
           "items": { "type": "array", "items": { "$ref": "#/components/schemas/WebhookDelivery" } },
-          "next": { "type": ["string", "null"] }
+          "next": {
+            "type": ["string", "null"],
+            "description": "The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`.",
+            "deprecated": true
+          },
+          "nextCursor": {
+            "type": ["string", "null"],
+            "description": "Send as `cursor` for the next page; null on the last page."
+          }
         },
-        "required": ["items", "next"]
+        "required": ["items", "next", "nextCursor"]
       },
       "ApiKeyList": {
         "type": "object",
@@ -9694,11 +9880,24 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "description": "The `next` of the previous page."
+              "description": "The `next` of the previous page. `cursor` replaces it.",
+              "deprecated": true
             },
             "required": false,
-            "description": "The `next` of the previous page.",
+            "description": "The `next` of the previous page. `cursor` replaces it.",
             "name": "before",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "description": "The `nextCursor` of the previous page. Keep the other fields as they were."
+            },
+            "required": false,
+            "description": "The `nextCursor` of the previous page. Keep the other fields as they were.",
+            "name": "cursor",
             "in": "query"
           },
           {
@@ -9707,11 +9906,23 @@
               "minimum": 1,
               "maximum": 50,
               "default": 50,
-              "description": "Rows per page, at most EVENTS_PAGE_SIZE."
+              "description": "Rows on the page."
             },
             "required": false,
-            "description": "Rows per page, at most EVENTS_PAGE_SIZE.",
+            "description": "Rows on the page.",
             "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["recordedAt", "-recordedAt"],
+              "default": "-recordedAt",
+              "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first."
+            },
+            "required": false,
+            "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first.",
+            "name": "sort",
             "in": "query"
           },
           {
@@ -9858,11 +10069,24 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "description": "The `next` of the previous page."
+              "description": "The `next` of the previous page. `cursor` replaces it.",
+              "deprecated": true
             },
             "required": false,
-            "description": "The `next` of the previous page.",
+            "description": "The `next` of the previous page. `cursor` replaces it.",
             "name": "before",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "description": "The `nextCursor` of the previous page. Keep the other fields as they were."
+            },
+            "required": false,
+            "description": "The `nextCursor` of the previous page. Keep the other fields as they were.",
+            "name": "cursor",
             "in": "query"
           },
           {
@@ -9871,11 +10095,23 @@
               "minimum": 1,
               "maximum": 50,
               "default": 50,
-              "description": "Rows per page, at most EVENTS_PAGE_SIZE."
+              "description": "Rows on the page."
             },
             "required": false,
-            "description": "Rows per page, at most EVENTS_PAGE_SIZE.",
+            "description": "Rows on the page.",
             "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["recordedAt", "-recordedAt"],
+              "default": "-recordedAt",
+              "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first."
+            },
+            "required": false,
+            "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first.",
+            "name": "sort",
             "in": "query"
           },
           {
@@ -10915,11 +11151,37 @@
             "schema": {
               "type": "string",
               "pattern": "^[A-Za-z0-9_-]{1,64}$",
-              "description": "The `next` of the previous page."
+              "description": "The `next` of the previous page. `cursor` replaces it.",
+              "deprecated": true
             },
             "required": false,
-            "description": "The `next` of the previous page.",
+            "description": "The `next` of the previous page. `cursor` replaces it.",
             "name": "after",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "description": "The `nextCursor` of the previous page. Keep the other fields as they were."
+            },
+            "required": false,
+            "description": "The `nextCursor` of the previous page. Keep the other fields as they were.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "description": "Rows on the page."
+            },
+            "required": false,
+            "description": "Rows on the page.",
+            "name": "limit",
             "in": "query"
           }
         ],
@@ -10927,19 +11189,7 @@
           "200": {
             "description": "A page of resources, by id, with what you may see of each.",
             "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "items": {
-                      "type": "array",
-                      "items": { "$ref": "#/components/schemas/VisibleResource" }
-                    },
-                    "next": { "type": ["string", "null"] }
-                  },
-                  "required": ["items", "next"]
-                }
-              }
+              "application/json": { "schema": { "$ref": "#/components/schemas/ResourcePage" } }
             }
           },
           "400": {
@@ -11071,11 +11321,49 @@
             "schema": {
               "type": "string",
               "pattern": "^[A-Za-z0-9_-]{1,64}$",
-              "description": "The `next` of the previous page."
+              "description": "The `next` of the previous page. `cursor` replaces it.",
+              "deprecated": true
             },
             "required": false,
-            "description": "The `next` of the previous page.",
+            "description": "The `next` of the previous page. `cursor` replaces it.",
             "name": "after",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "description": "The `nextCursor` of the previous page. Keep the other fields as they were."
+            },
+            "required": false,
+            "description": "The `nextCursor` of the previous page. Keep the other fields as they were.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "description": "Rows on the page."
+            },
+            "required": false,
+            "description": "Rows on the page.",
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["id", "-id"],
+              "default": "id",
+              "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first."
+            },
+            "required": false,
+            "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first.",
+            "name": "sort",
             "in": "query"
           }
         ],
@@ -11083,19 +11371,7 @@
           "200": {
             "description": "A page of items waiting for a new owner, by id.",
             "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "items": {
-                      "type": "array",
-                      "items": { "$ref": "#/components/schemas/AwaitingItem" }
-                    },
-                    "next": { "type": ["string", "null"] }
-                  },
-                  "required": ["items", "next"]
-                }
-              }
+              "application/json": { "schema": { "$ref": "#/components/schemas/TransferPage" } }
             }
           },
           "400": {
@@ -12493,18 +12769,56 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^(\\d{1,15}):(thr_[0-9A-HJKMNP-TV-Z]{26})$",
-              "description": "The `next` of the previous page."
+              "pattern": "^\\d{1,15}:thr_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "The `next` of the previous page. `cursor` replaces it.",
+              "deprecated": true
             },
             "required": false,
-            "description": "The `next` of the previous page.",
+            "description": "The `next` of the previous page. `cursor` replaces it.",
             "name": "before",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "description": "The `nextCursor` of the previous page. Keep the other fields as they were."
+            },
+            "required": false,
+            "description": "The `nextCursor` of the previous page. Keep the other fields as they were.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "description": "Rows on the page."
+            },
+            "required": false,
+            "description": "Rows on the page.",
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["lastActivityAt", "-lastActivityAt"],
+              "default": "-lastActivityAt",
+              "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first."
+            },
+            "required": false,
+            "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first.",
+            "name": "sort",
             "in": "query"
           }
         ],
         "responses": {
           "200": {
-            "description": "A page of threads, INBOX_PAGE_SIZE at most.",
+            "description": "A page of threads.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/InboxThreadPage" } }
             }
@@ -12849,12 +13163,50 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^(\\d{1,15}):(thr_[0-9A-HJKMNP-TV-Z]{26})$",
-              "description": "The `next` of the previous page."
+              "pattern": "^\\d{1,15}:thr_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "The `next` of the previous page. `cursor` replaces it.",
+              "deprecated": true
             },
             "required": false,
-            "description": "The `next` of the previous page.",
+            "description": "The `next` of the previous page. `cursor` replaces it.",
             "name": "before",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "description": "The `nextCursor` of the previous page. Keep the other fields as they were."
+            },
+            "required": false,
+            "description": "The `nextCursor` of the previous page. Keep the other fields as they were.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "description": "Rows on the page."
+            },
+            "required": false,
+            "description": "Rows on the page.",
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["lastActivityAt", "-lastActivityAt"],
+              "default": "-lastActivityAt",
+              "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first."
+            },
+            "required": false,
+            "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first.",
+            "name": "sort",
             "in": "query"
           }
         ],
@@ -13119,17 +13471,55 @@
             "schema": {
               "type": ["integer", "null"],
               "minimum": 0,
-              "description": "The `next` of the previous page."
+              "description": "The `next` of the previous page. `cursor` replaces it.",
+              "deprecated": true
             },
             "required": false,
-            "description": "The `next` of the previous page.",
+            "description": "The `next` of the previous page. `cursor` replaces it.",
             "name": "before",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "description": "The `nextCursor` of the previous page. Keep the other fields as they were."
+            },
+            "required": false,
+            "description": "The `nextCursor` of the previous page. Keep the other fields as they were.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "description": "Rows on the page."
+            },
+            "required": false,
+            "description": "Rows on the page.",
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["updatedAt", "-updatedAt"],
+              "default": "-updatedAt",
+              "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first."
+            },
+            "required": false,
+            "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first.",
+            "name": "sort",
             "in": "query"
           }
         ],
         "responses": {
           "200": {
-            "description": "A page of drafts, most recently changed first, INBOX_PAGE_SIZE at most.",
+            "description": "A page of drafts, most recently changed first.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/WaitingDraftPage" } }
             }
@@ -13224,17 +13614,55 @@
             "schema": {
               "type": "integer",
               "exclusiveMinimum": 0,
-              "description": "The `next` of the previous page."
+              "description": "The `next` of the previous page. `cursor` replaces it.",
+              "deprecated": true
             },
             "required": false,
-            "description": "The `next` of the previous page.",
+            "description": "The `next` of the previous page. `cursor` replaces it.",
             "name": "before",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "description": "The `nextCursor` of the previous page. Keep the other fields as they were."
+            },
+            "required": false,
+            "description": "The `nextCursor` of the previous page. Keep the other fields as they were.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "description": "Rows on the page."
+            },
+            "required": false,
+            "description": "Rows on the page.",
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["version", "-version"],
+              "default": "-version",
+              "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first."
+            },
+            "required": false,
+            "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first.",
+            "name": "sort",
             "in": "query"
           }
         ],
         "responses": {
           "200": {
-            "description": "A page of versions, INBOX_PAGE_SIZE at most.",
+            "description": "A page of versions.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/DraftVersionPage" } }
             }
@@ -13640,18 +14068,57 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^(seq|enr)_[0-9A-HJKMNP-TV-Z]{26}$",
-              "description": "The `next` of the previous page."
+              "pattern": "^seq_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "The `next` of the previous page. `cursor` replaces it.",
+              "deprecated": true
             },
             "required": false,
-            "description": "The `next` of the previous page.",
+            "description": "The `next` of the previous page. `cursor` replaces it.",
             "name": "before",
             "in": "query"
           },
           {
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "description": "The `nextCursor` of the previous page. Keep the other fields as they were."
+            },
+            "required": false,
+            "description": "The `nextCursor` of the previous page. Keep the other fields as they were.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "description": "Rows on the page."
+            },
+            "required": false,
+            "description": "Rows on the page.",
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["createdAt", "-createdAt"],
+              "default": "-createdAt",
+              "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first."
+            },
+            "required": false,
+            "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first.",
+            "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "enum": ["true", "false"],
+              "default": "false",
               "description": "`true` lists the archived items instead of the others."
             },
             "required": false,
@@ -13940,12 +14407,50 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^(seq|enr)_[0-9A-HJKMNP-TV-Z]{26}$",
-              "description": "The `next` of the previous page."
+              "pattern": "^enr_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "The `next` of the previous page. `cursor` replaces it.",
+              "deprecated": true
             },
             "required": false,
-            "description": "The `next` of the previous page.",
+            "description": "The `next` of the previous page. `cursor` replaces it.",
             "name": "before",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "description": "The `nextCursor` of the previous page. Keep the other fields as they were."
+            },
+            "required": false,
+            "description": "The `nextCursor` of the previous page. Keep the other fields as they were.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "description": "Rows on the page."
+            },
+            "required": false,
+            "description": "Rows on the page.",
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["createdAt", "-createdAt"],
+              "default": "-createdAt",
+              "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first."
+            },
+            "required": false,
+            "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first.",
+            "name": "sort",
             "in": "query"
           }
         ],
@@ -14298,11 +14803,37 @@
             "schema": {
               "type": "string",
               "pattern": "^(ct|enr)_[0-9A-HJKMNP-TV-Z]{26}$",
-              "description": "The `next` of the previous page."
+              "description": "The `next` of the previous page. `cursor` replaces it.",
+              "deprecated": true
             },
             "required": false,
-            "description": "The `next` of the previous page.",
+            "description": "The `next` of the previous page. `cursor` replaces it.",
             "name": "before",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "description": "The `nextCursor` of the previous page. Keep the other fields as they were."
+            },
+            "required": false,
+            "description": "The `nextCursor` of the previous page. Keep the other fields as they were.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "description": "Rows on the page."
+            },
+            "required": false,
+            "description": "Rows on the page.",
+            "name": "limit",
             "in": "query"
           }
         ],
@@ -14849,17 +15380,56 @@
             "schema": {
               "type": "string",
               "pattern": "^ofr_[0-9A-HJKMNP-TV-Z]{26}$",
-              "description": "The `next` of the previous page."
+              "description": "The `next` of the previous page. `cursor` replaces it.",
+              "deprecated": true
             },
             "required": false,
-            "description": "The `next` of the previous page.",
+            "description": "The `next` of the previous page. `cursor` replaces it.",
             "name": "before",
             "in": "query"
           },
           {
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "description": "The `nextCursor` of the previous page. Keep the other fields as they were."
+            },
+            "required": false,
+            "description": "The `nextCursor` of the previous page. Keep the other fields as they were.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "description": "Rows on the page."
+            },
+            "required": false,
+            "description": "Rows on the page.",
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["createdAt", "-createdAt"],
+              "default": "-createdAt",
+              "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first."
+            },
+            "required": false,
+            "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first.",
+            "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "enum": ["true", "false"],
+              "default": "false",
               "description": "`true` lists the archived items instead of the others."
             },
             "required": false,
@@ -15265,17 +15835,44 @@
             "schema": {
               "type": "string",
               "pattern": "^prs_[0-9A-HJKMNP-TV-Z]{26}$",
-              "description": "The `next` of the previous page."
+              "description": "The `next` of the previous page. `cursor` replaces it.",
+              "deprecated": true
             },
             "required": false,
-            "description": "The `next` of the previous page.",
+            "description": "The `next` of the previous page. `cursor` replaces it.",
             "name": "after",
             "in": "query"
           },
           {
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "description": "The `nextCursor` of the previous page. Keep the other fields as they were."
+            },
+            "required": false,
+            "description": "The `nextCursor` of the previous page. Keep the other fields as they were.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "description": "Rows on the page."
+            },
+            "required": false,
+            "description": "Rows on the page.",
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "enum": ["true", "false"],
+              "default": "false",
               "description": "`true` lists the archived items instead of the others."
             },
             "required": false,
@@ -15833,17 +16430,56 @@
             "schema": {
               "type": "string",
               "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$",
-              "description": "The `next` of the previous page."
+              "description": "The `next` of the previous page. `cursor` replaces it.",
+              "deprecated": true
             },
             "required": false,
-            "description": "The `next` of the previous page.",
+            "description": "The `next` of the previous page. `cursor` replaces it.",
             "name": "before",
             "in": "query"
           },
           {
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "description": "The `nextCursor` of the previous page. Keep the other fields as they were."
+            },
+            "required": false,
+            "description": "The `nextCursor` of the previous page. Keep the other fields as they were.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "description": "Rows on the page."
+            },
+            "required": false,
+            "description": "Rows on the page.",
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["createdAt", "-createdAt"],
+              "default": "-createdAt",
+              "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first."
+            },
+            "required": false,
+            "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first.",
+            "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "enum": ["true", "false"],
+              "default": "false",
               "description": "`true` lists the archived items instead of the others."
             },
             "required": false,
@@ -16920,7 +17556,7 @@
         "operationId": "getCompanyTimeline",
         "tags": ["companies"],
         "summary": "Who said what to whom at a company, newest first",
-        "description": "Messages (subject and the start of the text), commitments made, kept, dismissed or removed, notes with their versions and removal, introductions and relationships added or removed, meetings booked or cancelled, and attribute values set (each with the value it replaced) or cleared, across every thread and mailbox you may read in full; what was removed from a mailbox you may not read stays hidden. 25 a page.",
+        "description": "Messages (subject and the start of the text), commitments made, kept, dismissed or removed, notes with their versions and removal, introductions and relationships added or removed, meetings booked or cancelled, and attribute values set (each with the value it replaced) or cleared, across every thread and mailbox you may read in full; what was removed from a mailbox you may not read stays hidden. 25 a page unless `limit` says otherwise.",
         "x-permission": "resources.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
@@ -16934,11 +17570,25 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "description": "The `next` of the previous page; left out for the newest."
+              "maxLength": 2000,
+              "description": "The `nextCursor` of the previous page. Keep the other fields as they were."
             },
             "required": false,
-            "description": "The `next` of the previous page; left out for the newest.",
+            "description": "The `nextCursor` of the previous page. Keep the other fields as they were.",
             "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "description": "Rows on the page."
+            },
+            "required": false,
+            "description": "Rows on the page.",
+            "name": "limit",
             "in": "query"
           }
         ],
@@ -17346,12 +17996,25 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 500,
-              "description": "The `next` of the previous page."
+              "maxLength": 2000,
+              "description": "The `nextCursor` of the previous page. Keep the other fields as they were."
             },
             "required": false,
-            "description": "The `next` of the previous page.",
+            "description": "The `nextCursor` of the previous page. Keep the other fields as they were.",
             "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "description": "Rows on the page."
+            },
+            "required": false,
+            "description": "Rows on the page.",
+            "name": "limit",
             "in": "query"
           }
         ],
@@ -17415,6 +18078,7 @@
             "schema": {
               "type": "string",
               "enum": ["true", "false"],
+              "default": "false",
               "description": "`true` lists the archived items instead of the others."
             },
             "required": false,
@@ -18453,9 +19117,40 @@
             "in": "query"
           },
           {
-            "schema": { "type": "integer", "exclusiveMinimum": 0, "default": 1 },
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "description": "The `next` of the previous page. `cursor` replaces it.",
+              "deprecated": true
+            },
             "required": false,
+            "description": "The `next` of the previous page. `cursor` replaces it.",
             "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "description": "The `nextCursor` of the previous page. Keep the other fields as they were."
+            },
+            "required": false,
+            "description": "The `nextCursor` of the previous page. Keep the other fields as they were.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "description": "Rows on the page."
+            },
+            "required": false,
+            "description": "Rows on the page.",
+            "name": "limit",
             "in": "query"
           }
         ],
@@ -19379,11 +20074,49 @@
             "schema": {
               "type": "string",
               "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}~prs_[0-9A-HJKMNP-TV-Z]{26}$",
-              "description": "The `next` of the previous page."
+              "description": "The `next` of the previous page. `cursor` replaces it.",
+              "deprecated": true
             },
             "required": false,
-            "description": "The `next` of the previous page.",
+            "description": "The `next` of the previous page. `cursor` replaces it.",
             "name": "before",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "description": "The `nextCursor` of the previous page. Keep the other fields as they were."
+            },
+            "required": false,
+            "description": "The `nextCursor` of the previous page. Keep the other fields as they were.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "description": "Rows on the page."
+            },
+            "required": false,
+            "description": "Rows on the page.",
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["companyCreatedAt", "-companyCreatedAt"],
+              "default": "-companyCreatedAt",
+              "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first."
+            },
+            "required": false,
+            "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first.",
+            "name": "sort",
             "in": "query"
           }
         ],
@@ -19651,11 +20384,49 @@
             "schema": {
               "type": ["integer", "null"],
               "minimum": 0,
-              "description": "The `next` of the previous page."
+              "description": "The `next` of the previous page. `cursor` replaces it.",
+              "deprecated": true
             },
             "required": false,
-            "description": "The `next` of the previous page.",
+            "description": "The `next` of the previous page. `cursor` replaces it.",
             "name": "offset",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "description": "The `nextCursor` of the previous page. Keep the other fields as they were."
+            },
+            "required": false,
+            "description": "The `nextCursor` of the previous page. Keep the other fields as they were.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "description": "Rows on the page."
+            },
+            "required": false,
+            "description": "Rows on the page.",
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["score", "-score"],
+              "default": "-score",
+              "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first."
+            },
+            "required": false,
+            "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first.",
+            "name": "sort",
             "in": "query"
           }
         ],
@@ -20921,11 +21692,49 @@
             "schema": {
               "type": "string",
               "pattern": "^cmp_[0-9A-HJKMNP-TV-Z]{26}$",
-              "description": "The `next` of the previous page."
+              "description": "The `next` of the previous page. `cursor` replaces it.",
+              "deprecated": true
             },
             "required": false,
-            "description": "The `next` of the previous page.",
+            "description": "The `next` of the previous page. `cursor` replaces it.",
             "name": "before",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "description": "The `nextCursor` of the previous page. Keep the other fields as they were."
+            },
+            "required": false,
+            "description": "The `nextCursor` of the previous page. Keep the other fields as they were.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "description": "Rows on the page."
+            },
+            "required": false,
+            "description": "Rows on the page.",
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["createdAt", "-createdAt"],
+              "default": "-createdAt",
+              "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first."
+            },
+            "required": false,
+            "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first.",
+            "name": "sort",
             "in": "query"
           }
         ],
@@ -21023,11 +21832,49 @@
             "schema": {
               "type": "string",
               "maxLength": 500,
-              "description": "The `next` of the previous page."
+              "description": "The `next` of the previous page. `cursor` replaces it.",
+              "deprecated": true
             },
             "required": false,
-            "description": "The `next` of the previous page.",
+            "description": "The `next` of the previous page. `cursor` replaces it.",
             "name": "after",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "description": "The `nextCursor` of the previous page. Keep the other fields as they were."
+            },
+            "required": false,
+            "description": "The `nextCursor` of the previous page. Keep the other fields as they were.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "description": "Rows on the page."
+            },
+            "required": false,
+            "description": "Rows on the page.",
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["domain", "-domain"],
+              "default": "domain",
+              "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first."
+            },
+            "required": false,
+            "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first.",
+            "name": "sort",
             "in": "query"
           }
         ],
@@ -21571,11 +22418,49 @@
             "schema": {
               "type": "string",
               "pattern": "^enr_[0-9A-HJKMNP-TV-Z]{26}$",
-              "description": "The `next` of the previous page."
+              "description": "The `next` of the previous page. `cursor` replaces it.",
+              "deprecated": true
             },
             "required": false,
-            "description": "The `next` of the previous page.",
+            "description": "The `next` of the previous page. `cursor` replaces it.",
             "name": "before",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "description": "The `nextCursor` of the previous page. Keep the other fields as they were."
+            },
+            "required": false,
+            "description": "The `nextCursor` of the previous page. Keep the other fields as they were.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "description": "Rows on the page."
+            },
+            "required": false,
+            "description": "Rows on the page.",
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["createdAt", "-createdAt"],
+              "default": "-createdAt",
+              "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first."
+            },
+            "required": false,
+            "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first.",
+            "name": "sort",
             "in": "query"
           }
         ],
@@ -21912,12 +22797,37 @@
             "schema": {
               "type": ["integer", "null"],
               "minimum": 0,
-              "default": 0,
-              "description": "The `next` of the previous page."
+              "description": "The `next` of the previous page. `cursor` replaces it.",
+              "deprecated": true
             },
             "required": false,
-            "description": "The `next` of the previous page.",
+            "description": "The `next` of the previous page. `cursor` replaces it.",
             "name": "offset",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "description": "The `nextCursor` of the previous page. Keep the other fields as they were."
+            },
+            "required": false,
+            "description": "The `nextCursor` of the previous page. Keep the other fields as they were.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "description": "Rows on the page."
+            },
+            "required": false,
+            "description": "Rows on the page.",
+            "name": "limit",
             "in": "query"
           }
         ],
@@ -22857,11 +23767,49 @@
             "schema": {
               "type": "string",
               "pattern": "^dlv_[0-9A-HJKMNP-TV-Z]{26}$",
-              "description": "The `next` of the page before."
+              "description": "The `next` of the previous page. `cursor` replaces it.",
+              "deprecated": true
             },
             "required": false,
-            "description": "The `next` of the page before.",
+            "description": "The `next` of the previous page. `cursor` replaces it.",
             "name": "before",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "description": "The `nextCursor` of the previous page. Keep the other fields as they were."
+            },
+            "required": false,
+            "description": "The `nextCursor` of the previous page. Keep the other fields as they were.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "description": "Rows on the page."
+            },
+            "required": false,
+            "description": "Rows on the page.",
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["createdAt", "-createdAt"],
+              "default": "-createdAt",
+              "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first."
+            },
+            "required": false,
+            "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first.",
+            "name": "sort",
             "in": "query"
           }
         ],

@@ -3,21 +3,22 @@
  * query names the workspace; the list is paged by id (ULIDs sort by time), newest
  * first, OFFERS_PAGE_SIZE a page.
  */
+import { z } from "@hono/zod-openapi";
+import { idPattern } from "@ce/core/ids";
 import { OFFER_ANSWERS_MAX, OFFERS_PAGE_SIZE } from "@ce/core/constants";
 import {
   and,
   approvedAnswers,
   asc,
-  desc,
   eq,
-  isNotNull,
   isNull,
-  lt,
   offers,
   offerVersions,
   type Row,
   type ScopedRepository,
 } from "@ce/db";
+import { afterValue, byCreation, defineList } from "../../http/lists/index.ts";
+import { archivedFilter } from "../archiving/query.ts";
 
 export type OfferRow = Row<typeof offers>;
 export type OfferVersionRow = Row<typeof offerVersions>;
@@ -67,18 +68,11 @@ export async function activeAnswers(
   });
 }
 
-/** A page of the workspace's offers, newest first, before the id `before`. */
-export async function offerPage(
-  repository: ScopedRepository,
-  before: string | null,
-  archived = false,
-): Promise<OfferRow[]> {
-  return await repository.select(offers, {
-    where: and(
-      before === null ? undefined : lt(offers.id, before),
-      archived ? isNotNull(offers.archivedAt) : isNull(offers.archivedAt),
-    ),
-    orderBy: [desc(offers.id)],
-    limit: OFFERS_PAGE_SIZE,
-  });
-}
+/** The workspace's offers, newest first. */
+export const OFFERS = defineList({
+  sorts: byCreation(offers.id),
+  defaultSort: "-createdAt",
+  filters: { archived: archivedFilter(offers.archivedAt) },
+  pageSize: OFFERS_PAGE_SIZE,
+  legacy: afterValue("before", z.string().regex(idPattern("ofr"))),
+});

@@ -15,8 +15,9 @@ import { describe, expect, it } from "vitest";
 import { useWebhooksApi } from "../../http/routes/webhooks/buildbase/fixtures/webhooks-api.ts";
 import { filterCondition } from "./counters.ts";
 import { database, mailboxOf, T0, team } from "./fixtures/inbox.ts";
-import { threadPageQuery } from "./list.ts";
+import { THREADS as INBOX_THREADS, threadPageQuery } from "./list.ts";
 import { SEARCH_INDEX } from "./search.ts";
+import { listRead } from "../../http/lists/index.ts";
 
 const api = useWebhooksApi();
 
@@ -90,7 +91,11 @@ describe("the thread list on seeded data", () => {
       { id: newId("mbx"), access: "full" as const, ownerId: null, scope: "shared" as const },
     ];
     const page = (filter: Parameters<typeof filterCondition>[0]) =>
-      threadPageQuery(db, ws, { mailboxes, filter, before: `${T0}:${newId("thr")}` });
+      threadPageQuery(db, ws, {
+        mailboxes,
+        filter,
+        read: listRead(INBOX_THREADS, { limit: 50, before: `${T0}:${newId("thr")}` }),
+      });
     expect(await plan(page("all"))).toMatch(
       /USING INDEX inbox_threads_workspace_(mailbox_)?activity/,
     );

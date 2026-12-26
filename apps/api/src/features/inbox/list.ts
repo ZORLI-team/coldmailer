@@ -9,13 +9,10 @@ import { ID_BODY_PATTERN, type Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
 import {
   and,
-  desc,
   eq,
   gt,
   inboxThreads,
   inJsonList,
-  lt,
-  or,
   type Database,
   type Row,
   type SelectOptions,
@@ -23,37 +20,40 @@ import {
 import { authorizeContentRead, type Viewer } from "../../platform/ownership/index.ts";
 import { filterCondition, type InboxFilter } from "./counters.ts";
 import type { VisibleMailbox } from "./visible.ts";
+import { afterText, defineList, type ListRead, type Page } from "../../http/lists/index.ts";
+import { z } from "@hono/zod-openapi";
 
 export type InboxThreadRow = Row<typeof inboxThreads>;
 
-export interface ThreadPage {
-  readonly items: InboxThreadRow[];
-  /** The `before` of the next page; null on the last. */
-  readonly next: string | null;
-}
+/** The threads of an inbox, newest activity first. */
+export const THREADS = defineList({
+  sorts: {
+    lastActivityAt: [
+      { field: "lastActivityAt", column: inboxThreads.lastActivityAt },
+      { field: "threadId", column: inboxThreads.threadId },
+    ],
+  },
+  defaultSort: "-lastActivityAt",
+  filters: {},
+  pageSize: INBOX_PAGE_SIZE,
+  legacy: afterText(
+    "before",
+    z.string().regex(new RegExp(`^\\d{1,15}:thr_${ID_BODY_PATTERN}$`)),
+    (value) => {
+      const [at, id = ""] = value.split(":");
+      return [Number(at), id];
+    },
+    (last) => last.join(":"),
+  ),
+});
 
-/** `<last activity ms>:<thread id>`, the keyset of a page's last thread. */
-export const CURSOR_PATTERN = new RegExp(`^(\\d{1,15}):(thr_${ID_BODY_PATTERN})$`);
-
-function cursorOf(row: InboxThreadRow): string {
-  return `${row.lastActivityAt}:${row.threadId}`;
-}
-
-function before(cursor: string | null): SelectOptions["where"] {
-  const match = cursor === null ? null : CURSOR_PATTERN.exec(cursor);
-  if (match === null) return undefined;
-  const at = Number(match[1]);
-  const id = match[2] ?? "";
-  return or(
-    lt(inboxThreads.lastActivityAt, at),
-    and(eq(inboxThreads.lastActivityAt, at), lt(inboxThreads.threadId, id)),
-  );
-}
+export type ThreadPage = Page<InboxThreadRow, string>;
 
 export interface ThreadQuery {
   readonly mailboxes: readonly VisibleMailbox[];
   readonly filter: InboxFilter;
-  readonly before: string | null;
+  /** Which page, in which order. */
+  readonly read: ListRead<string>;
   /** Only the threads assigned to this member (CR-139). */
   readonly assignedTo?: string | null;
   /** More conditions, from search. */
@@ -63,6 +63,7 @@ export interface ThreadQuery {
 /** The query behind a page: one select, with every condition in it (for EXPLAIN QUERY PLAN too). */
 export function threadPageQuery(db: Database, workspaceId: Id<"ws">, query: ThreadQuery) {
   return db.forWorkspace(workspaceId).select(inboxThreads, {
+    ...query.read,
     where: and(
       inJsonList(
         inboxThreads.mailboxId,
@@ -70,12 +71,10 @@ export function threadPageQuery(db: Database, workspaceId: Id<"ws">, query: Thre
       ),
       gt(inboxThreads.messageCount, 0),
       filterCondition(query.filter),
-      before(query.before),
+      query.read.where,
       query.assignedTo == null ? undefined : eq(inboxThreads.assignedTo, query.assignedTo),
       query.where,
     ),
-    orderBy: [desc(inboxThreads.lastActivityAt), desc(inboxThreads.threadId)],
-    limit: INBOX_PAGE_SIZE + 1,
   });
 }
 
@@ -94,13 +93,14 @@ export interface ReadContext {
  * the same check that guards a thread's content.
  */
 export async function listThreads(context: ReadContext, query: ThreadQuery): Promise<ThreadPage> {
-  if (query.mailboxes.length === 0) return { items: [], next: null };
-  const rows = await threadPageQuery(context.db, context.viewer.workspaceId, query);
-  const items = rows.slice(0, INBOX_PAGE_SIZE);
+  if (query.mailboxes.length === 0) return query.read.pageOf([]);
+  const page = query.read.pageOf(
+    await threadPageQuery(context.db, context.viewer.workspaceId, query),
+  );
   const audited = new Set(
     query.mailboxes.filter((mailbox) => mailbox.access === "audited").map((mailbox) => mailbox.id),
   );
-  for (const mailboxId of new Set(items.map((row) => row.mailboxId)))
+  for (const mailboxId of new Set(page.rows.map((row) => row.mailboxId)))
     if (audited.has(mailboxId))
       await authorizeContentRead(context.db, {
         viewer: context.viewer,
@@ -108,9 +108,5 @@ export async function listThreads(context: ReadContext, query: ThreadQuery): Pro
         correlationId: context.correlationId,
         listing: { now: context.now?.() ?? Date.now() },
       });
-  const last = items.at(-1);
-  return {
-    items,
-    next: rows.length > INBOX_PAGE_SIZE && last !== undefined ? cursorOf(last) : null,
-  };
+  return page;
 }

@@ -35,6 +35,7 @@ describe("/v1/dead-letters", () => {
         }),
       ],
       next: null,
+      nextCursor: null,
     });
 
     const correlationId = newId("cor");

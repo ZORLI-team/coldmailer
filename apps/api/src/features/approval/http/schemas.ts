@@ -4,6 +4,8 @@ import { DRAFT_BODY_MAX_CHARACTERS, DRAFT_INSTRUCTION_MAX_CHARACTERS } from "@ce
 import { idPattern } from "@ce/core/ids";
 import type { DraftView } from "../read.ts";
 import type { VersionRow } from "../store.ts";
+import { listAnswer, listQuery } from "../../../http/lists/index.ts";
+import { DRAFT_VERSIONS, WAITING_DRAFTS } from "../read.ts";
 
 const DRAFT_ID = idPattern("drf");
 const THREAD_ID = idPattern("thr");
@@ -15,11 +17,7 @@ export const threadDraftQuerySchema = z.object({
     .regex(THREAD_ID)
     .openapi({ description: "The thread whose newest draft to read." }),
 });
-export const versionsQuerySchema = z.object({
-  before: z.coerce.number().int().positive().optional().openapi({
-    description: "The `next` of the previous page.",
-  }),
-});
+export const versionsQuerySchema = z.object(listQuery(DRAFT_VERSIONS));
 
 const version = z.number().int().positive().openapi({
   description: "The draft's version you saw; a newer one answers 409.",
@@ -129,9 +127,7 @@ const versionSchema = z
     createdAt: z.number().int(),
   })
   .openapi("DraftVersion");
-export const versionPageSchema = z
-  .object({ items: z.array(versionSchema), next: z.number().int().nullable() })
-  .openapi("DraftVersionPage");
+export const versionPageSchema = listAnswer("DraftVersionPage", versionSchema, z.number().int());
 
 export function versionRecord(row: VersionRow) {
   return {
@@ -193,11 +189,7 @@ export function draftRecord(view: DraftView) {
   };
 }
 
-export const waitingQuerySchema = z.object({
-  before: z.coerce.number().int().nonnegative().optional().openapi({
-    description: "The `next` of the previous page.",
-  }),
-});
+export const waitingQuerySchema = z.object(listQuery(WAITING_DRAFTS));
 const waitingSchema = z
   .object({
     id: z.string(),
@@ -208,9 +200,7 @@ const waitingSchema = z
     updatedAt: z.number().int(),
   })
   .openapi("WaitingDraft");
-export const waitingPageSchema = z
-  .object({ items: z.array(waitingSchema), next: z.number().int().nullable() })
-  .openapi("WaitingDraftPage");
+export const waitingPageSchema = listAnswer("WaitingDraftPage", waitingSchema, z.number().int());
 
 export function waitingRecord(row: DraftView["draft"]) {
   return {

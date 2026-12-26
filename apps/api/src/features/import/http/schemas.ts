@@ -13,20 +13,13 @@ import { ownSignalSeenSchema, siteSignalSchema } from "../../site-signals/index.
 import { IMPORT_FIELDS } from "../fields.ts";
 import { SKIP_REASONS } from "../rows.ts";
 import { contactSchema } from "./contact-schema.ts";
+import { listAnswer } from "../../../http/lists/index.ts";
 
 const COMPANY_ID = idPattern("co");
 const IMPORT_ID = idPattern("cor");
 
 export const companyParamsSchema = z.object({ id: z.string().regex(COMPANY_ID) });
 export const importParamsSchema = z.object({ id: z.string().regex(IMPORT_ID) });
-export const pageQuerySchema = z.object({
-  before: z
-    .string()
-    .regex(COMPANY_ID)
-    .optional()
-    .openapi({ description: "The `next` of the previous page." }),
-});
-
 const mappingSchema = z
   .partialRecord(
     z.enum(IMPORT_FIELDS),
@@ -163,9 +156,7 @@ export const companySummarySchema = z
     }),
   })
   .openapi("CompanySummary");
-export const companyPageSchema = z
-  .object({ items: z.array(companySummarySchema), next: z.string().nullable() })
-  .openapi("CompanyPage");
+export const companyPageSchema = listAnswer("CompanyPage", companySummarySchema, z.string());
 export const companySchema = z
   .object({
     ...companyFields,

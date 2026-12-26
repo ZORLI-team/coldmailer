@@ -5,8 +5,10 @@ import { jsonResponse, signInRefusals } from "../../../http/routes/platform/resp
 import { defineRoute } from "../../../http/registry.ts";
 import { sequencesOf } from "../../sequences/http/context.ts";
 import { placeCounts } from "../counts.ts";
+import { PEOPLE } from "../people-page.ts";
 import { peoplePage } from "../people.ts";
 import { peoplePageSchema, peopleQuerySchema, placeCountsSchema } from "./schemas.ts";
+import { listRead } from "../../../http/lists/index.ts";
 
 export const listPeopleRoute = defineRoute({
   permission: RESOURCES_READ,
@@ -26,9 +28,11 @@ export const listPeopleRoute = defineRoute({
   }),
   handler: async (c) => {
     const { runtime, workspaceId, userId } = await sequencesOf(c);
-    const { q, ...query } = c.req.valid("query");
+    const query = c.req.valid("query");
+    const { stage, companyId, q: search } = query;
     const member = { workspaceId, userId };
-    return c.json(await peoplePage(runtime, member, { ...query, search: q }), 200);
+    const read = listRead(PEOPLE, query);
+    return c.json(await peoplePage(runtime, member, { stage, companyId, search }, read), 200);
   },
 });
 

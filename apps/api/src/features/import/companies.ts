@@ -14,11 +14,8 @@ import {
   companies,
   companyPlace,
   contacts,
-  desc,
+  countAll,
   eq,
-  isNotNull,
-  isNull,
-  lt,
   placeIsAt,
   type Row,
   type ScopedRepository,
@@ -34,71 +31,86 @@ import {
   type SiteSignalRow,
 } from "../site-signals/index.ts";
 import { placesOfCompanies } from "../places/counts.ts";
-import { slices } from "./chunks.ts";
 import { IMPORT_ERRORS } from "./errors.ts";
+import {
+  afterValue,
+  byCreation,
+  defineList,
+  type ListRead,
+  type Page,
+} from "../../http/lists/index.ts";
+import { archivedFilter } from "../archiving/query.ts";
+import { idPattern } from "@ce/core/ids";
+import { z } from "@hono/zod-openapi";
 
 export type CompanyRow = Row<typeof companies>;
 export type ContactRow = Row<typeof contacts>;
 
-export interface CompanyPage {
-  readonly items: readonly (CompanyRow & {
-    readonly people: number;
-    /** Where it stands (CR-204), as `<stage>:<reason>`. */
-    readonly place: string;
-    /** Its current site signals (CR-141), present and absent. */
-    readonly signals: readonly SiteSignalRow[];
-  })[];
-  /** The `before` of the next page, or null on the last. */
-  readonly next: string | null;
-}
+/** The workspace's companies, newest first. */
+export const COMPANIES = defineList({
+  sorts: byCreation(companies.id),
+  defaultSort: "-createdAt",
+  filters: { archived: archivedFilter(companies.archivedAt) },
+  pageSize: COMPANIES_PAGE_SIZE,
+  legacy: afterValue("before", z.string().regex(idPattern("co"))),
+});
+
+export type ListedCompany = CompanyRow & {
+  readonly people: number;
+  /** Where it stands (CR-204), as `<stage>:<reason>`. */
+  readonly place: string;
+  /** Its current site signals (CR-141), present and absent. */
+  readonly signals: readonly SiteSignalRow[];
+};
 
 async function peopleCounts(workspace: ScopedRepository, ids: readonly string[]) {
-  const counts = new Map<string, number>();
-  for (const slice of slices(ids)) {
-    const rows = await workspace.select(contacts, { where: inJsonList(contacts.companyId, slice) });
-    for (const row of rows) counts.set(row.companyId, (counts.get(row.companyId) ?? 0) + 1);
-  }
-  return counts;
+  const rows = await workspace.aggregate(
+    contacts,
+    { companyId: contacts.companyId, people: countAll },
+    { where: inJsonList(contacts.companyId, ids), groupBy: [contacts.companyId] },
+  );
+  return new Map(rows.map(({ companyId, people }) => [companyId, people]));
+}
+
+export interface CompanyFilter {
+  readonly signals?: SignalFilter | undefined;
+  /** Part of a name or domain, any case (CR-176). */
+  readonly search?: string | undefined;
+  /** Only companies at this stage (CR-204). */
+  readonly stage?: CompanyStage | undefined;
 }
 
 export async function companyPage(
   workspace: ScopedRepository,
-  before: string | null,
-  archived = false,
-  signals: SignalFilter = NO_SIGNAL_FILTER,
-  /** Part of a name or domain, any case (CR-176). */
-  search?: string,
-  /** Only companies at this stage (CR-204). */
-  stage?: CompanyStage,
-): Promise<CompanyPage> {
-  const rows = await workspace.select(companies, {
+  read: ListRead<string>,
+  { signals = NO_SIGNAL_FILTER, search, stage }: CompanyFilter = {},
+): Promise<Page<ListedCompany, string>> {
+  const found = await workspace.select(companies, {
+    ...read,
     where: and(
-      before === null ? undefined : lt(companies.id, before),
-      archived ? isNotNull(companies.archivedAt) : isNull(companies.archivedAt),
+      read.where,
       signalFilterOf(signals),
       stage === undefined ? undefined : placeIsAt(companyPlace(), stage),
       search === undefined
         ? undefined
         : or(containsAny(companies.name, [search]), containsAny(companies.domain, [search])),
     ),
-    orderBy: [desc(companies.id)],
-    limit: COMPANIES_PAGE_SIZE + 1,
   });
-  const page = rows.slice(0, COMPANIES_PAGE_SIZE);
-  const ids = page.map((row) => row.id);
-  const counts = await peopleCounts(workspace, ids);
-  const [found, places] = await Promise.all([
+  const { rows, ...next } = read.pageOf(found);
+  const ids = rows.map((row) => row.id);
+  const [counts, seen, places] = await Promise.all([
+    peopleCounts(workspace, ids),
     currentSignals(workspace, ids),
     placesOfCompanies(workspace, ids),
   ]);
   return {
-    items: page.map((row) => ({
+    rows: rows.map((row) => ({
       ...row,
       people: counts.get(row.id) ?? 0,
       place: places.get(row.id) ?? "",
-      signals: found.get(row.id) ?? [],
+      signals: seen.get(row.id) ?? [],
     })),
-    next: rows.length > COMPANIES_PAGE_SIZE ? (page.at(-1)?.id ?? null) : null,
+    ...next,
   };
 }
 

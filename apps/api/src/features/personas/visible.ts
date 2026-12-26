@@ -6,7 +6,16 @@
  */
 import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
-import { and, eq, inJsonList, resourceScopes, type Database } from "@ce/db";
+import {
+  and,
+  eq,
+  inJsonList,
+  isNotNull,
+  isNull,
+  personas,
+  resourceScopes,
+  type Database,
+} from "@ce/db";
 import {
   accessTo,
   findResource,
@@ -18,6 +27,7 @@ import {
 import { PERSONA_ERRORS } from "./errors.ts";
 import { PERSONA_RESOURCE } from "./model.ts";
 import { personasById, type PersonaRow } from "./store.ts";
+import type { ListRead, Page } from "../../http/lists/index.ts";
 
 /** The member asking: their workspace and BuildBase user id. */
 export interface PersonaViewer {
@@ -67,27 +77,34 @@ export interface VisiblePersona {
   readonly scope: ScopedResource;
 }
 
-/**
- * One page of the personas `member` may see, by id (RESOURCES_PAGE_SIZE a page),
- * leaving out the archived ones, or only those with `archived` (CR-123, FLOW-9).
- */
+/** One page of the personas `member` may see, by id: the archived ones, or the others (CR-123, FLOW-9). */
 export async function visiblePersonas(
   db: Database,
   member: PersonaViewer,
-  after: string | null,
-  archived = false,
-): Promise<{ items: VisiblePersona[]; next: string | null }> {
-  const page = await visibleResources(db, viewerOf(member), PERSONA_RESOURCE, after);
-  const rows = await personasById(
-    db.forWorkspace(member.workspaceId),
-    page.items.map((item) => item.resourceId),
-  );
-  const byId = new Map(rows.map((row) => [row.id, row]));
-  const items = page.items.flatMap((scope) => {
-    const persona = byId.get(scope.resourceId);
-    return persona === undefined || (persona.archivedAt !== null) !== archived
-      ? []
-      : [{ persona, scope }];
+  read: ListRead<string>,
+  archived: boolean,
+): Promise<Page<VisiblePersona, string>> {
+  const workspace = db.forWorkspace(member.workspaceId);
+  const { items, ...next } = await visibleResources(db, viewerOf(member), {
+    type: PERSONA_RESOURCE,
+    read,
+    // Asked with the page, not after it, so that a page is only short at the end.
+    where: workspace.exists(
+      personas,
+      and(
+        eq(personas.id, resourceScopes.resourceId),
+        archived ? isNotNull(personas.archivedAt) : isNull(personas.archivedAt),
+      ),
+    ),
   });
-  return { items, next: page.next };
+  const found = await personasById(
+    workspace,
+    items.map((item) => item.resourceId),
+  );
+  const byId = new Map(found.map((row) => [row.id, row]));
+  const rows = items.flatMap((scope) => {
+    const persona = byId.get(scope.resourceId);
+    return persona === undefined ? [] : [{ persona, scope }];
+  });
+  return { rows, ...next };
 }
