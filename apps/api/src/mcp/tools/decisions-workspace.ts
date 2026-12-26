@@ -103,6 +103,7 @@ export const WORKSPACE_DECISIONS: Readonly<Record<string, AgentDecision>> = Obje
   listEvents: read(),
   getEvent: read(),
   listDeadLetters: read(),
+  dismissDeadLetter: never("what failed is a person's to judge; operations are a person's"),
   replayDeadLetter: never("replaying a handler may send email; operations are a person's"),
   // Workspace settings (T-016): no workspace section holds a secret; instance ones answer 409.
   getSetting: read({ name: "get_workspace_setting" }),

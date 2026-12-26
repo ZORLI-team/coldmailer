@@ -29,7 +29,7 @@ export interface UnsentSummary extends BacklogSummary {
 }
 
 export interface HealthReader {
-  /** Dead letters of every workspace and the instance not yet replayed. */
+  /** Dead letters of every workspace and the instance not yet replayed, by when each last failed (CR-223). */
   unresolvedDeadLetters(query: HealthQuery): Promise<BacklogSummary>;
   /** Outbox rows of every workspace and the instance not yet sent, by event type and version. */
   unsentOutbox(query: HealthQuery): Promise<UnsentSummary[]>;
@@ -42,11 +42,11 @@ export function createHealthReader(d1: D1Database): HealthReader {
       const [row] = await db
         .select({
           count: count(),
-          oldestCreatedAt: min(deadLetters.createdAt),
-          newestCreatedAt: max(deadLetters.createdAt),
+          oldestCreatedAt: min(deadLetters.lastFailedAt),
+          newestCreatedAt: max(deadLetters.lastFailedAt),
         })
         .from(deadLetters)
-        .where(and(isNull(deadLetters.replayedAt), lte(deadLetters.createdAt, createdBefore)));
+        .where(and(isNull(deadLetters.replayedAt), lte(deadLetters.lastFailedAt, createdBefore)));
       return {
         count: row?.count ?? 0,
         oldestCreatedAt: row?.oldestCreatedAt ?? null,

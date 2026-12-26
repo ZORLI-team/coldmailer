@@ -10,7 +10,10 @@ import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import { companies, contacts, eq, mailboxes } from "@ce/db";
 import { afterAll, beforeAll, expect } from "vitest";
 import { setPermissionGuard, type PermissionGuard } from "../../../http/registry.ts";
-import { setMemberDirectory, type MemberDirectory } from "../http/members.ts";
+import {
+  setMemberDirectory,
+  type MemberDirectory,
+} from "../../../platform/ownership/http/members.ts";
 import {
   connectedSmtp,
   db,

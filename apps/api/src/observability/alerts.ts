@@ -13,7 +13,8 @@
  *   not every minute while it lasts); `count` is the waiting events of the
  *   topic and `minutes` the oldest one's age.
  *
- * "Crossed" means within the last check interval, so the check keeps no state.
+ * "Crossed" means since the last such alert, which the outbox remembers, so
+ * a check that ran late or not at all misses nothing (CR-223).
  *
  * The alert must not wait on the pipeline it watches (CR-139): after the
  * commit, the check runs the `alert.raised` handlers itself, at once. The
@@ -31,14 +32,11 @@ import {
 } from "@ce/core/events";
 import type { Logger } from "@ce/core/logger";
 import { MS_PER_MINUTE } from "@ce/core/time";
-import type { BacklogSummary } from "@ce/db";
+import { and, eq, gte, outboxEvents, type BacklogSummary } from "@ce/db";
 import { groupBy, topicOf } from "../events/dispatcher.ts";
 import { commitAndDispatch } from "../events/publish.ts";
 import { runHandler } from "../events/run-handler.ts";
 import type { EventRuntime } from "../events/runtime.ts";
-
-/** How often the check runs: the smallest Cron Trigger interval, one minute. */
-export const ALERT_CHECK_INTERVAL_MS = MS_PER_MINUTE;
 
 /** The payload of `alert.raised` v1. */
 export interface AlertPayload {
@@ -48,15 +46,23 @@ export interface AlertPayload {
   minutes: number;
 }
 
-interface Window {
-  now: number;
-  /** Rows created at or before this time are past the alert age. */
-  pastAge: number;
-}
-
-/** True when `time` crossed the alert age since the previous check. */
-function crossedNow(time: number | null, window: Window): boolean {
-  return time !== null && time > window.pastAge - ALERT_CHECK_INTERVAL_MS;
+/** Whether an alert of this kind was raised since `time` grew as old as `ageMs`. */
+async function told(
+  runtime: EventRuntime,
+  { alert, topic }: Pick<AlertPayload, "alert" | "topic">,
+  time: number,
+  ageMs: number,
+): Promise<boolean> {
+  const raised = await runtime.db.forInstance().select(outboxEvents, {
+    where: and(
+      eq(outboxEvents.type, EVENT_CATALOG.alertRaised.type),
+      gte(outboxEvents.createdAt, time + ageMs),
+    ),
+  });
+  return raised.some(({ payload }) => {
+    const said = payload as Partial<AlertPayload> | null;
+    return said?.alert === alert && said.topic === topic;
+  });
 }
 
 function ageInMinutes(oldest: number | null, now: number): number {
@@ -64,13 +70,14 @@ function ageInMinutes(oldest: number | null, now: number): number {
 }
 
 async function deadLetterAlert(runtime: EventRuntime, now: number): Promise<AlertPayload[]> {
-  const window = { now, pastAge: now - DLQ_ALERT_MINUTES * MS_PER_MINUTE };
-  const summary = await runtime.health.unresolvedDeadLetters({ createdBefore: window.pastAge });
-  if (summary.count === 0 || !crossedNow(summary.newestCreatedAt, window)) return [];
+  const ageMs = DLQ_ALERT_MINUTES * MS_PER_MINUTE;
+  const summary = await runtime.health.unresolvedDeadLetters({ createdBefore: now - ageMs });
+  const kind = { alert: "dead_letters_unresolved", topic: null } as const;
+  const newest = summary.newestCreatedAt;
+  if (newest === null || (await told(runtime, kind, newest, ageMs))) return [];
   return [
     {
-      alert: "dead_letters_unresolved",
-      topic: null,
+      ...kind,
       count: summary.count,
       minutes: ageInMinutes(summary.oldestCreatedAt, now),
     },
@@ -93,15 +100,16 @@ function mergeSummaries(list: readonly BacklogSummary[]): BacklogSummary {
 }
 
 async function queueLagAlerts(runtime: EventRuntime, now: number): Promise<AlertPayload[]> {
-  const window = { now, pastAge: now - QUEUE_LAG_ALERT_MINUTES * MS_PER_MINUTE };
-  const unsent = await runtime.health.unsentOutbox({ createdBefore: window.pastAge });
+  const ageMs = QUEUE_LAG_ALERT_MINUTES * MS_PER_MINUTE;
+  const unsent = await runtime.health.unsentOutbox({ createdBefore: now - ageMs });
   const alerts: AlertPayload[] = [];
   for (const [topic, list] of groupBy(unsent, topicOf)) {
     const summary = mergeSummaries(list);
-    if (summary.count > 0 && crossedNow(summary.oldestCreatedAt, window))
+    const kind = { alert: "queue_lag", topic } as const;
+    const oldest = summary.oldestCreatedAt;
+    if (oldest !== null && !(await told(runtime, kind, oldest, ageMs)))
       alerts.push({
-        alert: "queue_lag",
-        topic,
+        ...kind,
         count: summary.count,
         minutes: ageInMinutes(summary.oldestCreatedAt, now),
       });

@@ -10,10 +10,10 @@
  */
 import { EXPORT_RETENTION_DAYS, R2_DELETE_KEYS_MAX } from "@ce/core/constants";
 import { toAppError } from "@ce/core/errors";
-import { isId } from "@ce/core/ids";
+import { isId, type Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
 import { MS_PER_DAY } from "@ce/core/time";
-import { and, dataExports, eq } from "@ce/db";
+import { and, dataExports, eq, isNotNull } from "@ce/db";
 import { workerEnv } from "../../config/index.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 
@@ -63,6 +63,21 @@ async function forget(runtime: EventRuntime, key: string): Promise<void> {
       and(eq(dataExports.id, exportId), eq(dataExports.objectKey, key)),
     ),
   ]);
+}
+
+/** Deletes the workspace's export zips before their time: they hold the person being deleted (CR-223). */
+export async function deleteExports(
+  runtime: EventRuntime,
+  blobs: R2Bucket,
+  workspaceId: Id<"ws">,
+): Promise<void> {
+  const workspace = runtime.db.forWorkspace(workspaceId);
+  const written = isNotNull(dataExports.objectKey);
+  const rows = await workspace.select(dataExports, { where: written });
+  const keys = rows.flatMap(({ objectKey }) => objectKey ?? []);
+  for (let at = 0; at < keys.length; at += R2_DELETE_KEYS_MAX)
+    await blobs.delete(keys.slice(at, at + R2_DELETE_KEYS_MAX));
+  if (keys.length > 0) await workspace.update(dataExports, { objectKey: null }, written);
 }
 
 /** The retention job; `deps` stands in for R2 in tests. */

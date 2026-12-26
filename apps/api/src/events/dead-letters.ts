@@ -14,10 +14,10 @@ import {
 } from "@ce/core/events";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
-import { and, deadLetters, eq, type ScopedRepository } from "@ce/db";
-import { sendEvents, type QueuedEvent } from "./dispatcher.ts";
+import { and, auditLog, deadLetters, eq, outboxEvents, type ScopedRepository } from "@ce/db";
+import type { QueuedEvent } from "./dispatcher.ts";
 import { EVENT_BUS_ERRORS } from "./errors.ts";
-import { commitAndDispatch } from "./publish.ts";
+import { commitAndDispatch, dispatchCommitted } from "./publish.ts";
 import type { EventRuntime } from "./runtime.ts";
 
 export interface DeadLetterInput {
@@ -146,7 +146,44 @@ export async function replayDeadLetter(
   );
   const uow = repository.unitOfWork();
   uow.add(repository.update(deadLetters, { replayedAt: runtime.now() }, where));
+  // Unsent again with the mark, so the sweeper sends it if the send below fails (CR-223).
+  uow.add(
+    repository.update(outboxEvents, { dispatchedAt: null }, eq(outboxEvents.id, original.id)),
+  );
   await commitAndDispatch(runtime, uow, [replayed], logger);
-  await sendEvents(runtime.producers, [original]);
+  await dispatchCommitted(runtime, [original], logger);
   return original;
+}
+
+export interface DismissInput {
+  readonly workspaceId: Id<"ws">;
+  readonly eventId: string;
+  readonly handler: string;
+  readonly correlationId: string;
+  readonly actor: string | null;
+}
+
+/**
+ * Drops a dead letter nobody will send again (CR-223), such as a message
+ * that can no longer be read: it leaves the list and the alerts' count. The
+ * audit log keeps what failed.
+ */
+export async function dismissDeadLetter(runtime: EventRuntime, input: DismissInput): Promise<void> {
+  const repository = scopeOf(runtime, input.workspaceId);
+  const where = letterOf(input.eventId, input.handler);
+  const [letter] = await repository.select(deadLetters, { where, limit: 1 });
+  if (letter === undefined)
+    throw new AppError(CORE_ERRORS.notFound, { details: { resource: "dead_letter" } });
+  const { eventType, errorCode, attempts } = letter;
+  await runtime.db.batch([
+    repository.delete(deadLetters, where),
+    repository.insert(auditLog, {
+      actor: input.actor ?? "system",
+      action: "dead_letter.dismissed",
+      subject: input.eventId,
+      before: { handler: input.handler, eventType, errorCode, attempts },
+      after: null,
+      correlationId: input.correlationId,
+    }),
+  ]);
 }

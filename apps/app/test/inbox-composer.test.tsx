@@ -93,7 +93,9 @@ describe("the composer", () => {
     const held = draft({ status: "approved", approval: approval() });
     const network = installNetwork(
       inboxRoutes({
-        [APPROVE]: () => json(200, { draft: held }),
+        [APPROVE]: () =>
+          // Approved when asked: the time left counts from then, however slow the machine is.
+          json(200, { draft: draft({ status: "approved", approval: approval() }) }),
         [UNDO]: () =>
           json(200, { draft: draft({ approval: approval({ state: "undone", undoneBy: "u1" }) }) }),
       }),

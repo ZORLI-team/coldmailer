@@ -2,13 +2,16 @@
 // instance's zone (AC-F045-1), against a fake Cloudflare API. Fake tokens
 // and hostnames only.
 import { TRACKING_DOMAINS_MAX } from "@ce/core/constants";
+import { newId } from "@ce/core/ids";
 import { describe, expect, it } from "vitest";
 import { errorOf } from "../../http/fixtures/http.ts";
+import { connectSaas } from "./cloudflare/setup.ts";
 import {
   call,
   checked,
   connectInstance,
   db,
+  jobContext,
   logs,
   member,
   provisionedWorkspace,
@@ -241,5 +244,34 @@ describe("tracking domains", () => {
     const refused = await add(as, uniqueHostname());
     expect(refused.status).toBe(422);
     expect((await trackingRowsOf(workspaceId)).domains).toEqual([]);
+  });
+
+  it("CR-223 a website at the tracking hostname itself is refused, since it would redirect to itself", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const as = member(workspaceId);
+    await connectInstance(as);
+    const hostname = uniqueHostname();
+    const looped = await add(as, hostname, `https://${hostname}/home`);
+    expect(looped.status).toBe(400);
+    expect(await looped.json()).toMatchObject({
+      error: { code: "tracking_domain.invalid_website" },
+    });
+  });
+
+  it("CR-223 a zone the API is not served from is refused, so the admin is never locked out", async () => {
+    saas.tokens.add(TOKEN);
+    saas.zones.push({ ...ZONE });
+    const actor = { actor: "usr_admin", correlationId: newId("cor") };
+    const connect = (host: string, API_BASE_URL?: string) =>
+      connectSaas(jobContext(), { zoneId: ZONE.id, token: TOKEN }, actor, {
+        host,
+        env: { API_BASE_URL },
+      });
+    await expect(connect("api.elsewhere.example")).rejects.toMatchObject({
+      code: "tracking_domain.would_lock_out",
+    });
+    const named = connect("api.elsewhere.example", "https://api.elsewhere.example");
+    await expect(named).resolves.toMatchObject({ cnameTarget: ZONE.fallbackOrigin });
+    await expect(connect(`api.${ZONE.name}`)).resolves.toBeDefined();
   });
 });

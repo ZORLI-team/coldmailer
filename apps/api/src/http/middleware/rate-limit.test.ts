@@ -38,7 +38,7 @@ describe("REST API rate limits (CR-144)", () => {
     expect(seen).toEqual(["ip:203.0.113.7", "ip:203.0.113.7"]);
   });
 
-  it("CR-144 other routes are limited per caller: an API key by its id, never its secret", async () => {
+  it("CR-144 other routes are limited per caller: an API key by a hash of the whole key, never its secret", async () => {
     const { app } = testApp();
     const { limiter, seen } = scripted(0);
     const env = { ...CONFIGURED, [RATE_LIMITERS.api]: limiter };
@@ -51,8 +51,14 @@ describe("REST API rate limits (CR-144)", () => {
     );
     expect(limited.status).toBe(429);
     expect(limited.headers.get("Retry-After")).toBe(String(API_RATE_LIMIT_PERIOD_SECONDS));
-    expect(seen).toEqual(["key:key_fake"]);
+    expect(seen[0]).toMatch(/^bearer:[0-9a-f]{64}$/);
     expect(seen.join()).not.toContain(secret);
+    // CR-223: a wrong secret with the same key id is counted apart, so a stranger who knows
+    // the id cannot use up the key's own allowance.
+    const guessed = { ...IP, Authorization: "Bearer cmk.ws_fake.key_fake.fake-wrong-secret" };
+    await get(app, "/v1/offers", guessed, env);
+    expect(seen[1]).toMatch(/^bearer:[0-9a-f]{64}$/);
+    expect(seen[1]).not.toBe(seen[0]);
   });
 
   it("CR-144 a session is counted by a hash of its cookie, and a stranger by IP address", async () => {

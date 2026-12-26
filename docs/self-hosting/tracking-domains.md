@@ -21,10 +21,12 @@ Use a zone you own on Cloudflare, for example the instance's own domain `example
 
 Signed in as the instance admin: **Settings** > **Tracking domains** > "Cloudflare for SaaS (this instance)". Enter the zone id (on the zone's **Overview**) and the token. Both are tested before they are saved; the token goes to the instance's encrypted vault and is shown again only by its last four characters.
 
+The zone must be the one your API is served from, or `API_BASE_URL` must name the API's own address: once a zone is connected the API answers only on that address, on hostnames of the zone, on `workers.dev` and on the tracking domains. A zone that would shut out the address you are using is refused.
+
 ## 4. What workspaces do
 
 A workspace admin opens **Settings** > **Tracking domains**, adds a subdomain of their website and creates the CNAME record the page shows (pointing at the fallback origin) at their own DNS host. The domain becomes active once Cloudflare has validated it and issued its certificate; the page shows where it stands.
 
-Once connected, the API serves tracking domains on their own hostnames: `/robots.txt` asks crawlers to stay away and `/` sends visitors to the company's website. Any other host is refused.
+Once connected, the API serves tracking domains on their own hostnames: `/robots.txt` asks crawlers to stay away and `/` sends visitors to the company's website. Any other host is refused. A removed domain, and the domain of an archived workspace, keeps serving unsubscribe links for TRACKING_DOMAIN_REMOVED_KEEP_DAYS.
 
 Open and click tracking stays off until a workspace admin turns it on (workspace setting `tracking`), and opens are never tracked for recipients who appear to be in a country listed in TRACKING_BLOCKED_COUNTRIES (docs/plan/CONSTANTS.md). docs/configuration.md ("Tracking domains") has the details.

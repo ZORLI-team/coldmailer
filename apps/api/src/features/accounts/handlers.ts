@@ -12,7 +12,9 @@ import { idSchema } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
 import { z } from "zod";
 import { workerEnv } from "../../config/index.ts";
+import { createEventRuntime } from "../../events/runtime.ts";
 import type { EventHandler, HandlerContext } from "../../events/registry.ts";
+import { suppressedAmong } from "../suppression/index.ts";
 import type { BlobReader } from "../triage/read.ts";
 import { linkPendingIntroductions } from "./introductions.ts";
 import { linkMessage } from "./link.ts";
@@ -45,6 +47,8 @@ export function accountLinker(): EventHandler {
             context.add(query);
           },
           ...(team === undefined ? {} : { team }),
+          deleted: async (addresses) =>
+            await suppressedAmong(createEventRuntime(await workerEnv()).db, addresses, "deleted"),
         },
         await blobs(),
         ids,

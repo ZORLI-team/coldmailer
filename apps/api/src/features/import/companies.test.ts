@@ -21,7 +21,7 @@ import {
   useMailboxesApi,
 } from "./fixtures/imports.ts";
 import { contactSource, contactTimeZone } from "./lookups.ts";
-import { suppressedAmong } from "./plan.ts";
+import { suppressedAmong } from "../suppression/index.ts";
 
 useMailboxesApi();
 

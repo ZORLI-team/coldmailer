@@ -4,7 +4,9 @@
  * same batch, a move changes that row's time, and a cancellation marks it
  * with `meeting.cancelled`. A booking by anyone else is not kept. Seeing
  * the same notice again changes nothing: a booking's id is recorded once,
- * and a cancelled one is never booked again.
+ * and a cancelled one is never booked again. Notices can arrive out of
+ * order (CR-223): one that cancels or moves a booking not heard of yet is
+ * kept as a cancelled row with no address, so that the late one books nothing.
  */
 import type { BookingNotice } from "@ce/adapters/scheduling";
 import { createEvent, getEvent } from "@ce/core/events";
@@ -67,6 +69,21 @@ function meetingEvent(
   );
 }
 
+/** Keeps that this booking is over, so a notice of it that comes late, or again, books nothing. */
+function overQuery(input: RecordInput, externalId: string) {
+  const { runtime, connection } = input;
+  const now = runtime.now();
+  return runtime.db.forWorkspace(input.workspaceId).insert(
+    meetings,
+    {
+      ...{ id: runtime.newId("mtg"), connectionId: connection.id, provider: connection.provider },
+      ...{ externalId, address: "", contactId: null, companyId: null, startsAt: null },
+      ...{ status: "cancelled" as const, bookedAt: now, cancelledAt: now },
+    },
+    { ignoreConflicts: true },
+  );
+}
+
 async function booked(
   input: RecordInput,
   notice: Extract<BookingNotice, { kind: "booked" }>,
@@ -81,6 +98,8 @@ async function booked(
   if (before?.status === "booked") {
     await runtime.db.batch([
       repository.update(meetings, { externalId, startsAt }, eq(meetings.id, before.id)),
+      // After the row took the new id: the old one is free, and must book nothing again.
+      overQuery(input, before.externalId),
     ]);
     return "moved";
   }
@@ -98,6 +117,7 @@ async function booked(
     cancelledAt: null,
   };
   const uow = repository.unitOfWork().add(repository.insert(meetings, meeting));
+  if (notice.replaces !== null) uow.add(overQuery(input, notice.replaces));
   await commitAndDispatch(
     runtime,
     uow,
@@ -111,7 +131,11 @@ async function cancelled(input: RecordInput, externalId: string): Promise<Record
   const { runtime, connection } = input;
   const repository = runtime.db.forWorkspace(input.workspaceId);
   const meeting = await meetingWith(repository, connection.provider, externalId);
-  if (meeting?.status !== "booked") return meeting === null ? "unknown" : "unchanged";
+  if (meeting === null) {
+    await runtime.db.batch([overQuery(input, externalId)]);
+    return "unknown";
+  }
+  if (meeting.status !== "booked") return "unchanged";
   const uow = repository
     .unitOfWork()
     .add(

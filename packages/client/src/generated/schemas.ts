@@ -2153,7 +2153,7 @@ export type AccountCommitmentSuggestion = {
   saidAt: number;
   threadId: string | null;
   messageId: string;
-  /** `model` when the workspace's model read it in a message we sent; `reread` when re-reading old sent mail found it; `agent` when an agent named it while reading a reply. */
+  /** `model` on older rows, which the built-in AI of before read; `reread` when re-reading old sent mail found it; `agent` when an agent named it while reading a reply. */
   origin: "model" | "reread" | "agent";
   status: "suggested" | "kept" | "dismissed";
   decidedBy: string | null;
@@ -4615,6 +4615,8 @@ export type DataExport = {
   /** The zip's size, once ready. */
   bytes: number | null;
   failureCode: string | null;
+  /** Whether you can download the zip: `ready`; `not_yours`, since only who asked for it may, as it holds their own private mailboxes; or `gone`, deleted after EXPORT_RETENTION_DAYS or because a person was deleted. Null while it is not written, or when it failed. */
+  file: "ready" | "not_yours" | "gone" | null;
 };
 
 export type DataExports = {

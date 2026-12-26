@@ -10,7 +10,11 @@
 import { MAILBOXES_MAX } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
 import { and, asc, eq, gt, mailboxAppLinks, type Database } from "@ce/db";
-import { findByAddress } from "../../../../features/mailboxes/store.ts";
+import {
+  byAddressQuery,
+  findByAddress,
+  type MailboxRow,
+} from "../../../../features/mailboxes/store.ts";
 import { findApp, type ProviderAppRow } from "../../../../features/provider-apps/index.ts";
 
 export interface PushTarget {
@@ -28,15 +32,22 @@ export async function pushApp(
   return app?.provider === "google" && app.pubsubTopic !== null ? app : null;
 }
 
+function targetOf(
+  workspaceId: Id<"ws">,
+  mailbox: MailboxRow | null | undefined,
+  providerAppId: Id<"app">,
+): PushTarget | null {
+  if (mailbox?.provider !== "google" || mailbox.providerAppId !== providerAppId) return null;
+  return { workspaceId, mailboxId: mailbox.id as Id<"mbx"> };
+}
+
 async function inWorkspace(
   db: Database,
   workspaceId: Id<"ws">,
   providerAppId: Id<"app">,
   address: string,
 ): Promise<PushTarget | null> {
-  const mailbox = await findByAddress(db, workspaceId, address);
-  if (mailbox?.provider !== "google" || mailbox.providerAppId !== providerAppId) return null;
-  return { workspaceId, mailboxId: mailbox.id as Id<"mbx"> };
+  return targetOf(workspaceId, await findByAddress(db, workspaceId, address), providerAppId);
 }
 
 async function viaInstanceLinks(
@@ -54,8 +65,14 @@ async function viaInstanceLinks(
       orderBy: [asc(mailboxAppLinks.mailboxId)],
       limit: MAILBOXES_MAX,
     });
-    for (const workspaceId of new Set(links.map((link) => link.mailboxWorkspaceId))) {
-      const found = await inWorkspace(db, workspaceId as Id<"ws">, providerAppId, address);
+    // One round trip a page, however many workspaces it names (CR-223).
+    const ids = [...new Set(links.map((link) => link.mailboxWorkspaceId as Id<"ws">))];
+    const [first, ...rest] = ids.map((id) => byAddressQuery(db, id, address));
+    const pages = first === undefined ? [] : await db.batch([first, ...rest]);
+    for (const [at, [mailbox]] of pages.entries()) {
+      const workspaceId = ids[at];
+      const found =
+        workspaceId === undefined ? null : targetOf(workspaceId, mailbox, providerAppId);
       if (found !== null && links.some((link) => link.mailboxId === found.mailboxId)) return found;
     }
     const last = links.at(-1);

@@ -1,7 +1,7 @@
 // T-010: the dead-letter API (AC-F006-2): the caller's workspace's dead
 // letters, paging, and replay with the request's correlation id.
 import { newId } from "@ce/core/ids";
-import { deadLetters, eq, outboxEvents } from "@ce/db";
+import { auditLog, deadLetters, eq, outboxEvents } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import { deliver } from "../../../events/fixtures/messages.ts";
 import { orderPlaced } from "../../../events/fixtures/runtime.ts";
@@ -107,5 +107,26 @@ describe("/v1/dead-letters", () => {
     expect(second.items).toHaveLength(1);
     const ids = [...first.items, ...second.items].map((each) => each.id);
     expect(new Set(ids).size).toBe(3);
+  });
+
+  it("CR-223 dismisses one nobody will send again, keeping what failed in the audit log", async () => {
+    const { test, workspaceId, inbound } = await inboundChain();
+    const path = `/v1/dead-letters/${inbound.id}:test.poisoned`;
+    const stranger = await call(path, newId("ws"), { method: "DELETE" });
+    expect(stranger.status).toBe(404);
+    expect((await call(path, workspaceId, { method: "DELETE" })).status).toBe(204);
+    expect(checked).toContain("dead_letters.replay");
+    const left = await call("/v1/dead-letters", workspaceId);
+    expect((await left.json<Page<DeadLetterRecord>>()).items).toEqual([]);
+    const rows = await test.runtime.db.forWorkspace(workspaceId).select(auditLog);
+    expect(rows).toMatchObject([
+      {
+        action: "dead_letter.dismissed",
+        actor: USER,
+        subject: inbound.id,
+        before: { handler: "test.poisoned", errorCode: "event.malformed_message" },
+      },
+    ]);
+    expect((await call(path, workspaceId, { method: "DELETE" })).status).toBe(404);
   });
 });

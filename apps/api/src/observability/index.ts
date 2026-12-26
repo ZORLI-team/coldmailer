@@ -3,7 +3,7 @@
  * for dead letters and queue lag, and correlation ids on outgoing calls. The
  * event explorer API is in `src/http/routes/events/`.
  */
-export { ALERT_CHECK_INTERVAL_MS, checkAlerts, type AlertPayload } from "./alerts.ts";
+export { checkAlerts, type AlertPayload } from "./alerts.ts";
 export {
   analyticsMetrics,
   handlerRunDataPoint,

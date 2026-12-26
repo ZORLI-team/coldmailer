@@ -15,6 +15,7 @@ import {
   and,
   asc,
   eq,
+  isNull,
   lte,
   trackingDomains,
   trackingHostnames,
@@ -92,9 +93,12 @@ export function nextCheckAt(now: number, status: TrackingDomainStatus): number {
 
 /** Moves the domain's hostname to its next check, keeping where its root redirects. */
 export function scheduleCheck(db: Database, hostname: string, dueAt: number, websiteUrl: string) {
-  return db
-    .forInstance()
-    .update(trackingHostnames, { dueAt, websiteUrl }, eq(trackingHostnames.hostname, hostname));
+  return db.forInstance().update(
+    trackingHostnames,
+    { dueAt, websiteUrl },
+    // One removed while its check ran keeps its own day (CR-223).
+    and(eq(trackingHostnames.hostname, hostname), isNull(trackingHostnames.removedAt)),
+  );
 }
 
 export function removeHostname(db: Database, domain: { id: string; hostname: string }) {

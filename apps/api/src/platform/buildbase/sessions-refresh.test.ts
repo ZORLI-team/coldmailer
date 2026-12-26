@@ -90,6 +90,26 @@ describe("a session while BuildBase cannot be reached", () => {
     });
     await expect(refused.validate("ses_1")).rejects.toMatchObject({ code: "auth.signed_out" });
   });
+
+  it("CR-223 what a member may do is trusted for the same grace period, and no longer", async () => {
+    const access = { role: "admin", isOwner: true, permissions: ["resources.read"] };
+    const session = { sessionId: "ses_1", user, signedInAt: null };
+    const allowed = (checkedAt: number, code: Parameters<typeof down>[0]) =>
+      createSessions({
+        http: { permissions: () => Promise.reject(new AppError(code)) } as unknown as BuildBaseHttp,
+        cache: {
+          ...cacheWith(checkedAt),
+          readAccess: () => Promise.resolve({ access, checkedAt }),
+        },
+        now: () => NOW,
+      }).access(session, "ws_1");
+    const { unavailable, signedOut } = CORE_ERRORS;
+    await expect(allowed(NOW - graceMs + 1000, unavailable)).resolves.toEqual(access);
+    const late = allowed(NOW - graceMs - 1000, unavailable);
+    await expect(late).rejects.toMatchObject({ code: "dependency.unavailable" });
+    const refused = allowed(NOW - graceMs + 1000, signedOut);
+    await expect(refused).rejects.toMatchObject({ code: "auth.signed_out" });
+  });
 });
 
 describe("reads in flight", () => {

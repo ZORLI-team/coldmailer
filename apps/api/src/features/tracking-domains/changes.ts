@@ -49,9 +49,10 @@ function audit(
 }
 
 function websiteOf(input: string | null | undefined, hostname: string): string {
-  if (input == null || input.trim() === "") return defaultWebsite(hostname);
-  const website = normalizeWebsite(input);
-  if (website === null)
+  const website =
+    input == null || input.trim() === "" ? defaultWebsite(hostname) : normalizeWebsite(input);
+  // A website at the tracking hostname itself would redirect to itself without end (CR-223).
+  if (website === null || new URL(website).hostname === hostname)
     throw new AppError(TRACKING_DOMAIN_ERRORS.invalidWebsite, { details: { field: "websiteUrl" } });
   return website;
 }

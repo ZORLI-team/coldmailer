@@ -1,6 +1,6 @@
 /**
- * Suggested commitments (CR-131): what the workspace's model read in
- * messages we sent that the fixed rules did not, waiting for a person.
+ * Suggested commitments (CR-131): what an agent, or re-reading old mail, read
+ * in messages we sent that the fixed rules did not, waiting for a person.
  * Listing needs `resources.read`, like the account; keeping and
  * dismissing `threads.label`, like adding a commitment, so an agent may
  * keep one as it may add one. A suggestion from a mailbox you may not
@@ -47,7 +47,7 @@ export const listSuggestionsRoute = defineRoute({
     tags: TAGS,
     summary: "List the commitments suggested from messages we sent that wait for a person",
     description:
-      "The workspace's model reads each message we send for promises, prices and terms the fixed rules missed (CR-131). Reply drafts and the checker ignore a suggestion until it is kept. Only suggestions read in mailboxes you may read in full are listed.",
+      "Promises, prices and terms the fixed rules missed (CR-131), named by an agent while it read a reply or found by re-reading old sent mail. Reply drafts and the checker ignore a suggestion until it is kept. Only suggestions read in mailboxes you may read in full are listed.",
     request: { params: accountParamsSchema },
     responses: {
       200: jsonResponse("The suggestions, newest first.", suggestionListSchema),

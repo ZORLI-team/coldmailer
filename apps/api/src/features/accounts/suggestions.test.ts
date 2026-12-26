@@ -4,7 +4,14 @@
 // with corrections, makes a normal commitment, Dismiss forgets it for good,
 // and a private mailbox's suggestions stay with its readers. Against local
 // D1 and R2 and the fake mail servers, with fake values only.
-import { accountCommitmentSuggestions, and, companies, eq, resourceScopes } from "@ce/db";
+import {
+  accountCommitments,
+  accountCommitmentSuggestions,
+  and,
+  companies,
+  eq,
+  resourceScopes,
+} from "@ce/db";
 import { describe, expect, it } from "vitest";
 import { accountSource } from "./source.ts";
 import { knownOf } from "./suggest-message.ts";
@@ -199,5 +206,21 @@ describe("suggested commitments", () => {
     expect(await known()).toContain(DISCOUNT.text);
     await repository.update(accountCommitmentSuggestions, { mailboxId: "mbx_private" });
     expect(await known()).not.toContain(DISCOUNT.text);
+  });
+
+  it("CR-223 a suggestion dismissed in the same moment as it is kept leaves no commitment behind", async () => {
+    const t = await sentTo(USUAL);
+    const [row] = await db().forWorkspace(t.workspaceId).select(accountCommitmentSuggestions);
+    const path = `${t.path}/suggestions/${row?.id ?? ""}`;
+    const answers = await Promise.all([
+      api("POST", `${path}/dismiss`, t.owner),
+      api("POST", `${path}/confirm`, t.owner, {}),
+    ]);
+    expect(answers.map((each) => each.status).sort()).toEqual([200, 409]);
+    const [after] = await db().forWorkspace(t.workspaceId).select(accountCommitmentSuggestions);
+    const kept = (await db().forWorkspace(t.workspaceId).select(accountCommitments)).filter(
+      (each) => each.id === after?.commitmentId || each.text.includes("usual discount"),
+    );
+    expect(kept).toHaveLength(after?.status === "dismissed" ? 0 : 1);
   });
 });

@@ -35,6 +35,12 @@ export const TRACKING_DOMAIN_ERRORS = Object.freeze({
     description:
       "Tracking domains are not set up on this instance yet. An instance admin connects Cloudflare for SaaS under Settings, Tracking domains.",
   }),
+  wouldLockOut: defineErrorCode("tracking_domain.would_lock_out", {
+    kind: "permanent",
+    status: 422,
+    description:
+      "This API's own address is not on that zone, so connecting it would stop the API from answering here. Set API_BASE_URL to the API's address and deploy again, or pick the zone the API is on.",
+  }),
   noCnameTarget: defineErrorCode("tracking_domain.no_cname_target", {
     kind: "permanent",
     status: 422,

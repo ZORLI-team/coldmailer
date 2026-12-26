@@ -44,6 +44,8 @@ export interface ServiceSession {
 /** A cached credential, with when BuildBase gave its session: it is exchanged again once old. */
 interface CachedSession extends ServiceSession {
   readonly exchangedAt: number;
+  /** Whether it was kept past the first reading of the token, so BuildBase may have ended it since. */
+  readonly reused: boolean;
 }
 
 export interface ServiceSessions {
@@ -76,11 +78,15 @@ export function forgetServiceSessions(): void {
 /**
  * BuildBase refused the org API token, or the session exchanged for it, on a
  * background call (401): the token is wrong or revoked, or the session ended.
- * The cached token and session are forgotten, so the next call exchanges again. Permanent, so a job does not retry it forever.
+ * The cached token and session are forgotten, so the next call exchanges again.
+ * A session kept for longer than SESSION_CACHE_SECONDS may only have ended, so
+ * its refusal is retryable (CR-223); a fresh one's is permanent, so a job does
+ * not retry it forever.
  */
 export function serviceCallRefused(check: string, status: number): AppError {
+  const ended = [...cached.values()].some((session) => session.reused);
   forgetServiceSessions();
-  return new AppError(BUILDBASE_ERRORS.apiTokenRefused, {
+  return new AppError(ended ? BUILDBASE_ERRORS.sessionEnded : BUILDBASE_ERRORS.apiTokenRefused, {
     details: { service: "buildbase", check, status },
   });
 }
@@ -100,13 +106,14 @@ export function createServiceSessions(options: ServiceSessionOptions): ServiceSe
         previous.apiToken === token &&
         now() - previous.exchangedAt < SESSION_REUSE_MS;
       const sessionId = reusable ? previous.sessionId : await exchange(token);
-      const session: CachedSession = Object.freeze({
+      const session: CachedSession = {
         kind: "service",
         apiToken: token,
         sessionId,
         expiresAt: now() + lifetime,
         exchangedAt: reusable ? previous.exchangedAt : now(),
-      });
+        reused: reusable,
+      };
       cached.set(account, session);
       return session;
     } finally {

@@ -15,7 +15,7 @@ import {
 } from "./fixtures/data-rights.ts";
 import { seededCompany, seededPerson } from "./fixtures/people.ts";
 import { MAILBOX } from "./fixtures/rows.ts";
-import { PRIVATE_CONTENT_COLUMNS } from "./export-private.ts";
+import { NO_PRIVATE_CONTENT, PRIVATE_CONTENT_COLUMNS } from "./export-private.ts";
 
 useDataRights();
 
@@ -88,5 +88,33 @@ describe("private mailboxes in the workspace export", () => {
   it("CR-139 names only tables the export holds, by their exported columns", () => {
     const names = workspaceTables().map((each) => each.name);
     for (const table of Object.keys(PRIVATE_CONTENT_COLUMNS)) expect(names).toContain(table);
+  });
+
+  it("CR-223 every table that names a mailbox says what of it is private", () => {
+    const named = workspaceTables()
+      .filter(({ table }) => "mailboxId" in table)
+      .map(({ name }) => name);
+    const said = [...Object.keys(PRIVATE_CONTENT_COLUMNS), ...NO_PRIVATE_CONTENT];
+    expect(named.filter((name) => !said.includes(name))).toEqual([]);
+  });
+
+  it("CR-223 only who asked for an export downloads it; every other admin sees why not", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const as = member(workspaceId);
+    const other = { ...as, userId: "usr_another_admin" };
+    const { id } = await (await send("POST", "/v1/exports", as)).json<{ id: string }>();
+    const [event] = await eventsOf(workspaceId, "export.requested");
+    if (event === undefined) throw new Error("no export.requested");
+    await exported(event);
+    const fileFor = async (who: typeof as) =>
+      (await (await send("GET", `/v1/exports/${id}`, who)).json<{ file: string | null }>()).file;
+    expect(await fileFor(as)).toBe("ready");
+    expect(await fileFor(other)).toBe("not_yours");
+    const refused = await send("GET", `/v1/exports/${id}/file`, other);
+    expect(refused.status).toBe(403);
+    expect(await refused.json()).toMatchObject({
+      error: { code: "data_rights.export_not_yours" },
+    });
+    expect((await send("GET", `/v1/exports/${id}/file`, as)).status).toBe(200);
   });
 });

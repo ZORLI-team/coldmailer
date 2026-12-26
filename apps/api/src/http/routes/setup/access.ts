@@ -112,7 +112,8 @@ export function assertRecoveryScope(
   given: { serverUrl: string; orgId: string },
 ): void {
   const saved = stored.state.buildbase;
-  if (saved === null) return;
+  // Until someone is the admin, first-run setup may still correct the organisation (CR-223).
+  if (saved === null || stored.state.instanceAdmins.length === 0) return;
   if (saved.serverUrl.replace(/\/+$/, "") !== given.serverUrl || saved.orgId !== given.orgId)
     throw new AppError(SETUP_ERRORS.recoveryScope);
 }

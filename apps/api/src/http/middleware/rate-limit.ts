@@ -5,8 +5,8 @@
  * - `PUBLIC_RATE_LIMITER`, keyed by the caller's IP address, on the public
  *   routes that check a code or a session, or read the vault (setup, sign-in,
  *   health): PUBLIC_RATE_LIMIT_REQUESTS per PUBLIC_RATE_LIMIT_PERIOD_SECONDS.
- * - `API_RATE_LIMITER` on every other API route, keyed by who calls: the API
- *   key's id, else a hash of the session cookie, else the IP address:
+ * - `API_RATE_LIMITER` on every other API route, keyed by who calls: a hash of
+ *   the API key (whole, so knowing its id uses up nothing of it, CR-223), else a hash of the session cookie, else the IP address:
  *   API_RATE_LIMIT_REQUESTS per API_RATE_LIMIT_PERIOD_SECONDS.
  *
  * Over a limit the answer is 429 `http.rate_limited` with `Retry-After`.
@@ -53,9 +53,6 @@ const NOT_COUNTED = [
   /^\/openapi\.json$/,
 ];
 
-const API_KEY_PREFIX = "cmk.";
-const KEY_ID_PART = 2;
-
 /** The caller's IP address, which Cloudflare always sets; null outside Cloudflare (local tests). */
 function ipOf(c: Context<AppEnv>): string | null {
   return c.req.header("CF-Connecting-IP") ?? null;
@@ -66,13 +63,10 @@ async function hashOf(text: string): Promise<string> {
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-/** Who is counted: the API key's id, the session, or the IP address. Nothing secret is kept. */
+/** Who is counted: the API key, the session, or the IP address. Nothing secret is kept. */
 export async function callerKeyOf(c: Context<AppEnv>): Promise<string | null> {
   const bearer = /^Bearer\s+(\S+)$/i.exec(c.req.header("Authorization") ?? "")?.[1];
-  if (bearer !== undefined) {
-    const keyId = bearer.startsWith(API_KEY_PREFIX) ? bearer.split(".")[KEY_ID_PART] : undefined;
-    return keyId === undefined || keyId === "" ? `bearer:${await hashOf(bearer)}` : `key:${keyId}`;
-  }
+  if (bearer !== undefined) return `bearer:${await hashOf(bearer)}`;
   const session = getCookie(c, SESSION_COOKIE);
   if (session !== undefined && session !== "") return `session:${await hashOf(session)}`;
   const ip = ipOf(c);

@@ -23,6 +23,12 @@ export const HTTP_ERRORS = Object.freeze({
     status: 409,
     description: "A request with this Idempotency-Key is still running; try again in a moment.",
   }),
+  idempotencyUnanswered: defineErrorCode("idempotency.unanswered", {
+    kind: "permanent",
+    status: 409,
+    description:
+      "The request with this Idempotency-Key stopped before it answered, so it may or may not have been carried out. Look whether the record exists, then send a new key.",
+  }),
   notConfigured: defineErrorCode("config.not_configured", {
     kind: "permanent",
     status: 503,

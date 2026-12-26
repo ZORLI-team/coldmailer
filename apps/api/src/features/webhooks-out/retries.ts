@@ -1,7 +1,10 @@
 /**
- * The retry job (AC-F048-1), run each minute by the cron registry: the
- * WEBHOOK_RETRIES_PER_SWEEP deliveries due soonest are tried again, each
- * written with its outcome in its own batch. A delivery whose endpoint was
+ * The retry job (AC-F048-1), run each minute by the cron registry: of the
+ * WEBHOOK_RETRIES_READ_MAX deliveries due soonest, up to
+ * WEBHOOK_RETRIES_PER_SWEEP of each workspace are tried again, each written
+ * with its outcome in its own batch. WEBHOOK_RETRY_LANES workspaces are
+ * served side by side, and an endpoint that fails once is left alone for the
+ * rest of the run, so a dead one holds up nobody else (CR-223). A delivery whose endpoint was
  * turned off fails (`endpoint_disabled`) instead of being posted; a retry
  * left behind by a removed endpoint or delivery is dropped. Each retry is
  * claimed first by moving its due time past the longest a run can take
@@ -9,7 +12,12 @@
  * A retry whose delivery cannot be read for another reason (D1 down) is
  * kept for a later run, never dropped (CR-139).
  */
-import { WEBHOOK_OUT_TIMEOUT_SECONDS, WEBHOOK_RETRIES_PER_SWEEP } from "@ce/core/constants";
+import {
+  WEBHOOK_OUT_TIMEOUT_SECONDS,
+  WEBHOOK_RETRIES_PER_SWEEP,
+  WEBHOOK_RETRIES_READ_MAX,
+  WEBHOOK_RETRY_LANES,
+} from "@ce/core/constants";
 import { isAppError, toAppError } from "@ce/core/errors";
 import type { EventInput } from "@ce/core/events";
 import type { Id } from "@ce/core/ids";
@@ -17,6 +25,7 @@ import type { Logger } from "@ce/core/logger";
 import { MS_PER_SECOND } from "@ce/core/time";
 import { and, asc, eq, lte, webhookEndpoints, webhookRetries, type Row } from "@ce/db";
 import { workerEnv, workerSecretsOf } from "../../config/index.ts";
+import { groupBy } from "../../events/dispatcher.ts";
 import { commitAndDispatch } from "../../events/publish.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 import type { WebhookContext } from "./context.ts";
@@ -50,6 +59,8 @@ async function retryOne(
   context: WebhookContext,
   retry: Row<typeof webhookRetries>,
   correlationId: string,
+  /** The endpoints that failed in this run already; one that fails now is added. */
+  failed: Set<string>,
 ) {
   const { db } = context.runtime;
   const workspaceId = retry.deliveryWorkspaceId as Id<"ws">;
@@ -74,10 +85,13 @@ async function retryOne(
     await db.batch([drop()]);
     return "dropped";
   }
+  // Its claim keeps it for a later run.
+  if (failed.has(endpoint.id)) return "left";
   const disabled = endpoint.status !== "active";
   const outcome = disabled
     ? { ok: false, responseStatus: null, error: "endpoint_disabled" }
     : await attempt(context, workspaceId, endpoint, delivery);
+  if (!disabled && !outcome.ok) failed.add(endpoint.id);
   const uow = repository.unitOfWork();
   const events: EventInput[] = [];
   const sink = unitSink(context, workspaceId, uow, events, { actor: SYSTEM, correlationId });
@@ -98,19 +112,17 @@ async function retryOne(
   return status;
 }
 
-/** Tries the due deliveries again; answers how many were tried. */
-export async function retryWebhookDeliveries(context: WebhookContext): Promise<number> {
-  const { db, now } = context.runtime;
-  const due = await db.forInstance().select(webhookRetries, {
-    where: lte(webhookRetries.dueAt, now()),
-    orderBy: [asc(webhookRetries.dueAt)],
-    limit: WEBHOOK_RETRIES_PER_SWEEP,
-  });
+/** Tries one workspace's due deliveries in turn; answers how many. */
+async function retryWorkspace(
+  context: WebhookContext,
+  due: readonly Row<typeof webhookRetries>[],
+): Promise<number> {
+  const failed = new Set<string>();
   for (const retry of due) {
     const correlationId = context.runtime.newId("cor");
     try {
       if (!(await claim(context, retry))) continue;
-      const status = await retryOne(context, retry, correlationId);
+      const status = await retryOne(context, retry, correlationId, failed);
       context.logger.info("webhook delivery retried", { deliveryId: retry.deliveryId, status });
     } catch (error) {
       const { code, kind } = toAppError(error);
@@ -118,6 +130,24 @@ export async function retryWebhookDeliveries(context: WebhookContext): Promise<n
     }
   }
   return due.length;
+}
+
+/** Tries the due deliveries again; answers how many were looked at. */
+export async function retryWebhookDeliveries(context: WebhookContext): Promise<number> {
+  const { db, now } = context.runtime;
+  const rows = await db.forInstance().select(webhookRetries, {
+    where: lte(webhookRetries.dueAt, now()),
+    orderBy: [asc(webhookRetries.dueAt)],
+    limit: WEBHOOK_RETRIES_READ_MAX,
+  });
+  const waiting = [...groupBy(rows, (row) => row.deliveryWorkspaceId).values()];
+  let tried = 0;
+  const lane = async () => {
+    for (let due = waiting.shift(); due !== undefined; due = waiting.shift())
+      tried += await retryWorkspace(context, due.slice(0, WEBHOOK_RETRIES_PER_SWEEP));
+  };
+  await Promise.all(Array.from({ length: WEBHOOK_RETRY_LANES }, lane));
+  return tried;
 }
 
 /** The cron job: the due deliveries, with the workspace vaults and the deliveries' `fetch`. */

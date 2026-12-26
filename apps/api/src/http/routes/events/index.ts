@@ -4,6 +4,7 @@
  * caller's workspace (`caller.ts`).
  */
 import type { ApiRoute } from "../../registry.ts";
+import { dismissDeadLetterRoute } from "./dismiss-dead-letter.ts";
 import { getEventRoute } from "./get-event.ts";
 import { listDeadLettersRoute } from "./list-dead-letters.ts";
 import { listEventsRoute } from "./list-events.ts";
@@ -13,4 +14,8 @@ export { setCallerResolver, type Caller, type CallerResolver } from "./caller.ts
 export { EVENT_EXPLORER_ERRORS } from "./errors.ts";
 
 export const eventRoutes: readonly ApiRoute[] = [listEventsRoute, getEventRoute];
-export const deadLetterRoutes: readonly ApiRoute[] = [listDeadLettersRoute, replayDeadLetterRoute];
+export const deadLetterRoutes: readonly ApiRoute[] = [
+  listDeadLettersRoute,
+  replayDeadLetterRoute,
+  dismissDeadLetterRoute,
+];

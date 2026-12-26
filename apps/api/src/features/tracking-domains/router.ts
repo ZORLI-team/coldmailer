@@ -18,14 +18,13 @@
  * (T-085), serves only unsubscribe links, for its workspace's tokens (the
  * handler checks them); everything else on it is 404.
  */
-import { isLocalHost } from "@ce/core/deployment";
 import { toAppError } from "@ce/core/errors";
 import { newId, parseId, type Id } from "@ce/core/ids";
 import { createLogger } from "@ce/core/logger";
 import type { WorkerEnv } from "../../config/env.ts";
 import { createEventRuntime } from "../../events/runtime.ts";
 import { kvSettingsCache } from "../../platform/settings/index.ts";
-import { withinZone } from "./model.ts";
+import { ownHost, servedWith } from "./own-host.ts";
 import { servedAfterRemoval } from "./removed/index.ts";
 import { trackingSettings, zoneOf } from "./settings.ts";
 import { findHostname } from "./store.ts";
@@ -78,17 +77,6 @@ function text(body: string, status: number, headers: Record<string, string> = {}
   });
 }
 
-/** This machine, workers.dev, and the API_BASE_URL host are always the API's. */
-function ownHost(host: string, env: Pick<WorkerEnv, "API_BASE_URL">): boolean {
-  if (isLocalHost(host) || host.endsWith(".workers.dev")) return true;
-  try {
-    return env.API_BASE_URL !== undefined && new URL(env.API_BASE_URL).hostname === host;
-  } catch {
-    // An unreadable API_BASE_URL names no host; /config.json reports it.
-    return false;
-  }
-}
-
 /** What a host is: the API's, a tracking domain, or unknown (refused). */
 export async function resolveHost(
   env: WorkerEnv,
@@ -100,8 +88,7 @@ export async function resolveHost(
     const runtime = createEventRuntime(env);
     const cache = kvSettingsCache(env.CACHE, runtime.now);
     const zone = zoneOf(await trackingSettings(runtime, logger, cache).setup());
-    if (zone !== null && (withinZone(host, zone.zoneName) || host === zone.cnameTarget))
-      return "api";
+    if (zone !== null && servedWith(host, zone, env)) return "api";
     const found = await findHostname(runtime.db, host);
     // Without a zone (before setup, or after it was disconnected) an unknown host still reaches
     // the API, but a known tracking hostname keeps serving its links (CR-139).

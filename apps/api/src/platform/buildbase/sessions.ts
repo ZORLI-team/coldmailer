@@ -133,11 +133,19 @@ export function createSessions(options: SessionsOptions): Sessions {
     async access(session, workspaceId) {
       const { sessionId } = session;
       const cached = await cache.readAccess(sessionId, workspaceId);
-      if (cached !== null) return cached;
+      if (cached !== null && cache.isFresh(cached.checkedAt)) return cached.access;
       return once(inFlight, `access:${sessionId}:${workspaceId}`, async () => {
-        const access = memberAccess(
-          await asking(sessionId, () => http.permissions(sessionId, workspaceId)),
-        );
+        let access: MemberAccess;
+        try {
+          access = memberAccess(
+            await asking(sessionId, () => http.permissions(sessionId, workspaceId)),
+          );
+        } catch (error) {
+          // The same grace as the session's own (CR-223): without it every screen stopped anyway.
+          if (cached !== null && isUnavailable(error) && withinGrace(cached.checkedAt))
+            return cached.access;
+          throw error;
+        }
         await refreshed(cache.writeAccess(sessionId, workspaceId, access));
         return access;
       });

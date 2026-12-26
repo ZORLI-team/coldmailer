@@ -241,6 +241,7 @@ export const PROBLEMS = {
       "tracking_domain.already_added": "trackingDomains.problem.alreadyAdded",
       "tracking_domain.limit_reached": "trackingDomains.problem.limitReached",
       "tracking_domain.not_configured": "trackingDomains.problem.notConfigured",
+      "tracking_domain.would_lock_out": "trackingDomains.problem.wouldLockOut",
       "tracking_domain.no_cname_target": "trackingDomains.problem.noCnameTarget",
       "tracking_domain.cloudflare_refused": "trackingDomains.problem.cloudflareRefused",
       "tracking_domain.cloudflare_unavailable": "trackingDomains.problem.cloudflareUnavailable",

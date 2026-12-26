@@ -27,5 +27,5 @@ export { guessMapping, IMPORT_FIELDS, type ColumnMapping, type ImportField } fro
 export { companyRoutes, importRoutes } from "./http/index.ts";
 export { previewImport, runImport, type ImportInput, type ImportPreview } from "./importing.ts";
 export { contactDirectory, contactSource, contactTimeZone } from "./lookups.ts";
-export { planImport, suppressedAmong } from "./plan.ts";
+export { planImport } from "./plan.ts";
 export { SKIP_REASONS, type SkipReason } from "./rows.ts";

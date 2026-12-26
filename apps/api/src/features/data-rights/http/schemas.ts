@@ -19,6 +19,10 @@ export const exportSchema = z
     rows: count.nullable(),
     bytes: count.nullable().openapi({ description: "The zip's size, once ready." }),
     failureCode: z.string().nullable(),
+    file: z.enum(["ready", "not_yours", "gone"]).nullable().openapi({
+      description:
+        "Whether you can download the zip: `ready`; `not_yours`, since only who asked for it may, as it holds their own private mailboxes; or `gone`, deleted after EXPORT_RETENTION_DAYS or because a person was deleted. Null while it is not written, or when it failed.",
+    }),
   })
   .openapi("DataExport");
 

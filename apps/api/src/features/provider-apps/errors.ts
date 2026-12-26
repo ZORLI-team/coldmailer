@@ -11,7 +11,7 @@ export const PROVIDER_APP_ERRORS = Object.freeze({
     kind: "permanent",
     status: 422,
     description:
-      "This workspace (or the instance) holds the most provider apps it may. Disable one you no longer use, or edit it.",
+      "This workspace (or the instance) holds the most provider apps it may. Edit one you no longer use instead of adding another.",
   }),
   invalidFields: defineErrorCode("provider_app.invalid_fields", {
     kind: "permanent",

@@ -105,6 +105,9 @@ describe("candidates", () => {
     expect(employeesOf("About 40")).toBe(40);
     expect(employeesOf("1,200")).toBe(1200);
     expect(employeesOf("11-50")).toBe(11);
+    // CR-223: written short.
+    expect(employeesOf("1.5k")).toBe(1500);
+    expect(employeesOf("10K+")).toBe(10_000);
     expect(employeesOf("unknown")).toBeNull();
     expect(normalizeEmail(" Priya@Copperleaf.EXAMPLE ")).toBe("priya@copperleaf.example");
     expect(normalizeEmail("owen at kiln")).toBeNull();

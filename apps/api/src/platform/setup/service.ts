@@ -37,7 +37,7 @@ import { createAfterSetup } from "./after-setup.ts";
 import {
   BUILDBASE_API_TOKEN,
   BUILDBASE_CLIENT_SECRET,
-  storeSecret,
+  withSecrets,
   BUILDBASE_WEBHOOK_SECRET,
 } from "./secrets.ts";
 import { createSetupCodeStore } from "./setup-code.ts";
@@ -262,9 +262,15 @@ export function createSetup(options: SetupOptions): Setup {
       await assertVaultReady({ db: runtime.db, env: vaultEnv });
       await credentialTest(credentials, { fetch: options.fetch, returnUrl });
       const change = { actor: actorName(actor), correlationId: logger.correlationId };
-      await storeSecret(vault, BUILDBASE_CLIENT_SECRET, credentials.clientSecret, change);
-      await storeSecret(vault, BUILDBASE_API_TOKEN, credentials.apiToken, change);
-      const stored = await store.saveBuildBase(publicPart(credentials), change);
+      const stored = await withSecrets(
+        vault,
+        {
+          [BUILDBASE_CLIENT_SECRET]: credentials.clientSecret,
+          [BUILDBASE_API_TOKEN]: credentials.apiToken,
+        },
+        change,
+        () => store.saveBuildBase(publicPart(credentials), change),
+      );
       logger.info("setup saved BuildBase details", { via: actor.via, version: stored.version });
       return stored;
     },

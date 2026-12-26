@@ -3,8 +3,10 @@
  * of their addresses is first suppressed with reason `deleted` (CR-048), so
  * nothing is sent to them again and only the address's hash is kept; then
  * one batch deletes what the workspace holds about them (`erase.ts`) with
- * the audit row and `person.deleted`; then their raw messages leave R2 and,
- * when asked, the stored pages of their companies' sites (CR-072). Deleting
+ * the audit row and `person.deleted`. Before that batch their raw messages
+ * leave R2, with the workspace's export zips and, when asked, the stored
+ * pages of their companies' sites (CR-072): a run that fails half way still
+ * finds the rows that name them when it is tried again (CR-223). Deleting
  * the same person again finds nothing and changes nothing but the audit log. Data
  * copied to HubSpot while the CRM sync existed (T-062, removed by CR-147)
  * is not reached: it is deleted there.
@@ -20,6 +22,7 @@ import { forgetPages } from "../../workflows/research/fetch/cache.ts";
 import { addressHashOf, suppressAddress } from "../suppression/index.ts";
 import { deliveriesNaming, eraseStatements } from "./erase.ts";
 import { DATA_RIGHTS_ERRORS } from "./errors.ts";
+import { deleteExports } from "./retention.ts";
 import { findPerson, type Person } from "./person.ts";
 import { AppError } from "@ce/core/errors";
 
@@ -200,11 +203,12 @@ export async function deletePerson(
   if (person === null) return deleted;
   deleted.suppressed = await suppressAll(deps, request, person);
   deleted.trackingEvents = await countTrackingEvents(deps, request.workspaceId, person);
-  deleted.webhookDeliveries = await erase(deps, request, person, deleted);
   await deleteObjects(deps.blobs, rawKeys(request.workspaceId, person));
   if (request.researchPages)
     for (const domain of person.companyDomains)
       deleted.pages += await forgetPages(deps.blobs, domain);
+  if (heldBy(person)) await deleteExports(deps.runtime, deps.blobs, request.workspaceId);
+  deleted.webhookDeliveries = await erase(deps, request, person, deleted);
   deps.logger.info("person deleted", { ...deleted });
   return deleted;
 }

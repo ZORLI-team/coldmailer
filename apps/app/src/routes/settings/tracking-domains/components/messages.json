@@ -60,7 +60,7 @@
   "trackingDomains.setup.heading": "Cloudflare for SaaS (this instance)",
   "trackingDomains.setup.text": "Every workspace's tracking domains are custom hostnames on one Cloudflare zone. Only instance admins see this.",
   "trackingDomains.setup.zone": "Zone id",
-  "trackingDomains.setup.zoneHint": "The id of the zone with Cloudflare for SaaS turned on, from the zone's overview page.",
+  "trackingDomains.setup.zoneHint": "The id of the zone with Cloudflare for SaaS turned on, from the zone's overview page. Use the zone this app's API is served from, or set API_BASE_URL first.",
   "trackingDomains.setup.tokenLabel": "API token",
   "trackingDomains.setup.tokenHint": "A token with Zone, SSL and Certificates, Edit on that zone. It is tested, then kept encrypted and never shown again.",
   "trackingDomains.setup.target": "CNAME target",

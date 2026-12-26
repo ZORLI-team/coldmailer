@@ -46,6 +46,7 @@ import {
   namesOf,
   plannedPeople,
   planPeople,
+  type DeletedAmong,
   settleCreated,
   settleInvented,
   type PeoplePlan,
@@ -56,6 +57,8 @@ export interface LinkContext {
   add(query: ScopedQuery<unknown>): void;
   /** Our own team's names, never kept as introductions (CR-130); none when left out. */
   readonly team?: () => Promise<readonly string[]>;
+  /** Which addresses belong to deleted people (CR-223); none when left out. */
+  readonly deleted?: DeletedAmong;
 }
 
 type MessageRow = Row<typeof messages>;
@@ -269,6 +272,7 @@ export async function linkMessage(
     addresses: parties.outsiders,
     makeCompanyFor: thread.companyId === null ? prospectDomain : null,
     names,
+    deleted: context.deleted,
   });
   linkThread(context, thread, plan, parties);
   const companyId =

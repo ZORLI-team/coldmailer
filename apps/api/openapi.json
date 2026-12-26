@@ -4642,7 +4642,7 @@
           "origin": {
             "type": "string",
             "enum": ["model", "reread", "agent"],
-            "description": "`model` when the workspace's model read it in a message we sent; `reread` when re-reading old sent mail found it; `agent` when an agent named it while reading a reply."
+            "description": "`model` on older rows, which the built-in AI of before read; `reread` when re-reading old sent mail found it; `agent` when an agent named it while reading a reply."
           },
           "status": { "type": "string", "enum": ["suggested", "kept", "dismissed"] },
           "decidedBy": { "type": ["string", "null"] },
@@ -9826,7 +9826,12 @@
             "minimum": 0,
             "description": "The zip's size, once ready."
           },
-          "failureCode": { "type": ["string", "null"] }
+          "failureCode": { "type": ["string", "null"] },
+          "file": {
+            "type": ["string", "null"],
+            "enum": ["ready", "not_yours", "gone", null],
+            "description": "Whether you can download the zip: `ready`; `not_yours`, since only who asked for it may, as it holds their own private mailboxes; or `gone`, deleted after EXPORT_RETENTION_DAYS or because a person was deleted. Null while it is not written, or when it failed."
+          }
         },
         "required": [
           "id",
@@ -9837,7 +9842,8 @@
           "tables",
           "rows",
           "bytes",
-          "failureCode"
+          "failureCode",
+          "file"
         ]
       },
       "DataExports": {
@@ -10343,6 +10349,51 @@
           },
           "409": {
             "description": "Already replayed, or there is no readable event to send.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/dead-letters/{id}": {
+      "delete": {
+        "operationId": "dismissDeadLetter",
+        "tags": ["events"],
+        "summary": "Dismiss a dead letter: its event is not sent again",
+        "x-permission": "dead_letters.replay",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "description": "`<event id>:<handler>`, as listed." },
+            "required": true,
+            "description": "`<event id>:<handler>`, as listed.",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": { "description": "The dead letter is gone; the audit log keeps what failed." },
+          "400": {
+            "description": "The id is not a dead letter id.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `dead_letters.replay` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such dead letter in this workspace.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -11637,7 +11688,7 @@
             }
           },
           "422": {
-            "description": "The recipient is the person who left, or left too.",
+            "description": "The recipient is the person who left, left too, or is no member here.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -18177,7 +18228,7 @@
         "operationId": "listAccountSuggestions",
         "tags": ["companies"],
         "summary": "List the commitments suggested from messages we sent that wait for a person",
-        "description": "The workspace's model reads each message we send for promises, prices and terms the fixed rules missed (CR-131). Reply drafts and the checker ignore a suggestion until it is kept. Only suggestions read in mailboxes you may read in full are listed.",
+        "description": "Promises, prices and terms the fixed rules missed (CR-131), named by an agent while it read a reply or found by re-reading old sent mail. Reply drafts and the checker ignore a suggestion until it is kept. Only suggestions read in mailboxes you may read in full are listed.",
         "x-permission": "resources.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
@@ -25729,6 +25780,7 @@
         "operationId": "downloadExport",
         "tags": ["data-rights"],
         "summary": "Download a ready export's zip (manifest.json and one JSON Lines file per table)",
+        "description": "Only who asked for the export may download it: it holds what is in their own private mailboxes. Anyone else is refused (`data_rights.export_not_yours`) and can ask for an export of their own.",
         "x-permission": "data.export",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "x-recent-sign-in": true,

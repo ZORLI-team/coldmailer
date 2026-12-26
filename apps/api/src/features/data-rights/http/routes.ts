@@ -41,7 +41,14 @@ const notFound = errorResponse("No export with this id in the workspace.");
 
 type ExportRow = NonNullable<Awaited<ReturnType<typeof exportOf>>>;
 
-function exportView(row: ExportRow) {
+/** Whether this member can have the zip: it holds the private mailboxes of who asked for it (CR-223). */
+function fileOf(row: ExportRow, userId: string) {
+  if (row.status !== "ready") return null;
+  if (row.objectKey === null) return "gone" as const;
+  return row.requestedBy === userId ? ("ready" as const) : ("not_yours" as const);
+}
+
+function exportView(row: ExportRow, userId: string) {
   return {
     id: row.id,
     status: row.status,
@@ -52,6 +59,7 @@ function exportView(row: ExportRow) {
     rows: row.rows,
     bytes: row.bytes,
     failureCode: row.failureCode,
+    file: fileOf(row, userId),
   };
 }
 
@@ -87,7 +95,7 @@ export const requestExportRoute = defineRoute({
       { ...context.member, correlationId: context.correlationId },
       context.logger,
     );
-    return c.json(exportView(await foundExport(context, id)), 202);
+    return c.json(exportView(await foundExport(context, id), context.member.userId), 202);
   },
 });
 
@@ -108,7 +116,7 @@ export const listExportsRoute = defineRoute({
   handler: async (c) => {
     const context = await dataRightsOf(c);
     const rows = await latestExports(context.runtime.db, context.member.workspaceId);
-    return c.json({ items: rows.map(exportView) }, 200);
+    return c.json({ items: rows.map((row) => exportView(row, context.member.userId)) }, 200);
   },
 });
 
@@ -130,7 +138,10 @@ export const getExportRoute = defineRoute({
   }),
   handler: async (c) => {
     const context = await dataRightsOf(c);
-    return c.json(exportView(await foundExport(context, c.req.valid("param").id)), 200);
+    return c.json(
+      exportView(await foundExport(context, c.req.valid("param").id), context.member.userId),
+      200,
+    );
   },
 });
 
@@ -143,6 +154,8 @@ export const downloadExportRoute = defineRoute({
     operationId: "downloadExport",
     tags: ["data-rights"],
     summary: "Download a ready export's zip (manifest.json and one JSON Lines file per table)",
+    description:
+      "Only who asked for the export may download it: it holds what is in their own private mailboxes. Anyone else is refused (`data_rights.export_not_yours`) and can ask for an export of their own.",
     request: { params: exportParamsSchema },
     responses: {
       200: {
@@ -158,6 +171,8 @@ export const downloadExportRoute = defineRoute({
   handler: async (c) => {
     const context = await dataRightsOf(c);
     const row = await foundExport(context, c.req.valid("param").id);
+    if (row.requestedBy !== context.member.userId)
+      throw new AppError(DATA_RIGHTS_ERRORS.exportNotYours);
     const object = row.objectKey === null ? null : await context.blobs.get(row.objectKey);
     if (row.status !== "ready" || object === null)
       throw new AppError(DATA_RIGHTS_ERRORS.exportNotReady, { details: { status: row.status } });

@@ -225,6 +225,9 @@ describe("member-leave transfers", () => {
       body: JSON.stringify({ fromUserId: from, toUserId: to }),
     });
     expect((await t.as(t.admin, "/v1/ownership/transfers", body(t.member._id))).status).toBe(422);
+    // CR-223: only someone in the workspace can own what is in it.
+    const stranger = await t.as(t.admin, "/v1/ownership/transfers", body("f".repeat(24)));
+    expect(stranger.status).toBe(422);
     const moved = await t.as(t.admin, "/v1/ownership/transfers", body(t.colleague._id));
     expect(moved.status).toBe(200);
     const answer = await moved.json<{

@@ -1,11 +1,14 @@
 // T-013: first-run setup on local D1 and KV with a fake BuildBase (F-009).
 import { SETUP_TOKEN_MIN_CHARACTERS } from "@ce/core/constants";
-import { AppError } from "@ce/core/errors";
+import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import { newId } from "@ce/core/ids";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { CONFIGURED } from "../../http/fixtures/http.ts";
 import { instanceAudit, setupFor, storedText, useSetupHarness } from "./fixtures/setup.ts";
+import { createEventRuntime } from "../../events/runtime.ts";
+import { createVault } from "../vault/index.ts";
+import { BUILDBASE_CLIENT_SECRET, savedSecret, withSecrets } from "./secrets.ts";
 import { setupConfigSource } from "./worker.ts";
 import { checkRecoveryToken, checkSetupToken, sameToken } from "./token.ts";
 import { setupStateSchema } from "./state.ts";
@@ -155,6 +158,24 @@ describe("the first admin needs the setup code (D-024)", () => {
     expect(state.instanceAdmins).toEqual([]);
     expect(state.tokenRetiredAt).toBeNull();
     expect(await setup.claimFirstAdmin("usr_owner", newId("cor"), harness.setupToken)).toBe(true);
+  });
+});
+
+describe("saving details over older ones", () => {
+  it("CR-223 when the details cannot be saved, the secrets of before come back", async () => {
+    const vault = createVault({
+      db: createEventRuntime(env).db,
+      env: { MASTER_KEY: harness.workerEnv.MASTER_KEY },
+      now: () => Date.now(),
+    });
+    const change = { actor: "test", correlationId: newId("cor") };
+    await setupFor(harness).saveBuildBase(harness.credentials(), { via: "token" }, RETURN_URL);
+    const failed = withSecrets(vault, { [BUILDBASE_CLIENT_SECRET]: "fake-new" }, change, () =>
+      Promise.reject(new AppError(CORE_ERRORS.conflict)),
+    );
+    await expect(failed).rejects.toMatchObject({ code: CORE_ERRORS.conflict.code });
+    const { clientSecret } = harness.credentials();
+    expect((await savedSecret(vault, BUILDBASE_CLIENT_SECRET)) === clientSecret).toBe(true);
   });
 });
 

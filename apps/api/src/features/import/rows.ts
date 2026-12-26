@@ -60,7 +60,9 @@ export interface Candidates {
 }
 
 const EMAIL = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[^@\s]+$/;
-const FIRST_NUMBER = /\d[\d,.\s]*/;
+/** A whole number, its thousands parted or not, and what follows it when that makes it another number. */
+const FIRST_NUMBER = /(\d{1,3}(?:[,.\s]\d{3})+(?!\d)|\d+)([.,]\d+)?\s?([kKmM](?![a-zA-Z]))?/;
+const TIMES: Readonly<Record<string, number>> = { k: 1000, m: 1_000_000 };
 
 export function skip(row: number, part: ImportSkip["part"], reason: SkipReason): ImportSkip {
   return { row, part, reason };
@@ -73,11 +75,13 @@ export function normalizeEmail(value: string): string | null {
   return normalizeDomain(email.slice(email.lastIndexOf("@") + 1)) === null ? null : email;
 }
 
-/** "About 40", "1,200" or "11-50" as the first whole number, or null. */
+/** "About 40", "1,200", "1.5k" or "11-50" as the first whole number, or null. */
 export function employeesOf(value: string): number | null {
   const match = FIRST_NUMBER.exec(value);
   if (match === null) return null;
-  const number = Number.parseInt(match[0].replace(/[,.\s]/g, ""), 10);
+  const [, whole = "", part = "", unit = ""] = match;
+  const typed = Number(`${whole.replace(/[,.\s]/g, "")}${part.replace(",", ".")}`);
+  const number = Math.round(typed * (TIMES[unit.toLowerCase()] ?? 1));
   return Number.isSafeInteger(number) ? number : null;
 }
 
@@ -92,6 +96,8 @@ class Collector {
   readonly companies = new Map<string, CompanyCandidate>();
   readonly contacts: ContactCandidate[] = [];
   readonly emails = new Set<string>();
+  /** People given without an address, by company and name (CR-223). */
+  readonly names = new Set<string>();
   readonly skipped: ImportSkip[] = [];
 
   addCompany(candidate: CompanyCandidate, hasPerson: boolean): void {
@@ -104,6 +110,15 @@ class Collector {
       this.skipped.push(skip(candidate.row, "contact", "duplicate_in_file"));
       return;
     }
+    const named =
+      candidate.email === null && candidate.name !== null
+        ? `${candidate.domain}:${candidate.name.trim().toLowerCase()}`
+        : null;
+    if (named !== null && this.names.has(named)) {
+      this.skipped.push(skip(candidate.row, "contact", "duplicate_in_file"));
+      return;
+    }
+    if (named !== null) this.names.add(named);
     if (candidate.email !== null) this.emails.add(candidate.email);
     this.contacts.push(candidate);
   }

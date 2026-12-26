@@ -22,7 +22,13 @@ import {
 import { useState } from "react";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { formatMoment } from "../../../../lib/format.ts";
-import { useDeadLetters, useReplay, type DeadLetter, type DeadLetterStatus } from "../queries.ts";
+import {
+  useDeadLetters,
+  useDismiss,
+  useReplay,
+  type DeadLetter,
+  type DeadLetterStatus,
+} from "../queries.ts";
 import { evw } from "./messages.ts";
 
 const STATUSES = [
@@ -35,11 +41,14 @@ function ReplayCell({
   letter,
   canReplay,
   replay,
+  dismiss,
 }: {
   letter: DeadLetter;
   canReplay: boolean;
   replay: ReturnType<typeof useReplay>;
+  dismiss: ReturnType<typeof useDismiss>;
 }) {
+  const event = letter.eventType ?? letter.eventId;
   if (letter.replayedAt !== null)
     return (
       <span className="ui-small">
@@ -47,13 +56,30 @@ function ReplayCell({
       </span>
     );
   if (!letter.replayable)
-    return <span className="ui-small">{evw("events.dead.notReplayable")}</span>;
+    return (
+      <>
+        <span className="ui-small">{evw("events.dead.notReplayable")}</span>
+        {canReplay ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            busy={dismiss.isPending && dismiss.variables.path.id === letter.id}
+            aria-label={evw("events.dead.dismissOne", { event, handler: letter.handler })}
+            onClick={() => {
+              dismiss.mutate({ path: { id: letter.id } });
+            }}
+          >
+            {evw("events.dead.dismiss")}
+          </Button>
+        ) : null}
+      </>
+    );
   if (!canReplay) return null;
-  const event = letter.eventType ?? letter.eventId;
   return (
     <Button
       variant="secondary"
       size="sm"
+      busy={replay.isPending && replay.variables.path.id === letter.id}
       disabled={replay.isPending}
       aria-label={evw("events.dead.replayOne", { event, handler: letter.handler })}
       onClick={() => {
@@ -76,6 +102,7 @@ export function DeadLetters({ canReplay }: { canReplay: boolean }) {
   const [status, setStatus] = useState<DeadLetterStatus>("unresolved");
   const letters = useDeadLetters(status, true);
   const replay = useReplay();
+  const dismiss = useDismiss();
   let body;
   if (letters.isPending) body = <Loading shape="list" label={evw("events.loading")} />;
   else if (letters.isError) body = <ApiProblem area="events" error={letters.error} />;
@@ -115,7 +142,12 @@ export function DeadLetters({ canReplay }: { canReplay: boolean }) {
                 <TableStack primary={letter.errorCode} secondary={letter.errorMessage} />
               </TableCell>
               <TableCell>
-                <ReplayCell letter={letter} canReplay={canReplay} replay={replay} />
+                <ReplayCell
+                  letter={letter}
+                  canReplay={canReplay}
+                  replay={replay}
+                  dismiss={dismiss}
+                />
               </TableCell>
             </TableRow>
           ))}
@@ -133,7 +165,7 @@ export function DeadLetters({ canReplay }: { canReplay: boolean }) {
         onValueChange={setStatus}
       />
       {body}
-      <ApiProblem area="events" error={replay.error} />
+      <ApiProblem area="events" error={replay.error ?? dismiss.error} />
     </section>
   );
 }

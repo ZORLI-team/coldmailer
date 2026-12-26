@@ -2,10 +2,14 @@
 // (key, title, what it means to the AI, the records they apply to, their
 // type), change, archive and restore them; keys are lower snake_case and
 // unique per kind of record; members read them. Fake values only.
+import { ATTRIBUTES_MAX } from "@ce/core/constants";
+import { newId } from "@ce/core/ids";
+import { attributeDefinitions } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import {
   api,
   CURRENCY,
+  db,
   json,
   useAttributes,
   workspaceWithCompany,
@@ -71,5 +75,33 @@ describe("attribute definitions", () => {
       200,
     );
     expect(listed.items.map((each) => each.key)).toEqual(["price_quote_currency"]);
+  });
+
+  it("CR-223 archived attributes take no place, their key is named as archived, and restoring needs a free place", async () => {
+    const { owner, workspaceId } = await workspaceWithCompany();
+    const old = await json<Attribute>(await api("POST", "/v1/attributes", owner, CURRENCY), 201);
+    await json(await api("POST", `/v1/attributes/${old.id}/archive`, owner), 200);
+    const taken = await api("POST", "/v1/attributes", owner, CURRENCY);
+    expect(taken.status).toBe(409);
+    expect(await taken.json()).toMatchObject({ error: { code: "attribute.key_archived" } });
+
+    const database = db();
+    const row = { title: "Tier", description: "The tier.", appliesTo: "company" as const };
+    const filled = Array.from({ length: ATTRIBUTES_MAX - 1 }, (_, index) => ({
+      ...row,
+      id: newId("atr"),
+      key: `tier_${String(index)}`,
+      valueType: "text" as const,
+      choices: null,
+      changedBy: "usr_owner",
+    }));
+    for (let at = 0; at < filled.length; at += 5)
+      await database.batch([
+        database.forWorkspace(workspaceId).insert(attributeDefinitions, filled.slice(at, at + 5)),
+      ]);
+    const last = await api("POST", "/v1/attributes", owner, { ...CURRENCY, key: "last_one" });
+    expect(last.status).toBe(201);
+    const back = await api("POST", `/v1/attributes/${old.id}/restore`, owner);
+    expect(await back.json()).toMatchObject({ error: { code: "attribute.too_many" } });
   });
 });

@@ -126,6 +126,13 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Fixed
 
+- Privacy, accounts and the platform work as they should (CR-223).
+  - An export can hold private mail of the person who asked for it, so only they can download it. Deleting a person also deletes notes, research and export files that name them, and later mail does not add them again.
+  - One webhook endpoint that does not answer no longer delays the webhooks of other workspaces. A meeting cancelled before its booking arrives is not booked.
+  - An archived workspace's tracking domain keeps serving unsubscribe links for 90 days. Connecting a Cloudflare zone that would shut you out of the API is refused.
+  - A failed event that can no longer be read can be dismissed under **Settings**, **Event log**. Alerts no longer miss a failure when a check runs late.
+  - The app keeps working for a while when BuildBase does not answer. Archived attributes no longer count toward the limit, and an import reads sizes such as "1.5k".
+  - API: `file` on exports, `DELETE /v1/dead-letters/{id}`. Self-hosters: if your API is not on the zone you use for tracking domains, set `API_BASE_URL` before you connect it again.
 - Review, research and contacts work as they should (CR-222).
   - Someone who has a first email for two personas shows each one. Before, Review could open and approve the wrong one.
   - An email that is too long, has too many links or was sent already is refused when you approve it, with the reason. Before, its sequence stopped later.

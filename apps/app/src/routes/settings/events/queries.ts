@@ -3,7 +3,13 @@
  * AC-F005-4): the workspace's events, newest first, its dead letters, and
  * sending one again, which refreshes both lists once it lands.
  */
-import { useListDeadLetters, useListEvents, useReplayDeadLetter, type Schemas } from "@ce/client";
+import {
+  useDismissDeadLetter,
+  useListDeadLetters,
+  useListEvents,
+  useReplayDeadLetter,
+  type Schemas,
+} from "@ce/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useWorkspaceChosen } from "../../../lib/workspace-chosen.ts";
 
@@ -33,6 +39,13 @@ export function useReplay() {
         queryClient.invalidateQueries({ queryKey: ["listDeadLetters"] }),
         queryClient.invalidateQueries({ queryKey: ["listEvents"] }),
       ]),
+  });
+}
+
+export function useDismiss() {
+  const queryClient = useQueryClient();
+  return useDismissDeadLetter({
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["listDeadLetters"] }),
   });
 }
 

@@ -12,6 +12,11 @@ export const ATTRIBUTE_ERRORS = Object.freeze({
     status: 409,
     description: "Another attribute for the same kind of record already has this key.",
   }),
+  keyArchived: defineErrorCode("attribute.key_archived", {
+    kind: "permanent",
+    status: 409,
+    description: "An archived attribute has this key. Restore it, or pick another key.",
+  }),
   tooMany: defineErrorCode("attribute.too_many", {
     kind: "permanent",
     status: 422,

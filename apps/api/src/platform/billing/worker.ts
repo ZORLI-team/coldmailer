@@ -10,7 +10,8 @@
  * Tests replace any part with `setBillingOverrides` (a mode, a BuildBase
  * over the fake, the id lookup, the clock).
  */
-import type { Id } from "@ce/core/ids";
+import { toAppError } from "@ce/core/errors";
+import { newId, type Id } from "@ce/core/ids";
 import { createLogger } from "@ce/core/logger";
 import type { WorkerBindings } from "../../config/env.ts";
 import { workerEnv } from "../../config/index.ts";
@@ -81,6 +82,11 @@ export function workerBilling(): Billing {
   let buildBase: Promise<BuildBaseBilling> | undefined;
   return createBilling({
     now,
+    notClosed: (error, work) => {
+      const { code, kind } = toAppError(error);
+      const logger = createLogger({ correlationId: newId("cor"), fields: { job: "billing" } });
+      logger.warn("credit hold not closed", { ...work, code, kind });
+    },
     mode: async () => current.mode ?? (await modeOn(await workerEnv(), now)),
     buildBase: () =>
       (buildBase ??=
