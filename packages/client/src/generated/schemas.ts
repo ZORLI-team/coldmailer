@@ -2463,7 +2463,10 @@ export type ImportPreview = {
   companies: number;
   /** New people the import would add. */
   contacts: number;
+  /** The first 2000 rows left out, each with its reason. */
   skipped: ImportSkip[];
+  /** How many rows were left out. */
+  skippedCount: number;
 };
 
 /** Which column (0 for the first) feeds each field. Without it, columns are guessed from their headers. */
@@ -2535,7 +2538,15 @@ export type Import = {
   rows: number;
   companiesAdded: number;
   contactsAdded: number;
+  /** The first 2000 rows left out, each with its reason. */
   skipped: ImportSkip[];
+  /** How many rows were left out. */
+  skippedCount: number;
+  /** A file of many rows is imported in the background: `running` until its last part is in. What a `failed` one added stays; import the file again for the rest. */
+  status: "running" | "done" | "failed";
+  /** How many of `rows` it has been through. */
+  rowsDone: number;
+  failureCode: string | null;
   importedBy: string;
   importedAt: number;
 };

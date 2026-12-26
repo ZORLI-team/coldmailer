@@ -5,6 +5,7 @@ import {
   IMPORT_CSV_MAX_CHARACTERS,
   IMPORT_FIELD_MAX_CHARACTERS,
   IMPORT_ROWS_MAX,
+  IMPORT_SKIPS_KEPT,
 } from "@ce/core/constants";
 import { COMPANY_STAGES } from "@ce/core/places";
 import { idPattern } from "@ce/core/ids";
@@ -12,7 +13,7 @@ import { SCHEDULING_PROVIDERS } from "@ce/core/kinds";
 import { z } from "@hono/zod-openapi";
 import { ownSignalSeenSchema, siteSignalSchema } from "../../site-signals/index.ts";
 import { IMPORT_FIELDS } from "../fields.ts";
-import { SKIP_REASONS } from "../rows.ts";
+import { SKIP_REASONS } from "../skip-reasons.ts";
 import { contactSchema } from "./contact-schema.ts";
 import { listAnswer, itemFields } from "../../../http/lists/index.ts";
 
@@ -87,6 +88,9 @@ export const skipSchema = z
   })
   .openapi("ImportSkip");
 
+const SKIPS = `The first ${String(IMPORT_SKIPS_KEPT)} rows left out, each with its reason.`;
+const skippedCount = z.number().int().openapi({ description: "How many rows were left out." });
+
 export const previewSchema = z
   .object({
     columns: z.array(
@@ -96,7 +100,8 @@ export const previewSchema = z
     rows: z.number().int(),
     companies: z.number().int().openapi({ description: "New companies the import would add." }),
     contacts: z.number().int().openapi({ description: "New people the import would add." }),
-    skipped: z.array(skipSchema),
+    skipped: z.array(skipSchema).openapi({ description: SKIPS }),
+    skippedCount,
   })
   .openapi("ImportPreview");
 
@@ -111,7 +116,14 @@ export const importSchema = z
     rows: z.number().int(),
     companiesAdded: z.number().int(),
     contactsAdded: z.number().int(),
-    skipped: z.array(skipSchema),
+    skipped: z.array(skipSchema).openapi({ description: SKIPS }),
+    skippedCount,
+    status: z.enum(["running", "done", "failed"]).openapi({
+      description:
+        "A file of many rows is imported in the background: `running` until its last part is in. What a `failed` one added stays; import the file again for the rest.",
+    }),
+    rowsDone: z.number().int().openapi({ description: "How many of `rows` it has been through." }),
+    failureCode: z.string().nullable(),
     importedBy: z.string(),
     importedAt: z.number().int(),
   })

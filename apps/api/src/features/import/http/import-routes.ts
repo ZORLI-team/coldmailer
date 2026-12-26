@@ -7,6 +7,7 @@
  */
 import { itemsOf } from "../../../http/lists/index.ts";
 import { createRoute } from "@hono/zod-openapi";
+import { IMPORT_ROWS_MAX } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import { CAMPAIGNS_LAUNCH, RESOURCES_READ } from "@ce/core/permissions";
 import { jsonResponse, jsonBody, signInRefusals } from "../../../http/routes/platform/responses.ts";
@@ -14,7 +15,7 @@ import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { IMPORT_ERRORS } from "../errors.ts";
 import { previewImport, runImport } from "../importing.ts";
-import type { SkipReason } from "../rows.ts";
+import type { SkipReason } from "../skip-reasons.ts";
 import { findImport, recentImports } from "../store.ts";
 import { importsOf } from "./context.ts";
 import {
@@ -70,6 +71,7 @@ export const runImportRoute = defineRoute({
     operationId: "runImport",
     tags: TAGS,
     summary: "Import companies and people from a CSV or a domain list",
+    description: `Up to ${String(IMPORT_ROWS_MAX)} rows are in when this answers. A longer file is imported in the background: the answer's \`status\` is \`running\`; read \`getImport\` until it is \`done\` or \`failed\`.`,
     request: { body },
     responses: {
       201: jsonResponse(
@@ -85,7 +87,16 @@ export const runImportRoute = defineRoute({
   handler: async (c) => {
     const { member, db, runtime } = await importsOf(c);
     const saved = await runImport(
-      { db, newId: runtime.newId, workspaceId: member.workspaceId, userId: member.userId },
+      {
+        db,
+        runtime,
+        logger: c.get("logger"),
+        blobs: c.env.BLOBS,
+        newId: runtime.newId,
+        workspaceId: member.workspaceId,
+        userId: member.userId,
+        correlationId: c.get("correlationId"),
+      },
       c.req.valid("json"),
     );
     return c.json(importView(saved), 201);

@@ -6,7 +6,11 @@
  * and every first email waits in the review queue for a person.
  */
 import { COMPANY_SIZES } from "@ce/core/company-directory";
-import { DIRECTORY_KINDS_MAX, DIRECTORY_KINDS_SHOWN_MAX } from "@ce/core/constants";
+import {
+  DIRECTORY_KINDS_MAX,
+  DIRECTORY_KINDS_SHOWN_MAX,
+  IMPORT_ROWS_MAX,
+} from "@ce/core/constants";
 import { idPattern } from "@ce/core/ids";
 import { COMPANY_STAGES } from "@ce/core/places";
 import { z } from "zod";
@@ -161,8 +165,7 @@ export const previewImportTool = defineOutreachTool({
 export const importCompaniesTool = defineOutreachTool({
   name: "import_companies",
   title: "Import companies",
-  description:
-    "Imports companies and people from CSV text, a domain list or companies you found (preview_import first). Sends no email and costs no credits; researching the companies later does in hosted mode, and every first email waits in the review queue for a person.",
+  description: `Imports companies and people from CSV text, a domain list or companies you found (preview_import first). More than ${String(IMPORT_ROWS_MAX)} rows go on in the background: when the answer's status is \`running\`, read get_import until it is \`done\`. Sends no email and costs no credits; researching the companies later does in hosted mode, and every first email waits in the review queue for a person.`,
   access: "write",
   input: z.object({ workspaceId: workspaceField, import: importField }),
   run: async ({ import: rows }, api) =>

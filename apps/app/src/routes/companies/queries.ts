@@ -8,11 +8,15 @@ import {
   useGetCompany,
   useListCompanies,
   usePreviewImport,
+  useGetImport,
   useRunImport,
   useUpdateContact,
   type Schemas,
 } from "@ce/client";
 import { useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { IMPORT_PROGRESS_REFRESH_SECONDS } from "@ce/core/constants";
+import { MS_PER_SECOND } from "@ce/core/time";
 import type { CompanyStage } from "../../components/places/stages.ts";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
 import { pageFrom } from "../../lib/next-pages.ts";
@@ -89,6 +93,38 @@ export function usePersonSave() {
   });
 }
 
+const IMPORT_CHANGES = [
+  "listCompanies",
+  "countPlaces",
+  "listPeople",
+  "listImports",
+  "getCompany",
+  "getPersonaResearch",
+  "listNewPeople",
+];
+
+/** The import as it stands: a large one is read again while the queue works on it (CR-232). */
+export function useImportProgress(started: ImportResult) {
+  const queryClient = useQueryClient();
+  const progress = useGetImport(
+    { path: { id: started.id } },
+    {
+      enabled: started.status === "running",
+      refetchInterval: ({ state }) =>
+        state.data === undefined || state.data.status === "running"
+          ? IMPORT_PROGRESS_REFRESH_SECONDS * MS_PER_SECOND
+          : false,
+    },
+  );
+  const current = progress.data ?? started;
+  const { rowsDone } = current;
+  useEffect(() => {
+    if (rowsDone === 0) return;
+    for (const key of IMPORT_CHANGES) void queryClient.invalidateQueries({ queryKey: [key] });
+  }, [queryClient, rowsDone]);
+  return current;
+}
+
 export function useImportSteps() {
   const queryClient = useQueryClient();
   return {
@@ -96,15 +132,7 @@ export function useImportSteps() {
     run: useRunImport({
       onSuccess: () =>
         Promise.all(
-          [
-            "listCompanies",
-            "countPlaces",
-            "listPeople",
-            "listImports",
-            "getCompany",
-            "getPersonaResearch",
-            "listNewPeople",
-          ].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
+          IMPORT_CHANGES.map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
         ),
     }),
   };

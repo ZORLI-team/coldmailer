@@ -50,6 +50,27 @@ export function preview(overrides: Record<string, unknown> = {}) {
     companies: 1,
     contacts: 1,
     skipped: [{ row: 2, part: "company", reason: "invalid_domain" }],
+    skippedCount: 1,
+    ...overrides,
+  };
+}
+
+export function importResult(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "cor_01JD0000000000000000000009",
+    source: "csv",
+    fileName: "agencies.csv",
+    mapping: { company_name: "Company", domain: "Website" },
+    rows: 2,
+    companiesAdded: 1,
+    contactsAdded: 1,
+    skipped: [{ row: 2, part: "company", reason: "invalid_domain" }],
+    skippedCount: 1,
+    status: "done",
+    rowsDone: 2,
+    failureCode: null,
+    importedBy: "u1",
+    importedAt: NOW,
     ...overrides,
   };
 }
@@ -91,19 +112,7 @@ export function companyRoutes(extra: Routes = {}): Routes {
         meeting: null,
       }),
     [PREVIEW]: () => json(200, preview()),
-    [RUN]: () =>
-      json(201, {
-        id: "cor_01JD0000000000000000000009",
-        source: "csv",
-        fileName: "agencies.csv",
-        mapping: { company_name: "Company", domain: "Website" },
-        rows: 2,
-        companiesAdded: 1,
-        contactsAdded: 1,
-        skipped: [{ row: 2, part: "company", reason: "invalid_domain" }],
-        importedBy: "u1",
-        importedAt: NOW,
-      }),
+    [RUN]: () => json(201, importResult()),
     ...extra,
   };
 }

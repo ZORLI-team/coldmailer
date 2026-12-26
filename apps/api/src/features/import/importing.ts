@@ -2,15 +2,16 @@
  * The two steps of an import (AC-F036-1, AC-F036-2): the preview reads the
  * file or list, guesses the column mapping (or checks the one given) and
  * says what would be added and what skipped, with reasons, saving nothing;
- * the import does the same and saves it. A preview of a file with no domain
+ * the import does the same and saves it, in the background when it has
+ * more than IMPORT_ROWS_MAX rows (CR-232). A preview of a file with no domain
  * or email column reports every row without a domain, so the person can
  * pick the column; the import refuses it. CSV columns beyond
  * IMPORT_COLUMNS_MAX are refused.
  */
-import { IMPORT_COLUMNS_MAX } from "@ce/core/constants";
+import { IMPORT_COLUMNS_MAX, IMPORT_ROWS_MAX } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import type { Id, IdFactory } from "@ce/core/ids";
-import type { Database, ImportSkip, ImportSource } from "@ce/db";
+import type { Database, ImportSkip } from "@ce/db";
 import { parseCsv, type CsvTable } from "./csv.ts";
 import { IMPORT_ERRORS } from "./errors.ts";
 import { checkMapping, guessMapping, mappingByHeader, type ColumnMapping } from "./fields.ts";
@@ -22,7 +23,8 @@ import {
   type Candidates,
   type FoundCompany,
 } from "./rows.ts";
-import { saveImport, type ImportRow } from "./store.ts";
+import { startLargeImport, type LargeImportContext } from "./background.ts";
+import { saveImport, skipsOf, type ImportRecord, type ImportRow } from "./store.ts";
 
 export type ImportInput =
   | {
@@ -49,7 +51,9 @@ export interface ImportPreview {
   readonly rows: number;
   readonly companies: number;
   readonly contacts: number;
+  /** The first IMPORT_SKIPS_KEPT of them. */
   readonly skipped: readonly ImportSkip[];
+  readonly skippedCount: number;
 }
 
 interface Read {
@@ -106,25 +110,24 @@ export async function previewImport(
     rows,
     companies: plan.companies.length,
     contacts: plan.contacts.length,
-    skipped: plan.skipped,
+    ...skipsOf(plan.skipped),
   };
 }
 
-export interface ImportContext {
+export interface ImportContext extends LargeImportContext {
   readonly db: Database;
   readonly newId: IdFactory;
-  readonly workspaceId: Id<"ws">;
-  readonly userId: string;
 }
 
 export async function runImport(context: ImportContext, input: ImportInput): Promise<ImportRow> {
   const { table, mapping, rows, candidates } = read(input, true);
-  const plan = await planImport(context.db, context.workspaceId, candidates);
-  const source: ImportSource = input.source;
-  return await saveImport(context, plan, {
-    source,
+  const record: ImportRecord = {
+    source: input.source,
     fileName: input.source === "csv" ? input.fileName : null,
     mapping: table === null ? null : mappingByHeader(mapping, table.headers),
     rows,
-  });
+  };
+  if (rows > IMPORT_ROWS_MAX) return await startLargeImport(context, candidates, record);
+  const plan = await planImport(context.db, context.workspaceId, candidates);
+  return await saveImport(context, plan, record);
 }

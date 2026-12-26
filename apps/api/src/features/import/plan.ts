@@ -17,7 +17,8 @@ import {
   inJsonList,
 } from "@ce/db";
 import { suppressedAmong } from "../suppression/index.ts";
-import { slices } from "./chunks.ts";
+import { IMPORT_ROWS_MAX } from "@ce/core/constants";
+import { partsOf } from "./chunks.ts";
 import { doNotContactLists, type DoNotContactLists } from "./dnc.ts";
 import { skip, type Candidates, type CompanyCandidate, type ContactCandidate } from "./rows.ts";
 
@@ -35,7 +36,7 @@ async function existingDomains(db: Database, workspaceId: Id<"ws">, domains: rea
   const found = new Map<string, Id<"co">>();
   const archived = new Set<string>();
   const workspace = db.forWorkspace(workspaceId);
-  for (const slice of slices(domains)) {
+  for (const slice of partsOf(domains, IMPORT_ROWS_MAX)) {
     const rows = await workspace.select(companies, {
       where: inJsonList(companies.domain, slice),
       limit: slice.length,
@@ -55,7 +56,7 @@ async function existingDomains(db: Database, workspaceId: Id<"ws">, domains: rea
 async function existingNames(db: Database, workspaceId: Id<"ws">, companyIds: readonly string[]) {
   const found = new Set<string>();
   const workspace = db.forWorkspace(workspaceId);
-  for (const slice of slices([...new Set(companyIds)])) {
+  for (const slice of partsOf([...new Set(companyIds)], IMPORT_ROWS_MAX)) {
     const rows = await workspace.select(contacts, {
       where: and(inJsonList(contacts.companyId, slice), isNull(contacts.email)),
     });
@@ -69,7 +70,7 @@ const nameKey = (companyId: string, name: string) => `${companyId}:${name.trim()
 async function existingEmails(db: Database, workspaceId: Id<"ws">, emails: readonly string[]) {
   const found = new Set<string>();
   const workspace = db.forWorkspace(workspaceId);
-  for (const slice of slices(emails)) {
+  for (const slice of partsOf(emails, IMPORT_ROWS_MAX)) {
     const rows = await workspace.select(contacts, {
       where: inJsonList(contacts.email, slice),
       limit: slice.length,
@@ -85,7 +86,10 @@ export async function planImport(
   candidates: Candidates,
   lists: DoNotContactLists = doNotContactLists,
 ): Promise<ImportPlan> {
-  const domains = candidates.companies.map((company) => company.domain);
+  // People may join a company an earlier part of their file added (CR-232).
+  const domains = [
+    ...new Set([...candidates.companies, ...candidates.contacts].map(({ domain }) => domain)),
+  ];
   const emails = candidates.contacts.flatMap((contact) =>
     contact.email === null ? [] : [contact.email],
   );

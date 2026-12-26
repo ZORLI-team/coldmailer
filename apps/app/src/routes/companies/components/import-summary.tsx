@@ -9,6 +9,7 @@ export interface ImportCounts {
   readonly companies: number;
   readonly contacts: number;
   readonly skipped: readonly ImportSkip[];
+  readonly skippedCount: number;
 }
 
 export function ImportSummary({ counts, done }: { counts: ImportCounts; done: boolean }) {
@@ -30,12 +31,17 @@ export function ImportSummary({ counts, done }: { counts: ImportCounts; done: bo
           </StatusChip>
         </li>
         <li>
-          <StatusChip tone={counts.skipped.length === 0 ? "neutral" : "caution"}>
-            {cow("companies.summary.skipped", { count: counts.skipped.length })}
+          <StatusChip tone={counts.skippedCount === 0 ? "neutral" : "caution"}>
+            {cow("companies.summary.skipped", { count: counts.skippedCount })}
           </StatusChip>
         </li>
       </ul>
       <p className="ui-small">{cow("companies.summary.rows", { rows: counts.rows })}</p>
+      {counts.skippedCount > counts.skipped.length ? (
+        <p className="ui-small">
+          {cow("companies.summary.firstSkipped", { count: counts.skipped.length })}
+        </p>
+      ) : null}
       <SkippedRows skipped={counts.skipped} />
     </section>
   );

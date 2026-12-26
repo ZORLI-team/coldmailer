@@ -1,4 +1,5 @@
 /** How companies, people and imports are answered (F-036). */
+import { IMPORT_ROWS_MAX } from "@ce/core/constants";
 import { placeOf, type CompanyStage } from "@ce/core/places";
 import type { z } from "@hono/zod-openapi";
 import type { MeetingRow } from "../../bookings/record.ts";
@@ -109,6 +110,10 @@ export function importView(row: ImportRow): z.infer<typeof importSchema> {
       ...entry,
       reason: entry.reason as z.infer<typeof importSchema>["skipped"][number]["reason"],
     })),
+    skippedCount: row.skippedCount ?? row.skipped.length,
+    status: row.status,
+    rowsDone: row.partsDone === row.parts ? row.rows : row.partsDone * IMPORT_ROWS_MAX,
+    failureCode: row.failureCode,
     importedBy: row.importedBy,
     importedAt: row.createdAt,
   };

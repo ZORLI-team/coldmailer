@@ -83,6 +83,7 @@ import { retentionRescheduler } from "../../features/tracking/retention-change.t
 import { WEBHOOK_EVENT_TYPES, webhookDeliverer } from "../../features/webhooks-out/index.ts";
 import { closedContactGuard, triageOutcomes } from "../../features/contacts/outcomes/index.ts";
 import { enrollmentGuards } from "../../features/sequences/guards.ts";
+import { importFinisher, importPartSaver } from "../../features/import/index.ts";
 import { exportWriter } from "../../features/data-rights/index.ts";
 import { quietNudger, quietWatcher } from "../../features/tasks/nudges/handlers.ts";
 import {
@@ -262,6 +263,10 @@ export const handlers = createHandlerRegistry()
   .on("tracking.open_recorded", trackingClassifier())
   .on("tracking.click_recorded", trackingClassifier())
   .on("triage.completed", replyUpgrader())
+  // Large imports (CR-232): a part at a time, then what is left of the file goes.
+  .on("import.requested", importPartSaver())
+  .on("import.continued", importPartSaver())
+  .on("import.completed", importFinisher())
   // Data rights (T-065): the export job.
   .on("export.requested", exportWriter());
 

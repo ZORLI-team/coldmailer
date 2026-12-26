@@ -3,7 +3,7 @@
 // workspace's companies and people deduped, skipped rows reported with
 // reasons (AC-F036-1), and each route behind its key (docs/permissions.md).
 // Suppressed addresses and do-not-contact domains: filters.test.ts.
-import { IMPORT_ROWS_MAX } from "@ce/core/constants";
+import { IMPORT_FILE_ROWS_MAX, IMPORT_ROWS_MAX } from "@ce/core/constants";
 import { companies, contacts, imports } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import {
@@ -235,7 +235,7 @@ describe("imports", () => {
     expect(await open.json()).toMatchObject({ error: { code: "import.csv_unreadable" } });
     const long = [
       "Domain",
-      ...Array.from({ length: IMPORT_ROWS_MAX + 1 }, (_, at) => `c${String(at)}.example`),
+      ...Array.from({ length: IMPORT_FILE_ROWS_MAX + 1 }, (_, at) => `c${String(at)}.example`),
     ];
     const tooMany = await send("POST", "/v1/imports", as, csv(long.join("\n")));
     expect(tooMany.status).toBe(422);
