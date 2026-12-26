@@ -7,6 +7,7 @@
  * never given to an agent. In hosted mode a new address may also need the
  * code from its check email (`smtp-code.tsx`, CR-139).
  */
+import { BRAND } from "@ce/brand";
 import { Button, Field, Input, toast } from "@ce/ui";
 import { useId, useState, type SyntheticEvent } from "react";
 import type { WizardStep } from "../../../../components/wizard/steps.ts";
@@ -147,6 +148,7 @@ export function SmtpStep({ steps, current, options, back, onConnected }: SmtpSte
       )}
       <Choice
         label={mt("mailboxConnect.visibility")}
+        hint={mt("mailboxConnect.visibility.reconnect")}
         value={visibility}
         options={[
           { value: "personal", label: mt("mailboxConnect.visibility.personal") },
@@ -201,7 +203,10 @@ export function SmtpStep({ steps, current, options, back, onConnected }: SmtpSte
             setDraft({ ...draft, smtpPort: value });
           }}
         />
-        <Field label={mt("mailboxConnect.smtp.imapHost")} hint={mt("mailboxConnect.smtp.imapHint")}>
+        <Field
+          label={mt("mailboxConnect.smtp.imapHost")}
+          hint={mt("mailboxConnect.smtp.imapHint", { product: BRAND.name })}
+        >
           <Input required spellCheck={false} {...field("imapHost")} />
         </Field>
         {check === null ? null : (

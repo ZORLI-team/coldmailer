@@ -63,6 +63,7 @@ import {
   pauseNotifier,
   providerAppNotifier,
   reminderNotifier,
+  signedOutNotifier,
   followUpNotifier,
 } from "../../features/notifications/handlers.ts";
 import { bounceStopper } from "../../features/sequences/bounce-stop.ts";
@@ -198,6 +199,7 @@ export const handlers = createHandlerRegistry()
   .on("draft.approval_reminded", reminderNotifier())
   .on("draft.approval_escalated", escalationNotifier())
   .on("credential.revoked", disconnectNotifier())
+  .on("mailbox.health_changed", signedOutNotifier())
   .on("mailbox.paused", pauseNotifier())
   .on("domain.failed", domainNotifier())
   .on("provider_app.broken", providerAppNotifier())

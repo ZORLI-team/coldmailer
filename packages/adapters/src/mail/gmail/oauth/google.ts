@@ -10,7 +10,7 @@
 import { AppError } from "@ce/core/errors";
 import { z } from "zod";
 import { MAIL_ERRORS } from "../../contract/errors.ts";
-import { GMAIL_SCOPES } from "../manifest.ts";
+import { GMAIL_MAIL_SCOPES, GMAIL_SCOPES } from "../manifest.ts";
 import { postTokenForm } from "./token-endpoint.ts";
 import type {
   AuthorizationInput,
@@ -34,6 +34,7 @@ const userinfoSchema = z.object({
 
 export interface GoogleOAuth {
   readonly connector: {
+    readonly requiredScopes: readonly string[];
     authorizationUrl(request: AuthorizationInput): string;
     exchangeCode(request: CodeExchangeInput): Promise<GoogleExchange>;
     revoke(request: RevokeInput): Promise<GoogleRevoke>;
@@ -63,6 +64,7 @@ async function userinfo(fetcher: typeof fetch, accessToken: string) {
 export function googleOAuth(fetcher: typeof fetch): GoogleOAuth {
   return {
     connector: {
+      requiredScopes: GMAIL_MAIL_SCOPES,
       authorizationUrl(request) {
         const url = new URL(GOOGLE_AUTHORIZATION_URL);
         url.search = new URLSearchParams({

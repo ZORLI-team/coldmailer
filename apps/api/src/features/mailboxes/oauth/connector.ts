@@ -72,6 +72,8 @@ export const revokeOutcomeSchema = z.discriminatedUnion("kind", [
 export type RevokeOutcome = z.infer<typeof revokeOutcomeSchema>;
 
 export interface OAuthConnector {
+  /** What a mailbox cannot work without; the person may leave any of them unticked. */
+  readonly requiredScopes: readonly string[];
   authorizationUrl(request: AuthorizationRequest): string;
   exchangeCode(request: CodeExchangeRequest): Promise<ExchangeOutcome>;
   revoke(request: RevokeRequest): Promise<RevokeOutcome>;

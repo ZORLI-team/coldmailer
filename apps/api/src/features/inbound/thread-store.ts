@@ -9,7 +9,9 @@
 import type { Id } from "@ce/core/ids";
 import {
   and,
+  desc,
   eq,
+  gte,
   messages,
   threadParticipants,
   threads,
@@ -83,6 +85,54 @@ export async function threadByProviderId(
   return newest(rows);
 }
 
+/** Whether one of `addresses` takes part in the thread. */
+function takesPart(workspace: ScopedRepository, addresses: readonly string[]) {
+  return workspace.exists(
+    threadParticipants,
+    and(
+      eq(threadParticipants.threadId, threads.id),
+      inJsonList(threadParticipants.address, addresses),
+    ),
+  );
+}
+
+/**
+ * The newest email the mailbox sent since `since` in a thread one of
+ * `addresses` takes part in (CR-221): what a delivery report is about when
+ * it names no Message-ID of ours.
+ */
+export async function lastSentTo(
+  workspace: ScopedRepository,
+  mailboxId: Id<"mbx">,
+  addresses: readonly string[],
+  since: number,
+): Promise<MessageRow | null> {
+  if (addresses.length === 0) return null;
+  const recent = await workspace.select(threads, {
+    where: and(
+      eq(threads.mailboxId, mailboxId),
+      gte(threads.lastMessageAt, since),
+      takesPart(workspace, addresses),
+    ),
+    orderBy: [desc(threads.lastMessageAt)],
+    limit: IDS_PER_QUERY,
+  });
+  const [row] = await workspace.select(messages, {
+    where: and(
+      inJsonList(
+        messages.threadId,
+        recent.map((thread) => thread.id),
+      ),
+      eq(messages.direction, "outbound"),
+      eq(messages.status, "sent"),
+      gte(messages.sentAt, since),
+    ),
+    orderBy: [desc(messages.sentAt)],
+    limit: 1,
+  });
+  return row ?? null;
+}
+
 /**
  * The mailbox's newest thread with this subject key in which one of
  * `addresses` takes part (the sender, or for mail the mailbox sent, its
@@ -95,24 +145,17 @@ export async function threadBySubject(
   addresses: readonly string[],
 ): Promise<ThreadRow | null> {
   if (subjectKey === "" || addresses.length === 0) return null;
-  const candidates = (
-    await workspace.select(threads, {
-      where: and(eq(threads.mailboxId, mailboxId), eq(threads.subjectKey, subjectKey)),
-      limit: IDS_PER_QUERY / 2,
-    })
-  ).sort((a, b) => b.lastMessageAt - a.lastMessageAt);
-  if (candidates.length === 0) return null;
-  const taking = await workspace.select(threadParticipants, {
+  // Who takes part is asked of the database: one campaign subject can have hundreds of threads.
+  const [thread] = await workspace.select(threads, {
     where: and(
-      inJsonList(
-        threadParticipants.threadId,
-        candidates.map((thread) => thread.id),
-      ),
-      inJsonList(threadParticipants.address, addresses.slice(0, IDS_PER_QUERY / 2)),
+      eq(threads.mailboxId, mailboxId),
+      eq(threads.subjectKey, subjectKey),
+      takesPart(workspace, addresses),
     ),
+    orderBy: [desc(threads.lastMessageAt)],
+    limit: 1,
   });
-  const ids = new Set(taking.map((participant) => participant.threadId));
-  return candidates.find((thread) => ids.has(thread.id)) ?? null;
+  return thread ?? null;
 }
 
 /** The addresses already recorded for a thread. */

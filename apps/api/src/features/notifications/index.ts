@@ -11,6 +11,7 @@
  * | `draft.approval_reminded` | `draft_approval_reminder` | the approver |
  * | `draft.approval_escalated` | `draft_approval_escalated` | the workspace's admins |
  * | `credential.revoked` | `mailbox_disconnected` | the mailbox's owner |
+ * | `mailbox.health_changed` (a password refused) | `mailbox_disconnected` | the mailbox's owner |
  * | `mailbox.paused` (a limit) | `mailbox_paused` | the mailbox's owner |
  * | `domain.failed` | `domain_failed` | the owners of its mailboxes |
  * | `provider_app.broken` | `provider_app_broken` | the admins (an instance app: the instance admins) |
@@ -38,6 +39,7 @@ export {
   pauseNotifier,
   providerAppNotifier,
   reminderNotifier,
+  signedOutNotifier,
   followUpNotifier,
   type NotificationBuilder,
 } from "./handlers.ts";

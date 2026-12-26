@@ -1,6 +1,8 @@
 // CR-185: rules that wait: for a person's yes before anything starts, for
 // days in which nobody answers, and an agent that may only propose a task.
+import { tasks } from "@ce/db";
 import { describe, expect, it } from "vitest";
+import { newId } from "@ce/core/ids";
 import { MS_PER_DAY } from "@ce/core/time";
 import {
   contextFor,
@@ -14,6 +16,7 @@ import {
 import {
   answerOf,
   clock,
+  db,
   decide,
   minute,
   readTask,
@@ -107,10 +110,16 @@ it("CR-185 an answer waits for the rules that say so, as long as the longest all
     trigger({ start: "reply_labelled", label: "Interested", companyId }),
   );
   expect(ran).toHaveLength(2);
-  expect(answerWaitsFor(ran)).toEqual({
+  const mailboxId = newId("mbx");
+  expect(await answerWaitsFor(contextFor(workspaceId), ran, mailboxId)).toEqual({
     taskIds: ran.find(({ rule }) => rule.content.name !== other.name)?.taskIds,
     ifItFails: "go_on",
     goOnAfterMinutes: 240,
   });
-  expect(answerWaitsFor([])).toBeUndefined();
+  expect(await answerWaitsFor(contextFor(workspaceId), [], mailboxId)).toBeUndefined();
+  // CR-221: nor for one that uses mail of another mailbox.
+  await db()
+    .forWorkspace(workspaceId)
+    .update(tasks, { mailboxId: newId("mbx") });
+  expect(await answerWaitsFor(contextFor(workspaceId), ran, mailboxId)).toBeUndefined();
 });

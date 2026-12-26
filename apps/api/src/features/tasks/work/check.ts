@@ -84,6 +84,9 @@ export async function checkAnswers(
   return { accepted, problems: problems.sort((one, other) => place(one) - place(other)) };
 }
 
+/** What is recorded for a field nobody could answer. */
+export const NOT_FOUND: TaskAnswer = { value: null, sourceUrl: null, quote: null, checked: null };
+
 /** The required fields that have no accepted answer and no problem of their own yet. */
 export function missingFields(
   form: readonly TaskField[],

@@ -66,7 +66,7 @@ interface Rule {
   queries?(context: TaskContext, task: TaskRow): ScopedQuery<unknown>[];
 }
 
-/** A clean start: what went wrong before no longer counts. */
+// What went wrong before no longer counts.
 const FRESH = { failures: 0, tries: 0, waits: 0 } as const;
 
 const RULES: Readonly<Record<TaskAction, Rule>> = {
@@ -136,7 +136,13 @@ const RULES: Readonly<Record<TaskAction, Rule>> = {
   reopen: {
     from: ["done", "failed", "cancelled"],
     kind: "reopened",
-    changes: (task, _now, _userId, note) => ({ ...opened(task), ...FRESH, personNote: note }),
+    changes: (task, _now, _userId, note) => ({
+      ...ready({ ...task, askFirst: false }),
+      ...FRESH,
+      finishedAt: null,
+      askFirst: false,
+      personNote: note,
+    }),
     queries: (context, task) => [forgetSkips(context, task.id)],
   },
 };

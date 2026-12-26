@@ -3,7 +3,7 @@
  * is based on the type as it is, names tasks that show it, holds nobody's
  * address, and is not one a person turned down already.
  */
-import { TASK_IMPROVE_CASES_MIN, TASK_TYPE_VERSIONS_SHOWN } from "@ce/core/constants";
+import { TASK_IMPROVE_CASES_MIN } from "@ce/core/constants";
 import { isAppError } from "@ce/core/errors";
 import {
   sentText,
@@ -14,7 +14,7 @@ import {
   type TaskFieldProblem,
   type TaskTypeContent,
 } from "@ce/core/tasks";
-import { and, eq, inJsonList, taskTypeVersions, tasks } from "@ce/db";
+import { and, eq, inArray, inJsonList, taskTypeVersions, tasks } from "@ce/db";
 import type { TaskContext, TaskRow } from "../context.ts";
 import { sameContent } from "../types/change.ts";
 import { assertFieldsKept } from "../types/needed.ts";
@@ -50,8 +50,16 @@ async function turnedDown(context: TaskContext, task: TaskRow): Promise<TaskType
   );
   if (refused.length === 0) return [];
   const versions = await context.repository.select(taskTypeVersions, {
-    where: eq(taskTypeVersions.typeId, task.aboutTypeId ?? ""),
-    limit: TASK_TYPE_VERSIONS_SHOWN,
+    where: and(
+      eq(taskTypeVersions.typeId, task.aboutTypeId ?? ""),
+      inArray(
+        taskTypeVersions.version,
+        refused.flatMap(({ answers }) => {
+          const from = answers["version"]?.value;
+          return typeof from === "number" ? [from] : [];
+        }),
+      ),
+    ),
   });
   return refused.flatMap(({ answers }) => {
     const base = versions.find(({ version }) => version === answers["version"]?.value);

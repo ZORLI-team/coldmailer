@@ -1,9 +1,10 @@
 /**
  * A person writes the result, or corrects an agent's (CR-185). Only the
- * answers they change are sent, so the sources of the others stay.
+ * answers they change are sent, so the sources of the others stay. A fact
+ * may come with its page and the words on it (CR-221).
  */
 import { Button, Field, Input, Textarea, type FieldControlProps } from "@ce/ui";
-import { useState, type SyntheticEvent } from "react";
+import { Fragment, useState, type SyntheticEvent } from "react";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import {
   useSeenVersion,
@@ -14,6 +15,7 @@ import {
 } from "../queries.ts";
 import { NO, rulesOf, textOf, valueOf, YES } from "./answers.ts";
 import { Choose } from "./choose.tsx";
+import { NO_SOURCE, SourceFields, type Source } from "./finish-source.tsx";
 import { tkw } from "./messages.ts";
 
 const LONG: readonly TaskField["kind"][] = ["text", "list", "table"];
@@ -82,6 +84,7 @@ export function FinishForm({ task, finish, onDone, onBack }: FinishFormProps) {
     ),
   );
   const [first] = useState(texts);
+  const [sources, setSources] = useState<Readonly<Record<string, Source>>>({});
   const [tried, setTried] = useState(false);
   const version = useSeenVersion(task, finish.error);
   const refused = refusedFields(finish.error?.details);
@@ -108,7 +111,13 @@ export function FinishForm({ task, finish, onDone, onBack }: FinishFormProps) {
       }
       const value = valueOf(field, text);
       if (value === null) return;
-      if (text !== first[field.name]) changed.push({ name: field.name, value });
+      const { page, quote } = sources[field.name] ?? NO_SOURCE;
+      const from =
+        page.trim() === ""
+          ? {}
+          : { source_url: page.trim(), ...(quote.trim() === "" ? {} : { quote: quote.trim() }) };
+      if (text !== first[field.name] || page.trim() !== "")
+        changed.push({ name: field.name, value, ...from });
     }
     finish.mutate(
       { path: { taskId: task.id }, body: { version, fields: changed } },
@@ -121,25 +130,35 @@ export function FinishForm({ task, finish, onDone, onBack }: FinishFormProps) {
       <p className="ui-small">{tkw("finish.text")}</p>
       <ApiProblem area="tasks" error={finish.error} />
       {task.fields.map((field) => (
-        <Field
-          key={field.name}
-          label={field.label}
-          hint={[field.required ? "" : tkw("finish.optional"), rulesOf(field)]
-            .filter((part) => part !== "")
-            .join(". ")}
-          error={tried ? problemOf(field) : undefined}
-        >
-          {(wiring) => (
-            <Control
-              field={field}
-              wiring={wiring}
-              text={texts[field.name] ?? ""}
-              onChange={(text) => {
-                setTexts({ ...texts, [field.name]: text });
+        <Fragment key={field.name}>
+          <Field
+            label={field.label}
+            hint={[field.required ? "" : tkw("finish.optional"), rulesOf(field)]
+              .filter((part) => part !== "")
+              .join(". ")}
+            error={tried ? problemOf(field) : undefined}
+          >
+            {(wiring) => (
+              <Control
+                field={field}
+                wiring={wiring}
+                text={texts[field.name] ?? ""}
+                onChange={(text) => {
+                  setTexts({ ...texts, [field.name]: text });
+                }}
+              />
+            )}
+          </Field>
+          {field.source ? (
+            <SourceFields
+              label={field.label}
+              source={sources[field.name] ?? NO_SOURCE}
+              onChange={(source) => {
+                setSources({ ...sources, [field.name]: source });
               }}
             />
-          )}
-        </Field>
+          ) : null}
+        </Fragment>
       ))}
       <div className="ce-task__buttons">
         <Button onClick={onBack} disabled={finish.isPending}>

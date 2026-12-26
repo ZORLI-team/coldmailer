@@ -149,7 +149,7 @@ export const removeDomainRoute = defineRoute({
     operationId: "removeSendingDomain",
     tags: ["domains"],
     summary: "Remove a sending domain",
-    description: "Its mailboxes stop sending cold email until the domain is added again.",
+    description: "Its mailboxes stop sending, replies included, until the domain is added again.",
     request: { params: domainIdParamsSchema },
     responses: {
       200: jsonResponse("The domain is removed.", removedDomainSchema),

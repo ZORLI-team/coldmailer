@@ -29,6 +29,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   BOUNCE_PAUSE_MIN: policy(3, "emails", "workspace"),
   BOUNCE_PAUSE_MIN_HIGHEST: policy(10, "emails", "fixed"),
   BOUNCE_PAUSE_WINDOW_DAYS: policy(7, "days", "fixed"),
+  BOUNCE_MATCH_DAYS: policy(5, "days", "fixed"),
   REFUSAL_PAUSE_RATE: policy(0.05, "ratio", "fixed"),
   REFUSAL_PAUSE_MIN: policy(3, "emails", "fixed"),
   COMPLAINT_PAUSE_RATE: policy(0.003, "ratio", "fixed"),

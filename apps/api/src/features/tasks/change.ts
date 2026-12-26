@@ -26,7 +26,7 @@ import {
   type ScopedQuery,
 } from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
-import type { TaskContext, TaskRow, TaskViewer } from "./context.ts";
+import type { Condition, TaskContext, TaskRow, TaskViewer } from "./context.ts";
 import { TASK_ERRORS } from "./errors.ts";
 
 /** Reads and decides anew at most this often when others change the same task. */
@@ -168,6 +168,14 @@ export async function findTask(
 /** The tasks `viewer` may see: none that use mail of a mailbox closed to them. */
 export function visibleTo({ mailboxIds }: TaskViewer) {
   return or(isNull(tasks.mailboxId), inJsonList(tasks.mailboxId, mailboxIds));
+}
+
+/** Whether any task matches. */
+export async function anyTask(
+  { repository }: Pick<TaskContext, "repository">,
+  where: Condition | undefined,
+): Promise<boolean> {
+  return (await repository.select(tasks, { where, limit: 1 })).length > 0;
 }
 
 export const isConflict = (error: unknown): boolean =>

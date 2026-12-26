@@ -17,7 +17,8 @@
  * 4. The raw bytes go to R2 at `raw/<workspace>/<message>.eml`; then the
  *    row, the thread's writes and the events commit in one batch. A delivery
  *    report about a message the workspace sent adds `bounce.detected` for
- *    each recipient it names (AC-F025-3).
+ *    each recipient it names (AC-F025-3); one that names no Message-ID of
+ *    ours is about the last email sent to that recipient (`bounced.ts`).
  *
  * A complaint report is acted on and never stored (`complaint.ts`, CR-169).
  */
@@ -32,11 +33,13 @@ import { rawKeyOf } from "../send/index.ts";
 import { rfcMessageIdOf } from "../send/model.ts";
 import { settleStuck } from "../send/stuck.ts";
 import { addressHashOf, mailtoUnsubscribeOf } from "../suppression/index.ts";
+import { withBouncedMessage } from "./bounced.ts";
 import { knownParty, type OutreachDirectory } from "./directory.ts";
 import type { BouncedRecipient } from "./dsn.ts";
 import { takeComplaint } from "./complaint.ts";
 import { INBOUND_ERRORS } from "./errors.ts";
 import { bounceDetected, storedEvents, type EventScope } from "./events.ts";
+import { isOwnSide } from "./own-side.ts";
 import { matchThread, type MatchResult } from "./match.ts";
 import { parseMail, type ParsedMail } from "./parse.ts";
 import { planThread, type ThreadedMessage } from "./plan.ts";
@@ -105,7 +108,9 @@ function placement(context: IngestContext, mail: ParsedMail, fetched: FetchedMai
 async function knownSender(context: IngestContext, mail: ParsedMail, fetched: FetchedMail) {
   if (fetched.folder !== "inbox" || mail.report !== null || mail.from === null) return null;
   if (mail.from === context.mailboxAddress) return null;
-  return knownParty(workspaceOf(context), mail.from, context.directory);
+  const known = await knownParty(workspaceOf(context), mail.from, context.directory);
+  // A coworker copied into one email writes about everything else too (CR-221).
+  return known !== null && (await isOwnSide(context, mail.from)) ? null : known;
 }
 
 async function bounceEvents(
@@ -190,7 +195,8 @@ async function store(context: IngestContext, fetched: FetchedMail, mail: ParsedM
       fromAddress: mail.from ?? "",
       addresses: { to: [...mail.to], cc: [...mail.cc], replyTo: [...mail.replyTo] },
       rawKey,
-      sentAt: mail.date ?? at,
+      // Their clock may be wrong, and the newest message decides who writes next (CR-221).
+      sentAt: direction === "inbound" ? at : (mail.date ?? at),
       failureCode: null,
       requestedBy: null,
     }),
@@ -211,8 +217,9 @@ async function store(context: IngestContext, fetched: FetchedMail, mail: ParsedM
 
 /** Reads, places and stores one fetched message; says what became of it. */
 export async function ingest(context: IngestContext, fetched: FetchedMail): Promise<IngestOutcome> {
-  const mail = await parseMail(fetched.raw, context.logger);
-  if (mail === null) return "skipped";
+  const parsed = await parseMail(fetched.raw, context.logger);
+  if (parsed === null) return "skipped";
+  const mail = await withBouncedMessage(context, parsed);
   if (mail.complaint !== null && fetched.folder !== "sent") {
     await takeComplaint(context, mail.complaint);
     return "skipped";

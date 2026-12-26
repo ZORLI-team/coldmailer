@@ -81,4 +81,34 @@ describe("adding and editing a task", () => {
     await screen.findByText("Saved.");
     expect(network.sent(EDIT)[0]?.body).toEqual({ version: 4, priority: "top" });
   });
+
+  it("CR-221 a person can say which page an answer is from, and the words on it", async () => {
+    const FINISH = `POST ${API}/v1/tasks/${REVIEW}/finish`;
+    const network = installNetwork(taskRoutes({ [FINISH]: () => json(200, task()) }));
+    renderAppAt(`/tasks?task=${REVIEW}`);
+    const sheet = await openTask();
+    await userEvent.click(sheet.getByRole("button", { name: /More/ }));
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Change the result myself" }),
+    );
+    expect(sheet.queryByLabelText("Team size: the words on the page")).toBeNull();
+    const page = await sheet.findByLabelText("Team size: the page it is from");
+    await userEvent.type(page, "https://copperleaf.example/about");
+    await userEvent.type(
+      sheet.getByLabelText("Team size: the words on the page"),
+      "We are 42 people",
+    );
+    expect(await violations()).toEqual([]);
+    await userEvent.click(sheet.getByRole("button", { name: "Finish the task" }));
+    expect(network.sent(FINISH)[0]?.body).toMatchObject({
+      fields: [
+        {
+          name: "size",
+          value: 42,
+          source_url: "https://copperleaf.example/about",
+          quote: "We are 42 people",
+        },
+      ],
+    });
+  });
 });

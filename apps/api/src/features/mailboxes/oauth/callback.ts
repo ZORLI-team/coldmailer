@@ -137,6 +137,9 @@ async function complete(
   const clientSecret = await clientSecretOf(context, app, stored.workspaceId);
   const tokens = await exchange(context, stored, app, query.code, clientSecret);
   try {
+    // Google has a checkbox for each permission: without all, it could not read or send (CR-221).
+    if (!app.connector.requiredScopes.every((scope) => tokens.scopes.includes(scope)))
+      throw new AppError(MAILBOX_ERRORS.accessDenied);
     const { mailbox, reconnect } = await connectMailbox(
       context,
       connectionOf(context, stored, app, tokens),

@@ -16,9 +16,10 @@ import { APP_ROUTES } from "@ce/core/app-routes";
 import { z } from "zod";
 import type { HandlerContext } from "../../events/registry.ts";
 import type { Notification } from "./deliver.ts";
-import { domainName, mailboxFacts, providerAppName } from "./facts.ts";
+import { domainName, mailboxFacts, providerAppName, type MailboxFacts } from "./facts.ts";
 
 const mailboxPayload = z.object({ mailboxId: idSchema("mbx") });
+const healthPayload = z.object({ mailboxId: idSchema("mbx"), health: z.string() });
 const pausedPayload = z.object({ mailboxId: idSchema("mbx"), reason: z.string() });
 const domainPayload = z.object({
   domainId: idSchema("dom"),
@@ -53,7 +54,23 @@ export async function mailboxDisconnected(
   const { mailboxId } = parseWith(mailboxPayload, event.payload, {
     source: "credential.revoked payload",
   });
+  return disconnected(await mailboxFacts(context.repository, mailboxId));
+}
+
+/** A mailbox whose password is refused; one with tokens is told by `credential.revoked` (CR-221). */
+export async function mailboxSignedOut(
+  event: EventEnvelope,
+  context: HandlerContext,
+): Promise<Notification | null> {
+  const { mailboxId, health } = parseWith(healthPayload, event.payload, {
+    source: "mailbox.health_changed payload",
+  });
+  if (health !== "reconnect_needed") return null;
   const mailbox = await mailboxFacts(context.repository, mailboxId);
+  return mailbox.provider === "smtp" ? disconnected(mailbox) : null;
+}
+
+function disconnected(mailbox: MailboxFacts): Notification {
   return {
     kind: "mailbox_disconnected",
     audience: { kind: "people", userIds: [mailbox.ownerId] },

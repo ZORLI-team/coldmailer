@@ -19,6 +19,7 @@ import type {
 } from "../smtp/tester.ts";
 
 const TOKEN_LIFETIME_S = 3600;
+const SCOPES = ["https://mail.example.test/send", "https://mail.example.test/read"];
 
 /** A granted sign-in for `address` with fresh fake tokens. */
 export function exchanged(address: string, overrides: Partial<ExchangeOutcome> = {}): unknown {
@@ -27,7 +28,7 @@ export function exchanged(address: string, overrides: Partial<ExchangeOutcome> =
     accessToken: `fake-access-${crypto.randomUUID()}`,
     refreshToken: `fake-refresh-${crypto.randomUUID()}`,
     expiresInSeconds: TOKEN_LIFETIME_S,
-    scopes: ["https://mail.example.test/send", "https://mail.example.test/read"],
+    scopes: SCOPES,
     address,
     displayName: "Sam Rivera",
     ...overrides,
@@ -55,6 +56,7 @@ export const provider = {
 
 export function scriptedConnector(): OAuthConnector {
   return {
+    requiredScopes: SCOPES,
     authorizationUrl(request) {
       provider.authorizations.push(request);
       const query = new URLSearchParams({

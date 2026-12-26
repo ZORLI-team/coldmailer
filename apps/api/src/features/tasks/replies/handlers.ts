@@ -4,7 +4,8 @@
  *
  * - `triage.needs_review` with reason `agent`: a task to read the reply;
  * - `task.finished`: the label is set, or the answer becomes a draft;
- * - `triage.completed`: a reply labelled in the inbox needs no reading, and
+ * - `triage.completed`: a reply labelled in the inbox needs no reading, one
+ *   whose label asks for no answer gets none (CR-221), and
  *   someone who said no has no open tasks left;
  * - `message.sent`, `message.stored` (our own) and `draft.created` by a
  *   person: the reply is answered, so nobody writes it again;
@@ -66,6 +67,7 @@ const labelled = z.object({
   ...ids,
   contactId: idSchema("ct").nullable(),
   actions: z.array(z.string()),
+  reply: z.string(),
   intent: z.string(),
 });
 const aboutTask = z.object({ taskId: idSchema("tsk"), threadId: idSchema("thr").nullable() });
@@ -125,6 +127,10 @@ export const replyLabelled = () =>
     const work = await taskContextOf(event, context);
     const toRead = and(eq(tasks.messageId, payload.messageId), await ofKind(work, READ_REPLY));
     await cancelTasks(work, toRead, "labelled");
+    if (payload.reply === "none") {
+      const toAnswer = await ofKind(work, ANSWER_REPLY);
+      await cancelTasks(work, and(eq(tasks.messageId, payload.messageId), toAnswer), "labelled");
+    }
     if (!payload.actions.some((action) => NO_MORE_MAIL.includes(action))) return;
     const inThread = and(eq(tasks.threadId, payload.threadId), isNotNull(tasks.messageId));
     await cancelTasks(work, inThread, "no_more_mail");

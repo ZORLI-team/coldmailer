@@ -126,6 +126,12 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Fixed
 
+- Incoming mail, mailboxes and agents' tasks work as they should (CR-221).
+  - More bounces are recognised, and a colleague's own mail no longer lands in the inbox because they were copied into one conversation.
+  - A mailbox whose password stopped working says so and its owner is told. Before, it went quiet.
+  - A reply labelled as needing no answer no longer gets one written. Replies keep to your banned phrases, as first emails did.
+  - One wrong person no longer costs a research task the right ones. When you finish a task yourself, you can add the page and the words a fact is from.
+  - API: the error `inbox.assign_changed` and the check `banned_phrase`. Self-hosters: nothing to do.
 - Safer sending, campaigns and sequences (CR-220).
   - An email you marked as not sent is never sent again on its own. An approved reply no longer stays on "sending" when it fails: it comes back to you.
   - A draft campaign keeps its sequence while people are enrolled in it, so nobody is emailed before launch.

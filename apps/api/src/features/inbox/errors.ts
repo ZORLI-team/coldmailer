@@ -30,6 +30,12 @@ export const INBOX_ERRORS = Object.freeze({
     description:
       "You may take a free thread or give back your own; giving a thread to someone else, or taking one from them, is for Owners and Admins.",
   }),
+  assignChanged: defineErrorCode("inbox.assign_changed", {
+    kind: "permanent",
+    status: 409,
+    description:
+      "Someone else took or gave this thread a moment ago; look again before changing it.",
+  }),
   ticketInvalid: defineErrorCode("inbox.live_ticket_invalid", {
     kind: "permanent",
     status: 401,

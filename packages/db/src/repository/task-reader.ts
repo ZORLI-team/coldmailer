@@ -1,7 +1,7 @@
 /**
  * The task job's reads across workspaces (CR-185): tasks Zorli must act
  * on by itself now (a hold that ended, a wait that is over, a Low task that
- * moves up), longest due first. Read-only and limited to `tasks`; each is
+ * moves up), the Low ones last, longest due first. Read-only and limited to `tasks`; each is
  * changed through the scoped repository of its workspace. It uses the
  * `tasks_wake` partial index. `unattended` names the workspaces whose open
  * tasks wait while no agent asks for work (CR-186), from the partial index
@@ -32,7 +32,8 @@ export function createTaskReader(d1: D1Database): TaskReader {
         .select({ id: tasks.id, workspaceId: tasks.workspaceId })
         .from(tasks)
         .where(lte(tasks.wakeAt, now))
-        .orderBy(asc(tasks.wakeAt))
+        // Many Low tasks may move up at once: what ends a hold or tells of lateness goes first.
+        .orderBy(sql`${tasks.status} = 'open' and not ${tasks.tellLate}`, asc(tasks.wakeAt))
         .limit(limit),
     unattended: async (waitingSince: number, toldSince: number, limit: number) => {
       const atWork = db

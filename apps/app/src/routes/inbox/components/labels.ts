@@ -92,6 +92,7 @@ export const DRAFT_CHECKS = [
   "too_long",
   "wrong_language",
   "signature_in_body",
+  "banned_phrase",
   "no_next_step",
 ] as const;
 

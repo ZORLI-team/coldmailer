@@ -27,6 +27,7 @@ import {
   start,
   useMailboxesApi,
 } from "./fixtures/mailboxes-api.ts";
+import { exchanged } from "./fixtures/scripted.ts";
 
 useMailboxesApi();
 
@@ -123,6 +124,19 @@ describe("connecting through OAuth", () => {
     const forged = await callback({ state: "x".repeat(43), code: "fake-code" });
     expect(forged.status).toBe(400);
     expect(provider.exchanges).toHaveLength(1);
+  });
+
+  it("CR-221 a sign-in with a permission left unticked connects nothing and gives its tokens back", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const app = await providerApp(workspaceId);
+    const begun = await start(member(workspaceId), app.id);
+    provider.answers.push(
+      exchanged(provider.address, { scopes: ["https://mail.example.test/read"] }),
+    );
+    const query = landing(await callback({ state: begun.state ?? "", code: "fake-code" }));
+    expect(query.get("problem")).toBe("mailbox.oauth_denied");
+    expect((await rowsOf(workspaceId)).mailboxes).toEqual([]);
+    expect(provider.revokes).toHaveLength(1);
   });
 
   it("AC-F018-1 a declined sign-in or a refused code connects nothing and says why", async () => {

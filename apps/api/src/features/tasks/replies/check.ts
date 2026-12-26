@@ -36,6 +36,7 @@ const TEXT_CHECKS: Partial<Record<DraftCheck, string>> = {
   price_currency_differs: "The price in the currency the material gives",
   link_not_allowed: "Only the booking link, the product's site and links from the results",
   signature_in_body: "No signature: it is added when the email is sent",
+  banned_phrase: "The same in your own words: this workspace does not use the phrase",
   too_long: "A shorter answer; the rules in the material say how many words",
 };
 

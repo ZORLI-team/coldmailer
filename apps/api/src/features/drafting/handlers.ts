@@ -76,7 +76,7 @@ const askAgent =
     const work = await taskContextOf(event, context);
     // What a rule adds for this reply, such as a demo, is done before the answer.
     const ran = await runRules(work, await replyTrigger(work, reply));
-    await askToAnswer(work, reply, { waitsFor: answerWaitsFor(ran) });
+    await askToAnswer(work, reply, { waitsFor: await answerWaitsFor(work, ran, reply.mailboxId) });
     return null;
   };
 

@@ -1,4 +1,5 @@
 // CR-185: research by agents that is cancelled, done again, switched off or has nothing to read.
+import { eq, evidence } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import { researchOf, web } from "../../../workflows/research/fixtures/research.ts";
 import {
@@ -11,8 +12,10 @@ import {
   taskRows,
   useResearchTasks,
 } from "../fixtures/research.ts";
+import { contextFor } from "../fixtures/rules.ts";
 import {
   answerOf,
+  db,
   decide,
   field,
   readTask,
@@ -20,6 +23,7 @@ import {
   switchOff,
   typesFor,
 } from "../fixtures/tasks-api.ts";
+import { endUnasked } from "./finish.ts";
 
 useResearchTasks();
 
@@ -106,6 +110,33 @@ describe("research that takes another way", () => {
     });
     expect(web.requested).toEqual([]);
     expect(await taskRows(each.workspaceId)).toEqual([]);
+  });
+
+  it("CR-221 a run nobody could be asked about ends, so the company can be researched again", async () => {
+    const each = await study();
+    const { runId } = await research(each);
+    await endUnasked(contextFor(each.workspaceId), { companyId: each.companyId, runId });
+    const { brief, events } = await researchOf(each.workspaceId, each.companyId);
+    expect(brief?.status).not.toBe("waiting");
+    expect(events.at(-1)?.type).toBe("research.failed");
+  });
+
+  it("CR-221 what a person copied from a page is a fact a first email may use", async () => {
+    const each = await study();
+    await research(each);
+    const [task] = await taskRows(each.workspaceId);
+    const mine = await decide(each.person, task?.id ?? "", "do_it_myself");
+    await answerOf(
+      send("POST", `/v1/tasks/${mine.id}/finish`, each.person, {
+        version: mine.version,
+        fields: answers(each),
+      }),
+    );
+    await settle(each);
+    const kept = await db()
+      .forWorkspace(each.workspaceId)
+      .select(evidence, { where: eq(evidence.companyId, each.companyId) });
+    expect(kept.map(({ snippet }) => snippet)).toContain("Every client gets one invoice a month");
   });
 
   it("CR-185 a site nobody can read makes no task", async () => {

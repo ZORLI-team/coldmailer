@@ -142,9 +142,13 @@ function RecordFix({ domain, record, cloudflare, write, selector }: FixProps) {
               write.mutate(
                 { path: { id: domain.id }, body: { records: [kind] } },
                 {
-                  onSuccess: () => {
+                  onSuccess: (answer) => {
+                    const passes = answer.domain.status === "passing";
                     toast(
-                      mxw("sendingDomains.fix.written", { record: label, domain: domain.domain }),
+                      mxw(passes ? "sendingDomains.fix.written" : "sendingDomains.fix.waiting", {
+                        record: label,
+                        domain: domain.domain,
+                      }),
                     );
                   },
                 },

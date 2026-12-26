@@ -27,7 +27,7 @@ import {
   taskPauses,
   tasks,
 } from "@ce/db";
-import { isConflict } from "../change.ts";
+import { anyTask, isConflict } from "../change.ts";
 import type { AgentRow, Condition, TaskContext, TaskRow, TaskViewer } from "../context.ts";
 import { typeVersion } from "../types/store.ts";
 import { WORKSPACE_PAUSE } from "./agents.ts";
@@ -84,6 +84,8 @@ async function claim(
       {
         status: "taken",
         attempt: increment(tasks.attempt, 1),
+        // The wrong results of the one before do not count against this one (CR-221).
+        tries: 0,
         version: increment(tasks.version, 1),
         changeId,
         agentId: agent.id,
@@ -159,14 +161,25 @@ async function repeated(
 }
 
 /** Why the agent may take nothing although work may be ready; null when nothing holds it back. */
-async function heldBack(context: TaskContext, agent: AgentRow): Promise<TaskOutcome | null> {
+async function heldBack(
+  context: TaskContext,
+  agent: AgentRow,
+  viewer: TaskViewer,
+  { typeIds }: TakeRequest,
+): Promise<TaskOutcome | null> {
   const { repository, runtime } = context;
   const held = await repository.select(tasks, {
     where: heldBy(agent, runtime.now()),
     orderBy: [asc(tasks.takenAt)],
     limit: TASK_SMALL_HELD_PER_AGENT_MAX,
   });
-  if (held.some(({ small }) => !small) || held.length >= TASK_SMALL_HELD_PER_AGENT_MAX)
+  // With a small one in hand only small ones may be added, and none is left.
+  const bigger = and(suitable(context, agent, viewer, typeIds), allAmong(tasks.tools, agent.tools));
+  if (
+    held.some(({ small }) => !small) ||
+    held.length >= TASK_SMALL_HELD_PER_AGENT_MAX ||
+    (held.length > 0 && (await anyTask(context, bigger)))
+  )
     return answer(
       context,
       "task.too_many_held",
@@ -232,5 +245,8 @@ export async function takeNext(
     if (twin === null) throw error;
     return twin;
   }
-  return (await heldBack(context, agent)) ?? (await nothing(context, agent, viewer, request));
+  return (
+    (await heldBack(context, agent, viewer, request)) ??
+    (await nothing(context, agent, viewer, request))
+  );
 }
