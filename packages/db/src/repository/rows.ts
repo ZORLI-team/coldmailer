@@ -1,6 +1,11 @@
 /** The shapes of scoped tables, their rows and what the scoped repository's queries take. */
-import type { InferInsertModel, InferSelectModel, SQL } from "drizzle-orm";
-import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
+import {
+  getTableColumns,
+  type InferInsertModel,
+  type InferSelectModel,
+  type SQL,
+} from "drizzle-orm";
+import type { SQLiteColumn, SQLiteSelect, SQLiteTable } from "drizzle-orm/sqlite-core";
 
 /** A table with `workspace_id`, `created_at` and `updated_at` (CL-DATA-02). */
 export type ScopedTable = SQLiteTable & {
@@ -52,4 +57,30 @@ export interface SelectOptions {
 export interface InsertOptions {
   /** Skip rows that would break a unique index instead of failing (`ON CONFLICT DO NOTHING`). */
   ignoreConflicts?: boolean;
+}
+
+/** These columns of the table, by name, for a query that reads no more. */
+export function columnsNamed(
+  table: ScopedTable,
+  names: readonly PropertyKey[],
+): Record<string, SQLiteColumn> {
+  const known: Readonly<Record<string, SQLiteColumn>> = getTableColumns(table);
+  return Object.fromEntries(
+    names.map(String).map((name) => {
+      const column = known[name];
+      if (column === undefined) throw new TypeError(`There is no column ${name}.`);
+      return [name, column];
+    }),
+  );
+}
+
+/** The query with its order and the page of it that `options` ask for. */
+export function paged<Query extends SQLiteSelect>(
+  query: Query,
+  { orderBy, limit, offset }: Omit<SelectOptions, "where">,
+): Query {
+  if (orderBy !== undefined) query.orderBy(...orderBy);
+  if (limit !== undefined) query.limit(limit);
+  if (offset !== undefined) query.offset(offset);
+  return query;
 }

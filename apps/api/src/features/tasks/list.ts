@@ -37,6 +37,8 @@ import {
   BY_PAGE,
   defineList,
   listRead,
+  readPage,
+  type ItemFields,
   type ListQuery,
   type ListRead,
   type Page,
@@ -89,10 +91,10 @@ export const TASKS = defineList({
 });
 
 /** The group decides the order, so the caller gives none. */
-const readOf = (group: TaskGroup, query: ListQuery): ListRead<number> =>
+export const readOf = (group: TaskGroup, query: ListQuery, item?: ItemFields): ListRead<number> =>
   group === "waiting"
-    ? listRead(WAITING_TASKS, { ...query, sort: undefined })
-    : listRead(TASKS, { ...query, sort: undefined });
+    ? listRead(WAITING_TASKS, { ...query, sort: undefined }, item)
+    : listRead(TASKS, { ...query, sort: undefined }, item);
 
 export interface TaskFilter {
   readonly group: TaskGroup;
@@ -114,14 +116,14 @@ export async function listTasks(
   { repository }: Reading,
   viewer: TaskViewer,
   filter: TaskFilter,
-  query: ListQuery,
+  read: ListRead<number>,
 ): Promise<Page<TaskRow, number>> {
-  const read = readOf(filter.group, query);
-  const rows = await repository.select(tasks, {
-    ...read,
-    where: and(inGroup(filter.group), matching(filter), visibleTo(viewer), read.where),
-  });
-  return read.pageOf(rows);
+  return await readPage(
+    repository,
+    tasks,
+    read,
+    and(inGroup(filter.group), matching(filter), visibleTo(viewer)),
+  );
 }
 
 /** How many tasks the person sees in each group. */

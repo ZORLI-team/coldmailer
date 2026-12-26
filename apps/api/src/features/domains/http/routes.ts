@@ -4,6 +4,7 @@
  * (checked at once), name its DKIM selector, check it on demand, and remove
  * it. Members may look (`settings.read`); admins change (`settings.update`).
  */
+import { itemsOf } from "../../../http/lists/index.ts";
 import { createRoute } from "@hono/zod-openapi";
 import { SETTINGS_READ, SETTINGS_UPDATE } from "@ce/core/permissions";
 import {
@@ -32,6 +33,7 @@ import {
 const forbidden = missingPermission(SETTINGS_UPDATE);
 
 export const listDomainsRoute = defineRoute({
+  chooses: itemsOf(domainListSchema),
   permission: SETTINGS_READ,
   route: createRoute({
     method: "get",

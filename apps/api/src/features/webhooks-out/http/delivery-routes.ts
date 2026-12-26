@@ -20,6 +20,7 @@ import {
   deliveryListSchema,
   endpointIdParamsSchema,
   replayParamsSchema,
+  DELIVERY_FIELDS,
 } from "./schemas.ts";
 import { listRead } from "../../../http/lists/index.ts";
 
@@ -45,7 +46,7 @@ export const listDeliveriesRoute = defineRoute({
   }),
   handler: async (c) => {
     const { id } = c.req.valid("param");
-    const read = listRead(DELIVERIES, c.req.valid("query"));
+    const read = listRead(DELIVERIES, c.req.valid("query"), DELIVERY_FIELDS);
     const { workspaceId } = await changeOf(c);
     const { db } = webhooksOf(c).runtime;
     await requireEndpoint(db, workspaceId, id);

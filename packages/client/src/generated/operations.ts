@@ -922,7 +922,23 @@ export interface Operations {
   };
   /** Every mailbox's health and sending today: `GET /v1/mailboxes/health`, needs `resources.read`. */
   getMailboxHealth: {
-    input: Record<string, never>;
+    input: {
+      query?: {
+        /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
+        fields?: (
+          | "id"
+          | "address"
+          | "displayName"
+          | "provider"
+          | "visibility"
+          | "mine"
+          | "access"
+          | "status"
+          | "sending"
+          | "reading"
+        )[];
+      };
+    };
     inputRequired: false;
     output: Schemas.MailboxHealthList;
     errorStatus: 401 | 403;
@@ -1202,7 +1218,22 @@ export interface Operations {
   };
   /** List the workspace's API keys and the roles a new key may take: `GET /v1/api-keys`, needs `settings.update`. */
   listApiKeys: {
-    input: Record<string, never>;
+    input: {
+      query?: {
+        /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
+        fields?: (
+          | "id"
+          | "name"
+          | "role"
+          | "permissions"
+          | "prefix"
+          | "createdAt"
+          | "createdBy"
+          | "lastUsedAt"
+          | "revokedAt"
+        )[];
+      };
+    };
     inputRequired: false;
     output: Schemas.ApiKeyList;
     errorStatus: 401 | 403;
@@ -1215,6 +1246,19 @@ export interface Operations {
         appliesTo?: "company" | "contact" | "member";
         /** `true` lists the archived items instead of the others. */
         archived?: "true" | "false";
+        /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
+        fields?: (
+          | "id"
+          | "key"
+          | "title"
+          | "description"
+          | "appliesTo"
+          | "valueType"
+          | "choices"
+          | "archivedAt"
+          | "changedBy"
+          | "changedAt"
+        )[];
       };
     };
     inputRequired: false;
@@ -1251,6 +1295,26 @@ export interface Operations {
           | ("active" | "paused" | "stopped" | "completed")[];
         /** Only enrolments that send from this mailbox. Repeat it for any of several. */
         mailboxId?: string | string[];
+        /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
+        fields?: (
+          | "id"
+          | "sequenceId"
+          | "sequenceVersion"
+          | "mailboxId"
+          | "email"
+          | "name"
+          | "timeZone"
+          | "status"
+          | "pauseReason"
+          | "resumeAt"
+          | "stopReason"
+          | "stepsSent"
+          | "lastSentAt"
+          | "createdAt"
+          | "endedAt"
+          | "needsALook"
+          | "nextAt"
+        )[];
       };
     };
     inputRequired: true;
@@ -1279,6 +1343,20 @@ export interface Operations {
         personaId?: string | string[];
         /** Only campaigns with this offer. Repeat it for any of several. */
         offerId?: string | string[];
+        /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
+        fields?: (
+          | "id"
+          | "name"
+          | "status"
+          | "offer"
+          | "persona"
+          | "sequence"
+          | "launchedAt"
+          | "pausedAt"
+          | "archivedAt"
+          | "createdAt"
+          | "updatedAt"
+        )[];
       };
     };
     inputRequired: false;
@@ -1332,6 +1410,25 @@ export interface Operations {
         addedSince?: number | null;
         /** Added before this time (ms since the epoch). */
         addedUntil?: number | null;
+        /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
+        fields?: (
+          | "id"
+          | "name"
+          | "domain"
+          | "employees"
+          | "industry"
+          | "location"
+          | "status"
+          | "place"
+          | "source"
+          | "importId"
+          | "addedBy"
+          | "addedAt"
+          | "archivedAt"
+          | "people"
+          | "signals"
+          | "ownSignals"
+        )[];
         /** Only companies whose latest research saw this site signal (CR-141), such as `google_ads`, or an own signal's id (CR-180). */
         signal?:
           | (
@@ -1382,6 +1479,22 @@ export interface Operations {
       query: {
         /** The company whose people's addresses to list. */
         companyId: string;
+        /** Only these fields of each item, separated by commas or repeated; `address` always comes too. All of them when left out. */
+        fields?: (
+          | "address"
+          | "contactId"
+          | "name"
+          | "title"
+          | "source"
+          | "sourceDetail"
+          | "status"
+          | "reason"
+          | "checks"
+          | "foundAt"
+          | "checkedAt"
+          | "recheckDue"
+          | "enrollable"
+        )[];
       };
     };
     inputRequired: true;
@@ -1402,6 +1515,21 @@ export interface Operations {
         sort?: "recordedAt" | "-recordedAt";
         /** Unresolved dead letters have not been replayed. */
         status?: "unresolved" | "replayed" | "all";
+        /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
+        fields?: (
+          | "id"
+          | "eventId"
+          | "handler"
+          | "eventType"
+          | "errorCode"
+          | "errorMessage"
+          | "attempts"
+          | "firstFailedAt"
+          | "lastFailedAt"
+          | "replayedAt"
+          | "correlationId"
+          | "replayable"
+        )[];
       };
     };
     inputRequired: false;
@@ -1422,6 +1550,8 @@ export interface Operations {
         include?: "total";
         /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
         sort?: "domain" | "-domain";
+        /** Only these fields of each item, separated by commas or repeated; `domain` always comes too. All of them when left out. */
+        fields?: ("domain" | "source" | "addedAt")[];
       };
     };
     inputRequired: false;
@@ -1443,6 +1573,21 @@ export interface Operations {
         limit?: number;
         /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
         sort?: "version" | "-version";
+        /** Only these fields of each item, separated by commas or repeated; `version` always comes too. All of them when left out. */
+        fields?: (
+          | "version"
+          | "attempt"
+          | "status"
+          | "body"
+          | "details"
+          | "failedChecks"
+          | "instruction"
+          | "provider"
+          | "model"
+          | "promptVersion"
+          | "requestedBy"
+          | "createdAt"
+        )[];
       };
     };
     inputRequired: true;
@@ -1479,6 +1624,26 @@ export interface Operations {
           | ("active" | "paused" | "stopped" | "completed")[];
         /** Only enrolments that send from this mailbox. Repeat it for any of several. */
         mailboxId?: string | string[];
+        /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
+        fields?: (
+          | "id"
+          | "sequenceId"
+          | "sequenceVersion"
+          | "mailboxId"
+          | "email"
+          | "name"
+          | "timeZone"
+          | "status"
+          | "pauseReason"
+          | "resumeAt"
+          | "stopReason"
+          | "stepsSent"
+          | "lastSentAt"
+          | "createdAt"
+          | "endedAt"
+          | "needsALook"
+          | "nextAt"
+        )[];
       };
     };
     inputRequired: true;
@@ -1506,6 +1671,21 @@ export interface Operations {
         since?: string;
         /** Recorded before. */
         until?: string;
+        /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
+        fields?: (
+          | "id"
+          | "type"
+          | "version"
+          | "occurredAt"
+          | "recordedAt"
+          | "dispatchedAt"
+          | "workspaceId"
+          | "subject"
+          | "actor"
+          | "correlationId"
+          | "causationId"
+          | "payload"
+        )[];
       };
     };
     inputRequired: false;
@@ -1521,7 +1701,23 @@ export interface Operations {
   };
   /** The workspace's latest imports, newest first: `GET /v1/imports`, needs `resources.read`. */
   listImports: {
-    input: Record<string, never>;
+    input: {
+      query?: {
+        /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
+        fields?: (
+          | "id"
+          | "source"
+          | "fileName"
+          | "mapping"
+          | "rows"
+          | "companiesAdded"
+          | "contactsAdded"
+          | "skipped"
+          | "importedBy"
+          | "importedAt"
+        )[];
+      };
+    };
     inputRequired: false;
     output: Schemas.ImportList;
     errorStatus: 401 | 403;
@@ -1539,6 +1735,8 @@ export interface Operations {
       query?: {
         /** Only this industry's templates (its playbook), compared without case. */
         industry?: string;
+        /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
+        fields?: ("id" | "name" | "description" | "industry" | "kind" | "persona")[];
       };
     };
     inputRequired: false;
@@ -1551,6 +1749,8 @@ export interface Operations {
       query?: {
         /** Only this industry's templates (its playbook), compared without case. */
         industry?: string;
+        /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
+        fields?: ("id" | "name" | "description" | "industry" | "kind" | "steps")[];
       };
     };
     inputRequired: false;
@@ -1559,7 +1759,22 @@ export interface Operations {
   };
   /** List the mailboxes you connected and the ones shared with the workspace: `GET /v1/mailboxes`, needs `resources.read`. */
   listMailboxes: {
-    input: Record<string, never>;
+    input: {
+      query?: {
+        /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
+        fields?: (
+          | "id"
+          | "address"
+          | "displayName"
+          | "provider"
+          | "providerAppId"
+          | "visibility"
+          | "mine"
+          | "status"
+          | "connectedAt"
+        )[];
+      };
+    };
     inputRequired: false;
     output: Schemas.MailboxList;
     errorStatus: 401 | 403;
@@ -1591,6 +1806,8 @@ export interface Operations {
         sort?: "createdAt" | "-createdAt";
         /** `true` lists the archived items instead of the others. */
         archived?: "true" | "false";
+        /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
+        fields?: ("id" | "name" | "version" | "usedForDrafts" | "updatedAt" | "archivedAt")[];
       };
     };
     inputRequired: false;
@@ -1609,6 +1826,8 @@ export interface Operations {
         limit?: number;
         /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
         sort?: "id" | "-id";
+        /** Only these fields of each item, separated by commas or repeated; `type` and `id` always come too. All of them when left out. */
+        fields?: ("type" | "id" | "scope" | "ownerId" | "state" | "label")[];
       };
     };
     inputRequired: false;
@@ -1656,6 +1875,25 @@ export interface Operations {
         cursor?: string;
         /** Rows on the page. */
         limit?: number;
+        /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
+        fields?: (
+          | "id"
+          | "contactId"
+          | "name"
+          | "title"
+          | "email"
+          | "companyId"
+          | "companyName"
+          | "stage"
+          | "reason"
+          | "detail"
+          | "nextAt"
+          | "enrollmentId"
+          | "campaignId"
+          | "campaignName"
+          | "taskId"
+          | "needsALook"
+        )[];
       };
     };
     inputRequired: false;
@@ -1674,6 +1912,10 @@ export interface Operations {
         limit?: number;
         /** `true` lists the archived items instead of the others. */
         archived?: "true" | "false";
+        /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
+        fields?: (
+          "id" | "name" | "version" | "offer" | "scope" | "mine" | "updatedAt" | "archivedAt"
+        )[];
       };
     };
     inputRequired: false;
@@ -1701,6 +1943,25 @@ export interface Operations {
         sort?: "companyCreatedAt" | "-companyCreatedAt";
         /** Only companies rejected for this persona. Repeat it for any of several. */
         personaId?: string | string[];
+        /** Only these fields of each item, separated by commas or repeated; `companyId` and `personaId` always come too. All of them when left out. */
+        fields?: (
+          | "companyId"
+          | "personaId"
+          | "personaVersion"
+          | "runId"
+          | "status"
+          | "source"
+          | "score"
+          | "threshold"
+          | "rule"
+          | "reason"
+          | "scoredAt"
+          | "movedBackBy"
+          | "movedBackAt"
+          | "companyName"
+          | "companyDomain"
+          | "personaName"
+        )[];
       };
     };
     inputRequired: false;
@@ -1719,6 +1980,8 @@ export interface Operations {
         cursor?: string;
         /** Rows on the page. */
         limit?: number;
+        /** Only these fields of each item, separated by commas or repeated; `type` and `id` always come too. All of them when left out. */
+        fields?: ("type" | "id" | "scope" | "ownerId" | "state" | "access")[];
       };
     };
     inputRequired: true;
@@ -1752,6 +2015,17 @@ export interface Operations {
         cursor?: string;
         /** Rows on the page. */
         limit?: number;
+        /** Only these fields of each item, separated by commas or repeated; `enrollmentId` and `threadId` always come too. All of them when left out. */
+        fields?: (
+          | "enrollmentId"
+          | "threadId"
+          | "contactId"
+          | "companyId"
+          | "mailboxId"
+          | "intent"
+          | "at"
+          | "readable"
+        )[];
       };
     };
     inputRequired: true;
@@ -1772,6 +2046,20 @@ export interface Operations {
         sort?: "score" | "-score";
         /** Only first emails for this persona. Repeat it for any of several. */
         personaId?: string | string[];
+        /** Only these fields of each item, separated by commas or repeated; `contactId` and `runId` always come too. All of them when left out. */
+        fields?: (
+          | "contactId"
+          | "companyId"
+          | "runId"
+          | "personaId"
+          | "personaName"
+          | "companyName"
+          | "contactName"
+          | "title"
+          | "email"
+          | "score"
+          | "status"
+        )[];
       };
     };
     inputRequired: false;
@@ -1794,7 +2082,24 @@ export interface Operations {
   };
   /** List the workspace's sending domains and their DNS checks: `GET /v1/domains`, needs `settings.read`. */
   listSendingDomains: {
-    input: Record<string, never>;
+    input: {
+      query?: {
+        /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
+        fields?: (
+          | "id"
+          | "domain"
+          | "status"
+          | "dkimSelector"
+          | "checkedAt"
+          | "failingSince"
+          | "main"
+          | "sendsPaused"
+          | "mailboxes"
+          | "delivery"
+          | "records"
+        )[];
+      };
+    };
     inputRequired: false;
     output: Schemas.SendingDomainList;
     errorStatus: 401 | 403;
@@ -1815,6 +2120,8 @@ export interface Operations {
         sort?: "createdAt" | "-createdAt";
         /** `true` lists the archived items instead of the others. */
         archived?: "true" | "false";
+        /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
+        fields?: ("id" | "name" | "version" | "updatedAt" | "archivedAt")[];
       };
     };
     inputRequired: false;
@@ -1830,7 +2137,21 @@ export interface Operations {
   };
   /** List the site signals the workspace defined for its own product: `GET /v1/site-signals`, needs `resources.read`. */
   listSiteSignals: {
-    input: Record<string, never>;
+    input: {
+      query?: {
+        /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
+        fields?: (
+          | "id"
+          | "name"
+          | "words"
+          | "addresses"
+          | "inFirstEmails"
+          | "version"
+          | "changedBy"
+          | "changedAt"
+        )[];
+      };
+    };
     inputRequired: false;
     output: Schemas.OwnSiteSignalPage;
     errorStatus: 401 | 403;
@@ -1850,14 +2171,57 @@ export interface Operations {
   };
   /** See the agents at work: what each does now, and what is paused: `GET /v1/task-agents`, needs `resources.read`. */
   listTaskAgents: {
-    input: Record<string, never>;
+    input: {
+      query?: {
+        /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
+        fields?: (
+          | "id"
+          | "name"
+          | "userId"
+          | "tools"
+          | "typeIds"
+          | "state"
+          | "pausedAt"
+          | "pausedBy"
+          | "lastSeenAt"
+          | "tasks"
+          | "doneToday"
+          | "sentBackToday"
+        )[];
+      };
+    };
     inputRequired: false;
     output: Schemas.TaskAgents;
     errorStatus: 401 | 403;
   };
   /** List the rules that add tasks: when, only if and do: `GET /v1/task-rules`, needs `resources.read`. */
   listTaskRules: {
-    input: Record<string, never>;
+    input: {
+      query?: {
+        /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
+        fields?: (
+          | "name"
+          | "start"
+          | "labels"
+          | "wantsToSee"
+          | "personaIds"
+          | "campaignIds"
+          | "steps"
+          | "askFirst"
+          | "perDay"
+          | "waitDays"
+          | "answerWaitsHours"
+          | "id"
+          | "key"
+          | "version"
+          | "on"
+          | "changedBy"
+          | "changedAt"
+          | "today"
+          | "last"
+        )[];
+      };
+    };
     inputRequired: false;
     output: Schemas.TaskRulePage;
     errorStatus: 401 | 403;
@@ -1875,7 +2239,31 @@ export interface Operations {
   };
   /** List the task types: what each asks for, returns and needs: `GET /v1/task-types`, needs `resources.read`. */
   listTaskTypes: {
-    input: Record<string, never>;
+    input: {
+      query?: {
+        /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
+        fields?: (
+          | "name"
+          | "description"
+          | "guide"
+          | "fields"
+          | "tools"
+          | "approval"
+          | "priority"
+          | "holdMinutes"
+          | "paid"
+          | "small"
+          | "id"
+          | "key"
+          | "version"
+          | "on"
+          | "addable"
+          | "needed"
+          | "changedBy"
+          | "changedAt"
+        )[];
+      };
+    };
     inputRequired: false;
     output: Schemas.TaskTypePage;
     errorStatus: 401 | 403;
@@ -1895,6 +2283,38 @@ export interface Operations {
         cursor?: string;
         /** Rows on the page. */
         limit?: number;
+        /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
+        fields?: (
+          | "id"
+          | "type"
+          | "title"
+          | "status"
+          | "group"
+          | "blockedReason"
+          | "priority"
+          | "dueAt"
+          | "companyId"
+          | "contactId"
+          | "threadId"
+          | "tools"
+          | "needsApproval"
+          | "forProspect"
+          | "agent"
+          | "userId"
+          | "waitsFor"
+          | "heldUntil"
+          | "retryAt"
+          | "attempt"
+          | "failures"
+          | "skipped"
+          | "agentNote"
+          | "version"
+          | "createdBy"
+          | "createdByAgent"
+          | "createdAt"
+          | "updatedAt"
+          | "finishedAt"
+        )[];
       };
     };
     inputRequired: false;
@@ -1936,6 +2356,24 @@ export interface Operations {
         limit?: number;
         /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
         sort?: "lastActivityAt" | "-lastActivityAt";
+        /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
+        fields?: (
+          | "id"
+          | "mailboxId"
+          | "subject"
+          | "participants"
+          | "contactId"
+          | "companyId"
+          | "lastActivityAt"
+          | "lastInboundAt"
+          | "lastDirection"
+          | "messageCount"
+          | "intent"
+          | "triageStatus"
+          | "needsReply"
+          | "assignedTo"
+          | "reply"
+        )[];
       };
     };
     inputRequired: false;
@@ -1951,14 +2389,49 @@ export interface Operations {
   };
   /** List the workspace's tracking domains and the CNAME record each needs: `GET /v1/tracking-domains`, needs `settings.read`. */
   listTrackingDomains: {
-    input: Record<string, never>;
+    input: {
+      query?: {
+        /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
+        fields?: (
+          | "id"
+          | "hostname"
+          | "websiteUrl"
+          | "status"
+          | "problem"
+          | "hostnameStatus"
+          | "certificateStatus"
+          | "checkedAt"
+          | "activeSince"
+          | "pausedSince"
+          | "cname"
+          | "tracking"
+        )[];
+      };
+    };
     inputRequired: false;
     output: Schemas.TrackingDomainList;
     errorStatus: 401 | 403;
   };
   /** Sequence emails that are due and not sent yet, soonest first: `GET /v1/send-queue`, needs `resources.read`. */
   listWaitingEmails: {
-    input: Record<string, never>;
+    input: {
+      query?: {
+        /** Only these fields of each item, separated by commas or repeated; `enrollmentId` always comes too. All of them when left out. */
+        fields?: (
+          | "enrollmentId"
+          | "sequenceId"
+          | "campaignId"
+          | "campaignName"
+          | "name"
+          | "email"
+          | "mailboxId"
+          | "mailboxAddress"
+          | "step"
+          | "waitsFor"
+          | "expectedAt"
+        )[];
+      };
+    };
     inputRequired: false;
     output: Schemas.WaitingEmails;
     errorStatus: 401 | 403;
@@ -1979,6 +2452,8 @@ export interface Operations {
         sort?: "updatedAt" | "-updatedAt";
         /** Only drafts that would leave from this mailbox. Repeat it for any of several. */
         mailboxId?: string | string[];
+        /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
+        fields?: ("id" | "threadId" | "mailboxId" | "intent" | "version" | "updatedAt")[];
       };
     };
     inputRequired: false;
@@ -2008,6 +2483,22 @@ export interface Operations {
           | ("pending" | "retrying" | "delivered" | "failed")[];
         /** Only deliveries of this event. Repeat it for any of several. */
         eventType?: string | string[];
+        /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
+        fields?: (
+          | "id"
+          | "endpointId"
+          | "eventId"
+          | "eventType"
+          | "status"
+          | "attempts"
+          | "responseStatus"
+          | "error"
+          | "createdAt"
+          | "lastAttemptAt"
+          | "nextAttemptAt"
+          | "deliveredAt"
+          | "replayOf"
+        )[];
       };
     };
     inputRequired: true;
@@ -2016,7 +2507,23 @@ export interface Operations {
   };
   /** List the workspace's webhook endpoints and the event types offered: `GET /v1/webhook-endpoints`, needs `settings.update`. */
   listWebhookEndpoints: {
-    input: Record<string, never>;
+    input: {
+      query?: {
+        /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
+        fields?: (
+          | "id"
+          | "url"
+          | "description"
+          | "events"
+          | "enabled"
+          | "failingSince"
+          | "disabledReason"
+          | "secretLast4"
+          | "createdAt"
+          | "createdBy"
+        )[];
+      };
+    };
     inputRequired: false;
     output: Schemas.WebhookEndpointList;
     errorStatus: 401 | 403;
@@ -2719,6 +3226,24 @@ export interface Operations {
         limit?: number;
         /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
         sort?: "lastActivityAt" | "-lastActivityAt";
+        /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
+        fields?: (
+          | "id"
+          | "mailboxId"
+          | "subject"
+          | "participants"
+          | "contactId"
+          | "companyId"
+          | "lastActivityAt"
+          | "lastInboundAt"
+          | "lastDirection"
+          | "messageCount"
+          | "intent"
+          | "triageStatus"
+          | "needsReply"
+          | "assignedTo"
+          | "reply"
+        )[];
       };
     };
     inputRequired: true;
@@ -4120,7 +4645,7 @@ export const operations = {
     method: "GET",
     path: "/v1/mailboxes/health",
     pathParams: [],
-    queryParams: [],
+    queryParams: ["fields"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4395,7 +4920,7 @@ export const operations = {
     method: "GET",
     path: "/v1/api-keys",
     pathParams: [],
-    queryParams: [],
+    queryParams: ["fields"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4406,7 +4931,7 @@ export const operations = {
     method: "GET",
     path: "/v1/attributes",
     pathParams: [],
-    queryParams: ["appliesTo", "archived"],
+    queryParams: ["appliesTo", "archived", "fields"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4428,7 +4953,7 @@ export const operations = {
     method: "GET",
     path: "/v1/campaigns/{id}/enrollments",
     pathParams: ["id"],
-    queryParams: ["before", "cursor", "limit", "include", "sort", "status", "mailboxId"],
+    queryParams: ["before", "cursor", "limit", "include", "sort", "status", "mailboxId", "fields"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4439,7 +4964,17 @@ export const operations = {
     method: "GET",
     path: "/v1/campaigns",
     pathParams: [],
-    queryParams: ["before", "cursor", "limit", "include", "sort", "status", "personaId", "offerId"],
+    queryParams: [
+      "before",
+      "cursor",
+      "limit",
+      "include",
+      "sort",
+      "status",
+      "personaId",
+      "offerId",
+      "fields",
+    ],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4463,6 +4998,7 @@ export const operations = {
       "source",
       "addedSince",
       "addedUntil",
+      "fields",
       "signal",
       "withoutSignal",
     ],
@@ -4476,7 +5012,7 @@ export const operations = {
     method: "GET",
     path: "/v1/contacts/emails",
     pathParams: [],
-    queryParams: ["companyId"],
+    queryParams: ["companyId", "fields"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4487,7 +5023,7 @@ export const operations = {
     method: "GET",
     path: "/v1/dead-letters",
     pathParams: [],
-    queryParams: ["before", "cursor", "limit", "sort", "status"],
+    queryParams: ["before", "cursor", "limit", "sort", "status", "fields"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4498,7 +5034,7 @@ export const operations = {
     method: "GET",
     path: "/v1/campaigns/do-not-contact",
     pathParams: [],
-    queryParams: ["after", "cursor", "limit", "include", "sort"],
+    queryParams: ["after", "cursor", "limit", "include", "sort", "fields"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4509,7 +5045,7 @@ export const operations = {
     method: "GET",
     path: "/v1/drafts/{id}/versions",
     pathParams: ["id"],
-    queryParams: ["before", "cursor", "limit", "sort"],
+    queryParams: ["before", "cursor", "limit", "sort", "fields"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4531,7 +5067,7 @@ export const operations = {
     method: "GET",
     path: "/v1/sequences/{id}/enrollments",
     pathParams: ["id"],
-    queryParams: ["before", "cursor", "limit", "include", "sort", "status", "mailboxId"],
+    queryParams: ["before", "cursor", "limit", "include", "sort", "status", "mailboxId", "fields"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4552,6 +5088,7 @@ export const operations = {
       "type",
       "since",
       "until",
+      "fields",
     ],
     headerParams: [],
     body: false,
@@ -4574,7 +5111,7 @@ export const operations = {
     method: "GET",
     path: "/v1/imports",
     pathParams: [],
-    queryParams: [],
+    queryParams: ["fields"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4596,7 +5133,7 @@ export const operations = {
     method: "GET",
     path: "/v1/template-library/personas",
     pathParams: [],
-    queryParams: ["industry"],
+    queryParams: ["industry", "fields"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4607,7 +5144,7 @@ export const operations = {
     method: "GET",
     path: "/v1/template-library/sequences",
     pathParams: [],
-    queryParams: ["industry"],
+    queryParams: ["industry", "fields"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4618,7 +5155,7 @@ export const operations = {
     method: "GET",
     path: "/v1/mailboxes",
     pathParams: [],
-    queryParams: [],
+    queryParams: ["fields"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4640,7 +5177,7 @@ export const operations = {
     method: "GET",
     path: "/v1/offers",
     pathParams: [],
-    queryParams: ["before", "cursor", "limit", "include", "sort", "archived"],
+    queryParams: ["before", "cursor", "limit", "include", "sort", "archived", "fields"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4651,7 +5188,7 @@ export const operations = {
     method: "GET",
     path: "/v1/ownership/transfers",
     pathParams: [],
-    queryParams: ["after", "cursor", "limit", "sort"],
+    queryParams: ["after", "cursor", "limit", "sort", "fields"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4662,7 +5199,7 @@ export const operations = {
     method: "GET",
     path: "/v1/places",
     pathParams: [],
-    queryParams: ["stage", "companyId", "q", "before", "cursor", "limit"],
+    queryParams: ["stage", "companyId", "q", "before", "cursor", "limit", "fields"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4673,7 +5210,7 @@ export const operations = {
     method: "GET",
     path: "/v1/personas",
     pathParams: [],
-    queryParams: ["after", "cursor", "limit", "archived"],
+    queryParams: ["after", "cursor", "limit", "archived", "fields"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4695,7 +5232,7 @@ export const operations = {
     method: "GET",
     path: "/v1/fit/rejected",
     pathParams: [],
-    queryParams: ["before", "cursor", "limit", "sort", "personaId"],
+    queryParams: ["before", "cursor", "limit", "sort", "personaId", "fields"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4706,7 +5243,7 @@ export const operations = {
     method: "GET",
     path: "/v1/resources",
     pathParams: [],
-    queryParams: ["type", "after", "cursor", "limit"],
+    queryParams: ["type", "after", "cursor", "limit", "fields"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4717,7 +5254,17 @@ export const operations = {
     method: "GET",
     path: "/v1/results/threads",
     pathParams: [],
-    queryParams: ["campaignId", "days", "dimension", "key", "measure", "offset", "cursor", "limit"],
+    queryParams: [
+      "campaignId",
+      "days",
+      "dimension",
+      "key",
+      "measure",
+      "offset",
+      "cursor",
+      "limit",
+      "fields",
+    ],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4728,7 +5275,7 @@ export const operations = {
     method: "GET",
     path: "/v1/review",
     pathParams: [],
-    queryParams: ["offset", "cursor", "limit", "sort", "personaId"],
+    queryParams: ["offset", "cursor", "limit", "sort", "personaId", "fields"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4761,7 +5308,7 @@ export const operations = {
     method: "GET",
     path: "/v1/domains",
     pathParams: [],
-    queryParams: [],
+    queryParams: ["fields"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4772,7 +5319,7 @@ export const operations = {
     method: "GET",
     path: "/v1/sequences",
     pathParams: [],
-    queryParams: ["before", "cursor", "limit", "include", "sort", "archived"],
+    queryParams: ["before", "cursor", "limit", "include", "sort", "archived", "fields"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4794,7 +5341,7 @@ export const operations = {
     method: "GET",
     path: "/v1/site-signals",
     pathParams: [],
-    queryParams: [],
+    queryParams: ["fields"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4816,7 +5363,7 @@ export const operations = {
     method: "GET",
     path: "/v1/task-agents",
     pathParams: [],
-    queryParams: [],
+    queryParams: ["fields"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4827,7 +5374,7 @@ export const operations = {
     method: "GET",
     path: "/v1/task-rules",
     pathParams: [],
-    queryParams: [],
+    queryParams: ["fields"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4849,7 +5396,7 @@ export const operations = {
     method: "GET",
     path: "/v1/task-types",
     pathParams: [],
-    queryParams: [],
+    queryParams: ["fields"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4869,6 +5416,7 @@ export const operations = {
       "page",
       "cursor",
       "limit",
+      "fields",
     ],
     headerParams: [],
     body: false,
@@ -4880,7 +5428,17 @@ export const operations = {
     method: "GET",
     path: "/v1/threads",
     pathParams: [],
-    queryParams: ["view", "mailboxId", "filter", "assigned", "before", "cursor", "limit", "sort"],
+    queryParams: [
+      "view",
+      "mailboxId",
+      "filter",
+      "assigned",
+      "before",
+      "cursor",
+      "limit",
+      "sort",
+      "fields",
+    ],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4902,7 +5460,7 @@ export const operations = {
     method: "GET",
     path: "/v1/tracking-domains",
     pathParams: [],
-    queryParams: [],
+    queryParams: ["fields"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4913,7 +5471,7 @@ export const operations = {
     method: "GET",
     path: "/v1/send-queue",
     pathParams: [],
-    queryParams: [],
+    queryParams: ["fields"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4924,7 +5482,7 @@ export const operations = {
     method: "GET",
     path: "/v1/drafts/waiting",
     pathParams: [],
-    queryParams: ["before", "cursor", "limit", "include", "sort", "mailboxId"],
+    queryParams: ["before", "cursor", "limit", "include", "sort", "mailboxId", "fields"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4935,7 +5493,7 @@ export const operations = {
     method: "GET",
     path: "/v1/webhook-endpoints/{id}/deliveries",
     pathParams: ["id"],
-    queryParams: ["before", "cursor", "limit", "include", "sort", "status", "eventType"],
+    queryParams: ["before", "cursor", "limit", "include", "sort", "status", "eventType", "fields"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4946,7 +5504,7 @@ export const operations = {
     method: "GET",
     path: "/v1/webhook-endpoints",
     pathParams: [],
-    queryParams: [],
+    queryParams: ["fields"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -5594,6 +6152,7 @@ export const operations = {
       "cursor",
       "limit",
       "sort",
+      "fields",
     ],
     headerParams: [],
     body: false,

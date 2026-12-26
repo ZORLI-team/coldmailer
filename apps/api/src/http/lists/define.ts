@@ -9,6 +9,7 @@
  */
 import { z } from "@hono/zod-openapi";
 import { LIST_CURSOR_MAX_CHARACTERS, LIST_PAGE_SIZE, LIST_PAGE_SIZE_MAX } from "@ce/core/constants";
+import type { ItemFields } from "./fields.ts";
 import type { LegacyPaging, LegacyValue } from "./legacy.ts";
 import type { SQL, SQLiteColumn } from "@ce/db";
 
@@ -101,12 +102,12 @@ const include = z.enum(["total"]).optional().openapi({
   description: "`total` also answers how many rows match, on all pages together.",
 });
 
-/** The query fields of a list: `request: { query: z.object(listQuery(OFFERS)) }`. */
+/** The query fields of a list: `request: { query: z.object(listQuery(OFFERS, OFFER_FIELDS)) }`. */
 export function listQuery<
   Name extends string,
   Filters extends Record<string, ListFilter>,
   Next extends LegacyValue,
->(definition: ListDefinition<Name, Filters, Next>) {
+>(definition: ListDefinition<Name, Filters, Next>, item: Pick<ItemFields, "query">) {
   const filters = Object.fromEntries(
     Object.entries(definition.filters).map(([name, { schema }]) => [name, schema]),
   ) as FilterShape<Filters>;
@@ -115,5 +116,6 @@ export function listQuery<
     ...(definition.countable === true && { include }),
     sort: sortField(Object.keys(definition.sorts) as Name[], definition.defaultSort),
     ...filters,
+    ...item.query,
   };
 }

@@ -12,7 +12,12 @@ import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { currentMeeting } from "../../bookings/read.ts";
 import { COMPANIES, companyPage, companyWithPeople } from "../companies.ts";
 import { importsOf } from "./context.ts";
-import { companyPageSchema, companyParamsSchema, companySchema } from "./schemas.ts";
+import {
+  companyPageSchema,
+  companyParamsSchema,
+  companySchema,
+  COMPANY_FIELDS,
+} from "./schemas.ts";
 import { companySummary, companyView } from "./views.ts";
 import { listQuery, listRead } from "../../../http/lists/index.ts";
 import {
@@ -34,7 +39,7 @@ export const listCompaniesRoute = defineRoute({
     summary: "The workspace's companies, newest first, optionally by site signal",
     request: {
       query: z.object({
-        ...listQuery(COMPANIES),
+        ...listQuery(COMPANIES, COMPANY_FIELDS),
         ...signalQuery,
       }),
     },
@@ -54,9 +59,11 @@ export const listCompaniesRoute = defineRoute({
     const query = c.req.valid("query");
     const repository = db.forWorkspace(member.workspaceId);
     const signals = await withOwnVersions(repository, signalFilterFrom(query));
-    const { rows, ...next } = await companyPage(repository, listRead(COMPANIES, query), signals);
-    const own = await ownSignalsOf(repository);
-    return c.json({ items: rows.map((row) => companySummary(row, own)), ...next }, 200);
+    const read = listRead(COMPANIES, query, COMPANY_FIELDS);
+    const { rows, ...next } = await companyPage(repository, read, signals);
+    const own = read.wants("ownSignals") ? await ownSignalsOf(repository) : [];
+    const items = read.trim(rows.map((row) => companySummary(row, own)));
+    return c.json({ items, ...next }, 200);
   },
 });
 

@@ -12,6 +12,8 @@ import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 import { rowsFrom } from "./insert-from.ts";
 import type { QueryRegistry, ScopedQuery } from "./query.ts";
 import {
+  columnsNamed,
+  paged,
   SCOPE_FIELDS,
   type AggregateValue,
   type InsertOptions,
@@ -60,11 +62,23 @@ export class ScopedRepository {
 
   select<T extends ScopedTable>(table: T, options: SelectOptions = {}): ScopedQuery<Row<T>[]> {
     const { db, registry } = this.#context;
-    let query = db.select().from(table).where(this.#filter(table, options.where)).$dynamic();
-    if (options.orderBy !== undefined) query = query.orderBy(...options.orderBy);
-    if (options.limit !== undefined) query = query.limit(options.limit);
-    if (options.offset !== undefined) query = query.offset(options.offset);
-    return registry.track(query);
+    const query = db.select().from(table).where(this.#filter(table, options.where)).$dynamic();
+    return registry.track(paged(query, options));
+  }
+
+  /** `select` with only these columns of each row, for a caller that needs no more. */
+  pick<T extends ScopedTable, Name extends keyof Row<T>>(
+    table: T,
+    columns: readonly Name[],
+    options: SelectOptions = {},
+  ): ScopedQuery<Pick<Row<T>, Name>[]> {
+    const { db, registry } = this.#context;
+    const query = db
+      .select(columnsNamed(table, columns))
+      .from(table)
+      .where(this.#filter(table, options.where))
+      .$dynamic();
+    return registry.track(paged(query, options));
   }
 
   /**
@@ -80,14 +94,13 @@ export class ScopedRepository {
   ): ScopedQuery<{ [Key in keyof Fields]: AggregateValue<Fields[Key]> }[]> {
     const { db, registry } = this.#context;
     const selected: Record<string, SQL | SQLiteColumn> = fields;
-    let grouped = db
+    const grouped = db
       .select(selected)
       .from(table)
       .where(this.#filter(table, options.where))
       .groupBy(...options.groupBy)
       .$dynamic();
-    if (options.orderBy !== undefined) grouped = grouped.orderBy(...options.orderBy);
-    return registry.track(options.limit === undefined ? grouped : grouped.limit(options.limit));
+    return registry.track(paged(grouped, options));
   }
 
   insert<T extends ScopedTable>(

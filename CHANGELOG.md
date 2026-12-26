@@ -6,6 +6,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- API: choose the fields of a list (CR-211). `?fields=id,name` answers items with only those fields, on every list, and reads less to do so. A few lists always add the field that identifies an item. The typed client has `client.pick("listCompanies", ["id", "name"])`. Leave `fields` out and the answers are as before. Self-hosters: nothing to do.
 - API: filter, sort and count the lists (CR-210). Repeat a field for any of several values, such as `?status=active&status=paused`.
   - Companies: `sort=name`, `industry`, `source`, `addedSince`, `addedUntil`, and more than one `stage`. People: more than one `stage`. Campaigns: `status`, `personaId`, `offerId`. Enrolments: `status`, `mailboxId`. The review queue and the rejected companies: `personaId`. Waiting drafts: `mailboxId`. Webhook deliveries: `status`, `eventType`.
   - `include=total` also answers how many items match, on the lists of companies, campaigns, sequences, offers, enrolments, do-not-contact domains, waiting drafts and webhook deliveries.

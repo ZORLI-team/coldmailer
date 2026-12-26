@@ -93,6 +93,7 @@ export type ListedCompany = CompanyRow & {
 };
 
 async function peopleCounts(workspace: ScopedRepository, ids: readonly string[]) {
+  if (ids.length === 0) return new Map<string, number>();
   const rows = await workspace.aggregate(
     contacts,
     { companyId: contacts.companyId, people: countAll },
@@ -109,9 +110,9 @@ export async function companyPage(
   const { rows, ...next } = await readPage(workspace, companies, read, signalFilterOf(signals));
   const ids = rows.map((row) => row.id);
   const [counts, seen, places] = await Promise.all([
-    peopleCounts(workspace, ids),
-    currentSignals(workspace, ids),
-    placesOfCompanies(workspace, ids),
+    peopleCounts(workspace, read.wants("people") ? ids : []),
+    currentSignals(workspace, read.wants("signals", "ownSignals") ? ids : []),
+    placesOfCompanies(workspace, read.wants("place") ? ids : []),
   ]);
   return {
     rows: rows.map((row) => ({

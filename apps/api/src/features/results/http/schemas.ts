@@ -7,7 +7,7 @@ import {
 } from "@ce/core/constants";
 import { idPattern } from "@ce/core/ids";
 import { RESULT_MEASURES, RESULT_THREADS } from "../found.ts";
-import { listAnswer, pagingQuery } from "../../../http/lists/index.ts";
+import { listAnswer, pagingQuery, itemFields } from "../../../http/lists/index.ts";
 
 const periodFields = {
   campaignId: z
@@ -25,27 +25,6 @@ const periodFields = {
 };
 
 export const resultsQuerySchema = z.object(periodFields);
-
-export const resultThreadsQuerySchema = z.object({
-  ...periodFields,
-  dimension: z.enum([
-    "total",
-    "persona",
-    "angle",
-    "why_now",
-    "subject",
-    "step",
-    "mailbox",
-    "model",
-  ]),
-  key: z
-    .string()
-    .min(1)
-    .max(ANGLE_TEXT_MAX_CHARACTERS)
-    .openapi({ description: "The group's `key`." }),
-  measure: z.enum(RESULT_MEASURES),
-  ...pagingQuery(RESULT_THREADS),
-});
 
 const count = z.number().int();
 const ratesFields = {
@@ -122,19 +101,41 @@ export const resultsSchema = z
   })
   .openapi("Results");
 
-export const resultThreadsSchema = listAnswer(
-  "ResultThreadPage",
-  z
-    .object({
-      enrollmentId: z.string().nullable(),
-      threadId: z.string().nullable(),
-      contactId: z.string().nullable(),
-      companyId: z.string().nullable(),
-      mailboxId: z.string().nullable(),
-      intent: z.string().nullable(),
-      at: count,
-      readable: z.boolean(),
-    })
-    .openapi("ResultThread"),
-  count,
-);
+const resultThreadSchema = z
+  .object({
+    enrollmentId: z.string().nullable(),
+    threadId: z.string().nullable(),
+    contactId: z.string().nullable(),
+    companyId: z.string().nullable(),
+    mailboxId: z.string().nullable(),
+    intent: z.string().nullable(),
+    at: count,
+    readable: z.boolean(),
+  })
+  .openapi("ResultThread");
+export const resultThreadsSchema = listAnswer("ResultThreadPage", resultThreadSchema, count);
+
+export const RESULT_THREAD_FIELDS = itemFields(resultThreadSchema, {
+  always: ["enrollmentId", "threadId"],
+});
+export const resultThreadsQuerySchema = z.object({
+  ...periodFields,
+  dimension: z.enum([
+    "total",
+    "persona",
+    "angle",
+    "why_now",
+    "subject",
+    "step",
+    "mailbox",
+    "model",
+  ]),
+  key: z
+    .string()
+    .min(1)
+    .max(ANGLE_TEXT_MAX_CHARACTERS)
+    .openapi({ description: "The group's `key`." }),
+  measure: z.enum(RESULT_MEASURES),
+  ...pagingQuery(RESULT_THREADS),
+  ...RESULT_THREAD_FIELDS.query,
+});

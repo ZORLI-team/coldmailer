@@ -8797,6 +8797,11 @@
           "nextCursor": {
             "type": ["string", "null"],
             "description": "Send as `cursor` for the next page; null on the last page."
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many rows match, on all pages together; only with `include=total`."
           }
         },
         "required": ["items", "next", "nextCursor"]
@@ -10013,6 +10018,35 @@
             "description": "Recorded before.",
             "name": "until",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "id",
+                  "type",
+                  "version",
+                  "occurredAt",
+                  "recordedAt",
+                  "dispatchedAt",
+                  "workspaceId",
+                  "subject",
+                  "actor",
+                  "correlationId",
+                  "causationId",
+                  "payload"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 12,
+              "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out.",
+            "name": "fields",
+            "in": "query"
           }
         ],
         "responses": {
@@ -10159,6 +10193,35 @@
             "required": false,
             "description": "Unresolved dead letters have not been replayed.",
             "name": "status",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "id",
+                  "eventId",
+                  "handler",
+                  "eventType",
+                  "errorCode",
+                  "errorMessage",
+                  "attempts",
+                  "firstFailedAt",
+                  "lastFailedAt",
+                  "replayedAt",
+                  "correlationId",
+                  "replayable"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 12,
+              "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out.",
+            "name": "fields",
             "in": "query"
           }
         ],
@@ -11218,6 +11281,22 @@
             "description": "Rows on the page.",
             "name": "limit",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["type", "id", "scope", "ownerId", "state", "access"]
+              },
+              "minItems": 1,
+              "maxItems": 6,
+              "description": "Only these fields of each item, separated by commas or repeated; `type` and `id` always come too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `type` and `id` always come too. All of them when left out.",
+            "name": "fields",
+            "in": "query"
           }
         ],
         "responses": {
@@ -11399,6 +11478,22 @@
             "required": false,
             "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first.",
             "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["type", "id", "scope", "ownerId", "state", "label"]
+              },
+              "minItems": 1,
+              "maxItems": 6,
+              "description": "Only these fields of each item, separated by commas or repeated; `type` and `id` always come too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `type` and `id` always come too. All of them when left out.",
+            "name": "fields",
             "in": "query"
           }
         ],
@@ -11841,6 +11936,34 @@
         "summary": "List the mailboxes you connected and the ones shared with the workspace",
         "x-permission": "resources.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "id",
+                  "address",
+                  "displayName",
+                  "provider",
+                  "providerAppId",
+                  "visibility",
+                  "mine",
+                  "status",
+                  "connectedAt"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 9,
+              "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out.",
+            "name": "fields",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Your mailboxes and the workspace's shared ones, by address.",
@@ -12161,6 +12284,36 @@
         "summary": "List the workspace's sending domains and their DNS checks",
         "x-permission": "settings.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "id",
+                  "domain",
+                  "status",
+                  "dkimSelector",
+                  "checkedAt",
+                  "failingSince",
+                  "main",
+                  "sendsPaused",
+                  "mailboxes",
+                  "delivery",
+                  "records"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 11,
+              "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out.",
+            "name": "fields",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "The domains by name, with each record's result and fix.",
@@ -12849,6 +13002,38 @@
             "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first.",
             "name": "sort",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "id",
+                  "mailboxId",
+                  "subject",
+                  "participants",
+                  "contactId",
+                  "companyId",
+                  "lastActivityAt",
+                  "lastInboundAt",
+                  "lastDirection",
+                  "messageCount",
+                  "intent",
+                  "triageStatus",
+                  "needsReply",
+                  "assignedTo",
+                  "reply"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 15,
+              "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out.",
+            "name": "fields",
+            "in": "query"
           }
         ],
         "responses": {
@@ -13243,6 +13428,38 @@
             "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first.",
             "name": "sort",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "id",
+                  "mailboxId",
+                  "subject",
+                  "participants",
+                  "contactId",
+                  "companyId",
+                  "lastActivityAt",
+                  "lastInboundAt",
+                  "lastDirection",
+                  "messageCount",
+                  "intent",
+                  "triageStatus",
+                  "needsReply",
+                  "assignedTo",
+                  "reply"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 15,
+              "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out.",
+            "name": "fields",
+            "in": "query"
           }
         ],
         "responses": {
@@ -13579,6 +13796,22 @@
             "description": "Only drafts that would leave from this mailbox. Repeat it for any of several.",
             "name": "mailboxId",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["id", "threadId", "mailboxId", "intent", "version", "updatedAt"]
+              },
+              "minItems": 1,
+              "maxItems": 6,
+              "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out.",
+            "name": "fields",
+            "in": "query"
           }
         ],
         "responses": {
@@ -13721,6 +13954,35 @@
             "required": false,
             "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first.",
             "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "version",
+                  "attempt",
+                  "status",
+                  "body",
+                  "details",
+                  "failedChecks",
+                  "instruction",
+                  "provider",
+                  "model",
+                  "promptVersion",
+                  "requestedBy",
+                  "createdAt"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 12,
+              "description": "Only these fields of each item, separated by commas or repeated; `version` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `version` always comes too. All of them when left out.",
+            "name": "fields",
             "in": "query"
           }
         ],
@@ -14200,6 +14462,22 @@
             "description": "`true` lists the archived items instead of the others.",
             "name": "archived",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["id", "name", "version", "updatedAt", "archivedAt"]
+              },
+              "minItems": 1,
+              "maxItems": 5,
+              "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out.",
+            "name": "fields",
+            "in": "query"
           }
         ],
         "responses": {
@@ -14577,6 +14855,40 @@
             "description": "Only enrolments that send from this mailbox. Repeat it for any of several.",
             "name": "mailboxId",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "id",
+                  "sequenceId",
+                  "sequenceVersion",
+                  "mailboxId",
+                  "email",
+                  "name",
+                  "timeZone",
+                  "status",
+                  "pauseReason",
+                  "resumeAt",
+                  "stopReason",
+                  "stepsSent",
+                  "lastSentAt",
+                  "createdAt",
+                  "endedAt",
+                  "needsALook",
+                  "nextAt"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 17,
+              "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out.",
+            "name": "fields",
+            "in": "query"
           }
         ],
         "responses": {
@@ -14750,6 +15062,36 @@
         "description": "Each with what it waits for and about when it should go. The times are a forecast: replies and new follow-ups go first and move them later. People of a campaign that is a draft or paused are left out.",
         "x-permission": "resources.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "enrollmentId",
+                  "sequenceId",
+                  "campaignId",
+                  "campaignName",
+                  "name",
+                  "email",
+                  "mailboxId",
+                  "mailboxAddress",
+                  "step",
+                  "waitsFor",
+                  "expectedAt"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 11,
+              "description": "Only these fields of each item, separated by commas or repeated; `enrollmentId` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `enrollmentId` always comes too. All of them when left out.",
+            "name": "fields",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "The waiting emails.",
@@ -14985,6 +15327,39 @@
             "description": "Rows on the page.",
             "name": "limit",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "id",
+                  "contactId",
+                  "name",
+                  "title",
+                  "email",
+                  "companyId",
+                  "companyName",
+                  "stage",
+                  "reason",
+                  "detail",
+                  "nextAt",
+                  "enrollmentId",
+                  "campaignId",
+                  "campaignName",
+                  "taskId",
+                  "needsALook"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 16,
+              "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out.",
+            "name": "fields",
+            "in": "query"
           }
         ],
         "responses": {
@@ -15046,6 +15421,35 @@
         "description": "Your mailboxes and the shared ones (for Owners and Admins, also members' private ones, as metadata): connection status, today's sends against today's cap on the ramp, warm-up, and the bounce rate over BOUNCE_PAUSE_WINDOW_DAYS with the rate and the fewest bounces that pause the mailbox, with the emails refused by spam filters or reported as spam.",
         "x-permission": "resources.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "id",
+                  "address",
+                  "displayName",
+                  "provider",
+                  "visibility",
+                  "mine",
+                  "access",
+                  "status",
+                  "sending",
+                  "reading"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 10,
+              "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out.",
+            "name": "fields",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "The mailboxes, by address.",
@@ -15597,6 +16001,22 @@
             "description": "`true` lists the archived items instead of the others.",
             "name": "archived",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["id", "name", "version", "usedForDrafts", "updatedAt", "archivedAt"]
+              },
+              "minItems": 1,
+              "maxItems": 6,
+              "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out.",
+            "name": "fields",
+            "in": "query"
           }
         ],
         "responses": {
@@ -16040,6 +16460,31 @@
             "description": "`true` lists the archived items instead of the others.",
             "name": "archived",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "id",
+                  "name",
+                  "version",
+                  "offer",
+                  "scope",
+                  "mine",
+                  "updatedAt",
+                  "archivedAt"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 8,
+              "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out.",
+            "name": "fields",
+            "in": "query"
           }
         ],
         "responses": {
@@ -16348,6 +16793,22 @@
             "description": "Only this industry's templates (its playbook), compared without case.",
             "name": "industry",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["id", "name", "description", "industry", "kind", "persona"]
+              },
+              "minItems": 1,
+              "maxItems": 6,
+              "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out.",
+            "name": "fields",
+            "in": "query"
           }
         ],
         "responses": {
@@ -16472,6 +16933,22 @@
             "required": false,
             "description": "Only this industry's templates (its playbook), compared without case.",
             "name": "industry",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["id", "name", "description", "industry", "kind", "steps"]
+              },
+              "minItems": 1,
+              "maxItems": 6,
+              "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out.",
+            "name": "fields",
             "in": "query"
           }
         ],
@@ -16768,6 +17245,39 @@
             "required": false,
             "description": "Added before this time (ms since the epoch).",
             "name": "addedUntil",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "id",
+                  "name",
+                  "domain",
+                  "employees",
+                  "industry",
+                  "location",
+                  "status",
+                  "place",
+                  "source",
+                  "importId",
+                  "addedBy",
+                  "addedAt",
+                  "archivedAt",
+                  "people",
+                  "signals",
+                  "ownSignals"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 16,
+              "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out.",
+            "name": "fields",
             "in": "query"
           },
           {
@@ -17991,6 +18501,35 @@
         "summary": "The workspace's latest imports, newest first",
         "x-permission": "resources.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "id",
+                  "source",
+                  "fileName",
+                  "mapping",
+                  "rows",
+                  "companiesAdded",
+                  "contactsAdded",
+                  "skipped",
+                  "importedBy",
+                  "importedAt"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 10,
+              "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out.",
+            "name": "fields",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "The latest imports.",
@@ -18335,6 +18874,33 @@
             "required": false,
             "description": "`true` lists the archived items instead of the others.",
             "name": "archived",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "id",
+                  "key",
+                  "title",
+                  "description",
+                  "appliesTo",
+                  "valueType",
+                  "choices",
+                  "archivedAt",
+                  "changedBy",
+                  "changedAt"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 10,
+              "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out.",
+            "name": "fields",
             "in": "query"
           }
         ],
@@ -18809,6 +19375,33 @@
         "description": "Each has a name and the words or addresses research looks for on a company's own pages. Personas and the companies list use them by id, beside the built-in ones.",
         "x-permission": "resources.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "id",
+                  "name",
+                  "words",
+                  "addresses",
+                  "inFirstEmails",
+                  "version",
+                  "changedBy",
+                  "changedAt"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 8,
+              "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out.",
+            "name": "fields",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "The signals in use, oldest first.",
@@ -19403,6 +19996,52 @@
             "description": "Rows on the page.",
             "name": "limit",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "id",
+                  "type",
+                  "title",
+                  "status",
+                  "group",
+                  "blockedReason",
+                  "priority",
+                  "dueAt",
+                  "companyId",
+                  "contactId",
+                  "threadId",
+                  "tools",
+                  "needsApproval",
+                  "forProspect",
+                  "agent",
+                  "userId",
+                  "waitsFor",
+                  "heldUntil",
+                  "retryAt",
+                  "attempt",
+                  "failures",
+                  "skipped",
+                  "agentNote",
+                  "version",
+                  "createdBy",
+                  "createdByAgent",
+                  "createdAt",
+                  "updatedAt",
+                  "finishedAt"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 29,
+              "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out.",
+            "name": "fields",
+            "in": "query"
           }
         ],
         "responses": {
@@ -19781,6 +20420,43 @@
         "summary": "List the task types: what each asks for, returns and needs",
         "x-permission": "resources.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "name",
+                  "description",
+                  "guide",
+                  "fields",
+                  "tools",
+                  "approval",
+                  "priority",
+                  "holdMinutes",
+                  "paid",
+                  "small",
+                  "id",
+                  "key",
+                  "version",
+                  "on",
+                  "addable",
+                  "needed",
+                  "changedBy",
+                  "changedAt"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 18,
+              "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out.",
+            "name": "fields",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "The types, switched off ones too, oldest first.",
@@ -20036,6 +20712,44 @@
         "description": "A new workspace has ready-made rules, all switched off.",
         "x-permission": "resources.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "name",
+                  "start",
+                  "labels",
+                  "wantsToSee",
+                  "personaIds",
+                  "campaignIds",
+                  "steps",
+                  "askFirst",
+                  "perDay",
+                  "waitDays",
+                  "answerWaitsHours",
+                  "id",
+                  "key",
+                  "version",
+                  "on",
+                  "changedBy",
+                  "changedAt",
+                  "today",
+                  "last"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 19,
+              "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out.",
+            "name": "fields",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "The rules, switched off ones too, oldest first.",
@@ -20188,6 +20902,37 @@
         "summary": "See the agents at work: what each does now, and what is paused",
         "x-permission": "resources.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "id",
+                  "name",
+                  "userId",
+                  "tools",
+                  "typeIds",
+                  "state",
+                  "pausedAt",
+                  "pausedBy",
+                  "lastSeenAt",
+                  "tasks",
+                  "doneToday",
+                  "sentBackToday"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 12,
+              "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out.",
+            "name": "fields",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "The agents that called lately, newest call first.",
@@ -20387,6 +21132,39 @@
             "description": "Only companies rejected for this persona. Repeat it for any of several.",
             "name": "personaId",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "companyId",
+                  "personaId",
+                  "personaVersion",
+                  "runId",
+                  "status",
+                  "source",
+                  "score",
+                  "threshold",
+                  "rule",
+                  "reason",
+                  "scoredAt",
+                  "movedBackBy",
+                  "movedBackAt",
+                  "companyName",
+                  "companyDomain",
+                  "personaName"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 16,
+              "description": "Only these fields of each item, separated by commas or repeated; `companyId` and `personaId` always come too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `companyId` and `personaId` always come too. All of them when left out.",
+            "name": "fields",
+            "in": "query"
           }
         ],
         "responses": {
@@ -20542,6 +21320,36 @@
             "required": true,
             "description": "The company whose people's addresses to list.",
             "name": "companyId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "address",
+                  "contactId",
+                  "name",
+                  "title",
+                  "source",
+                  "sourceDetail",
+                  "status",
+                  "reason",
+                  "checks",
+                  "foundAt",
+                  "checkedAt",
+                  "recheckDue",
+                  "enrollable"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 13,
+              "description": "Only these fields of each item, separated by commas or repeated; `address` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `address` always comes too. All of them when left out.",
+            "name": "fields",
             "in": "query"
           }
         ],
@@ -20714,6 +21522,34 @@
             "required": false,
             "description": "Only first emails for this persona. Repeat it for any of several.",
             "name": "personaId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "contactId",
+                  "companyId",
+                  "runId",
+                  "personaId",
+                  "personaName",
+                  "companyName",
+                  "contactName",
+                  "title",
+                  "email",
+                  "score",
+                  "status"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 11,
+              "description": "Only these fields of each item, separated by commas or repeated; `contactId` and `runId` always come too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `contactId` and `runId` always come too. All of them when left out.",
+            "name": "fields",
             "in": "query"
           }
         ],
@@ -22088,6 +22924,34 @@
             "description": "Only campaigns with this offer. Repeat it for any of several.",
             "name": "offerId",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "id",
+                  "name",
+                  "status",
+                  "offer",
+                  "persona",
+                  "sequence",
+                  "launchedAt",
+                  "pausedAt",
+                  "archivedAt",
+                  "createdAt",
+                  "updatedAt"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 11,
+              "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out.",
+            "name": "fields",
+            "in": "query"
           }
         ],
         "responses": {
@@ -22238,6 +23102,19 @@
             "required": false,
             "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first.",
             "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": { "type": "string", "enum": ["domain", "source", "addedAt"] },
+              "minItems": 1,
+              "maxItems": 3,
+              "description": "Only these fields of each item, separated by commas or repeated; `domain` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `domain` always comes too. All of them when left out.",
+            "name": "fields",
             "in": "query"
           }
         ],
@@ -22875,6 +23752,40 @@
             "description": "Only enrolments that send from this mailbox. Repeat it for any of several.",
             "name": "mailboxId",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "id",
+                  "sequenceId",
+                  "sequenceVersion",
+                  "mailboxId",
+                  "email",
+                  "name",
+                  "timeZone",
+                  "status",
+                  "pauseReason",
+                  "resumeAt",
+                  "stopReason",
+                  "stepsSent",
+                  "lastSentAt",
+                  "createdAt",
+                  "endedAt",
+                  "needsALook",
+                  "nextAt"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 17,
+              "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out.",
+            "name": "fields",
+            "in": "query"
           }
         ],
         "responses": {
@@ -23242,6 +24153,31 @@
             "description": "Rows on the page.",
             "name": "limit",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "enrollmentId",
+                  "threadId",
+                  "contactId",
+                  "companyId",
+                  "mailboxId",
+                  "intent",
+                  "at",
+                  "readable"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 8,
+              "description": "Only these fields of each item, separated by commas or repeated; `enrollmentId` and `threadId` always come too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `enrollmentId` and `threadId` always come too. All of them when left out.",
+            "name": "fields",
+            "in": "query"
           }
         ],
         "responses": {
@@ -23403,6 +24339,37 @@
         "summary": "List the workspace's tracking domains and the CNAME record each needs",
         "x-permission": "settings.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "id",
+                  "hostname",
+                  "websiteUrl",
+                  "status",
+                  "problem",
+                  "hostnameStatus",
+                  "certificateStatus",
+                  "checkedAt",
+                  "activeSince",
+                  "pausedSince",
+                  "cname",
+                  "tracking"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 12,
+              "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out.",
+            "name": "fields",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "The domains by hostname, and whether the instance is set up.",
@@ -23919,6 +24886,35 @@
         "summary": "List the workspace's webhook endpoints and the event types offered",
         "x-permission": "settings.update",
         "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "id",
+                  "url",
+                  "description",
+                  "events",
+                  "enabled",
+                  "failingSince",
+                  "disabledReason",
+                  "secretLast4",
+                  "createdAt",
+                  "createdBy"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 10,
+              "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out.",
+            "name": "fields",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "The endpoints, oldest first.",
@@ -24274,6 +25270,36 @@
             "description": "Only deliveries of this event. Repeat it for any of several.",
             "name": "eventType",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "id",
+                  "endpointId",
+                  "eventId",
+                  "eventType",
+                  "status",
+                  "attempts",
+                  "responseStatus",
+                  "error",
+                  "createdAt",
+                  "lastAttemptAt",
+                  "nextAttemptAt",
+                  "deliveredAt",
+                  "replayOf"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 13,
+              "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out.",
+            "name": "fields",
+            "in": "query"
           }
         ],
         "responses": {
@@ -24378,6 +25404,34 @@
         "summary": "List the workspace's API keys and the roles a new key may take",
         "x-permission": "settings.update",
         "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "id",
+                  "name",
+                  "role",
+                  "permissions",
+                  "prefix",
+                  "createdAt",
+                  "createdBy",
+                  "lastUsedAt",
+                  "revokedAt"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 9,
+              "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out.",
+            "name": "fields",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "The keys, oldest first, revoked ones included.",

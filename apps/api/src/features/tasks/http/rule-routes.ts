@@ -1,4 +1,5 @@
 /** Rules that add tasks (CR-185), under `/v1/task-rules`: when something happens, only if it fits, do these steps. */
+import { itemsOf } from "../../../http/lists/index.ts";
 import { createRoute } from "@hono/zod-openapi";
 import type { z } from "@hono/zod-openapi";
 import { OFFERS_UPDATE, RESOURCES_READ } from "@ce/core/permissions";
@@ -33,6 +34,7 @@ const CANNOT_RUN =
   "It cannot run as it is, with each problem in `details.issues` (`task_rule.invalid`)";
 
 const listRulesRoute = defineRoute({
+  chooses: itemsOf(rulePageSchema),
   permission: RESOURCES_READ,
   route: createRoute({
     method: "get",

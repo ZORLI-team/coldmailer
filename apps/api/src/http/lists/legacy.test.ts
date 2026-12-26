@@ -13,6 +13,7 @@ import {
   BY_OFFSET,
   BY_PAGE,
   defineList,
+  itemFields,
   listQuery,
   listRead,
   type Page,
@@ -20,6 +21,7 @@ import {
 
 const database = createDatabase(env.DB);
 const workspace = database.forWorkspace(newId("ws"));
+const ITEM = itemFields(z.object({ id: z.string() }));
 const LIST = {
   sorts: {
     scoredAt: [
@@ -36,7 +38,7 @@ type AnyList = ListDefinition<"scoredAt", typeof LIST.filters, string | number>;
 type Read = Page<{ companyId: string }>;
 
 async function page(list: AnyList, input: Record<string, unknown> = {}): Promise<Read> {
-  const query = z.object(listQuery(list)).parse(input);
+  const query = z.object(listQuery(list, ITEM)).parse(input);
   const read = listRead(list, query);
   return read.pageOf(await workspace.select(fitScores, read));
 }

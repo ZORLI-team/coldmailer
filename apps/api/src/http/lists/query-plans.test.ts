@@ -34,8 +34,9 @@ import { REVIEW } from "../../features/review/store.ts";
 import { ENROLLMENTS, SEQUENCES } from "../../features/sequences/store.ts";
 import { DELIVERIES } from "../../features/webhooks-out/list.ts";
 import { DEAD_LETTERS, EVENTS } from "../routes/events/lists.ts";
-import { listQuery, listRead, type ListDefinition, type ListQuery } from "./index.ts";
+import { itemFields, listQuery, listRead, type ListDefinition, type ListQuery } from "./index.ts";
 
+const ITEM = itemFields(z.object({ id: z.string() }));
 const workspace = createDatabase(env.DB).forWorkspace(newId("ws"));
 beforeAll(async () => {
   await migrate(env.DB);
@@ -123,7 +124,7 @@ const CASES: Readonly<Record<string, Case>> = {
 };
 
 async function plan({ list, table, always }: Case, given: Record<string, unknown>) {
-  const query = z.object(listQuery(list)).parse(given) as ListQuery;
+  const query = z.object(listQuery(list, ITEM)).parse(given) as ListQuery;
   const read = listRead(list, query);
   const { sql, params } = workspace
     .select(table, { ...read, where: and(always, read.where) })
@@ -157,7 +158,7 @@ describe("query plans (CR-210)", () => {
   it("companies by name go straight to the cursor's place", async () => {
     const read = listRead(
       COMPANIES,
-      z.object(listQuery(COMPANIES)).parse({ sort: "name", limit: 1 }),
+      z.object(listQuery(COMPANIES, ITEM)).parse({ sort: "name", limit: 1 }),
     );
     const { nextCursor } = read.pageOf([
       { id: "co_1", name: null, domain: "acme.example" },

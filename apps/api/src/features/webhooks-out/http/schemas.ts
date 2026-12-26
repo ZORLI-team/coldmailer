@@ -1,8 +1,9 @@
 /** Request and answer schemas of `/v1/webhook-endpoints` (F-048). */
+import { webhookDeliveries } from "@ce/db";
 import { idPattern } from "@ce/core/ids";
 import { z } from "@hono/zod-openapi";
 import { WEBHOOK_EVENT_TYPES } from "../catalog.ts";
-import { listAnswer, listQuery } from "../../../http/lists/index.ts";
+import { listAnswer, listQuery, itemFields } from "../../../http/lists/index.ts";
 import { DELIVERIES } from "../list.ts";
 
 export const endpointIdParamsSchema = z.object({
@@ -21,8 +22,6 @@ export const replayParamsSchema = endpointIdParamsSchema.extend({
       example: "dlv_01JD0000000000000000000001",
     }),
 });
-
-export const deliveriesQuerySchema = z.object(listQuery(DELIVERIES));
 
 const url = z.string().trim().min(1).max(2048).openapi({
   description: "Where deliveries are posted: an https address.",
@@ -120,6 +119,9 @@ export const deliverySchema = z
 export const deliveryListSchema = listAnswer("WebhookDeliveryList", deliverySchema, z.string(), {
   countable: true,
 });
+
+export const DELIVERY_FIELDS = itemFields(deliverySchema, { table: webhookDeliveries });
+export const deliveriesQuerySchema = z.object(listQuery(DELIVERIES, DELIVERY_FIELDS));
 
 export const deliveryAnswerSchema = z
   .object({ delivery: deliverySchema })

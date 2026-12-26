@@ -10,17 +10,17 @@ import { jsonResponse, signInRefusals } from "../platform/responses.ts";
 import { defineRoute } from "../../registry.ts";
 import { errorResponse } from "../platform/error-schema.ts";
 import { callerOf } from "./caller.ts";
-import { eventPageSchema, eventQuerySchema, eventRecord } from "./schemas.ts";
-import { listRead } from "../../lists/index.ts";
+import { eventPageSchema, eventQuerySchema, eventRecord, EVENT_FIELDS } from "./schemas.ts";
+import { listRead, readPage } from "../../lists/index.ts";
 import { EVENTS } from "./lists.ts";
 
 async function listEvents(
   repository: ScopedRepository,
   query: ReturnType<typeof eventQuerySchema.parse>,
 ) {
-  const read = listRead(EVENTS, query);
-  const { rows, ...next } = read.pageOf(await repository.select(outboxEvents, read));
-  return { items: rows.map(eventRecord), ...next };
+  const read = listRead(EVENTS, query, EVENT_FIELDS);
+  const { rows, ...next } = await readPage(repository, outboxEvents, read);
+  return { items: read.trim(rows.map(eventRecord)), ...next };
 }
 
 export const listEventsRoute = defineRoute({

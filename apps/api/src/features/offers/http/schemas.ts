@@ -1,4 +1,5 @@
 /** Request and answer schemas of `/v1/offers` (F-033). */
+import { offers } from "@ce/db";
 import { z } from "@hono/zod-openapi";
 import {
   OFFER_LIST_ITEMS_MAX,
@@ -8,7 +9,7 @@ import {
 } from "@ce/core/constants";
 import { idPattern } from "@ce/core/ids";
 import { isReadableAddress } from "../page/address.ts";
-import { listAnswer, listQuery } from "../../../http/lists/index.ts";
+import { listAnswer, listQuery, itemFields } from "../../../http/lists/index.ts";
 import { OFFERS } from "../store.ts";
 
 const OFFER_ID = idPattern("ofr");
@@ -27,7 +28,6 @@ export const answerParamsSchema = z.object({
   id: z.string().regex(OFFER_ID),
   number: z.coerce.number().int().positive(),
 });
-export const offersQuerySchema = z.object(listQuery(OFFERS));
 export const versionQuerySchema = z.object({
   version: z.coerce.number().int().positive().optional().openapi({
     description: "A version to read; the current one by default.",
@@ -143,3 +143,9 @@ export const offerSummarySchema = z
 export const offerPageSchema = listAnswer("OfferPage", offerSummarySchema, z.string(), {
   countable: true,
 });
+
+export const OFFER_FIELDS = itemFields(offerSummarySchema, {
+  table: offers,
+  columns: { usedForDrafts: [] },
+});
+export const offersQuerySchema = z.object(listQuery(OFFERS, OFFER_FIELDS));

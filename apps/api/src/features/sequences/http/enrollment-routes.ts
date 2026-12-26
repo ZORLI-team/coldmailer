@@ -30,6 +30,7 @@ import {
   enrollmentSchema,
   enrollmentsQuerySchema,
   sequenceParamsSchema,
+  ENROLLMENT_FIELDS,
 } from "./schemas.ts";
 import { enrollmentsWithLook, enrollmentView } from "./views.ts";
 import { listRead } from "../../../http/lists/index.ts";
@@ -125,15 +126,15 @@ export const listEnrollmentsRoute = defineRoute({
     const { id } = c.req.valid("param");
     if ((await findSequence(runtime.db, workspaceId, id)) === null)
       throw new AppError(SEQUENCE_ERRORS.notFound);
-    const read = listRead(ENROLLMENTS, c.req.valid("query"));
+    const read = listRead(ENROLLMENTS, c.req.valid("query"), ENROLLMENT_FIELDS);
     const { rows, ...next } = await enrollmentPage(
       runtime.db,
       workspaceId,
       eq(enrollments.sequenceId, id),
       read,
     );
-    const viewOf = await enrollmentsWithLook(runtime, workspaceId, rows);
-    return c.json({ items: rows.map(viewOf), ...next }, 200);
+    const viewOf = await enrollmentsWithLook(runtime, workspaceId, rows, read);
+    return c.json({ items: read.trim(rows.map(viewOf)), ...next }, 200);
   },
 });
 

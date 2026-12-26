@@ -4,6 +4,7 @@
  * which copies it into the workspace as a new item of the caller
  * (AC-F035-2): a personal persona, or a sequence they created.
  */
+import { itemsOf } from "../../../http/lists/index.ts";
 import type { Logger } from "@ce/core/logger";
 import { CAMPAIGNS_LAUNCH, OFFERS_UPDATE, RESOURCES_READ } from "@ce/core/permissions";
 import { jsonResponse, jsonBody, signInRefusals } from "../../../http/routes/platform/responses.ts";
@@ -44,6 +45,7 @@ function answer<T extends Template>(logger: Logger, kind: TemplateKind, list: Te
 }
 
 export const listPersonaTemplatesRoute = defineRoute({
+  chooses: itemsOf(personaTemplateListSchema),
   permission: RESOURCES_READ,
   route: createRoute({
     method: "get",
@@ -99,6 +101,7 @@ export const startPersonaTemplateRoute = defineRoute({
 });
 
 export const listSequenceTemplatesRoute = defineRoute({
+  chooses: itemsOf(sequenceTemplateListSchema),
   permission: RESOURCES_READ,
   route: createRoute({
     method: "get",

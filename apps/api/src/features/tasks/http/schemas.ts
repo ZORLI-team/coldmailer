@@ -1,4 +1,5 @@
 /** Request and answer schemas people and the app use for tasks (CR-185). */
+import { tasks } from "@ce/db";
 import {
   TASK_DETAILS_MAX_CHARACTERS,
   TASK_FIELDS_MAX,
@@ -22,7 +23,7 @@ import { otherTaskSchema, waitsForSchema } from "./link-schemas.ts";
 import { sentValueSchema, valueSchema } from "./value-schemas.ts";
 import { TASKS, TASK_GROUPS } from "../list.ts";
 import { PAUSE_SCOPES } from "../pause.ts";
-import { listAnswer, pagingQuery } from "../../../http/lists/index.ts";
+import { listAnswer, pagingQuery, itemFields } from "../../../http/lists/index.ts";
 
 export const idOf = (prefix: IdPrefix) =>
   z.string().regex(new RegExp(`^${prefix}_${ULID_PATTERN}$`));
@@ -98,15 +99,6 @@ export const editTaskSchema = z
     dueAt: z.number().int().positive().nullable().optional(),
   })
   .openapi("EditTask");
-
-export const listQuerySchema = z.object({
-  group: z.enum(TASK_GROUPS).default("needs_you"),
-  typeId: idOf("tty").optional(),
-  companyId: idOf("co").optional(),
-  contactId: idOf("ct").optional(),
-  threadId: idOf("thr").optional(),
-  ...pagingQuery(TASKS),
-});
 
 const answerSchema = z
   .object({
@@ -201,6 +193,29 @@ export const taskDetailSchema = taskSchema
   .openapi("TaskDetail");
 
 export const taskPageSchema = listAnswer("TaskPage", taskSchema, z.number().int());
+
+export const TASK_FIELDS = itemFields(taskSchema, {
+  table: tasks,
+  columns: {
+    type: ["typeId", "typeVersion"],
+    group: ["status", "needsPerson"],
+    agent: ["agentId", "lastAgentId", "status"],
+    userId: ["personId"],
+    skipped: ["status", "contactId", "answers"],
+    waitsFor: [],
+    heldUntil: ["status", "wakeAt"],
+    retryAt: ["status", "wakeAt"],
+  },
+});
+export const listQuerySchema = z.object({
+  group: z.enum(TASK_GROUPS).default("needs_you"),
+  typeId: idOf("tty").optional(),
+  companyId: idOf("co").optional(),
+  contactId: idOf("ct").optional(),
+  threadId: idOf("thr").optional(),
+  ...pagingQuery(TASKS),
+  ...TASK_FIELDS.query,
+});
 
 export const createdTaskSchema = z
   .object({

@@ -1,9 +1,10 @@
 /** Request and answer schemas of `/v1/fit` (F-038). */
+import { fitScores } from "@ce/db";
 import { FIT_REASON_MAX_CHARACTERS, FIT_SCORE_MAX } from "@ce/core/constants";
 import { FIT_TURN_AWAY_RULES, FIT_SOURCES, FIT_STATUSES } from "@ce/core/fit";
 import { idPattern } from "@ce/core/ids";
 import { z } from "@hono/zod-openapi";
-import { listAnswer, listQuery } from "../../../http/lists/index.ts";
+import { listAnswer, listQuery, itemFields } from "../../../http/lists/index.ts";
 import { REJECTED } from "../store.ts";
 
 const COMPANY_ID = idPattern("co");
@@ -16,7 +17,6 @@ export const personaQuerySchema = z.object({
       "The persona whose fit is meant; the one last scored (or, to move back, last rejected) when left out.",
   }),
 });
-export const rejectedQuerySchema = z.object(listQuery(REJECTED));
 
 export const fitSchema = z
   .object({
@@ -53,3 +53,10 @@ export const rejectedFitSchema = fitSchema
   .openapi("RejectedCompany");
 
 export const rejectedPageSchema = listAnswer("RejectedCompanies", rejectedFitSchema, z.string());
+
+export const REJECTED_FIELDS = itemFields(rejectedFitSchema, {
+  always: ["companyId", "personaId"],
+  table: fitScores,
+  columns: { companyName: [], companyDomain: [], personaName: [] },
+});
+export const rejectedQuerySchema = z.object(listQuery(REJECTED, REJECTED_FIELDS));

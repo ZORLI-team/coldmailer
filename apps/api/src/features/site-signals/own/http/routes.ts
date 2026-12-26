@@ -4,6 +4,7 @@
  * saving it, and check the companies researched before it existed.
  * Reading needs `resources.read`; the rest `offers.update`, as personas do.
  */
+import { itemsOf } from "../../../../http/lists/index.ts";
 import { createRoute, type z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { OFFERS_UPDATE, RESOURCES_READ } from "@ce/core/permissions";
@@ -63,6 +64,7 @@ function view(row: OwnSignalRow): z.infer<typeof ownSignalSchema> {
 }
 
 const listRoute = defineRoute({
+  chooses: itemsOf(ownSignalPageSchema),
   permission: RESOURCES_READ,
   route: createRoute({
     method: "get",

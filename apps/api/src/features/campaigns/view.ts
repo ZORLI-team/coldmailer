@@ -5,14 +5,22 @@
  */
 import type { Id } from "@ce/core/ids";
 import { inJsonList, offers, personas, sequences, type Database } from "@ce/db";
+import type { SequenceRow } from "../sequences/store.ts";
 import type { LaunchCheck } from "./checks.ts";
 import { poolOf, type CampaignRow } from "./store.ts";
 
 /** The names of the offers, personas and sequences these campaigns name. */
 export async function namesFor(db: Database, workspaceId: Id<"ws">, rows: readonly CampaignRow[]) {
+  if (rows.length === 0)
+    return {
+      offers: new Map<string, string>(),
+      personas: new Map<string, string>(),
+      sequences: new Map<string, SequenceRow>(),
+    };
   const workspace = db.forWorkspace(workspaceId);
+  // A row read in part has only the ids of the fields asked for.
   const ids = (pick: (row: CampaignRow) => string | null) =>
-    [...new Set(rows.map(pick))].filter((id): id is string => id !== null);
+    [...new Set(rows.map(pick))].filter((id) => typeof id === "string");
   const [offerRows, personaRows, sequenceRows] = await db.batch([
     workspace.select(offers, {
       where: inJsonList(

@@ -5,6 +5,7 @@
  * one off, remove one, and send a test delivery. Admins only
  * (`settings.update`).
  */
+import { itemsOf } from "../../../http/lists/index.ts";
 import { WEBHOOK_ENDPOINTS_MAX } from "@ce/core/constants";
 import { SETTINGS_UPDATE } from "@ce/core/permissions";
 import { jsonResponse, jsonBody, signInRefusals } from "../../../http/routes/platform/responses.ts";
@@ -31,6 +32,7 @@ const TAGS = ["webhooks"];
 const notFound = errorResponse("The workspace has no such webhook endpoint.");
 
 export const listEndpointsRoute = defineRoute({
+  chooses: itemsOf(endpointListSchema),
   permission: SETTINGS_UPDATE,
   route: createRoute({
     method: "get",

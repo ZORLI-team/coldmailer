@@ -10,7 +10,7 @@ import type { TaskContext, TaskRow } from "../context.ts";
 import { createTask } from "../create.ts";
 import { decideTask, editTask, finishByPerson } from "../decide.ts";
 import { TASK_ERRORS } from "../errors.ts";
-import { countTasks, listTasks } from "../list.ts";
+import { countTasks, listTasks, readOf } from "../list.ts";
 import { requestOf, rightsOf } from "./context.ts";
 import { decisionSchema, finishSchema } from "./decision-schemas.ts";
 import { invalid, noTask, TAGS, taskChanged } from "./parts.ts";
@@ -24,6 +24,7 @@ import {
   taskPageSchema,
   taskParamsSchema,
   taskSchema,
+  TASK_FIELDS,
 } from "./schemas.ts";
 import { taskDetail, taskViews } from "./views.ts";
 
@@ -53,9 +54,10 @@ const listRoute = defineRoute({
   handler: async (c) => {
     const { context, viewer } = await requestOf(c);
     const query = c.req.valid("query");
-    const { rows, ...next } = await listTasks(context, viewer, query, query);
-    const items = await taskViews(context, rows);
-    return c.json({ items, ...next }, 200);
+    const read = readOf(query.group, query, TASK_FIELDS);
+    const { rows, ...next } = await listTasks(context, viewer, query, read);
+    const items = await taskViews(context, rows, read);
+    return c.json({ items: read.trim(items), ...next }, 200);
   },
 });
 

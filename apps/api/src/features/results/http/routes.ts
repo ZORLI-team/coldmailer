@@ -22,6 +22,7 @@ import {
   resultsSchema,
   resultThreadsQuerySchema,
   resultThreadsSchema,
+  RESULT_THREAD_FIELDS,
 } from "./schemas.ts";
 
 const TAGS = ["results"];
@@ -110,6 +111,7 @@ export const getResultThreadsRoute = defineRoute({
       readable.mailboxes,
       query,
     );
-    return c.json(page, 200);
+    const { trim } = RESULT_THREAD_FIELDS.of(query.fields);
+    return c.json({ ...page, items: trim(page.items) }, 200);
   },
 });

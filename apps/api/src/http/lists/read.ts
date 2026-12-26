@@ -2,9 +2,9 @@
  * Reading one page of a list (CR-208): the caller's query says which rows
  * and in what order, the feature adds what the caller may see:
  *
- *     const read = listRead(OFFERS, query);
+ *     const read = listRead(OFFERS, query, OFFER_FIELDS);
  *     const { rows, ...next } = await readPage(workspace, offers, read, mine);
- *     return c.json({ items: rows.map(view), ...next }, 200);
+ *     return c.json({ items: read.trim(rows.map(view)), ...next }, 200);
  *
  * A list that is more than one query uses `position` and `limit`, and hands
  * its rows to `pageOf`.
@@ -18,6 +18,7 @@ import {
   emptyAs,
   rowsAfter,
   type Row,
+  type ScopedQuery,
   type ScopedRepository,
   type ScopedTable,
   type SelectOptions,
@@ -27,6 +28,7 @@ import {
 import { decodeCursor, encodeCursor, type Position } from "./cursor.ts";
 import type { ListDefinition, ListFilter, OrderKey, SortOf } from "./define.ts";
 import { LIST_ERRORS } from "./errors.ts";
+import { EVERY_FIELD, type Chosen, type ItemFields } from "./fields.ts";
 import type { LegacyValue } from "./legacy.ts";
 
 export type ListQuery<Name extends string = string> = {
@@ -34,6 +36,8 @@ export type ListQuery<Name extends string = string> = {
   readonly limit: number;
   /** The list's own order when left out. */
   readonly sort?: SortOf<Name> | undefined;
+  /** The fields to answer; all of them when left out. */
+  readonly fields?: readonly string[] | undefined;
 } & Readonly<Record<string, unknown>>;
 
 /** A page's rows, and what the answer says about the next one. */
@@ -47,9 +51,12 @@ export interface Page<Row, Next extends LegacyValue = LegacyValue> {
   readonly total?: number;
 }
 
-export interface ListRead<Next extends LegacyValue = LegacyValue> extends Required<
-  Pick<SelectOptions, "orderBy" | "limit" | "offset">
-> {
+export interface ListRead<Next extends LegacyValue = LegacyValue>
+  extends
+    Required<Pick<SelectOptions, "orderBy" | "limit" | "offset">>,
+    Pick<Chosen, "wants" | "trim"> {
+  /** The columns the chosen fields and the order need; null for the whole row. */
+  readonly columns: readonly string[] | null;
   /** The caller's filters, and only what comes after the last page. */
   readonly where: SQL | undefined;
   /** The caller's filters on every page, when they asked for the total; null otherwise. */
@@ -59,6 +66,9 @@ export interface ListRead<Next extends LegacyValue = LegacyValue> extends Requir
   /** The page in rows read with `limit`, which asks for one more to see whether another follows. */
   pageOf<Row extends object>(rows: readonly Row[]): Page<Row, Next>;
 }
+
+const keyFields = ({ field, elseField }: OrderKey) =>
+  elseField === undefined ? [field] : [field, elseField];
 
 function positionValue(
   row: object,
@@ -77,7 +87,9 @@ export function listRead<
 >(
   { sorts, defaultSort, filters, legacy, countable }: ListDefinition<Name, Filters, Next>,
   query: ListQuery<Name>,
+  item?: ItemFields,
 ): ListRead<Next> {
+  const { columns, wants, trim } = item?.of(query.fields) ?? EVERY_FIELD;
   const { sort = defaultSort, limit, cursor } = query;
   const reversed = sort.startsWith("-");
   const name = (reversed ? sort.slice(1) : sort) as Name;
@@ -105,6 +117,10 @@ export function listRead<
     }),
   );
   return {
+    wants,
+    trim,
+    columns:
+      columns === null ? null : [...new Set([...columns, ...sorts[name].flatMap(keyFields)])],
     where: and(
       filtered,
       position === null ? undefined : rowsAfter(order.slice(0, position.length), position),
@@ -130,16 +146,30 @@ export function listRead<
   };
 }
 
-/** The page of `table` that `read` asks for, of the rows the caller may see (`allowed`). */
+/** The query of the page of `table` that `read` asks for, of the rows the caller may see (`allowed`). */
+export function pageQuery<T extends ScopedTable>(
+  workspace: ScopedRepository,
+  table: T,
+  { where, orderBy, limit, offset, columns }: ListRead,
+  allowed?: SQL,
+): ScopedQuery<Row<T>[]> {
+  const options = { where: and(allowed, where), orderBy, limit, offset };
+  if (columns === null) return workspace.select(table, options);
+  // Rows read in part hold what the chosen fields and the order need, and no more is answered.
+  const names = columns as (keyof Row<T>)[];
+  return workspace.pick(table, names, options);
+}
+
+/** The page itself, with the total when the caller asked for it. */
 export async function readPage<T extends ScopedTable, Next extends LegacyValue>(
   workspace: ScopedRepository,
   table: T,
   read: ListRead<Next>,
   allowed?: SQL,
 ): Promise<Page<Row<T>, Next>> {
-  const { where, orderBy, limit, offset, counted } = read;
+  const { counted } = read;
   const [rows, counts] = await Promise.all([
-    workspace.select(table, { where: and(allowed, where), orderBy, limit, offset }),
+    pageQuery(workspace, table, read, allowed),
     counted === null
       ? null
       : workspace.aggregate(

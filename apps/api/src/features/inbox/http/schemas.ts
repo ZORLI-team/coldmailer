@@ -2,14 +2,20 @@
 import { z } from "@hono/zod-openapi";
 import { SEARCH_QUERY_MAX_CHARACTERS, SAVED_VIEW_NAME_MAX_CHARACTERS } from "@ce/core/constants";
 import { idPattern } from "@ce/core/ids";
-import type { Row, SavedViewFilters, ScopedRepository, triageResults } from "@ce/db";
+import {
+  inboxThreads,
+  type Row,
+  type SavedViewFilters,
+  type ScopedRepository,
+  type triageResults,
+} from "@ce/db";
 import { TRIAGE_INTENTS } from "../../triage/intents.ts";
 import { INBOX_FILTERS } from "../counters.ts";
 import { THREADS, type InboxThreadRow, type ThreadPage } from "../list.ts";
 import { REPLY_STATES, replyStates, type ReplyState } from "../reply-states.ts";
 import type { ThreadMessage } from "../thread.ts";
 import { INBOX_VIEWS } from "../visible.ts";
-import { listAnswer, listQuery } from "../../../http/lists/index.ts";
+import { listAnswer, listQuery, itemFields, type ListRead } from "../../../http/lists/index.ts";
 
 const view = z.enum(INBOX_VIEWS).default("all").openapi({
   description:
@@ -27,26 +33,7 @@ const assigned = z.enum(["me"]).optional().openapi({
   description: "`me`: only the threads assigned to you (the counts leave this out).",
 });
 
-export const threadQuerySchema = z.object({
-  view,
-  mailboxId,
-  filter,
-  assigned,
-  ...listQuery(THREADS),
-});
 export const countsQuerySchema = z.object({ view, mailboxId });
-export const searchQuerySchema = z.object({
-  q: z.string().trim().min(1).max(SEARCH_QUERY_MAX_CHARACTERS).openapi({
-    description:
-      "Words to find in subjects, people and message text; `from:`, `to:`, `mailbox:` (id or address) and `company:` (id or domain) filter.",
-    example: "pricing from:priya@copperleaf.co",
-  }),
-  view,
-  mailboxId,
-  filter,
-  assigned,
-  ...listQuery(THREADS),
-});
 export const threadParamsSchema = z.object({
   id: z.string().regex(idPattern("thr")),
 });
@@ -77,6 +64,30 @@ const threadSchema = z
   .openapi("InboxThread");
 
 export const threadPageSchema = listAnswer("InboxThreadPage", threadSchema, z.string());
+
+export const THREAD_FIELDS = itemFields(threadSchema, {
+  table: inboxThreads,
+  columns: { id: ["threadId"], reply: [] },
+});
+export const threadQuerySchema = z.object({
+  view,
+  mailboxId,
+  filter,
+  assigned,
+  ...listQuery(THREADS, THREAD_FIELDS),
+});
+export const searchQuerySchema = z.object({
+  q: z.string().trim().min(1).max(SEARCH_QUERY_MAX_CHARACTERS).openapi({
+    description:
+      "Words to find in subjects, people and message text; `from:`, `to:`, `mailbox:` (id or address) and `company:` (id or domain) filter.",
+    example: "pricing from:priya@copperleaf.co",
+  }),
+  view,
+  mailboxId,
+  filter,
+  assigned,
+  ...listQuery(THREADS, THREAD_FIELDS),
+});
 
 export const countsSchema = z
   .object({ counts: z.record(z.string(), z.number().int()) })
@@ -185,13 +196,17 @@ export function threadRecord(row: InboxThreadRow, reply: ReplyState | null = nul
 }
 
 /** A page of threads as it is answered, each with where its answer stands (CR-204). */
-export async function threadPageRecord(workspace: ScopedRepository, { rows, ...next }: ThreadPage) {
+export async function threadPageRecord(
+  workspace: ScopedRepository,
+  { rows, ...next }: ThreadPage,
+  read: Pick<ListRead, "wants" | "trim">,
+) {
   const states = await replyStates(
     workspace,
-    rows.map(({ threadId }) => threadId),
+    read.wants("reply") ? rows.map(({ threadId }) => threadId) : [],
   );
   return {
-    items: rows.map((row) => threadRecord(row, states.get(row.threadId) ?? null)),
+    items: read.trim(rows.map((row) => threadRecord(row, states.get(row.threadId) ?? null))),
     ...next,
   };
 }

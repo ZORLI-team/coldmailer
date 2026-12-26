@@ -19,6 +19,7 @@ import {
   sequenceSchema,
   sequenceVersionInputSchema,
   versionQuerySchema,
+  SEQUENCE_FIELDS,
 } from "./schemas.ts";
 import { sequenceSummary, sequenceView } from "./views.ts";
 import { listRead, readPage } from "../../../http/lists/index.ts";
@@ -42,9 +43,9 @@ export const listSequencesRoute = defineRoute({
   }),
   handler: async (c) => {
     const { runtime, workspaceId } = await sequencesOf(c);
-    const read = listRead(SEQUENCES, c.req.valid("query"));
+    const read = listRead(SEQUENCES, c.req.valid("query"), SEQUENCE_FIELDS);
     const { rows, ...next } = await readPage(runtime.db.forWorkspace(workspaceId), sequences, read);
-    return c.json({ items: rows.map(sequenceSummary), ...next }, 200);
+    return c.json({ items: read.trim(rows.map(sequenceSummary)), ...next }, 200);
   },
 });
 

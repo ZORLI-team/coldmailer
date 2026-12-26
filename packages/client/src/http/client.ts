@@ -18,6 +18,29 @@ import { buildRequest, type OperationInputShape } from "./request.ts";
 export type OperationInput<Id extends OperationId> = Operations[Id]["input"];
 export type OperationOutput<Id extends OperationId> = Operations[Id]["output"];
 
+/** The field of its items a list lets a caller choose; never for another operation. */
+type FieldOf<Input> = Input extends { query?: infer Query }
+  ? NonNullable<Query> extends { fields?: infer Fields }
+    ? NonNullable<Fields> extends readonly (infer Name)[]
+      ? Name
+      : never
+    : never
+  : never;
+export type ItemField<Id extends OperationId> = FieldOf<OperationInput<Id>>;
+/** The lists whose items can be read in part (CR-211). */
+export type ListOperationId = {
+  [Id in OperationId]: [ItemField<Id>] extends [never] ? never : Id;
+}[OperationId];
+/** The item with only the fields chosen, and its `id` when it has one. */
+export type PickedItem<Item, Field> = Item extends unknown
+  ? Pick<Item, Extract<Field | "id", keyof Item>>
+  : never;
+/** A list's answer with items of only the fields chosen. */
+export type PickedOutput<Id extends ListOperationId, Field extends ItemField<Id>> =
+  OperationOutput<Id> extends { items: readonly (infer Item)[] }
+    ? Omit<OperationOutput<Id>, "items"> & { items: PickedItem<Item, Field>[] }
+    : never;
+
 export interface CallOptions {
   readonly signal?: AbortSignal;
   /** Send this correlation id instead of a new one, to tie requests together. */
@@ -46,6 +69,12 @@ export interface ApiClient {
     id: Id,
     ...args: CallArgs<Id>
   ) => Promise<OperationOutput<Id>>;
+  /** Reads a list with only these fields of its items: `client.pick("listCompanies", ["name"])`. */
+  readonly pick: <Id extends ListOperationId, const Field extends ItemField<Id>>(
+    id: Id,
+    fields: readonly Field[],
+    ...args: CallArgs<Id>
+  ) => Promise<PickedOutput<Id, Field>>;
   /** Sends the operation like `call` and answers its body as a Blob (a file to save). */
   readonly download: <Id extends OperationId>(id: Id, ...args: CallArgs<Id>) => Promise<Blob>;
 }
@@ -119,6 +148,16 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       const [input, callOptions] = args;
       const output = await send(options, id, input ?? {}, callOptions ?? {});
       return output as OperationOutput<Id>;
+    },
+    pick: async <Id extends ListOperationId, const Field extends ItemField<Id>>(
+      id: Id,
+      fields: readonly Field[],
+      ...args: CallArgs<Id>
+    ) => {
+      const [input = {}, callOptions] = args;
+      const { query, ...rest }: OperationInputShape = input;
+      const asked = { ...rest, query: { ...query, fields: fields.map(String) } };
+      return (await send(options, id, asked, callOptions ?? {})) as PickedOutput<Id, Field>;
     },
     download: async <Id extends OperationId>(id: Id, ...args: CallArgs<Id>) => {
       const [input, callOptions] = args;

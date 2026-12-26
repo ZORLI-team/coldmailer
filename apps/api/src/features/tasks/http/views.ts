@@ -1,4 +1,5 @@
 /** Tasks and agents as people read them (CR-185). */
+import { EVERY_FIELD, type Chosen } from "../../../http/lists/index.ts";
 import type { z } from "@hono/zod-openapi";
 import { addedByProduct, fieldsReadOf, isUnfinished, priorityOf, skipIn } from "@ce/core/tasks";
 import { eq, taskRules } from "@ce/db";
@@ -77,17 +78,18 @@ function taskView(
   };
 }
 
-export async function taskViews(reading: Reading, rows: readonly TaskRow[]): Promise<TaskView[]> {
+export async function taskViews(
+  reading: Reading,
+  rows: readonly TaskRow[],
+  { wants }: Pick<Chosen, "wants"> = EVERY_FIELD,
+): Promise<TaskView[]> {
   const [types, agents, awaited] = await Promise.all([
-    typesOfTasks(reading, rows),
+    typesOfTasks(reading, wants("type") ? rows : []),
     agentsById(
       reading,
-      rows.flatMap(({ agentId, lastAgentId }) => [agentId, lastAgentId]),
+      wants("agent") ? rows.flatMap(({ agentId, lastAgentId }) => [agentId, lastAgentId]) : [],
     ),
-    awaitedBy(
-      reading,
-      rows.map(({ id }) => id),
-    ),
+    awaitedBy(reading, wants("waitsFor") ? rows.map(({ id }) => id) : []),
   ]);
   return rows.map((row) =>
     taskView(row, types.get(versionKey(row.typeId, row.typeVersion)), agents, awaited.get(row.id)),

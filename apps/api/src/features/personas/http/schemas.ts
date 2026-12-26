@@ -14,7 +14,7 @@ import {
 import { SENIORITY_LEVELS } from "../model.ts";
 import { NAME_MAX_CHARACTERS } from "@ce/core/constants";
 import { idPattern } from "@ce/core/ids";
-import { afterValue, listAnswer, pagingQuery } from "../../../http/lists/index.ts";
+import { afterValue, listAnswer, pagingQuery, itemFields } from "../../../http/lists/index.ts";
 import { RESOURCES } from "../../../platform/ownership/index.ts";
 import { archivedQuery } from "../../archiving/query.ts";
 
@@ -24,7 +24,6 @@ const OFFER_ID = idPattern("ofr");
 export const personaParamsSchema = z.object({ id: z.string().regex(PERSONA_ID) });
 /** By id, across your own personas and the shared ones. */
 export const PERSONAS = { ...RESOURCES, legacy: afterValue("after", z.string().regex(PERSONA_ID)) };
-export const personasQuerySchema = z.object({ ...pagingQuery(PERSONAS), ...archivedQuery });
 export const versionQuerySchema = z.object({
   version: z.coerce.number().int().positive().optional().openapi({
     description: "A version to read; the current one by default.",
@@ -241,3 +240,10 @@ export const personaSummarySchema = z
   .openapi("PersonaSummary");
 
 export const personaPageSchema = listAnswer("PersonaPage", personaSummarySchema, z.string());
+
+export const PERSONA_FIELDS = itemFields(personaSummarySchema);
+export const personasQuerySchema = z.object({
+  ...pagingQuery(PERSONAS),
+  ...archivedQuery,
+  ...PERSONA_FIELDS.query,
+});

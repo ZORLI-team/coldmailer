@@ -27,6 +27,7 @@ import {
   campaignParamsSchema,
   campaignSchema,
   campaignsQuerySchema,
+  CAMPAIGN_FIELDS,
 } from "./schemas.ts";
 import { listRead, readPage } from "../../../http/lists/index.ts";
 import { campaigns } from "@ce/db";
@@ -50,14 +51,16 @@ export const listCampaignsRoute = defineRoute({
   }),
   handler: async (c) => {
     const { runtime, member } = await campaignContextOf(c);
-    const read = listRead(CAMPAIGNS, c.req.valid("query"));
+    const read = listRead(CAMPAIGNS, c.req.valid("query"), CAMPAIGN_FIELDS);
     const { rows, ...next } = await readPage(
       runtime.db.forWorkspace(member.workspaceId),
       campaigns,
       read,
     );
-    const names = await namesFor(runtime.db, member.workspaceId, rows);
-    return c.json({ items: rows.map((row) => campaignSummary(row, names)), ...next }, 200);
+    const named = read.wants("offer", "persona", "sequence") ? rows : [];
+    const names = await namesFor(runtime.db, member.workspaceId, named);
+    const items = read.trim(rows.map((row) => campaignSummary(row, names)));
+    return c.json({ items, ...next }, 200);
   },
 });
 
