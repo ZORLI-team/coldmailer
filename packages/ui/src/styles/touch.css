@@ -6,4 +6,12 @@
   :root {
     --control-lg: var(--target-touch);
   }
+  /* A phone zooms in on a tapped field whose text is smaller, and stays so (CR-227). */
+  .ce-input,
+  .ce-select,
+  .ce-textarea,
+  .ce-combobox__control input,
+  .ce-command__input input {
+    font-size: 16px;
+  }
 }

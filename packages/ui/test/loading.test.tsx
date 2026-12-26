@@ -29,6 +29,20 @@ describe("busy buttons", () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
+  it("CR-227 a Button that is busy and disabled keeps focus while its action runs", () => {
+    const { rerender } = render(<Button>Save</Button>);
+    const button = screen.getByRole<HTMLButtonElement>("button", { name: "Save" });
+    button.focus();
+    rerender(
+      <Button busy disabled>
+        Save
+      </Button>,
+    );
+    expect(button.disabled).toBe(false);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(document.activeElement).toBe(button);
+  });
+
   it("CR-136 a Button that is not busy has no spinner and keeps its own disabled state", () => {
     render(
       <>

@@ -20,8 +20,17 @@ export function MenuSheet({ open, onOpenChange }: MenuSheetProps) {
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="ce-app-menu-sheet" title={t("nav.menu")} closeLabel={t("app.close")}>
         <PauseAllButton />
-        <SectionLinks />
-        <AccountLinks />
+        {/* Closes on any link, also the open section's own, which changes no path (CR-227). */}
+        <div
+          className="ce-app-menu-sheet__links"
+          onClickCapture={(event) => {
+            if (event.target instanceof Element && event.target.closest("a") !== null)
+              onOpenChange(false);
+          }}
+        >
+          <SectionLinks />
+          <AccountLinks />
+        </div>
         <UserMenu />
       </SheetContent>
     </Sheet>

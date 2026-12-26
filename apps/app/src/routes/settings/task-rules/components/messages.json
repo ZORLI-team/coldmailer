@@ -10,6 +10,7 @@
   "edit": "Edit",
   "editOne": "Edit {rule}",
   "on": "On",
+  "off": "Off",
   "onOne": "On: {rule}",
   "switchedOn": "{rule} is on.",
   "switchedOff": "{rule} is off. Tasks it added stay.",

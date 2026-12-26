@@ -126,6 +126,11 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Fixed
 
+- Clearer on phones, with a keyboard and for screen readers (CR-227).
+  - A phone no longer zooms in when you tap a field, and messages no longer cover its buttons.
+  - Fields you cannot change now look it. Every field with a mistake has a marked border.
+  - Tasks, People and Do not contact have icons of their own. On a tablet, a dot marks sections where work waits.
+  - Closing a side panel puts you back where you were, and buttons keep focus while they work. Self-hosters: nothing to do.
 - Campaigns, mailboxes and settings say what is going on, and ask before what cannot be undone (CR-226).
   - A campaign's people now show who replied or booked a meeting. Someone who waits says why: the campaign is a draft, or it is paused.
   - An email that may not have gone names who it was for and which mailbox sent it.

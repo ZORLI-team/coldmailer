@@ -15,6 +15,10 @@ export function Toaster({ label, ...props }: ToasterOptions) {
     <Sonner
       position="bottom-left"
       containerAriaLabel={label}
+      // Above a phone's bar of tabs or a wizard's buttons, which stand at the bottom (CR-227).
+      mobileOffset={{
+        bottom: "calc(var(--space-16) + var(--space-4) + env(safe-area-inset-bottom))",
+      }}
       toastOptions={{
         unstyled: true,
         classNames: {

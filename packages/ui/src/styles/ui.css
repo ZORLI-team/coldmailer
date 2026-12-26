@@ -245,7 +245,8 @@ body {
   box-shadow: none;
 }
 .ce-ui-combobox .ce-ui-command-list {
-  max-height: min(320px, calc(var(--radix-popover-content-available-height) - var(--space-16)));
+  /* The room left beside the field, less the search box and the borders. */
+  max-height: min(320px, calc(var(--radix-popover-content-available-height) - 60px));
 }
 /* A long name wraps on a phone: room above and below it. */
 .ce-ui-combobox .ce-command__item {

@@ -216,7 +216,7 @@ export function OAuthStep({
             </Button>
             <Button
               variant="quiet"
-              disabled={mailboxes.isFetching}
+              busy={mailboxes.isFetching}
               onClick={() => {
                 void mailboxes.refetch();
               }}

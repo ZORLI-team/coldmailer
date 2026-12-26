@@ -60,7 +60,8 @@ export function Button({
       className={classes}
       {...props}
       type={type}
-      disabled={disabled === true}
+      // Busy wins: a native `disabled` would drop focus to the page (CR-227).
+      disabled={disabled === true && !busy}
       aria-disabled={busy ? true : undefined}
       aria-busy={busy ? true : undefined}
       onClick={(event) => {

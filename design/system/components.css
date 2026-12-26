@@ -135,8 +135,19 @@
   font-weight: 600;
   color: var(--caution);
 }
-.ce-input[aria-invalid="true"] {
+.ce-input[aria-invalid="true"],
+.ce-select[aria-invalid="true"],
+.ce-textarea[aria-invalid="true"] {
   border-color: var(--caution);
+}
+.ce-input:disabled,
+.ce-select:disabled,
+.ce-textarea:disabled {
+  border-color: var(--line);
+  background: var(--surface-sunken);
+  color: var(--ink-secondary);
+  cursor: not-allowed;
+  opacity: 1;
 }
 
 /* StatusChip */
@@ -203,6 +214,10 @@
 .ce-pill:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
+}
+.ce-pill:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 .ce-pill-row {
   display: flex;
@@ -1376,6 +1391,12 @@
   margin: 0;
   opacity: 0;
   cursor: pointer;
+}
+.ce-segmented label:has(input:disabled) {
+  opacity: 0.5;
+}
+.ce-segmented input:disabled {
+  cursor: not-allowed;
 }
 .ce-segmented span {
   display: inline-flex;

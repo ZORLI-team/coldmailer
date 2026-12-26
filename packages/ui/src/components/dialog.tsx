@@ -6,8 +6,9 @@
  * (CR-139), so a keyboard or screen reader user is not dropped at the top.
  */
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { useRef, type ComponentProps } from "react";
+import type { ComponentProps } from "react";
 import { cn } from "../lib/cn.ts";
+import { useReturnFocus } from "../lib/return-focus.ts";
 
 export const Dialog = DialogPrimitive.Root;
 export const DialogTrigger = DialogPrimitive.Trigger;
@@ -34,27 +35,14 @@ export function DialogContent({
   onCloseAutoFocus,
   ...props
 }: ComponentProps<typeof DialogPrimitive.Content>) {
-  // What had focus as the dialog opened, read before focus moves into it.
-  const opener = useRef<Element | null>(null);
+  const focus = useReturnFocus({ onOpenAutoFocus, onCloseAutoFocus });
   return (
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn("ce-dialog ce-ui-dialog", className)}
-        onOpenAutoFocus={(event) => {
-          opener.current = document.activeElement;
-          onOpenAutoFocus?.(event);
-        }}
-        onCloseAutoFocus={(event) => {
-          onCloseAutoFocus?.(event);
-          const back = opener.current;
-          if (event.defaultPrevented) return;
-          if (back instanceof HTMLElement && back !== document.body && back.isConnected) {
-            event.preventDefault();
-            back.focus();
-          }
-        }}
+        {...focus}
         {...props}
       >
         {children}

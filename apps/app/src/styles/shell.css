@@ -245,9 +245,22 @@
 .ce-app[data-shape="tablet"] .ce-app-subnav {
   display: none;
 }
-.ce-app[data-shape="tablet"] .ce-app-nav .ce-kbd,
-.ce-app[data-shape="tablet"] .ce-nav-item__count {
+.ce-app[data-shape="tablet"] .ce-app-nav .ce-kbd {
   display: none;
+}
+/* The rail has no room for the number: a dot says work waits (CR-227); its words stay for a screen reader. */
+.ce-app[data-shape="tablet"] .ce-app-nav .ce-nav-item__count {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  overflow: hidden;
+  width: var(--space-2);
+  min-width: 0;
+  height: var(--space-2);
+  padding: 0;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: transparent;
 }
 
 /* Phone: a top bar, a bottom bar of tabs and a menu sheet from the bottom. */
@@ -333,6 +346,9 @@
 .ce-app-menu-sheet .ce-drawer__body {
   gap: var(--space-3);
   padding: var(--space-4) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+}
+.ce-app-menu-sheet__links {
+  display: contents;
 }
 @keyframes ce-app-slide-up {
   from {

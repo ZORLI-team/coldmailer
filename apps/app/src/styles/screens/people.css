@@ -6,6 +6,13 @@
   flex: 1 1 var(--pane-min);
   max-width: var(--main-min);
 }
+/* On a phone the toolbar is part of the page's column: as tall as its content. */
+@media (max-width: 833.98px) {
+  .ce-people__search {
+    flex: none;
+    max-width: none;
+  }
+}
 .ce-people__search .ce-field {
   flex: 1 1 auto;
   min-width: 0;

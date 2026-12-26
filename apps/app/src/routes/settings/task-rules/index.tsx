@@ -40,7 +40,7 @@ function RuleRow({
       {edits ? (
         <span className="ce-task-types__actions">
           <Switch
-            label={trw("on")}
+            label={trw(on ? "on" : "off")}
             aria-label={trw("onOne", { rule: name })}
             checked={on}
             disabled={changes.change.isPending}

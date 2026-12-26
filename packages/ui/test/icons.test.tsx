@@ -15,12 +15,12 @@ function designTable(): [string, string][] {
 }
 
 describe("icons", () => {
-  it("exports exactly the design system's 38 meanings, one Lucide icon each", () => {
+  it("exports exactly the design system's 41 meanings, one Lucide icon each", () => {
     const table = designTable();
-    expect(table).toHaveLength(38);
+    expect(table).toHaveLength(41);
     const ours = Object.values(iconMeanings).map(({ label, lucide }) => [label, lucide]);
     expect(ours).toEqual(table);
-    expect(new Set(ours.map(([, lucide]) => lucide)).size).toBe(38);
+    expect(new Set(ours.map(([, lucide]) => lucide)).size).toBe(41);
   });
 
   it("pins lucide-react 1.64.0, the only icon set", () => {

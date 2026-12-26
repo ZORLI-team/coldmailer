@@ -153,6 +153,11 @@ function AgentRow({
         <div className="ce-agent__actions">
           <Button
             size="sm"
+            busy={
+              pause.isPending &&
+              pause.variables.body.scope === "agent" &&
+              pause.variables.body.id === id
+            }
             disabled={pause.isPending}
             aria-label={tkw(paused ? "agents.resumeOne" : "agents.pauseOne", { agent: name })}
             onClick={() => {

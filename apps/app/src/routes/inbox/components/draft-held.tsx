@@ -34,7 +34,7 @@ export function DraftHeld({ draft, from }: { draft: Draft; from: string | null }
         title={iw(open ? "inbox.held.title" : "inbox.sending.title")}
         actions={
           open && draft.canApprove ? (
-            <Button disabled={changes.undo.isPending} onClick={undo}>
+            <Button busy={changes.undo.isPending} onClick={undo}>
               {iw("inbox.composer.undo")}
             </Button>
           ) : undefined
