@@ -3,9 +3,10 @@
  * section (`apps/api/src/features/send/settings.ts`): how fast each mailbox
  * sends, the bounces that pause it, and how long a first email may be.
  */
-import { useGetSetting } from "@ce/client";
+import { useGetInstanceSetting, useGetSetting, useUpdateInstanceSetting } from "@ce/client";
 import { DAILY_CAP_WARMED, RAMP_START_PER_DAY, RAMP_STEP_PER_DAY } from "@ce/core/constants";
 import { useWorkspaceChosen } from "../../../lib/workspace-chosen.ts";
+import { useRefresh } from "../../../lib/refresh.ts";
 import { useSaveSetting } from "../../../lib/settings.ts";
 
 export const SENDING_SECTION = "sending";
@@ -47,6 +48,22 @@ export function rulesOf(value: Record<string, unknown>): SendingRules | null {
   return rules as SendingRules;
 }
 
+/** One of the server's limits on a workspace's rules (AC-F010-3). */
+export interface RuleLimit {
+  readonly field: keyof SendingRules;
+  readonly direction: "atMost" | "atLeast";
+  readonly bound: number;
+}
+
+const isRule = (field: string): field is keyof SendingRules =>
+  RULE_KEYS.some((key) => key === field);
+
+/** The limits on the section's fields, as the server gives them with the value. */
+export const limitsOf = (setting: {
+  limits: readonly { field: string; direction: "atMost" | "atLeast"; bound: number }[];
+}): RuleLimit[] =>
+  setting.limits.flatMap(({ field, ...limit }) => (isRule(field) ? [{ field, ...limit }] : []));
+
 export function useSendingRules() {
   return useGetSetting({ path: { section: SENDING_SECTION } }, { enabled: useWorkspaceChosen() });
 }
@@ -74,4 +91,14 @@ export function useSendingLimits(): SendingLimits | undefined {
 
 export function useSaveSendingRules() {
   return useSaveSetting();
+}
+
+/** The server's own rules: every workspace's limits, and what one without rules sends by. */
+export function useServerRules() {
+  return useGetInstanceSetting({ path: { section: SENDING_SECTION } });
+}
+
+/** A changed limit also changes what this workspace may send. */
+export function useSaveServerRules() {
+  return useUpdateInstanceSetting({ onSuccess: useRefresh("getInstanceSetting", "getSetting") });
 }
