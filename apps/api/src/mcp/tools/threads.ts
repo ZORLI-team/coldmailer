@@ -7,6 +7,7 @@
 import { idPattern } from "@ce/core/ids";
 import { z } from "zod";
 import { INBOX_FILTERS, INBOX_VIEWS } from "../../features/inbox/index.ts";
+import { THREAD_FIELDS } from "../../features/inbox/http/schemas.ts";
 import { defineOutreachTool, workspaceField } from "./define.ts";
 import { pageFields, pageQuery } from "./page.ts";
 
@@ -24,7 +25,7 @@ const listFields = {
     .optional()
     .describe("all (the default), needs_reply, needs_review or one reply intent."),
   mailboxId: z.string().regex(MAILBOX_ID).optional().describe("Only this mailbox."),
-  ...pageFields,
+  ...pageFields(THREAD_FIELDS),
 };
 
 /** The inbox's own query parameters of a tool's input (the workspace travels as a header). */

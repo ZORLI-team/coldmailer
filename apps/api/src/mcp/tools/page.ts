@@ -4,6 +4,7 @@
  */
 import { LIST_PAGE_SIZE_MAX } from "@ce/core/constants";
 import { z } from "zod";
+import type { ItemFields } from "../../http/lists/fields.ts";
 
 export const cursorField = z
   .string()
@@ -18,17 +19,20 @@ const limitField = z
   .optional()
   .describe("How many items a page has.");
 
-/** A page of items that are whole, or cut to the fields asked for. */
-export const pageFields = {
+/**
+ * A page of items that are whole, or cut to the fields asked for. The names
+ * are the route's own, so an agent need not guess one the route refuses (CR-239).
+ */
+export const pageFields = ({ names }: Pick<ItemFields, "names">) => ({
   cursor: cursorField,
   limit: limitField,
   fields: z
     .string()
     .optional()
     .describe(
-      "Only these fields of each item, separated by commas, such as `id,name`, for a shorter answer. Leave it out for all.",
+      `Only these fields of each item, separated by commas, for a shorter answer. Leave it out for all. The names there are: ${names.map((name) => `\`${name}\``).join(", ")}.`,
     ),
-};
+});
 
 interface PageInput {
   cursor?: string | undefined;

@@ -11,6 +11,7 @@ import { idPattern } from "@ce/core/ids";
 import { campaigns } from "@ce/db";
 import { z } from "zod";
 import {
+  CAMPAIGN_FIELDS,
   campaignChangesSchema,
   campaignInputSchema,
 } from "../../features/campaigns/http/schemas.ts";
@@ -39,7 +40,7 @@ export const listCampaignsTool = defineOutreachTool({
       .enum(campaigns.status.enumValues)
       .optional()
       .describe("Only campaigns in this state."),
-    ...pageFields,
+    ...pageFields(CAMPAIGN_FIELDS),
   }),
   run: ({ status, ...page }, api) => api.get("/v1/campaigns", { status, ...pageQuery(page) }),
 });

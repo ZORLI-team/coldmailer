@@ -15,6 +15,7 @@ import { DRAFT_BODY_MAX_CHARACTERS, DRAFT_INSTRUCTION_MAX_CHARACTERS } from "@ce
 import { idPattern } from "@ce/core/ids";
 import { z } from "zod";
 import type { WorkspaceApi } from "../workspace-api.ts";
+import { WAITING_FIELDS } from "../../features/approval/http/schemas.ts";
 import { defineOutreachTool, workspaceField } from "./define.ts";
 import { APP_PATHS, linked } from "./links.ts";
 import { pageFields, pageQuery } from "./page.ts";
@@ -62,7 +63,7 @@ export const listWaitingDraftsTool = defineOutreachTool({
   access: "read",
   input: z.object({
     workspaceId: workspaceField,
-    ...pageFields,
+    ...pageFields(WAITING_FIELDS),
   }),
   run: (input, api) => api.get("/v1/drafts/waiting", pageQuery(input)),
 });
