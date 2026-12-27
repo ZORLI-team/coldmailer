@@ -728,6 +728,9 @@ export const useUndoDraftApproval = createMutationHook("undoDraftApproval");
 /** Take back the approvals of a group whose emails are not sent yet: `POST /v1/email-groups/{id}/undo`, needs `drafts.approve`. */
 export const useUndoEmailGroup = createMutationHook("undoEmailGroup");
 
+/** Archive the companies an import added: `POST /v1/imports/{id}/undo`, needs `campaigns.launch`. */
+export const useUndoImport = createMutationHook("undoImport");
+
 /** Undo your own rejection of a contact's angle, within 30 seconds: `POST /v1/review/{contactId}/reject/undo`, needs `drafts.approve`. */
 export const useUndoRejection = createMutationHook("undoRejection");
 

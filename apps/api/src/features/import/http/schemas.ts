@@ -128,6 +128,15 @@ export const importSchema = z
     importedAt: z.number().int(),
   })
   .openapi("Import");
+export const undoneImportSchema = z
+  .object({
+    archived: z.number().int().openapi({ description: "Companies this call archived." }),
+    left: z.number().int().openapi({ description: "Still to archive: ask again until this is 0." }),
+    inUse: z.number().int().openapi({
+      description: "Companies a campaign holds or a sequence is emailing; they stay.",
+    }),
+  })
+  .openapi("UndoneImport");
 export const importListSchema = z.object({ items: z.array(importSchema) }).openapi("ImportList");
 
 const companyFields = {

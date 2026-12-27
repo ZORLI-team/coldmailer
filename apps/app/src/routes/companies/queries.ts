@@ -9,11 +9,13 @@ import {
   useGetCompany,
   usePreviewImport,
   useGetImport,
+  useListImports,
   useRunImport,
   useUpdateContact,
+  type ApiError,
   type Schemas,
 } from "@ce/client";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { IMPORT_PROGRESS_REFRESH_SECONDS } from "@ce/core/constants";
 import { MS_PER_SECOND } from "@ce/core/time";
@@ -50,6 +52,8 @@ export interface CompanyFilter {
   readonly signals?: SignalChoice;
   readonly search?: string;
   readonly stage?: CompanyStage | undefined;
+  /** Only what this import added (CR-247). */
+  readonly importId?: string | undefined;
 }
 
 /** The companies, newest first, page after page. */
@@ -58,6 +62,7 @@ export function useCompanyPages({
   signals = ANY_SIGNAL,
   search = "",
   stage,
+  importId,
 }: CompanyFilter) {
   const client = useApiClient();
   const query = {
@@ -66,6 +71,7 @@ export function useCompanyPages({
     ...(signals.withoutSignal === null ? {} : { withoutSignal: signals.withoutSignal }),
     ...(search === "" ? {} : { q: search }),
     ...(stage === undefined ? {} : { stage }),
+    ...(importId === undefined ? {} : { importId }),
   };
   return useNextPages<CompanySummary>(["listCompanies", query], (cursor) =>
     client.call("listCompanies", { query: { ...query, ...pageFrom(cursor) } }),
@@ -138,4 +144,33 @@ export function useImportSteps() {
         ),
     }),
   };
+}
+
+/** The latest imports, newest first. */
+export function useRecentImports() {
+  return useListImports({}, { enabled: useWorkspaceChosen() });
+}
+
+export interface UndoneImport {
+  readonly archived: number;
+  readonly inUse: number;
+}
+
+/** Undoes an import (CR-247): the API archives a part of its companies a call, until none are left. */
+export function useUndoImport() {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation<UndoneImport, ApiError, string>({
+    mutationFn: async (id) => {
+      let archived = 0;
+      for (;;) {
+        const answer = await client.call("undoImport", { path: { id } });
+        archived += answer.archived;
+        if (answer.left === 0 || answer.archived === 0) return { archived, inUse: answer.inUse };
+      }
+    },
+    // Also after a failure: the parts before it are archived.
+    onSettled: () =>
+      Promise.all(IMPORT_CHANGES.map((key) => queryClient.invalidateQueries({ queryKey: [key] }))),
+  });
 }

@@ -13,6 +13,10 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- Undo an import (CR-247). **Companies → Import** lists the latest imports, with the companies each one added and **Undo import**, which is also shown when an import ends. Undoing archives the companies it added: they leave the lists, are kept whole, and **Show archived** finds them again. Those a campaign or a sequence uses stay, and so do people the import added to companies you already had.
+  - Lists of companies, rejected companies, people and do-not-contact domains have **Select all that match**, which ticks up to 1,000 rows, also those on pages you have not scrolled to.
+  - API: `POST /v1/imports/{id}/undo` archives up to 1,000 companies a call, and `GET /v1/companies` takes `importId`. Agents cannot undo an import.
+  - Self-hosters: migration `0090_import_companies` adds an index. No new resource, permission or console step.
 - Approve strong first emails automatically (CR-241). **Settings → Automatic approval** has a checklist, off until an Owner or Admin turns it on. A first email that meets every item is approved without being read: it passed every writing check and nobody changed it, its address is verified and was not guessed, the company's fit score is high enough (80), a person approved the campaign's last 10 emails without a change, and fewer than 25 were approved this way in 24 hours. You choose the numbers. All other emails wait in **Review**, which says which item each one missed. **Turn off and take back** returns every email that has not been sent. Replies always need a person.
   - It turns itself off when the person who turned it on leaves or changes role, and starts counting again when you change or reject an email of the campaign.
   - API: `GET` and `PUT /v1/auto-approval`, `POST /v1/auto-approval/take-back`; a review item answers `autoApproval`, and its `review` answers `automatic`. Agents can read the checklist, not change it.

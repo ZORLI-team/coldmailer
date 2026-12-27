@@ -237,6 +237,7 @@ describe("migrations on local D1", () => {
       "0087_search_terms.sql",
       "0088_auto_approval.sql",
       "0089_import_by_agent.sql",
+      "0090_import_companies.sql",
     ]);
   });
 

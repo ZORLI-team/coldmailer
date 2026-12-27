@@ -9,7 +9,7 @@
  * The stages are filters with their counts, in the address, so Home links
  * to one.
  */
-import { Button, EmptyState, Loading } from "@ce/ui";
+import { Button, EmptyState, Loading, Notice } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
 import { CAMPAIGNS_LAUNCH } from "@ce/core/permissions";
@@ -62,7 +62,7 @@ function ImportButton() {
 
 function CompaniesScreen() {
   useCompaniesStyles();
-  const { stage: chosenStage } = Route.useSearch();
+  const { stage: chosenStage, import: importId } = Route.useSearch();
   const mayAdd = useHolds(CAMPAIGNS_LAUNCH) !== false;
   const navigate = useNavigate();
   const counts = usePlaceCounts().data?.companies;
@@ -72,10 +72,11 @@ function CompaniesScreen() {
   const [signals, setSignals] = useState<SignalChoice>(ANY_SIGNAL);
   const [search, setSearch] = useState("");
   const filtered = signals.signal !== null || signals.withoutSignal !== null;
-  const pages = useCompanyPages({ archived, signals, search, stage });
+  const pages = useCompanyPages({ archived, signals, search, stage, importId });
   const none = pages.items.length === 0;
   // Only the stages have counts, and nothing else may narrow the list then.
-  const counted = counts !== undefined && !archived && !filtered && search === "";
+  const counted =
+    counts !== undefined && !archived && !filtered && search === "" && importId === undefined;
   const total = !counted ? undefined : stage === undefined ? everyone(counts) : counts[stage];
   let body;
   if (pages.isPending) body = <Loading shape="list" label={cow("companies.loading")} />;
@@ -85,6 +86,13 @@ function CompaniesScreen() {
       <EmptyState
         title={cow("companies.search.emptyTitle", { search })}
         text={cow("companies.search.emptyText")}
+      />
+    );
+  else if (none && importId !== undefined && !archived)
+    body = (
+      <EmptyState
+        title={cow("companies.byImport.emptyTitle")}
+        text={cow("companies.byImport.emptyText")}
       />
     );
   else if (none && stage !== undefined)
@@ -120,7 +128,7 @@ function CompaniesScreen() {
   else
     body = (
       <CompanyRows
-        key={`${String(archived)}:${signals.signal ?? ""}:${signals.withoutSignal ?? ""}:${search}:${stage ?? ""}`}
+        key={`${String(archived)}:${signals.signal ?? ""}:${signals.withoutSignal ?? ""}:${search}:${stage ?? ""}:${importId ?? ""}`}
         pages={pages}
         archived={archived}
         total={total}
@@ -153,7 +161,10 @@ function CompaniesScreen() {
             counts={counts}
             chosen={stage}
             onChoose={(chosen) => {
-              void navigate({ to: APP_ROUTES.companies, search: { stage: chosen } });
+              void navigate({
+                to: APP_ROUTES.companies,
+                search: { stage: chosen, import: importId },
+              });
             }}
           />
         )}
@@ -163,6 +174,16 @@ function CompaniesScreen() {
           <ShowArchived archived={archived} onChange={setArchived} />
         </div>
       </ListToolbar>
+      {importId === undefined ? null : (
+        <Notice
+          title={cow("companies.byImport")}
+          actions={
+            <Button asChild>
+              <Link to={APP_ROUTES.companies}>{cow("companies.byImport.all")}</Link>
+            </Button>
+          }
+        />
+      )}
       {body}
     </ListPage>
   );

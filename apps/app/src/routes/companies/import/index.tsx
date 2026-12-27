@@ -23,6 +23,7 @@ import { ImportResultScreen } from "../components/import-result.tsx";
 import { ImportSummary } from "../components/import-summary.tsx";
 import { MappingFields } from "../components/mapping-fields.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
+import { RecentImports } from "../components/recent-imports.tsx";
 import { SourceStep, type SourceKind } from "../components/source-step.tsx";
 import {
   useImportSteps,
@@ -137,6 +138,7 @@ function ImportScreen() {
             </div>
           </>
         )}
+        {input === null ? <RecentImports /> : null}
       </div>
     </div>
   );

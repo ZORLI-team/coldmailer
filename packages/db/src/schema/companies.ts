@@ -57,6 +57,8 @@ export const companies = sqliteTable(
   (table) => [
     uniqueIndex("companies_workspace_domain").on(table.workspaceId, table.domain),
     index("companies_workspace_id").on(table.workspaceId, table.id),
+    // What one import added (CR-247).
+    index("companies_workspace_import").on(table.workspaceId, table.importId, table.id),
     // The list by name (CR-210); `companyByName` is the same expression.
     index("companies_workspace_name").on(
       table.workspaceId,

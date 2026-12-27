@@ -19,6 +19,7 @@ import { useApiClient } from "@ce/client";
 import { APP_ROUTES } from "@ce/core/app-routes";
 import { CAMPAIGNS_LAUNCH } from "@ce/core/permissions";
 import { bulkAction, BulkBar } from "../../../components/bulk/bulk-bar.tsx";
+import type { EveryPage } from "../../../components/bulk/select-every.tsx";
 import { PickAllHead, PickCell } from "../../../components/bulk/pick.tsx";
 import { useHolds } from "../../../lib/access.ts";
 import { useSelection, type Selection } from "../../../lib/selection.ts";
@@ -74,7 +75,13 @@ function Action({ person }: { person: PersonPlace }) {
 }
 
 /** Never emailing the ticked people again, as one person's do-not-contact does. */
-function PeopleBar({ selection }: { selection: Selection<PersonPlace> }) {
+function PeopleBar({
+  selection,
+  pages,
+}: {
+  selection: Selection<PersonPlace>;
+  pages: EveryPage<PersonPlace> | undefined;
+}) {
   const client = useApiClient();
   return (
     <BulkBar
@@ -82,6 +89,7 @@ function PeopleBar({ selection }: { selection: Selection<PersonPlace> }) {
       nameOf={whoOf}
       area="campaigns"
       refresh={["listPeople", "countPlaces", "listReviewQueue"]}
+      {...(pages === undefined ? {} : { pages })}
       actions={[
         bulkAction<PersonPlace>({
           label: pew("people.bulk.never"),
@@ -99,9 +107,12 @@ function PeopleBar({ selection }: { selection: Selection<PersonPlace> }) {
 
 export function PeopleTable({
   people,
+  pages,
   end,
 }: {
   people: readonly PersonPlace[];
+  /** The list's pages, when there are more than these people. */
+  pages?: EveryPage<PersonPlace>;
   /** The way to the next page. */
   end?: ReactNode;
 }) {
@@ -165,7 +176,7 @@ export function PeopleTable({
           ))}
         </TableBody>
       </Table>
-      <PeopleBar selection={selection} />
+      <PeopleBar selection={selection} pages={pages} />
     </>
   );
 }

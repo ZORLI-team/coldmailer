@@ -9,6 +9,8 @@
   "list.shown": "{shown} of {total} shown",
   "list.select": "Select {name}",
   "list.selectAll": "Select all shown",
+  "bulk.selectEvery": "Select all that match, up to {max}",
+  "bulk.reading": "Reading the list: {count} so far",
   "bulk.label": "Selected items",
   "bulk.count": "{count} selected",
   "bulk.some": "{action} ({count})",

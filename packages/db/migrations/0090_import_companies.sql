@@ -1,0 +1,1 @@
+CREATE INDEX `companies_workspace_import` ON `companies` (`workspace_id`,`import_id`,`id`);

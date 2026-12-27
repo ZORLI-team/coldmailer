@@ -25,7 +25,9 @@ import {
   importParamsSchema,
   importSchema,
   previewSchema,
+  undoneImportSchema,
 } from "./schemas.ts";
+import { undoImport } from "../undo.ts";
 import { importView } from "./views.ts";
 
 const TAGS = ["imports"];
@@ -145,5 +147,35 @@ export const getImportRoute = defineRoute({
     const row = await findImport(db, member.workspaceId, c.req.valid("param").id);
     if (row === null) throw new AppError(IMPORT_ERRORS.importNotFound);
     return c.json(importView(row), 200);
+  },
+});
+
+export const undoImportRoute = defineRoute({
+  permission: CAMPAIGNS_LAUNCH,
+  route: createRoute({
+    method: "post",
+    path: "/{id}/undo",
+    operationId: "undoImport",
+    tags: TAGS,
+    summary: "Archive the companies an import added",
+    description: `Up to ${String(IMPORT_ROWS_MAX)} companies a call; ask again until \`left\` is 0. They leave the lists, are kept whole and can be restored. People the import added to companies that were there before stay.`,
+    request: { params: importParamsSchema },
+    responses: {
+      200: jsonResponse("What was archived, and what is left or stays.", undoneImportSchema),
+      ...signInRefusals(CAMPAIGNS_LAUNCH),
+      404: errorResponse("No such import in this workspace (`import.not_found`)."),
+      409: errorResponse("The import is not finished (`import.still_running`)."),
+    },
+  }),
+  handler: async (c) => {
+    const { member, db, runtime } = await importsOf(c);
+    const context = {
+      db,
+      now: runtime.now,
+      logger: c.get("logger"),
+      correlationId: c.get("correlationId"),
+      member,
+    };
+    return c.json(await undoImport(context, c.req.valid("param").id), 200);
   },
 });
