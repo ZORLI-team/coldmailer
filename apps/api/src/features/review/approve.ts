@@ -38,6 +38,7 @@ import {
   contactsById,
   deleteReviewQuery,
   insertReviewQuery,
+  keepTimeZoneQuery,
   reviewOf,
 } from "./store.ts";
 import { beingRewritten } from "./written-again.ts";
@@ -51,6 +52,8 @@ export interface ApproveInput {
   readonly sequenceId?: string | undefined;
   readonly mailboxId?: string | undefined;
   readonly timeZone?: string | undefined;
+  /** The person said `timeZone` is the contact's: it is kept on them when none was known (CR-245). */
+  readonly keepTimeZone?: boolean | undefined;
   /** Changed AI slot texts, by slot name; left out, the angle's own are used. */
   readonly slots?: Readonly<Record<string, string>> | undefined;
   /** The `edit.at` of the email the person read, or null (or left out) when it showed no edit. */
@@ -239,7 +242,12 @@ export async function approveAngle(
     reviewedAt: runtime.now(),
   });
   const decided = (enrollment: EnrollmentRow) => ({
-    queries: [insertReviewQuery(workspace, fieldsOf(enrollment))],
+    queries: [
+      insertReviewQuery(workspace, fieldsOf(enrollment)),
+      ...(input.keepTimeZone === true && contact.timeZone === null
+        ? [keepTimeZoneQuery(workspace, contact.id, timeZone)]
+        : []),
+    ],
     events: [
       angleApproved(events, workspaceId, angle, {
         edited,

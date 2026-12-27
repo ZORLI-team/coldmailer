@@ -8,6 +8,7 @@
  */
 import {
   Button,
+  CheckboxField,
   Dialog,
   DialogBody,
   DialogClose,
@@ -114,6 +115,8 @@ export function ApproveDialog({
   const known = item.contact.timeZone;
   // Theirs when it is known; else the reader's own, which is right more often than none (CR-186).
   const [timeZone, setTimeZone] = useState(known ?? ownTimeZone());
+  // One's own is a guess, so it is kept on the person only when someone says it is theirs (CR-245).
+  const [theirs, setTheirs] = useState(false);
   // The one that holds the company, when it is among those offered (CR-225).
   const held = campaigns.find((each) => each.id === holder?.id);
   const campaign = campaignId !== "" ? campaignId : (held?.id ?? campaigns[0]?.id ?? "");
@@ -133,6 +136,7 @@ export function ApproveDialog({
           ...(item.edit === null ? {} : { editedAt: item.edit.at }),
           campaignId: campaign,
           timeZone,
+          ...(known === null && theirs ? { keepTimeZone: true } : {}),
           ...(slots === null ? {} : { slots }),
         },
       })
@@ -187,8 +191,20 @@ export function ApproveDialog({
                 known === null ? "review.approve.timeZoneOwn" : "review.approve.timeZoneHint",
               )}
               value={timeZone}
-              onChange={setTimeZone}
+              onChange={(picked) => {
+                setTimeZone(picked);
+                setTheirs(true);
+              }}
             />
+            {known === null ? (
+              <CheckboxField
+                label={rw("review.approve.timeZoneKeep", { name })}
+                checked={theirs}
+                onCheckedChange={(checked) => {
+                  setTheirs(checked === true);
+                }}
+              />
+            ) : null}
             {/* Below every choice: it loads after one is made, and must not move the others away. */}
             {campaign === "" || campaign === item.sentBy?.campaignId ? null : (
               <OtherWording item={item} campaignId={campaign} />
