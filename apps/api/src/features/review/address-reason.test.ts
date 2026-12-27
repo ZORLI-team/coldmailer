@@ -57,4 +57,62 @@ describe("an address in Review", () => {
     expect(saved.status).toBe(200);
     expect((await approve()).status).toBe(200);
   });
+
+  const refusalIn = async (setUp: Awaited<ReturnType<typeof waitingAngle>>) => {
+    const item = await send("GET", `/v1/review/${setUp.contactId}`, setUp.as);
+    return (await item.json<{ contact: { refusal: string | null } }>()).contact.refusal;
+  };
+  const changeAddress = async (
+    setUp: Awaited<ReturnType<typeof waitingAngle>>,
+    fields: Partial<typeof contactEmails.$inferInsert>,
+  ) => {
+    const data = db();
+    await data.batch([
+      data
+        .forWorkspace(setUp.workspaceId)
+        .update(contactEmails, fields, eq(contactEmails.contactId, setUp.contactId)),
+    ]);
+  };
+
+  it.each([
+    ["not_checked", { email: null }],
+    ["invalid", { emailStatus: "invalid" }],
+    ["risky", { emailStatus: "risky" }],
+  ] as const)(
+    "CR-240 the item says an address is refused as %s, as approving it does",
+    async (reason, facts) => {
+      const setUp = await waitingAngle(facts);
+      expect(await refusalIn(setUp)).toBe(reason);
+      const refused = await send("POST", `/v1/review/${setUp.contactId}/approve`, setUp.as, {
+        runId: setUp.runId,
+        sequenceId: await sequenceFor(setUp.as),
+        mailboxId: await mailboxFor(setUp.as),
+      });
+      expect(await refused.json()).toMatchObject({
+        error: { code: "review.not_enrollable", details: { reason } },
+      });
+    },
+  );
+
+  it("CR-240 an address that may be enrolled, or is due for a new check, is not refused beforehand", async () => {
+    const valid = await waitingAngle();
+    expect(await refusalIn(valid)).toBeNull();
+    const old = await waitingAngle({ emailStatus: "invalid" });
+    await changeAddress(old, { checkedAt: 0 });
+    expect(await refusalIn(old)).toBeNull();
+  });
+
+  it("CR-240 a free mail address is refused until the workspace allows those", async () => {
+    const setUp = await waitingAngle();
+    await changeAddress(setUp, {
+      checks: { syntax: true, mx: "found", pattern: "none", freeMail: true, verifier: null },
+    });
+    expect(await refusalIn(setUp)).toBe("free_mail");
+    const saved = await send("PUT", "/v1/settings/contact_finding", setUp.as, {
+      value: { acceptRisky: false, allowFreeMail: true },
+      version: 0,
+    });
+    expect(saved.status).toBe(200);
+    expect(await refusalIn(setUp)).toBeNull();
+  });
 });

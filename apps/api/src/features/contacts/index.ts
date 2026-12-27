@@ -14,7 +14,9 @@
 export { contactSettingsOf, contactsResolver } from "./context.ts";
 export {
   enrollableAddress,
+  knownRefusal,
   recheckEmail,
+  REFUSAL_REASONS,
   type EnrollVerdict,
   type GateContext,
   type RefusalReason,

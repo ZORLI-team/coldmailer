@@ -32,14 +32,15 @@ function valuesOf(details: Readonly<Record<string, unknown>>): Record<string, st
   return values;
 }
 
-/** The screen's (or the app's) words for `code`, or null for a code nobody explains. */
+/** The screen's (or the app's) words for `code`, those for its `details.reason` first (CR-240), or null for a code nobody explains. */
 export function knownProblem(
   code: string,
   area: ProblemArea,
   details: Readonly<Record<string, unknown>> = {},
 ): string | null {
   const codes: Readonly<Record<string, WordKey>> = PROBLEMS[area].codes;
-  const key = codes[code] ?? COMMON[code];
+  const reason = typeof details["reason"] === "string" ? details["reason"] : "";
+  const key = codes[`${code}:${reason}`] ?? codes[code] ?? COMMON[code];
   if (key !== undefined) return say(key, valuesOf(details));
   // The codes no screen says differently (CR-226), then anything that is gone.
   if (Object.hasOwn(codeWords, code)) return codeWords[code as keyof typeof codeWords];
