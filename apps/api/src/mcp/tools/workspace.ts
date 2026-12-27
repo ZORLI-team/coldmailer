@@ -7,6 +7,7 @@
 import { idPattern } from "@ce/core/ids";
 import { z } from "zod";
 import { INBOX_VIEWS } from "../../features/inbox/index.ts";
+import { QUEUE_FIELDS } from "../../features/review/http/schemas.ts";
 import { defineOutreachTool, workspaceField } from "./define.ts";
 import { pageFields, pageQuery } from "./page.ts";
 
@@ -49,7 +50,7 @@ export const listReviewQueueTool = defineOutreachTool({
   input: z.object({
     workspaceId: workspaceField,
     personaId: z.string().regex(PERSONA_ID).optional().describe("Only this persona's contacts."),
-    ...pageFields,
+    ...pageFields(QUEUE_FIELDS),
   }),
   run: ({ personaId, ...page }, api) => api.get("/v1/review", { personaId, ...pageQuery(page) }),
 });

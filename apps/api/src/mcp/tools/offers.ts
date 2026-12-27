@@ -5,7 +5,7 @@
  */
 import { idPattern } from "@ce/core/ids";
 import { z } from "zod";
-import { offerInputSchema } from "../../features/offers/http/schemas.ts";
+import { OFFER_FIELDS, offerInputSchema } from "../../features/offers/http/schemas.ts";
 import { archivedField, defineOutreachTool, workspaceField } from "./define.ts";
 import { APP_PATHS, linked } from "./links.ts";
 import { pageFields, pageQuery } from "./page.ts";
@@ -23,7 +23,11 @@ export const listOffersTool = defineOutreachTool({
   title: "List offers",
   description: "Lists the workspace's offers (what it sells), newest first, a page at a time.",
   access: "read",
-  input: z.object({ workspaceId: workspaceField, ...pageFields, archived: archivedField }),
+  input: z.object({
+    workspaceId: workspaceField,
+    ...pageFields(OFFER_FIELDS),
+    archived: archivedField,
+  }),
   run: ({ archived, ...page }, api) => api.get("/v1/offers", { archived, ...pageQuery(page) }),
 });
 
