@@ -22,7 +22,6 @@ import { normalizeAddress } from "@ce/adapters/addresses";
 import type { Id } from "@ce/core/ids";
 import { and, companies, eq, personaVersions, type Database, type ResearchPage } from "@ce/db";
 import { memoizedMx } from "../checks/mx.ts";
-import type { CheckDeps } from "../checks/run.ts";
 import type { NamedPerson } from "../../tasks/research/people.ts";
 import { emailsOfCompany, isStale, peopleOfCompany, type ContactRow } from "../store.ts";
 import {
@@ -33,13 +32,15 @@ import {
   type FoundPerson,
   type ReadPage,
 } from "./choose.ts";
-import { nameParts } from "./names.ts";
+import { hasParticle, nameParts } from "./names.ts";
 import { addressFor, type LearnedPattern } from "./patterns.ts";
+import { patternCheck, type CheckDeps } from "../checks/run.ts";
 import { readPage } from "./people.ts";
 import { save, type FindContext, type FindInput, type FindSummary, type Target } from "./save.ts";
 import { isSharedAddress, sharedAddressAmong } from "./shared.ts";
 import type { PersonaTargets } from "./titles.ts";
 import { fromAgents } from "./given.ts";
+import { guessBounced, seenAddresses } from "./seen.ts";
 import { savedWithoutAddress } from "./unaddressed.ts";
 
 export {
@@ -85,7 +86,8 @@ function addressOf(
   if (person.address !== null)
     return { address: person.address, source: "page", detail: person.page };
   const parts = nameParts(person.name);
-  if (parts === null) return null;
+  // Whether "van" is part of the address is a guess on a guess: someone adds it (CR-249).
+  if (parts === null || hasParticle(person.name)) return null;
   const made = learned === null ? null : addressFor(learned.pattern, parts, domain);
   if (made === null || learned === null) return null;
   return { address: made, source: "pattern", detail: learned.pattern };
@@ -172,7 +174,13 @@ export async function findContacts(
     (await emailsOfCompany(workspace, input.companyId)).map((row) => [row.address, row]),
   );
   const read = [...(await savedPages(context.pages, pages, domain)), ...namedOn(named, domain)];
-  const learned = learnedFor(domain, read, known);
+  const agents = await fromAgents(workspace, known);
+  const pattern = learnedFor(domain, read, seenAddresses(known, rows, agents));
+  // A guess that bounced says the pattern does not hold for everyone here.
+  const learned =
+    pattern?.confident === true && (await guessBounced(runtime.db, rows.values()))
+      ? { ...pattern, confident: false }
+      : pattern;
   const targets = [
     ...(await newTargets(runtime.db, domain, read, known, learned, {
       titles: version.titles.values,
@@ -183,11 +191,14 @@ export async function findContacts(
   const shared = sharedAddressAmong(read.flatMap((page) => page.reading.addresses));
   // Known addresses never checked, or checked too long ago, are checked again with their source.
   const now = runtime.now();
-  const agents = await fromAgents(workspace, known);
   const recheck = known.flatMap((person) => {
     if (person.email === null) return [];
     const row = rows.get(person.email);
-    if (row !== undefined && !isStale(row, now)) return [];
+    // A guess is judged again as soon as more, or less, speaks for its pattern (CR-249).
+    const judgedAnew =
+      row?.source === "pattern" &&
+      row.checks.pattern !== patternCheck(learned, person.name, person.email);
+    if (row !== undefined && !isStale(row, now) && !judgedAnew) return [];
     const given = agents.has(person.importId) ? ("agent" as const) : ("import" as const);
     return [{ person, source: row?.source ?? given, detail: row?.sourceDetail ?? null }];
   });

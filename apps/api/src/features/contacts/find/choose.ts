@@ -5,7 +5,7 @@
  * company already has by name, and no more than the slots left under
  * MAX_CONTACTS_PER_COMPANY, counting the people it already has. The
  * domain's pattern is learned from every address the pages show beside a
- * name and every known person's address.
+ * name and the known addresses somebody saw (`seen.ts`).
  */
 import { MAX_CONTACTS_PER_COMPANY } from "@ce/core/constants";
 import { nameParts } from "./names.ts";

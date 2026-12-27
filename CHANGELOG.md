@@ -6,6 +6,8 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Fixed
 
+- A guessed address no longer makes the next guess count as valid (CR-249). Zorli learns how a company writes its addresses only from ones somebody saw: on a page, in a reply, or in your import. When a guess bounces, the other guesses at that company become risky. Guesses made before this version are judged again when you research their company again, so some may change to risky. Self-hosters: nothing to do.
+- Research finds more of the people a company's site names (CR-249): titles above names, tables and captions, long team pages, names such as "Ludwig van der Berg", and common job titles in German, French, Spanish, Portuguese, Italian and Dutch. It also reads the contact page when there is room. Self-hosters: nothing to do.
 - Automatic approval no longer trusts an address an agent typed in (CR-243). An address an agent set on a person, or gave in an import, is shown in **Review** as "Given by an agent, not confirmed", and no email to it goes out unread until a person presses **Confirm address** or saves it on the person. You can still approve such an email yourself. Addresses agents gave before this version look the same as yours and stay trusted: check those people if you use automatic approval. API: an address's `source` may be `agent`. Self-hosters: migration `0089_import_by_agent` adds a column.
 
 ### Added

@@ -17,6 +17,15 @@ export interface PersonName {
 const PREFIXES: ReadonlySet<string> = new Set(["dr", "mr", "mrs", "ms", "mx", "prof", "sir"]);
 const SUFFIXES: ReadonlySet<string> = new Set(["jr", "sr", "ii", "iii", "iv", "phd", "mba", "md"]);
 
+/** Written small inside a name: "Ludwig van der Berg", "Ana de la Cruz" (CR-249). */
+export const PARTICLES: ReadonlySet<string> = new Set(
+  "van von der den de del della di da do dos das du la le ter ten zu bin al el y e".split(" "),
+);
+
+/** Whether companies differ in how they write this name in an address: `berg@` or `vandenberg@`. */
+export const hasParticle = (written: string): boolean =>
+  written.split(/\s+/).some((word) => PARTICLES.has(word));
+
 const bare = (word: string) => word.toLowerCase().replace(/[.,]/g, "");
 
 /** The name's parts, or null when it holds no name. */
