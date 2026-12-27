@@ -29,6 +29,7 @@ const API_KEYS = new Set([
   "workers_dev",
   "keep_vars",
   "observability",
+  "placement",
   "d1_databases",
   "r2_buckets",
   "kv_namespaces",
