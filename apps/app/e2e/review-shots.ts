@@ -13,15 +13,15 @@ import type { Stack } from "./stack.ts";
 
 type Shoot = (state: string, open: (page: Page) => Promise<void>) => Promise<void>;
 
+/** The people in the queue: above them the list also links to automatic approval (CR-241). */
+export const waitingPeople = (page: Page) =>
+  page.getByRole("region", { name: "Waiting for review" }).locator('a[href*="contact="]');
+
 /** Opens the review queue and waits for its first prospect's first email. */
 export async function openReview(stack: Stack, page: Page): Promise<void> {
   await page.goto(`${stack.appOrigin}/review`);
   await page.getByRole("heading", { level: 1, name: "Review" }).waitFor();
-  await page
-    .getByRole("region", { name: "Waiting for review" })
-    .getByRole("link")
-    .first()
-    .waitFor();
+  await waitingPeople(page).first().waitFor();
 }
 
 /** Opens one prospect from the queue by the company and person its row names. */

@@ -20,7 +20,7 @@ export function AutoLine() {
       {data.enabled
         ? `${rw("auto.on", { today: data.approvedToday, perDay: data.perDay })} `
         : null}
-      <TextLink asChild size="small">
+      <TextLink asChild size="small" standalone={!data.enabled}>
         <Link to={APP_ROUTES.autoApproval}>
           {rw(data.enabled ? "auto.checklist" : "auto.offer")}
         </Link>
