@@ -32,6 +32,8 @@ describe("the OpenAPI document", () => {
       "/v1/auth/session",
       "/v1/auth/signout",
       "/v1/auth/verify",
+      "/v1/auto-approval",
+      "/v1/auto-approval/take-back",
       "/v1/booking-connections",
       "/v1/booking-connections/{id}",
       "/v1/campaigns",
