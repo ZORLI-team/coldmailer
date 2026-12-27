@@ -60,7 +60,7 @@ const ALIASES: Readonly<Record<ImportField, readonly string[]>> = {
   industry: ["industry", "sector", "vertical"],
   location: ["location", "country", "city", "region", "hq", "headquarters"],
   email: ["email", "emailaddress", "workemail", "contactemail", "mail", "businessemail"],
-  name: ["name", "fullname", "contact", "contactname", "person"],
+  name: ["fullname", "contactname", "personname", "person", "contact"],
   first_name: ["firstname", "first", "givenname"],
   last_name: ["lastname", "last", "surname", "familyname"],
   title: ["title", "jobtitle", "role", "position"],
@@ -68,6 +68,25 @@ const ALIASES: Readonly<Record<ImportField, readonly string[]>> = {
 };
 
 const keyOf = (header: string) => header.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/** What a header says and nothing more: the company's name or the person's, by the columns beside it. */
+const BARE_NAME = "name";
+const PERSON_FIELDS = ["email", "first_name", "last_name", "title", "time_zone"] as const;
+
+/**
+ * The field a bare "Name" column feeds (CR-246), or null to leave it for the
+ * person to choose. Beside a full name, or with nothing else about a person,
+ * it is the company's; beside a first and a last name with no company, it
+ * could be either.
+ */
+function bareNameField(mapping: ColumnMapping): "company_name" | "name" | null {
+  const company = mapping.company_name !== undefined;
+  if (mapping.name !== undefined) return company ? null : "company_name";
+  if (company) return "name";
+  if (PERSON_FIELDS.every((field) => mapping[field] === undefined)) return "company_name";
+  const parts = mapping.first_name !== undefined && mapping.last_name !== undefined;
+  return parts ? null : "name";
+}
 
 /** The mapping guessed from the headers: each field takes the first column whose header is one of its names. */
 export function guessMapping(headers: readonly string[]): ColumnMapping {
@@ -81,6 +100,9 @@ export function guessMapping(headers: readonly string[]): ColumnMapping {
     mapping[field] = column;
     taken.add(column);
   }
+  const bare = headers.findIndex((header) => keyOf(header) === BARE_NAME);
+  const field = bare === -1 ? null : bareNameField(mapping);
+  if (field !== null) mapping[field] = bare;
   return mapping;
 }
 
