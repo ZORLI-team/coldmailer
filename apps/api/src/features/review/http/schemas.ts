@@ -3,6 +3,7 @@ import { FIT_SCORE_MAX, PERSONA_PROPOSAL_KEY_MAX_CHARACTERS } from "@ce/core/con
 import { FIRST_EMAIL_REASONS, type FirstEmailReason } from "@ce/core/tasks";
 import { type IdPrefix, idPattern } from "@ce/core/ids";
 import { z } from "@hono/zod-openapi";
+import { REFUSAL_REASONS } from "../../contacts/index.ts";
 import { CALIBRATION_MARKS, REJECT_REASONS } from "../events.ts";
 import { PROPOSAL_KINDS } from "../proposals/propose.ts";
 import { followUpsSchema } from "./follow-up-schema.ts";
@@ -125,6 +126,10 @@ export const reviewItemSchema = z
       title: z.string().nullable(),
       timeZone: z.string().nullable(),
       email: addressSchema,
+      refusal: z.enum(REFUSAL_REASONS).nullable().openapi({
+        description:
+          "Why an approval would be refused for the address now (`review.not_enrollable`, with the same reason), or null. `not_checked`: there is no checked address. `invalid`: it cannot receive email. `unchecked`: its domain did not answer. `risky` and `free_mail`: the workspace's `contact_finding` settings leave those out.",
+      }),
     }),
     useCase: z.string().nullable(),
     pain: z.string().nullable(),

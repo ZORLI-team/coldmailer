@@ -15,7 +15,7 @@ import { commitAndDispatch } from "../../events/publish.ts";
 import type { Logger } from "@ce/core/logger";
 import type { PersonaViewer } from "../personas/visible.ts";
 import { decidableAngle } from "./approve.ts";
-import { decisionOf } from "./detail.ts";
+import { decisionOf } from "./decision.ts";
 import { REVIEW_ERRORS } from "./errors.ts";
 import {
   angleRejected,

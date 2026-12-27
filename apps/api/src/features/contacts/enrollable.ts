@@ -15,7 +15,7 @@ import type { AccountSettings } from "../../platform/settings/index.ts";
 import type { DnsResolver } from "../domains/index.ts";
 import { memoizedMx } from "./checks/mx.ts";
 import { runChecks } from "./checks/run.ts";
-import { contactFindingSection } from "./section.ts";
+import { contactFindingSection, type ContactFindingSettings } from "./section.ts";
 import { emailRowOf, isStale, saveEmailQuery, type ContactEmailRow } from "./store.ts";
 
 export interface GateContext {
@@ -25,7 +25,14 @@ export interface GateContext {
   readonly resolver: DnsResolver;
 }
 
-export type RefusalReason = "not_checked" | "invalid" | "unchecked" | "risky" | "free_mail";
+export const REFUSAL_REASONS = [
+  "not_checked",
+  "invalid",
+  "unchecked",
+  "risky",
+  "free_mail",
+] as const;
+export type RefusalReason = (typeof REFUSAL_REASONS)[number];
 
 export type EnrollVerdict =
   | { readonly allowed: true; readonly email: ContactEmailRow }
@@ -34,6 +41,31 @@ export type EnrollVerdict =
       readonly reason: RefusalReason;
       readonly email: ContactEmailRow | null;
     };
+
+/** Why an address with this last check may not be enrolled under `settings`, or null when it may. */
+function refusalOf(email: ContactEmailRow, settings: ContactFindingSettings): RefusalReason | null {
+  if (email.checks.freeMail && !settings.allowFreeMail) return "free_mail";
+  if (email.status === "valid" || (email.status === "risky" && settings.acceptRisky)) return null;
+  return email.status;
+}
+
+/**
+ * Why `enrollableAddress` would refuse a contact's address now, without
+ * checking it again; null when it would allow it, or would first check it
+ * again because its last check is old (CR-240).
+ */
+export async function knownRefusal(
+  { runtime, settings }: Pick<GateContext, "runtime" | "settings">,
+  workspaceId: Id<"ws">,
+  address: string | null,
+): Promise<RefusalReason | null> {
+  if (address === null) return "not_checked";
+  const email = await emailRowOf(runtime.db.forWorkspace(workspaceId), address);
+  if (email === null) return "not_checked";
+  const refusal = refusalOf(email, await settings.value(contactFindingSection));
+  // The domain decides free mail, so a new check cannot change it.
+  return refusal !== "free_mail" && isStale(email, runtime.now()) ? null : refusal;
+}
 
 /**
  * Checks the address again with its source kept; saves and answers the new
@@ -97,13 +129,6 @@ export async function enrollableAddress(
   const email = isStale(found, runtime.now())
     ? await recheckEmail(context, workspaceId, found, { keepWhenInconclusive: true })
     : found;
-  const settings = await context.settings.value(contactFindingSection);
-  if (email.checks.freeMail && !settings.allowFreeMail)
-    return { allowed: false, reason: "free_mail", email };
-  if (email.status === "valid") return { allowed: true, email };
-  if (email.status === "risky")
-    return settings.acceptRisky
-      ? { allowed: true, email }
-      : { allowed: false, reason: "risky", email };
-  return { allowed: false, reason: email.status, email };
+  const reason = refusalOf(email, await context.settings.value(contactFindingSection));
+  return reason === null ? { allowed: true, email } : { allowed: false, reason, email };
 }

@@ -80,6 +80,7 @@ export function reviewItem(overrides: Record<string, unknown> = {}) {
       title: "Operations Director",
       timeZone: "America/New_York",
       email: queueItem().email,
+      refusal: null as string | null,
     },
     useCase: "Automate reminders for a large book of monthly retainer invoices.",
     pain: "A billing hire suggests reminders are sent by hand today.",

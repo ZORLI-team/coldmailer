@@ -34,6 +34,12 @@ export function useSaveContactFinding() {
   const queryClient = useQueryClient();
   // Refreshed on a refusal too, so a change someone else made shows (409).
   return useUpdateSetting({
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["getSetting"] }),
+    // Review says whether an address may be written to under these rules (CR-240).
+    onSettled: () =>
+      Promise.all(
+        ["getSetting", "getReviewItem"].map((key) =>
+          queryClient.invalidateQueries({ queryKey: [key] }),
+        ),
+      ),
   });
 }

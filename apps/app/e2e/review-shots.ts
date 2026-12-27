@@ -4,7 +4,7 @@
  * the first prospect's first email, footnoted to its evidence; a prospect
  * opened on its own (at 375 px it replaces the list); its draft being
  * edited; one an agent rewrote (CR-163, answered in the browser from the
- * real one); and the approve dialog with the demo's campaign (T-053).
+ * real one); one whose address cannot be written to (CR-240); and the approve dialog with the demo's campaign (T-053).
  * Nothing is approved, so nothing is saved.
  */
 import type { Page } from "playwright";
@@ -113,6 +113,19 @@ export async function shootReview(stack: Stack, shoot: Shoot): Promise<void> {
     await openReview(stack, page);
     await openProspect(page, "Arjun Mehta");
     await page.getByText(/^An agent rewrote this email on /).waitFor();
+  });
+  // CR-240: an address that cannot be written to, answered in the browser from the real one.
+  await shoot("refused", async (page) => {
+    await page.route(/\/v1\/review\/ct_[^/]+$/, async (route) => {
+      const response = await route.fetch();
+      const item = (await response.json()) as { contact: { email: object | null } };
+      const email = { ...item.contact.email, status: "invalid", reason: "no_mx" };
+      const contact = { ...item.contact, email, refusal: "invalid" };
+      await route.fulfill({ response, json: { ...item, contact } });
+    });
+    await openReview(stack, page);
+    await openProspect(page, "Arjun Mehta");
+    await page.getByRole("link", { name: "Fix the address" }).waitFor();
   });
   await shoot("time-zone", async (page) => {
     await openReview(stack, page);

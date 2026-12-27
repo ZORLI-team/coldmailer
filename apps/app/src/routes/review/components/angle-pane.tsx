@@ -5,7 +5,9 @@
  * guessed, why now and what speaks against it (CR-189), whether every claim matched a saved source (or, for a flagged
  * angle, what failed), and the contact and evidence beside it. A decided
  * angle says what was decided instead of offering the actions. An email
- * rewritten since research says so, and by whom (CR-163).
+ * rewritten since research says so, and by whom (CR-163). One whose address
+ * may not be enrolled says why, with the fix in place of Approve (CR-240);
+ * in a group Approve stays, since the refusal is what takes it out of the group.
  */
 import { useAges } from "../../../lib/ages.ts";
 import { PaneHeading } from "../../../components/layout/pane-heading.tsx";
@@ -16,6 +18,7 @@ import { APP_ROUTES } from "@ce/core/app-routes";
 import { rw } from "./messages.ts";
 import { useDecisions, useReviewItem, type EmailGroup, type ReviewItem } from "../queries.ts";
 import { AutoMissed } from "./auto-status.tsx";
+import { AddressRefused, FixAddress } from "./address-refused.tsx";
 import { ApproveDialog } from "./approve-dialog.tsx";
 import { withChanges } from "./changed-email.ts";
 import { EmailSection } from "./email-section.tsx";
@@ -149,20 +152,25 @@ function Body({
             >
               {editing ? rw("review.edit.done") : rw("review.edit.action")}
             </Button>
-            <Button
-              variant="primary"
-              busy={inGroup !== null && decisions.approve.isPending}
-              onClick={() => {
-                if (inGroup === null) setApproving(true);
-                else inGroup(item, changes);
-              }}
-            >
-              {rw(inGroup === null ? "review.approve.action" : "group.approveOne")}
-            </Button>
+            {inGroup === null && item.contact.refusal !== null ? (
+              <FixAddress companyId={item.companyId} />
+            ) : (
+              <Button
+                variant="primary"
+                busy={inGroup !== null && decisions.approve.isPending}
+                onClick={() => {
+                  if (inGroup === null) setApproving(true);
+                  else inGroup(item, changes);
+                }}
+              >
+                {rw(inGroup === null ? "review.approve.action" : "group.approveOne")}
+              </Button>
+            )}
           </div>
         ) : null}
       </div>
       <Decided item={item} />
+      <AddressRefused item={item} />
       {!open || item.skipped === null ? null : (
         <Notice tone="caution" title={rw("review.skipped.title")}>
           {rw("review.skipped.text", { why: item.skipped })}

@@ -3,18 +3,21 @@
  * email with its numbered claims, each claim's stored snippets and the page
  * (or offer) they come from, the use case and pain, the checks a flagged
  * angle failed, the company's fit and brief, the contact's checked address,
- * and the decision once one is made. Someone with emails for two personas has
- * one for each run (CR-222); a person who may not see its persona is told it does not
- * exist.
+ * why that would be refused (CR-240), and the decision once one is made. Someone
+ * with emails for two personas has one for each run (CR-222); without sight of its
+ * persona, it does not exist.
  */
 import { AppError } from "@ce/core/errors";
 import { FIRST_EMAIL_REASONS, FOLLOW_UP_SLOTS, type FirstEmailReason } from "@ce/core/tasks";
 import { renderTemplate, slotsOf } from "@ce/core/templates";
+import type { Logger } from "@ce/core/logger";
 import type { AngleClaim, Database } from "@ce/db";
+import type { EventRuntime } from "../../events/runtime.ts";
 import { evidenceOf } from "../../workflows/research/store.ts";
 import { flat } from "../drafting/check/text.ts";
 import { dataValuesOf, type AngleRow } from "../angles/index.ts";
 import { autoApprovalOf } from "./auto/missed.ts";
+import { contactSettingsOf, knownRefusal } from "../contacts/index.ts";
 import { findPersona } from "../personas/store.ts";
 import type { PersonaViewer } from "../personas/visible.ts";
 import {
@@ -25,8 +28,8 @@ import {
   type LaterEmail,
   type Wording,
 } from "./as-sent.ts";
+import { decisionOf } from "./decision.ts";
 import { REVIEW_ERRORS } from "./errors.ts";
-import { REJECT_REASONS, type RejectReason } from "./events.ts";
 import { addressOf, visiblePersonaIds } from "./queue.ts";
 import {
   briefsOf,
@@ -38,7 +41,6 @@ import {
   reviewOf,
   type CompanyRow,
   type ContactRow,
-  type ReviewRow,
 } from "./store.ts";
 import { skippedSince } from "./written-again.ts";
 
@@ -174,26 +176,9 @@ function claimsView(claims: readonly AngleClaim[], pages: ReadonlyMap<string, Pa
   }));
 }
 
-const isReason = (reason: string | null): reason is RejectReason =>
-  reason !== null && (REJECT_REASONS as readonly string[]).includes(reason);
-
 const whyNowOf = (given: string | null) =>
   (Object.keys(FIRST_EMAIL_REASONS) as FirstEmailReason[]).find((reason) => reason === given) ??
   null;
-
-/** A decision as the API answers it. */
-export function decisionOf(review: ReviewRow) {
-  return {
-    decision: review.decision,
-    reason: isReason(review.reason) ? review.reason : null,
-    edited: review.edited,
-    automatic: review.automatic,
-    sequenceId: review.sequenceId,
-    enrollmentId: review.enrollmentId,
-    reviewedBy: review.reviewedBy,
-    reviewedAt: review.reviewedAt,
-  };
-}
 
 /** The contact's angle to show, if the member may see its persona; else 404 `review.not_found`. */
 export async function reviewableAngle(
@@ -216,12 +201,12 @@ export async function reviewableAngle(
  * `campaignId` the campaign to word it for, else the one an approval would use.
  */
 export async function reviewDetail(
-  db: Database,
+  { runtime, logger }: { readonly runtime: EventRuntime; readonly logger: Logger },
   member: PersonaViewer,
   contactId: string,
-  wanted: { now: number; campaignId?: string | undefined; runId?: string | undefined },
+  { campaignId, runId }: { campaignId?: string | undefined; runId?: string | undefined } = {},
 ) {
-  const { now, campaignId, runId } = wanted;
+  const { db } = runtime;
   const angle = await reviewableAngle(db, member, contactId, runId);
   const workspace = db.forWorkspace(member.workspaceId);
   const [[company], [contact], emails, [fit], [brief], persona, review, pages, skipped] =
@@ -240,6 +225,7 @@ export async function reviewDetail(
     campaignId,
     sequenceId: review?.sequenceId ?? null,
   });
+  const gate = { runtime, settings: contactSettingsOf(runtime, logger, member.workspaceId) };
   const written = emailsOf(angle, contact, company, wording);
   return {
     contactId: angle.contactId,
@@ -266,6 +252,7 @@ export async function reviewDetail(
       title: contact?.title ?? null,
       timeZone: contact?.timeZone ?? null,
       email: addressOf(emails[0]),
+      refusal: await knownRefusal(gate, member.workspaceId, contact?.email ?? null),
     },
     useCase: angle.useCase,
     pain: angle.pain,
@@ -290,7 +277,7 @@ export async function reviewDetail(
           },
     claims: claimsView(claimsIn(angle, written, wording !== null), pages),
     skipped,
-    autoApproval: review === null ? await autoApprovalOf(db, member.workspaceId, angle, now) : null,
+    autoApproval: review === null ? await autoApprovalOf(runtime, member.workspaceId, angle) : null,
     review: review === null ? null : decisionOf(review),
   };
 }

@@ -11,6 +11,7 @@ import {
   type Database,
   type ScopedRepository,
 } from "@ce/db";
+import type { EventRuntime } from "../../../events/runtime.ts";
 import type { AngleRow } from "../../angles/index.ts";
 import type { PersonaViewer } from "../../personas/visible.ts";
 import { takes } from "../groups/start.ts";
@@ -70,10 +71,9 @@ async function missedOf(
 
 /** How a waiting email stands against the checklist, or null while that is off. */
 export async function autoApprovalOf(
-  db: Database,
+  { db, now }: Pick<EventRuntime, "db" | "now">,
   workspaceId: Id<"ws">,
   angle: AngleRow,
-  now: number,
 ): Promise<{ missed: AutoCheck[] } | null> {
   const rules = await rulesOf(db, workspaceId);
   if (rules?.enabled !== true) return null;
@@ -83,7 +83,7 @@ export async function autoApprovalOf(
   const [missed, open, today] = await Promise.all([
     missedOf(workspace, rules, angle),
     openFor(db, rules, approver, { personaId, writtenWith: promptVersion ?? "" }),
-    approvedToday(workspace, now),
+    approvedToday(workspace, now()),
   ]);
   if (open.missed !== null) missed.push(open.missed);
   // The limit alone holds back only an email that would go otherwise.
