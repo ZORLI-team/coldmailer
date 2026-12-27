@@ -23,6 +23,7 @@ const METHOD = [
   "5. A conclusion of your own is guessed. When two pages disagree, list both.",
   "6. Leave out private life: family, health, religion, politics, a home, personal posts.",
   "7. Stop once you have one strong reason to write, a second fact that supports it and the right person, or when new pages add nothing.",
+  "8. When no page names the right person or shows their address, and the user gave you a tool that finds people, such as Hunter, look there and fill in people_from_tools. Without one, leave it out: never work an address out yourself.",
 ].join("\n");
 
 const listed = (label: string, values: readonly string[]) =>

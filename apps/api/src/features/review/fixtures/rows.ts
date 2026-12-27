@@ -146,6 +146,8 @@ export interface ContactFacts {
   readonly title?: string;
   readonly email?: string | null;
   readonly emailStatus?: "valid" | "risky" | "invalid";
+  /** The tool an agent says gave it the address (CR-250); else it was seen on a page. */
+  readonly foundWith?: string;
   readonly timeZone?: string | null;
   readonly status?: "ready" | "flagged";
   /** Slots the AI wrote that the template lacks (check `slot_unknown`). */
@@ -204,11 +206,11 @@ export async function contactWithAngle(
             contactId: id,
             companyId,
             domain: "northwind.example",
-            source: "page",
-            sourceDetail: "https://northwind.example/team",
+            source: facts.foundWith === undefined ? "page" : "agent",
+            sourceDetail: facts.foundWith ?? "https://northwind.example/team",
             pattern: null,
             status: facts.emailStatus ?? "valid",
-            reason: "seen_on_page",
+            reason: facts.foundWith === undefined ? "seen_on_page" : "given_by_agent",
             checks: { syntax: true, mx: "found", pattern: "none", freeMail: false, verifier: null },
             foundAt: clock.now(),
             checkedAt: clock.now(),

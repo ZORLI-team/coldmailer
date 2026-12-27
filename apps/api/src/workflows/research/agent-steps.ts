@@ -8,7 +8,12 @@ import { and, companies, eq, isNull, taskAgents, tasks, type ScopedRepository } 
 import { commitAndDispatch } from "../../events/publish.ts";
 import { agentsDo } from "../../features/tasks/replies/setting.ts";
 import { asksOf, personaOf } from "../../features/tasks/research/asks.ts";
-import { companyNameIn, peopleIn, timeZoneIn } from "../../features/tasks/research/people.ts";
+import {
+  companyNameIn,
+  peopleIn,
+  timeZoneIn,
+  toolPeopleIn,
+} from "../../features/tasks/research/people.ts";
 import { isWorkspaceActive } from "../../platform/provisioning/index.ts";
 import { researchEvent } from "./events.ts";
 import { sourcePages } from "./extract/pages.ts";
@@ -112,6 +117,7 @@ export const readAnswersStep: ResearchStep<StepContext> = {
         extraction,
         agent: {
           people: peopleIn(task.answers),
+          toolPeople: toolPeopleIn(task.answers),
           timeZone: timeZoneIn(task.answers),
           turnedDown,
         },

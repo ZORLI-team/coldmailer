@@ -36,6 +36,7 @@ export function queueItem(overrides: Record<string, unknown> = {}) {
       status: "valid",
       reason: "seen_on_page",
       source: "page",
+      foundWith: null,
       checkedAt: NOW,
     },
     score: 82,

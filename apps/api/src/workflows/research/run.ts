@@ -7,7 +7,7 @@
  * knows nothing of Workflows: tests drive it with a fake runner.
  */
 import type { ResearchPage } from "@ce/db";
-import type { NamedPerson } from "../../features/tasks/research/people.ts";
+import type { NamedPerson, ToolPerson } from "../../features/tasks/research/people.ts";
 import type { Extraction } from "./extract/pages.ts";
 import type { SiteThinReason } from "./fetch/fetcher.ts";
 import type { ResearchSignals } from "./signals.ts";
@@ -16,6 +16,8 @@ import type { ResearchSignals } from "./signals.ts";
 export interface AgentFindings {
   /** The people it named, each found on the page given for them. */
   readonly people: readonly NamedPerson[];
+  /** Those a tool of its own found (CR-250); absent in a run started before. */
+  readonly toolPeople?: readonly ToolPerson[];
   /** Where in time they work (CR-186); null or missing when it is not known. */
   readonly timeZone?: string | null;
   /** Why a person turned the company down, or null when nobody did. */

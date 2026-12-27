@@ -10,18 +10,28 @@ import { unknownMustHaves } from "@ce/core/fit";
 import {
   sentText,
   TIME_ZONE,
+  TOOL_PEOPLE,
   unanswered,
   verdictsOf,
   type TaskAnswers,
   type TaskCell,
   type TaskFieldProblem,
 } from "@ce/core/tasks";
+import { companies, eq } from "@ce/db";
 import type { TaskContext, TaskRow } from "../context.ts";
 import { personaRank, type PersonaTargets } from "../../contacts/find/titles.ts";
 import { NOT_FOUND, type Checked } from "../work/check.ts";
 import type { PageLooker } from "../work/pages.ts";
 import { asksOf, briefOfTask, personaOf, type Persona } from "./asks.ts";
-import { givenTimeZone, peopleIn, timeZoneIn, type NamedPerson } from "./people.ts";
+import {
+  givenTimeZone,
+  peopleIn,
+  timeZoneIn,
+  toolPeopleIn,
+  type NamedPerson,
+  type ToolPerson,
+} from "./people.ts";
+import { isSharedAddress } from "../../contacts/find/shared.ts";
 
 function longQuotes(answers: TaskAnswers): TaskFieldProblem[] {
   return Object.entries(answers)
@@ -55,6 +65,47 @@ function titlesWanted({ titles, seniority }: PersonaTargets): string {
   return one.length === 0
     ? "For each person, their job title as the page gives it"
     : `Someone ${one.join(", or ")}. Leave everyone else out`;
+}
+
+/**
+ * What is wrong with the people a tool found (CR-250), as far as can be told
+ * without the tool: a cell left empty, a title the persona does not look
+ * for, or an address that is nobody's own or not at the company. On the last
+ * try nothing is: contact finding leaves out the wrong ones itself.
+ */
+function toolPeopleProblems(
+  task: TaskRow,
+  answers: TaskAnswers,
+  persona: Persona,
+  domain: string,
+): TaskFieldProblem[] {
+  const answer = answers[TOOL_PEOPLE.name];
+  if (answer === undefined || !Array.isArray(answer.value)) return [];
+  if (task.tries + 1 >= TASK_RESULT_TRIES_MAX) return [];
+  const wanted = { titles: persona.titles.values, seniority: persona.seniority.values };
+  const wrongWith = ({ name, title, address }: ToolPerson): string | null => {
+    const own = normalizeAddress(address);
+    if (own === null || !own.endsWith(`@${domain}`))
+      return `${name}: an address at ${domain}; else leave them out`;
+    if (isSharedAddress(own)) return `${name}: their own address, not a shared inbox`;
+    return personaRank(title, wanted) === null ? `${name}: ${titlesWanted(wanted)}` : null;
+  };
+  const people = toolPeopleIn(answers);
+  const expected = [
+    ...(people.length < answer.value.length
+      ? ["For each person, their name, address and the tool that gave it"]
+      : []),
+    ...people.flatMap((person) => wrongWith(person) ?? []),
+  ];
+  if (expected.length === 0) return [];
+  return [
+    {
+      name: TOOL_PEOPLE.name,
+      code: "breaks_rule",
+      sent: sentText(answer.value),
+      expected: expected.join(". "),
+    },
+  ];
 }
 
 /** Whether the page names the person, the persona looks for them, and the page shows the address given for them. */
@@ -136,9 +187,14 @@ export async function researchProblems(
   const persona = brief === null ? null : await personaOf(context.repository, brief);
   if (persona === null) return [];
   const open = finish ? unanswered(asksOf(persona), answers) : [];
+  const [company] = await context.repository.select(companies, {
+    where: eq(companies.id, brief?.companyId ?? ""),
+    limit: 1,
+  });
   return [
     ...longQuotes(answers),
     ...timeZoneProblem(answers),
+    ...(company === undefined ? [] : toolPeopleProblems(task, answers, persona, company.domain)),
     ...open.map((name) => ({
       name,
       code: "missing" as const,

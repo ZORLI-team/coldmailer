@@ -13,9 +13,9 @@ import { learnPattern, type LearnedPattern, type PatternExample } from "./patter
 import type { PagePerson, PageReading } from "./people.ts";
 import { personaRank, type PersonaTargets } from "./titles.ts";
 
-/** One saved page as read, with the address it was read at. */
+/** One saved page as read, with the address it was read at; null for what an agent's tool found (CR-250). */
 export interface ReadPage {
-  readonly url: string;
+  readonly url: string | null;
   readonly reading: PageReading;
 }
 
@@ -27,7 +27,7 @@ export interface KnownPerson {
 
 /** A person found on a page, with the page they were found on. */
 export interface FoundPerson extends PagePerson {
-  readonly page: string;
+  readonly page: string | null;
 }
 
 export function examplesOf(
@@ -91,7 +91,7 @@ export function pickPeople(
 export function onPages(
   pages: readonly ReadPage[],
   name: string,
-): { readonly page: string; readonly address: string | null } | null {
+): { readonly page: string | null; readonly address: string | null } | null {
   const key = name.toLowerCase();
   const shown = pages.flatMap(({ url, reading }) =>
     reading.people

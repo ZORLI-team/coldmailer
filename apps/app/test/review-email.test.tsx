@@ -68,7 +68,16 @@ describe("the email in Review", () => {
     const given = (source: string, reason: string) =>
       json(200, {
         ...item,
-        contact: { ...item.contact, email: { ...email, status: "valid", source, reason } },
+        contact: {
+          ...item.contact,
+          email: {
+            ...email,
+            status: "valid",
+            source,
+            reason,
+            foundWith: source === "agent" ? "Hunter" : null,
+          },
+        },
       });
     const network = installNetwork(
       reviewRoutes({
@@ -81,6 +90,8 @@ describe("the email in Review", () => {
     );
     renderAppAt("/review");
     await screen.findByText("Given by an agent, not confirmed");
+    // CR-250: with the tool the agent says it used.
+    expect(screen.getByText(/^Found by your agent with Hunter, checked/)).toBeDefined();
     expect(await violations()).toEqual([]);
     await userEvent.click(screen.getByRole("button", { name: "Confirm address" }));
     await screen.findByText("Imported, mailbox not checked");

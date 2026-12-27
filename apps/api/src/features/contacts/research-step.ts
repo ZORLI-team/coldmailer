@@ -7,17 +7,15 @@
 import type { ResearchPage } from "@ce/db";
 import type { ResearchContext } from "../../workflows/research/deps.ts";
 import type { ResearchRunParams } from "../../workflows/research/params.ts";
-import type { NamedPerson } from "../tasks/research/people.ts";
 import { fitOf } from "../fit/index.ts";
 import { contactsResolver } from "./context.ts";
-import { findContacts, type FindSummary } from "./find/find.ts";
+import { findContacts, type AgentPeople, type FindSummary } from "./find/find.ts";
 
 export async function findContactsInRun(
   research: ResearchContext,
   params: ResearchRunParams,
   pages: readonly ResearchPage[],
-  /** People an agent named, each found on the page given for them (CR-185). */
-  named: readonly NamedPerson[] = [],
+  people?: AgentPeople,
   /** The time zone the people work in, when the agent found it (CR-186). */
   timeZone: string | null = null,
 ): Promise<FindSummary | null> {
@@ -48,6 +46,6 @@ export async function findContactsInRun(
       timeZone,
     },
     pages,
-    named,
+    people,
   );
 }

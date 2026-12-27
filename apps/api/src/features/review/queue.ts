@@ -31,6 +31,7 @@ export function addressOf(email: ContactEmailRow | undefined) {
         status: email.status,
         reason: email.reason,
         source: email.source,
+        foundWith: email.source === "agent" ? email.sourceDetail : null,
         checkedAt: email.checkedAt,
       };
 }

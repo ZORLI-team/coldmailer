@@ -50,6 +50,13 @@ Home gives the exact prompt for the step you are on, with **Copy prompt**, and o
 | What waits for you | `In Zorli, show me what needs me.` |
 | Every day | `In Zorli, which threads need a reply? Draft an answer to each and queue it for my approval.` |
 
+## Let your agent find people
+
+Research names the people a company's own site shows. Many sites show nobody, or no address. If you use a tool that finds people, connect it to the same agent, next to Zorli. Hunter, for example, has [a connector for Claude](https://help.hunter.io/en/articles/15553243-how-to-connect-hunter-to-claude-with-mcp). The research tasks then ask the agent to look there when a site is not enough, and to say which tool it used.
+
+- Zorli never talks to the tool. Lookups use your own account and credits there.
+- Zorli cannot confirm what the tool said, so **Review** shows "Found by your agent with Hunter", and no email to that address goes out until you approve it or press **Confirm address**.
+
 ## Give your agents tasks
 
 **Tasks**, in the navigation, is a list of work for your agents. Add a task with **Add a task**: pick a type, such as **Look something up**, give it a title and say what the agent needs to know. Then tell any connected agent:

@@ -8,7 +8,9 @@
  * 2. an address for each new person, and for each person the company has
  *    without one: the one their page shows, else the one the domain's
  *    learned pattern makes (AC-F039-1, AC-F039-2); one without either is
- *    saved without an address, for someone to add it (CR-172);
+ *    saved without an address, for someone to add it (CR-172). An address
+ *    a tool of the agent's own gave comes before a pattern's, and is the
+ *    agent's word (`agent`) until a person confirms it (CR-250);
  * 3. the checks for those addresses, for the company's known addresses
  *    never checked, and for any whose checks are older than
  *    REVERIFY_EMAIL_AFTER_DAYS (AC-F039-2, AC-F039-4);
@@ -22,7 +24,7 @@ import { normalizeAddress } from "@ce/adapters/addresses";
 import type { Id } from "@ce/core/ids";
 import { and, companies, eq, personaVersions, type Database, type ResearchPage } from "@ce/db";
 import { memoizedMx } from "../checks/mx.ts";
-import type { NamedPerson } from "../../tasks/research/people.ts";
+import type { NamedPerson, ToolPerson } from "../../tasks/research/people.ts";
 import { emailsOfCompany, isStale, peopleOfCompany, type ContactRow } from "../store.ts";
 import {
   learnedFor,
@@ -76,15 +78,53 @@ function namedOn(named: readonly NamedPerson[], domain: string): ReadPage[] {
   });
 }
 
+/** The people an agent's answers name. */
+export interface AgentPeople {
+  /** Each found on the page given for them (CR-185). */
+  readonly named: readonly NamedPerson[];
+  /** Each found by a tool of the agent's own, seen by nobody else (CR-250). */
+  readonly fromTools: readonly ToolPerson[];
+}
+
+const NOBODY: AgentPeople = Object.freeze({ named: [], fromTools: [] });
+
+/** Where an address may come from beside a page. */
+interface Sources {
+  readonly tools: ReadonlyMap<string, ToolPerson>;
+  readonly learned: LearnedPattern | null;
+}
+
+const nameKey = (name: string) => name.toLowerCase();
+
+/** People tools found, as one more page after those read; their addresses are not seen on it, so no pattern is learned from them. */
+function toolPage(people: readonly ToolPerson[]): ReadPage[] {
+  if (people.length === 0) return [];
+  const shown = people.map(({ name, title }) => ({ name, title, address: null }));
+  return [{ url: null, reading: { people: shown, addresses: [] } }];
+}
+
+/** Those whose address is their own and at the company, by name. */
+function toolsOf(people: readonly ToolPerson[], domain: string): ReadonlyMap<string, ToolPerson> {
+  return new Map(
+    people.flatMap((person): [string, ToolPerson][] => {
+      const address = normalizeAddress(person.address);
+      const own = address?.endsWith(`@${domain}`) === true && !isSharedAddress(address);
+      return own ? [[nameKey(person.name), { ...person, address }]] : [];
+    }),
+  );
+}
+
 type Found = Pick<Target, "address" | "source" | "detail">;
 
 function addressOf(
   person: { name: string; address: string | null; page: string | null },
   domain: string,
-  learned: LearnedPattern | null,
+  { tools, learned }: Sources,
 ): Found | null {
   if (person.address !== null)
     return { address: person.address, source: "page", detail: person.page };
+  const given = tools.get(nameKey(person.name));
+  if (given !== undefined) return { address: given.address, source: "agent", detail: given.tool };
   const parts = nameParts(person.name);
   // Whether "van" is part of the address is a guess on a guess: someone adds it (CR-249).
   if (parts === null || hasParticle(person.name)) return null;
@@ -101,10 +141,10 @@ async function newTargets(
   domain: string,
   read: readonly ReadPage[],
   known: readonly ContactRow[],
-  learned: LearnedPattern | null,
+  sources: Sources,
   persona: PersonaTargets,
 ): Promise<Target[]> {
-  const given = (person: FoundPerson) => addressOf(person, domain, learned);
+  const given = (person: FoundPerson) => addressOf(person, domain, sources);
   const without = await savedWithoutAddress(
     db,
     domain,
@@ -130,7 +170,7 @@ function knownTargets(
   domain: string,
   read: readonly ReadPage[],
   known: readonly ContactRow[],
-  learned: LearnedPattern | null,
+  sources: Sources,
 ): Target[] {
   return known.flatMap((person) => {
     if (person.email !== null || person.name === null) return [];
@@ -142,7 +182,7 @@ function knownTargets(
         name: person.name,
         title: person.title,
         foundOn: shown?.page ?? person.foundOn,
-        ...(addressOf(seen, domain, learned) ?? NO_ADDRESS),
+        ...(addressOf(seen, domain, sources) ?? NO_ADDRESS),
       },
     ];
   });
@@ -152,7 +192,7 @@ export async function findContacts(
   context: FindContext,
   input: FindInput,
   pages: readonly ResearchPage[],
-  named: readonly NamedPerson[] = [],
+  { named, fromTools }: AgentPeople = NOBODY,
 ): Promise<FindSummary> {
   const { runtime } = context;
   const workspace = runtime.db.forWorkspace(input.workspaceId);
@@ -174,6 +214,8 @@ export async function findContacts(
     (await emailsOfCompany(workspace, input.companyId)).map((row) => [row.address, row]),
   );
   const read = [...(await savedPages(context.pages, pages, domain)), ...namedOn(named, domain)];
+  const tools = toolsOf(fromTools, domain);
+  const withTools = [...read, ...toolPage([...tools.values()])];
   const agents = await fromAgents(workspace, known);
   const pattern = learnedFor(domain, read, seenAddresses(known, rows, agents));
   // A guess that bounced says the pattern does not hold for everyone here.
@@ -181,12 +223,13 @@ export async function findContacts(
     pattern?.confident === true && (await guessBounced(runtime.db, rows.values()))
       ? { ...pattern, confident: false }
       : pattern;
+  const sources = { tools, learned };
   const targets = [
-    ...(await newTargets(runtime.db, domain, read, known, learned, {
+    ...(await newTargets(runtime.db, domain, withTools, known, sources, {
       titles: version.titles.values,
       seniority: version.seniority.values,
     })),
-    ...knownTargets(domain, read, known, learned),
+    ...knownTargets(domain, withTools, known, sources),
   ];
   const shared = sharedAddressAmong(read.flatMap((page) => page.reading.addresses));
   // Known addresses never checked, or checked too long ago, are checked again with their source.

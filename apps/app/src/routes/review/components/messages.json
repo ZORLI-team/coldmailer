@@ -236,6 +236,7 @@
   "review.address.fromFinder": "Found by your finder",
   "review.address.fromImport": "From your import",
   "review.address.fromAgent": "Given by an agent",
+  "review.address.foundWith": "Found by your agent with {tool}",
   "review.evidence.title": "Evidence",
   "review.evidence.none": "This first email makes no claim about the prospect.",
   "review.evidence.ref": "Evidence {number}",
