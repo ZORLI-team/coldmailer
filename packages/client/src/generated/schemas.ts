@@ -3682,6 +3682,8 @@ export type ReviewItem = {
       source: "page" | "pattern" | "finder" | "import" | "referral";
       checkedAt: number;
     } | null;
+    /** Why an approval would be refused for the address now (`review.not_enrollable`, with the same reason), or null. `not_checked`: there is no checked address. `invalid`: it cannot receive email. `unchecked`: its domain did not answer. `risky` and `free_mail`: the workspace's `contact_finding` settings leave those out. */
+    refusal: "not_checked" | "invalid" | "unchecked" | "risky" | "free_mail" | null;
   };
   useCase: string | null;
   pain: string | null;

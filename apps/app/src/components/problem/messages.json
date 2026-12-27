@@ -125,5 +125,10 @@
   "tasks.ruleNotFound": "This rule was removed.",
   "tasks.ruleChanged": "Someone changed this rule while you had it open. Reload the page, then change it again.",
   "tasks.ruleInvalid": "The parts of this rule do not fit together. Check that its task types, people, personas and campaigns are still there.",
-  "tasks.tooManyRules": "The workspace has as many rules as it may. Remove one you no longer use."
+  "tasks.tooManyRules": "The workspace has as many rules as it may. Remove one you no longer use.",
+  "review.problem.address.notChecked": "There is no checked address to send this to. Add one you were given for this person on the company's page, then approve the email.",
+  "review.problem.address.invalid": "This person's address is invalid: it cannot receive email. Enter another one on the company's page, then approve the email. If you have none, reject it.",
+  "review.problem.address.unchecked": "This person's address could not be checked, because its domain did not answer. Enter another one on the company's page, then approve the email.",
+  "review.problem.address.risky": "This person's address is risky: no check could confirm it. Enter a confirmed one on the company's page, or allow risky addresses for the whole workspace, which raises the chance of bounces.",
+  "review.problem.address.freeMail": "This person's address is at a free mail service, such as Gmail. Enter their work address on the company's page, or allow free mail addresses for the whole workspace."
 }

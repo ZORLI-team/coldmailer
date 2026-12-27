@@ -11,6 +11,12 @@ export const REVIEW_PROBLEMS = {
     codes: {
       "auth.forbidden": "review.forbidden",
       "review.not_enrollable": "review.problem.notEnrollable",
+      // By the error's `details.reason` (CR-240).
+      "review.not_enrollable:not_checked": "review.problem.address.notChecked",
+      "review.not_enrollable:invalid": "review.problem.address.invalid",
+      "review.not_enrollable:unchecked": "review.problem.address.unchecked",
+      "review.not_enrollable:risky": "review.problem.address.risky",
+      "review.not_enrollable:free_mail": "review.problem.address.freeMail",
       "review.angle_offer_differs": "review.problem.offerDiffers",
       "review.time_zone_needed": "review.problem.timeZone",
       "review.sequence_slots_missing": "review.problem.slots",
