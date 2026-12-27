@@ -14,6 +14,7 @@ import type { AngleClaim, Database } from "@ce/db";
 import { evidenceOf } from "../../workflows/research/store.ts";
 import { flat } from "../drafting/check/text.ts";
 import { dataValuesOf, type AngleRow } from "../angles/index.ts";
+import { autoApprovalOf } from "./auto/missed.ts";
 import { findPersona } from "../personas/store.ts";
 import type { PersonaViewer } from "../personas/visible.ts";
 import {
@@ -186,6 +187,7 @@ export function decisionOf(review: ReviewRow) {
     decision: review.decision,
     reason: isReason(review.reason) ? review.reason : null,
     edited: review.edited,
+    automatic: review.automatic,
     sequenceId: review.sequenceId,
     enrollmentId: review.enrollmentId,
     reviewedBy: review.reviewedBy,
@@ -217,8 +219,9 @@ export async function reviewDetail(
   db: Database,
   member: PersonaViewer,
   contactId: string,
-  { campaignId, runId }: { campaignId?: string | undefined; runId?: string | undefined } = {},
+  wanted: { now: number; campaignId?: string | undefined; runId?: string | undefined },
 ) {
+  const { now, campaignId, runId } = wanted;
   const angle = await reviewableAngle(db, member, contactId, runId);
   const workspace = db.forWorkspace(member.workspaceId);
   const [[company], [contact], emails, [fit], [brief], persona, review, pages, skipped] =
@@ -287,6 +290,7 @@ export async function reviewDetail(
           },
     claims: claimsView(claimsIn(angle, written, wording !== null), pages),
     skipped,
+    autoApproval: review === null ? await autoApprovalOf(db, member.workspaceId, angle, now) : null,
     review: review === null ? null : decisionOf(review),
   };
 }

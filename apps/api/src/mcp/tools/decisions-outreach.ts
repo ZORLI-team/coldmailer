@@ -119,6 +119,10 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   stopEmailGroup: link(REVIEW, WHY.group),
   sendBackEmailGroup: link(REVIEW, WHY.group),
   undoEmailGroup: link(REVIEW, WHY.group),
+  // Approving without reading (CR-241): the checklist is a person's to change; it starts email.
+  getAutoApproval: read({ group: action(TASKS, "auto_approval") }),
+  saveAutoApproval: link(APP_ROUTES.autoApproval, WHY.sends),
+  takeBackAutoApprovals: link(APP_ROUTES.autoApproval, WHY.group),
   // Calibration and research (T-052, CR-121).
   getCalibration: read(),
   startCalibration: write(PERSONA, { group: action(CALIBRATION, "start"), credits: true }),

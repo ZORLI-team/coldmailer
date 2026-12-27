@@ -3,7 +3,7 @@
  * light and dark at 375, 834 and 1280 px: Connect an agent with agent
  * sign-in ready (``) and with Cursor's steps open (`cursor`), to
  * docs/screenshots/connect-agent/; the settings page (``) and each settings
- * screen (`provider-apps`, `contact-finding`,
+ * screen (`provider-apps`, `contact-finding`, `auto-approval` (CR-241),
  * `tracking-domains`, `attributes` (CR-127), `developers`), to
  * docs/screenshots/settings/, and Attributes with a teammate picked under
  * Whose values (`attributes-team`, CR-129), and the sending rules sheet open
@@ -34,6 +34,7 @@ export const SETTINGS_SCREENS = [
   { path: "/settings", heading: "Settings", state: "" },
   { path: "/settings/provider-apps", heading: "Provider apps", state: "provider-apps" },
   { path: "/settings/contact-finding", heading: "Contact finding", state: "contact-finding" },
+  { path: "/settings/auto-approval", heading: "Automatic approval", state: "auto-approval" },
   { path: "/settings/tracking-domains", heading: "Tracking domains", state: "tracking-domains" },
   { path: "/settings/attributes", heading: "Attributes", state: "attributes" },
   { path: "/settings/developers", heading: "Developers", state: "developers" },

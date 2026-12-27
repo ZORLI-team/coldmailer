@@ -81,12 +81,10 @@ export const getItemRoute = defineRoute({
   }),
   handler: async (c) => {
     const { member, runtime } = await reviewContextOf(c);
-    const item = await reviewDetail(
-      runtime.db,
-      member,
-      c.req.valid("param").contactId,
-      c.req.valid("query"),
-    );
+    const item = await reviewDetail(runtime.db, member, c.req.valid("param").contactId, {
+      ...c.req.valid("query"),
+      now: runtime.now(),
+    });
     return c.json(item, 200);
   },
 });

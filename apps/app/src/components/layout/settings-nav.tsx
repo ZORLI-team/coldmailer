@@ -15,6 +15,7 @@ type SettingsPath =
   | "/settings/tracking-domains"
   | "/settings/booking"
   | "/settings/contact-finding"
+  | "/settings/auto-approval"
   | "/settings/attributes"
   | "/settings/task-types"
   | "/settings/task-rules"
@@ -27,6 +28,7 @@ const PAGES: readonly { to: SettingsPath; label: ShellKey; admin?: boolean }[] =
   { to: APP_ROUTES.trackingDomains, label: "settingsNav.trackingDomains" },
   { to: APP_ROUTES.booking, label: "settingsNav.booking" },
   { to: APP_ROUTES.contactFinding, label: "settingsNav.contactFinding" },
+  { to: APP_ROUTES.autoApproval, label: "settingsNav.autoApproval" },
   { to: APP_ROUTES.attributes, label: "settingsNav.attributes" },
   { to: APP_ROUTES.taskTypes, label: "settingsNav.taskTypes" },
   { to: APP_ROUTES.taskRules, label: "settingsNav.taskRules" },

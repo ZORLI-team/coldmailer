@@ -18,6 +18,7 @@ import { remindApprovers } from "../features/approval/index.ts";
 import { dueFollowUps } from "../features/contacts/outcomes/index.ts";
 import { exportExpirer } from "../features/data-rights/index.ts";
 import { refreshStalePlaces } from "../features/places/index.ts";
+import { approveStrongEmails } from "../features/review/index.ts";
 import { recheckSendingDomains } from "../features/domains/index.ts";
 import { unattendedJob, wakeTasks } from "../features/tasks/index.ts";
 import { checkTrackingDomains } from "../features/tracking-domains/index.ts";
@@ -47,6 +48,12 @@ const JOBS: readonly { name: string; everySeconds: number; job: CronJob }[] = [
   { name: "domain_recheck", everySeconds: SECONDS_PER_MINUTE, job: recheckSendingDomains },
   // Approval reminders and escalations (AC-F030-4) take the due drafts each minute.
   { name: "approval_reminders", everySeconds: SECONDS_PER_MINUTE, job: remindApprovers },
+  // First emails that meet every item of a workspace's checklist (CR-241): the due workspaces, each minute.
+  {
+    name: "auto_approval",
+    everySeconds: SECONDS_PER_MINUTE,
+    job: (runtime, logger) => approveStrongEmails(runtime, logger),
+  },
   // Not-now follow-ups (CR-139): the owners of the threads whose day has come are told, each minute.
   { name: "follow_ups", everySeconds: SECONDS_PER_MINUTE, job: dueFollowUps },
   // Tasks (CR-185): holds that ended, waits that are over and Low tasks that move up, each minute.

@@ -161,5 +161,8 @@ export async function editFirstEmail(
   );
   if (saved.length === 0) throw new AppError(REVIEW_ERRORS.emailChanged);
   logger.info("first email edited", { contactId: angle.contactId, byAgent: input.byAgent });
-  return await reviewDetail(runtime.db, member, angle.contactId, { runId: angle.runId });
+  return await reviewDetail(runtime.db, member, angle.contactId, {
+    now: runtime.now(),
+    runId: angle.runId,
+  });
 }

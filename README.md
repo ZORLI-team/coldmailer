@@ -10,7 +10,7 @@ Open-source cold email that cites its sources. It researches the companies you w
 
 - **Research with cited evidence.** Describe who you sell to, import companies or domains, and it reads their sites. Every claim in a draft links to the stored snippet behind it; no source, no claim.
 - **Your own mailboxes.** Connect Google Workspace and Gmail, or any SMTP and IMAP host. Mail goes out from your mailboxes at a human pace, with automatic pauses on bounces.
-- **A person approves what goes out.** Researched first emails wait in a review queue, and every reply is drafted for you to approve or edit. There is no autopilot: nothing is sent without a person's approval.
+- **A person approves what goes out.** Researched first emails wait in a review queue, and every reply is drafted for you to approve or edit. Replies always need a person. You can turn on a checklist that approves the strongest first emails for you; it is off until an Owner or Admin turns it on.
 - **One inbox for replies.** Replies are sorted by intent, and a reply stops the sequence for everyone at that company before the next step can send.
 - **AI agents that never send.** Claude, ChatGPT, Cursor or any MCP client can read the inbox, write reply drafts and set up campaigns. Sending, launching a campaign and approving a draft stay a person's click.
 - **Self-host on Cloudflare.** Two Workers in your own account. The only secret you set by hand is `MASTER_KEY`; everything else is entered on the app's setup page.

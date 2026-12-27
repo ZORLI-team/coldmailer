@@ -1,4 +1,4 @@
-/** The settings page's way to Settings: contact finding (CR-074), the rules for found addresses. */
+/** The settings page's way to Settings: contact finding (CR-074), the rules for found addresses, and automatic approval (CR-241). */
 import { Button } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
@@ -16,6 +16,15 @@ export function ProspectingSettings() {
           action={
             <Button asChild>
               <Link to={APP_ROUTES.contactFinding}>{cfw("settings.contactFinding.action")}</Link>
+            </Button>
+          }
+        />
+        <SettingsRow
+          title={cfw("settings.autoApproval.title")}
+          text={cfw("settings.autoApproval.text")}
+          action={
+            <Button asChild>
+              <Link to={APP_ROUTES.autoApproval}>{cfw("settings.autoApproval.action")}</Link>
             </Button>
           }
         />

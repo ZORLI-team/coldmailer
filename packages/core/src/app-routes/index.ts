@@ -39,6 +39,7 @@ export const APP_ROUTES = Object.freeze({
   domains: "/mailboxes/domains",
   settings: "/settings",
   attributes: "/settings/attributes",
+  autoApproval: "/settings/auto-approval",
   booking: "/settings/booking",
   connectAgent: "/settings/connect-agent",
   contactFinding: "/settings/contact-finding",

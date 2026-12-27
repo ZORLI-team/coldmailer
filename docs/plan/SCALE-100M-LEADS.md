@@ -69,7 +69,7 @@ D1 stops a query at 30 seconds and runs one at a time, so a slow one holds up ev
 | --- | --- | --- |
 | 1. Import | 100M contacts | `IMPORT_ROWS_MAX` = 1,000 rows per CSV, so about 100,000 uploads. No bulk import or bulk API. |
 | 2. Research | 33M companies | About 6 model calls and up to 8 page reads per company, so about 200M AI calls. Workers AI allows 300 text-generation calls a minute per account: about 15 months. |
-| 3. Review | 100M first emails | A person approves each one. At 10 seconds each that is about 280,000 hours, roughly 140 people for a year. Autopilot is described but not built. |
+| 3. Review | 100M first emails | A person approves each one. At 10 seconds each that is about 280,000 hours, roughly 140 people for a year. Strong ones can be approved by a checklist (CR-241). |
 | 4. Send | 300M emails | `DAILY_CAP_WARMED` = 30 a day per mailbox. One year needs about 27,000 warmed mailboxes on 9,000 or more domains (`MAX_MAILBOXES_PER_DOMAIN` = 3). |
 | 5. Sync and store | 300M+ messages | Raw mail is about 2 TB in R2. Each message adds D1 rows for messages, threads, inbox and search. |
 | 6. Replies | About 3M | Triage, a draft (often a rewrite) and a person's approval each: about 9M AI calls plus people's time. |
@@ -151,12 +151,12 @@ Severity: **Blocker** stops the product before 100M. **High** badly hurts users 
 - **Who feels it:** founders and agencies with big lists. They spend hours uploading and end up with duplicates across files.
 - **Fix:** add a bulk import. The file is uploaded to R2, then a queue job processes it in chunks with progress and a final report. Add an API endpoint for CRM sync.
 
-### SCALE-6 · High · A person approves every first email
+### SCALE-6 · Partly done in CR-185 and CR-241 · High · A person approves every first email
 
 - **What breaks:** about 280,000 hours of review for 100M angles. Autopilot is described in REFERENCE.md but not built (CR-138).
 - **Who feels it:** reviewers and agency clients. The review queue never empties, so campaigns never reach their list.
-- **Since then:** groups of similar first emails can be approved together (CR-185).
-- **Fix:** bulk approve by campaign with a random sample to read. Once a persona is calibrated, auto-approve angles that pass every check. Make review keyboard-first. Reply approval stays human by default.
+- **Since then:** groups of similar first emails can be approved together (CR-185), and a checklist approves strong ones without a person, at most `AUTO_APPROVE_PER_DAY_MAX` a day for each workspace (CR-241).
+- **Fix:** raise the daily limit of automatic approval once results show it is safe. Make review keyboard-first. Reply approval stays human by default.
 
 ### SCALE-7 · Held since CR-191 · High · Stop-on-reply depends on a healthy D1
 

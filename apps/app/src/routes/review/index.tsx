@@ -10,6 +10,7 @@ import { Button, EmptyState, Loading } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
 import { AnglePane } from "./components/angle-pane.tsx";
+import { AutoLine } from "./components/auto-status.tsx";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { GroupOffers } from "./components/groups/group-offers.tsx";
 import { GroupReading } from "./components/groups/group-reading.tsx";
@@ -85,6 +86,7 @@ function Queue({ open, closed }: { open: OpenEmail | undefined; closed: boolean 
           <h1 className="ui-display">{rw("review.title")}</h1>
         </div>
         <p className="ce-review__why ui-small">{rw("review.text")}</p>
+        <AutoLine />
         <GroupOffers />
         {list}
         <p className="ce-review__note ui-small">{rw("review.note")}</p>

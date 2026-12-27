@@ -28,6 +28,7 @@ import {
 } from "../../features/approval/handlers.ts";
 import { draftingSources, schedulingSource, voiceSource } from "../../features/drafting/index.ts";
 import {
+  autoApprovalEnder,
   emailGroupWorker,
   proposalsFromMarks,
   proposalsFromRejections,
@@ -138,6 +139,8 @@ export const handlers = createHandlerRegistry()
   // A lowered tracking retention (CR-139) also purges the opens and clicks already stored.
   .on("setting.changed", retentionRescheduler())
   .on("member.role_changed", memberDepartures())
+  // Emails are approved automatically as whoever turned it on (CR-241): off when they leave.
+  .on("member.role_changed", autoApprovalEnder())
   .on("workspace.archived", coordinatorArchiver())
   .on("workspace.archived", mailboxesRetirer())
   .on("mail.notification_received", pushReader())

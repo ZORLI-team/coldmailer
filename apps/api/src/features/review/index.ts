@@ -21,7 +21,8 @@
  * research it has (CR-175, `new-people/`).
  *
  * First emails that passed every check may be approved in a group by reading
- * a sample of them (CR-185, `groups/`).
+ * a sample of them (CR-185, `groups/`), or automatically when they meet every
+ * item of a checklist an admin turned on (CR-241, `auto/`).
  */
 export { approveAngle, type ApproveContext, type ApproveInput } from "./approve.ts";
 export { startCalibration } from "./calibration/start.ts";
@@ -36,7 +37,10 @@ export {
 } from "./events.ts";
 export { EMAIL_GROUP_ERRORS } from "./groups/errors.ts";
 export { emailGroupWorker, EMAIL_GROUP_HANDLER } from "./groups/handlers.ts";
+export { autoApprovalEnder, AUTO_APPROVAL_HANDLER } from "./auto/handlers.ts";
+export { approveStrongEmails } from "./auto/run.ts";
 export {
+  autoApprovalRoutes,
   calibrationRoutes,
   emailGroupRoutes,
   reviewRoutes,

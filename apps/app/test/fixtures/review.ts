@@ -145,6 +145,7 @@ export function reviewItem(overrides: Record<string, unknown> = {}) {
       },
     ],
     review: null,
+    autoApproval: null,
     edit: null,
     ...overrides,
   };

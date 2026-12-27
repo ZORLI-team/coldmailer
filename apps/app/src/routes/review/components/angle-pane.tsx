@@ -15,6 +15,7 @@ import { useState } from "react";
 import { APP_ROUTES } from "@ce/core/app-routes";
 import { rw } from "./messages.ts";
 import { useDecisions, useReviewItem, type EmailGroup, type ReviewItem } from "../queries.ts";
+import { AutoMissed } from "./auto-status.tsx";
 import { ApproveDialog } from "./approve-dialog.tsx";
 import { withChanges } from "./changed-email.ts";
 import { EmailSection } from "./email-section.tsx";
@@ -38,7 +39,13 @@ function Decided({ item }: { item: ReviewItem }) {
   if (review === null) return null;
   const text =
     review.decision === "approved"
-      ? rw(review.edited ? "review.decided.approvedEdited" : "review.decided.approved")
+      ? rw(
+          review.automatic
+            ? "review.decided.automatic"
+            : review.edited
+              ? "review.decided.approvedEdited"
+              : "review.decided.approved",
+        )
       : rw("review.decided.rejected", {
           reason: review.reason === null ? "" : rw(REASON_KEYS[review.reason]),
         });
@@ -161,6 +168,7 @@ function Body({
           {rw("review.skipped.text", { why: item.skipped })}
         </Notice>
       )}
+      {open ? <AutoMissed item={item} /> : null}
       {open && edited && !editing ? <Notice>{rw("review.edit.pending")}</Notice> : null}
       <ApiProblem area="review" error={decisions.reject.error} />
       {inGroup === null ? null : <ApiProblem area="review" error={decisions.approve.error} />}

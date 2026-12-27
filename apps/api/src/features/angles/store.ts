@@ -140,6 +140,7 @@ export function angleFieldsOf(
     editedBy: null,
     editedByAgent: null,
     editedAt: null,
+    autoRefused: null,
   };
 }
 

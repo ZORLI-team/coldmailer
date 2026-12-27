@@ -25,6 +25,7 @@ export * from "./place-marks.ts";
 export * from "./processed-events.ts";
 export * from "./provider-apps.ts";
 export * from "./research.ts";
+export * from "./auto-approval.ts";
 export * from "./email-groups.ts";
 export * from "./review.ts";
 export * from "./sequences.ts";

@@ -124,7 +124,7 @@
   "campaigns.rules.archived": "An archived campaign keeps its sending rules as they were.",
   "campaigns.rules.saved": "Sending rules saved",
   "campaigns.add.heading": "Add contacts",
-  "campaigns.add.text": "New contacts start at the first email. People already in the campaign carry on as they are. Each first email waits in Review, and nothing is sent until you approve it for this campaign.",
+  "campaigns.add.text": "New contacts start at the first email. People already in the campaign carry on as they are. Each first email waits in Review, and nothing is sent until it is approved for this campaign.",
   "campaigns.add.person": "Add a person",
   "campaigns.add.import": "Import a CSV",
   "campaigns.add.review": "See first emails in Review",

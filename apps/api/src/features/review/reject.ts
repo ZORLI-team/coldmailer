@@ -55,6 +55,7 @@ export async function rejectAngle(
     mailboxId: null,
     enrollmentId: null,
     groupId: null,
+    automatic: false,
     reviewedBy: member.userId,
     reviewedAt: now,
   };

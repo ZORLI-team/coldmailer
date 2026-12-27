@@ -50,6 +50,7 @@ import { Route as ResultsThreadsIndexRouteImport } from "./routes/results/thread
 import { Route as SequencesIdIndexRouteImport } from "./routes/sequences/$id/index";
 import { Route as SequencesNewIndexRouteImport } from "./routes/sequences/new/index";
 import { Route as SettingsAttributesIndexRouteImport } from "./routes/settings/attributes/index";
+import { Route as SettingsAutoApprovalIndexRouteImport } from "./routes/settings/auto-approval/index";
 import { Route as SettingsBookingIndexRouteImport } from "./routes/settings/booking/index";
 import { Route as SettingsConnectAgentIndexRouteImport } from "./routes/settings/connect-agent/index";
 import { Route as SettingsContactFindingIndexRouteImport } from "./routes/settings/contact-finding/index";
@@ -271,6 +272,12 @@ const SettingsAttributesIndexRoute = SettingsAttributesIndexRouteImport.update({
   path: "/settings/attributes/",
   getParentRoute: () => rootRouteImport,
 } as any);
+const SettingsAutoApprovalIndexRoute =
+  SettingsAutoApprovalIndexRouteImport.update({
+    id: "/settings/auto-approval/",
+    path: "/settings/auto-approval/",
+    getParentRoute: () => rootRouteImport,
+  } as any);
 const SettingsBookingIndexRoute = SettingsBookingIndexRouteImport.update({
   id: "/settings/booking/",
   path: "/settings/booking/",
@@ -392,6 +399,7 @@ export interface FileRoutesByFullPath {
   "/sequences/$id/": typeof SequencesIdIndexRoute;
   "/sequences/new/": typeof SequencesNewIndexRoute;
   "/settings/attributes/": typeof SettingsAttributesIndexRoute;
+  "/settings/auto-approval/": typeof SettingsAutoApprovalIndexRoute;
   "/settings/booking/": typeof SettingsBookingIndexRoute;
   "/settings/connect-agent/": typeof SettingsConnectAgentIndexRoute;
   "/settings/contact-finding/": typeof SettingsContactFindingIndexRoute;
@@ -449,6 +457,7 @@ export interface FileRoutesByTo {
   "/sequences/$id": typeof SequencesIdIndexRoute;
   "/sequences/new": typeof SequencesNewIndexRoute;
   "/settings/attributes": typeof SettingsAttributesIndexRoute;
+  "/settings/auto-approval": typeof SettingsAutoApprovalIndexRoute;
   "/settings/booking": typeof SettingsBookingIndexRoute;
   "/settings/connect-agent": typeof SettingsConnectAgentIndexRoute;
   "/settings/contact-finding": typeof SettingsContactFindingIndexRoute;
@@ -507,6 +516,7 @@ export interface FileRoutesById {
   "/sequences/$id/": typeof SequencesIdIndexRoute;
   "/sequences/new/": typeof SequencesNewIndexRoute;
   "/settings/attributes/": typeof SettingsAttributesIndexRoute;
+  "/settings/auto-approval/": typeof SettingsAutoApprovalIndexRoute;
   "/settings/booking/": typeof SettingsBookingIndexRoute;
   "/settings/connect-agent/": typeof SettingsConnectAgentIndexRoute;
   "/settings/contact-finding/": typeof SettingsContactFindingIndexRoute;
@@ -566,6 +576,7 @@ export interface FileRouteTypes {
     | "/sequences/$id/"
     | "/sequences/new/"
     | "/settings/attributes/"
+    | "/settings/auto-approval/"
     | "/settings/booking/"
     | "/settings/connect-agent/"
     | "/settings/contact-finding/"
@@ -623,6 +634,7 @@ export interface FileRouteTypes {
     | "/sequences/$id"
     | "/sequences/new"
     | "/settings/attributes"
+    | "/settings/auto-approval"
     | "/settings/booking"
     | "/settings/connect-agent"
     | "/settings/contact-finding"
@@ -680,6 +692,7 @@ export interface FileRouteTypes {
     | "/sequences/$id/"
     | "/sequences/new/"
     | "/settings/attributes/"
+    | "/settings/auto-approval/"
     | "/settings/booking/"
     | "/settings/connect-agent/"
     | "/settings/contact-finding/"
@@ -738,6 +751,7 @@ export interface RootRouteChildren {
   SequencesIdIndexRoute: typeof SequencesIdIndexRoute;
   SequencesNewIndexRoute: typeof SequencesNewIndexRoute;
   SettingsAttributesIndexRoute: typeof SettingsAttributesIndexRoute;
+  SettingsAutoApprovalIndexRoute: typeof SettingsAutoApprovalIndexRoute;
   SettingsBookingIndexRoute: typeof SettingsBookingIndexRoute;
   SettingsConnectAgentIndexRoute: typeof SettingsConnectAgentIndexRoute;
   SettingsContactFindingIndexRoute: typeof SettingsContactFindingIndexRoute;
@@ -1043,6 +1057,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof SettingsAttributesIndexRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    "/settings/auto-approval/": {
+      id: "/settings/auto-approval/";
+      path: "/settings/auto-approval";
+      fullPath: "/settings/auto-approval/";
+      preLoaderRoute: typeof SettingsAutoApprovalIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     "/settings/booking/": {
       id: "/settings/booking/";
       path: "/settings/booking";
@@ -1186,6 +1207,7 @@ const rootRouteChildren: RootRouteChildren = {
   SequencesIdIndexRoute: SequencesIdIndexRoute,
   SequencesNewIndexRoute: SequencesNewIndexRoute,
   SettingsAttributesIndexRoute: SettingsAttributesIndexRoute,
+  SettingsAutoApprovalIndexRoute: SettingsAutoApprovalIndexRoute,
   SettingsBookingIndexRoute: SettingsBookingIndexRoute,
   SettingsConnectAgentIndexRoute: SettingsConnectAgentIndexRoute,
   SettingsContactFindingIndexRoute: SettingsContactFindingIndexRoute,

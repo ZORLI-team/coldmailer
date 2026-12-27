@@ -22,6 +22,7 @@ const TABLES = [
   "booking_connections",
   "calibration_marks",
   "calibrations",
+  "auto_approval_rules",
   "campaign_mailboxes",
   "campaigns",
   "companies",

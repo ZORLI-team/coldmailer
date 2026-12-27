@@ -7988,6 +7988,32 @@
             "type": ["string", "null"],
             "description": "Why an agent asked to write this email again would not, in its words; null when none refused."
           },
+          "autoApproval": {
+            "type": ["object", "null"],
+            "properties": {
+              "missed": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "writing",
+                    "score",
+                    "address",
+                    "time_zone",
+                    "group",
+                    "refused",
+                    "persona",
+                    "campaign",
+                    "read",
+                    "today"
+                  ]
+                },
+                "description": "The items of the checklist this email does not meet, so it waits for a person; empty when it is about to be approved."
+              }
+            },
+            "required": ["missed"],
+            "description": "How the email stands against the workspace's checklist for automatic approval; null while that is off, or once the email is decided."
+          },
           "review": { "$ref": "#/components/schemas/ReviewDecision" }
         },
         "required": [
@@ -8017,6 +8043,7 @@
           "sentBy",
           "claims",
           "skipped",
+          "autoApproval",
           "review"
         ]
       },
@@ -8029,6 +8056,10 @@
             "enum": ["not_a_fit", "wrong_person", "already_customer", null]
           },
           "edited": { "type": "boolean" },
+          "automatic": {
+            "type": "boolean",
+            "description": "Approved by the workspace's checklist, without a person reading it (CR-241)."
+          },
           "sequenceId": { "type": ["string", "null"] },
           "enrollmentId": { "type": ["string", "null"] },
           "reviewedBy": { "type": "string" },
@@ -8038,6 +8069,7 @@
           "decision",
           "reason",
           "edited",
+          "automatic",
           "sequenceId",
           "enrollmentId",
           "reviewedBy",
@@ -8367,6 +8399,157 @@
           }
         },
         "required": ["note"],
+        "additionalProperties": false
+      },
+      "AutoApproval": {
+        "type": "object",
+        "properties": {
+          "enabled": { "type": "boolean" },
+          "minScore": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "The lowest fit score of the company. It says nothing of how the email reads."
+          },
+          "allowGuessed": {
+            "type": "boolean",
+            "description": "Whether a valid address made from the company's address pattern will do; else only one seen on a page, imported or given in a reply."
+          },
+          "readFirst": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 50,
+            "description": "How many of a campaign's newest first emails, written with the same instructions, a person must have approved in a row without a change. A change or a rejection starts the count again."
+          },
+          "perDay": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "description": "Most emails approved automatically in 24 hours."
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The version you loaded (0 when nothing was saved). A newer one answers 409."
+          },
+          "changedBy": { "type": ["string", "null"] },
+          "changedAt": { "type": ["integer", "null"] },
+          "stopReason": {
+            "type": ["string", "null"],
+            "enum": ["member_changed", null],
+            "description": "`member_changed`: the person who turned it on left or changed role, so it was turned off."
+          },
+          "takingBack": { "type": "boolean" },
+          "approvedToday": {
+            "type": "integer",
+            "description": "How many were approved automatically in the last 24 hours."
+          },
+          "unsent": {
+            "type": "integer",
+            "description": "Emails approved automatically that have not been sent."
+          },
+          "campaigns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "campaignId": { "type": "string" },
+                "name": { "type": "string" },
+                "read": {
+                  "type": "integer",
+                  "description": "How many of its newest emails a person approved in a row without a change, at most `readFirst`."
+                }
+              },
+              "required": ["campaignId", "name", "read"]
+            },
+            "description": "The newest running campaigns."
+          },
+          "newest": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "contactId": { "type": "string" },
+                "runId": { "type": "string" },
+                "contactName": { "type": ["string", "null"] },
+                "companyName": { "type": "string" },
+                "approvedAt": { "type": "integer" },
+                "waiting": { "type": "boolean", "description": "It has not been sent yet." }
+              },
+              "required": [
+                "contactId",
+                "runId",
+                "contactName",
+                "companyName",
+                "approvedAt",
+                "waiting"
+              ]
+            },
+            "description": "The newest automatic approvals."
+          }
+        },
+        "required": [
+          "enabled",
+          "minScore",
+          "allowGuessed",
+          "readFirst",
+          "perDay",
+          "version",
+          "changedBy",
+          "changedAt",
+          "stopReason",
+          "takingBack",
+          "approvedToday",
+          "unsent",
+          "campaigns",
+          "newest"
+        ]
+      },
+      "AutoApprovalChange": {
+        "type": "object",
+        "properties": {
+          "enabled": { "type": "boolean" },
+          "minScore": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "The lowest fit score of the company. It says nothing of how the email reads."
+          },
+          "allowGuessed": {
+            "type": "boolean",
+            "description": "Whether a valid address made from the company's address pattern will do; else only one seen on a page, imported or given in a reply."
+          },
+          "readFirst": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 50,
+            "description": "How many of a campaign's newest first emails, written with the same instructions, a person must have approved in a row without a change. A change or a rejection starts the count again."
+          },
+          "perDay": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "description": "Most emails approved automatically in 24 hours."
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The version you loaded (0 when nothing was saved). A newer one answers 409."
+          }
+        },
+        "required": ["enabled", "minScore", "allowGuessed", "readFirst", "perDay", "version"],
+        "additionalProperties": false
+      },
+      "AutoApprovalStop": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The version you loaded (0 when nothing was saved). A newer one answers 409."
+          }
+        },
+        "required": ["version"],
         "additionalProperties": false
       },
       "Calibration": {
@@ -22731,6 +22914,129 @@
           },
           "409": {
             "description": "The group is not approved or stopped (`email_group.wrong_state`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auto-approval": {
+      "get": {
+        "operationId": "getAutoApproval",
+        "tags": ["review"],
+        "summary": "The checklist by which first emails are approved automatically",
+        "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "responses": {
+          "200": {
+            "description": "The checklist, and what it approved.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/AutoApproval" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `resources.read` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "saveAutoApproval",
+        "tags": ["review"],
+        "summary": "Change the checklist, or turn automatic approval on or off",
+        "description": "While it is on, waiting first emails that meet every item are approved as you, without being read. Replies are never approved this way.",
+        "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/AutoApprovalChange" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The checklist, and what it approved.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/AutoApproval" } }
+            }
+          },
+          "400": {
+            "description": "The body is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `settings.update` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The checklist changed since you loaded it (`resource.conflict`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auto-approval/take-back": {
+      "post": {
+        "operationId": "takeBackAutoApprovals",
+        "tags": ["review"],
+        "summary": "Turn automatic approval off and take back what has not been sent",
+        "description": "The emails wait in Review again. The first ones are taken back at once and the rest within minutes; `takingBack` says whether some are left.",
+        "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/AutoApprovalStop" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The checklist, and what it approved.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/AutoApproval" } }
+            }
+          },
+          "400": {
+            "description": "The body is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `settings.update` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The checklist changed since you loaded it (`resource.conflict`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

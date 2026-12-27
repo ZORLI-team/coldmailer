@@ -8,6 +8,7 @@ import { PROPOSAL_KINDS } from "../proposals/propose.ts";
 import { followUpsSchema } from "./follow-up-schema.ts";
 import { listAnswer, listQuery, itemFields } from "../../../http/lists/index.ts";
 import { REVIEW } from "../store.ts";
+import { AUTO_CHECKS } from "../auto/conditions.ts";
 
 export const id = (prefix: IdPrefix) => z.string().regex(idPattern(prefix));
 
@@ -74,6 +75,9 @@ export const decisionSchema = z
     decision: z.enum(["approved", "rejected"]),
     reason: z.enum(REJECT_REASONS).nullable(),
     edited: z.boolean(),
+    automatic: z.boolean().openapi({
+      description: "Approved by the workspace's checklist, without a person reading it (CR-241).",
+    }),
     sequenceId: z.string().nullable(),
     enrollmentId: z.string().nullable(),
     reviewedBy: z.string(),
@@ -176,6 +180,18 @@ export const reviewItemSchema = z
       description:
         "Why an agent asked to write this email again would not, in its words; null when none refused.",
     }),
+    autoApproval: z
+      .object({
+        missed: z.array(z.enum(AUTO_CHECKS)).openapi({
+          description:
+            "The items of the checklist this email does not meet, so it waits for a person; empty when it is about to be approved.",
+        }),
+      })
+      .nullable()
+      .openapi({
+        description:
+          "How the email stands against the workspace's checklist for automatic approval; null while that is off, or once the email is decided.",
+      }),
     review: decisionSchema.nullable(),
   })
   .openapi("ReviewItem");

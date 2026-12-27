@@ -58,6 +58,8 @@ export interface ApproveInput {
   readonly writtenAt?: number | undefined;
   /** The group it is approved with, unread itself (CR-185). */
   readonly groupId?: string | undefined;
+  /** Approved by the workspace's checklist, unread (CR-241). */
+  readonly automatic?: boolean | undefined;
 }
 
 export interface ApproveContext {
@@ -231,6 +233,7 @@ export async function approveAngle(
     mailboxId: enrollment.mailboxId,
     enrollmentId: enrollment.id,
     groupId: input.groupId ?? null,
+    automatic: input.automatic ?? false,
     reviewedBy: member.userId,
     reviewedAt: runtime.now(),
   });
