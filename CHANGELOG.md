@@ -117,6 +117,8 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Changed
 
+- The API runs near its database instead of near the person using it, so screens and approvals wait less (CR-242).
+  - Self-hosters: Cloudflare chooses the place from your traffic. With automatic deploys from a public repository you can name it with the build variable `SELF_HOST_REGION` (see `docs/self-hosting/automatic-deploys.md`).
 - When an agent's tool call is refused, the answer now says which fields are wrong, how long to wait before trying again, and a reference that finds the call in the logs (CR-184). Before, it could say only "The request is not valid." Self-hosters: nothing to do.
 - Fewer fields to type by heart (CR-174).
   - **Time zones** are picked from a list you search by city, country, offset or abbreviation, with the time there now, instead of typing a name such as `Europe/London`. This covers Review, enrolling by hand and a person's details. A company's people show the city, country and local time.

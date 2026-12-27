@@ -39,6 +39,9 @@ Add these under **Build variables and secrets**. They are not the Worker's own *
 | `WRANGLER_SEND_METRICS` | `false` | Everyone |
 | `SELF_HOST_D1_ID` | Your `database_id` | Public repository |
 | `SELF_HOST_KV_ID` | Your KV `id` | Public repository |
+| `SELF_HOST_REGION` | The cloud region nearest your database, such as `aws:eu-central-1` | Optional, public repository |
+
+Zorli asks the database many small questions for each click, so the API is fastest when it runs next to it. Without `SELF_HOST_REGION`, Cloudflare picks the place from your traffic, which works less well when few people use your instance. To find the region, open a terminal in `apps/api`, run `npx wrangler d1 execute zorli --remote --json --command "SELECT 1"` and look for `served_by_colo` in the answer: it is the airport code of the city your database is in. Name the cloud region of that city or the nearest one.
 
 ## 2. Give the build token two more permissions
 
