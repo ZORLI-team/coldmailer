@@ -15,7 +15,7 @@ import { idPattern } from "@ce/core/ids";
 import { COMPANY_STAGES } from "@ce/core/places";
 import { z } from "zod";
 import { anySignalSchema } from "../../features/site-signals/index.ts";
-import { importInputSchema } from "../../features/import/http/schemas.ts";
+import { COMPANY_FIELDS, importInputSchema } from "../../features/import/http/schemas.ts";
 import { archivedField, defineOutreachTool, workspaceField } from "./define.ts";
 import { APP_PATHS, linked } from "./links.ts";
 import { cursorField, pageFields, pageQuery } from "./page.ts";
@@ -30,7 +30,7 @@ export const listCompaniesTool = defineOutreachTool({
   access: "read",
   input: z.object({
     workspaceId: workspaceField,
-    ...pageFields,
+    ...pageFields(COMPANY_FIELDS),
     search: z
       .string()
       .optional()

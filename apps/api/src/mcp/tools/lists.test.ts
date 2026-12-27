@@ -45,6 +45,30 @@ describe("list tools (CR-212)", () => {
     }
   });
 
+  it("CR-239 a list tool says which fields it takes, and the list takes each of them", async () => {
+    const t = await outreachTeam(api);
+    const body = await (await rpc(api, t.ownerToken, "tools/list")).json<RpcAnswer>();
+    const tools = (body.result?.tools ?? []) as ListedTool[];
+    for (const name of [
+      "list_campaigns",
+      "list_companies",
+      "list_offers",
+      "list_personas",
+      "list_review_queue",
+      "list_sequences",
+      "list_threads",
+      "list_waiting_drafts",
+    ]) {
+      const tool = tools.find((each) => each.name === name);
+      const words = tool?.inputSchema.properties?.["fields"]?.description ?? "";
+      const names = [...(words.split("The names there are:")[1] ?? "").matchAll(/`(\w+)`/g)];
+      expect(names.length, name).toBeGreaterThan(1);
+      const fields = names.map(([, field]) => field).join(",");
+      const page = await answered(api, t.ownerToken, name, { fields });
+      expect(page, name).toHaveProperty("items");
+    }
+  });
+
   it("CR-212 a tool reads a list page by page, with the fields asked for", async () => {
     const t = await outreachTeam(api);
     const tool = async (name: string, args: Record<string, unknown>) =>

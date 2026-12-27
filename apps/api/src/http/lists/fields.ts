@@ -23,6 +23,8 @@ export interface Chosen {
 }
 
 export interface ItemFields {
+  /** The names a caller may choose from. */
+  readonly names: readonly string[];
   /** The query field. */
   readonly query: { readonly fields: z.ZodType<string[] | undefined> };
   of(chosen: readonly string[] | undefined): Chosen;
@@ -77,6 +79,7 @@ export function itemFields<Shape extends z.ZodRawShape, Table extends ScopedTabl
     });
 
   return Object.freeze({
+    names,
     query: { fields },
     of(chosen: readonly string[] | undefined): Chosen {
       if (chosen === undefined) return EVERY_FIELD;

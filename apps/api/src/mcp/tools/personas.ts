@@ -5,7 +5,7 @@
  */
 import { idPattern } from "@ce/core/ids";
 import { z } from "zod";
-import { personaInputSchema } from "../../features/personas/http/schemas.ts";
+import { PERSONA_FIELDS, personaInputSchema } from "../../features/personas/http/schemas.ts";
 import { startPersonaSchema } from "../../features/templates-library/http/schemas.ts";
 import { archivedField, defineOutreachTool, workspaceField } from "./define.ts";
 import { APP_PATHS, linked } from "./links.ts";
@@ -29,7 +29,7 @@ export const listPersonasTool = defineOutreachTool({
   access: "read",
   input: z.object({
     workspaceId: workspaceField,
-    ...pageFields,
+    ...pageFields(PERSONA_FIELDS),
     archived: archivedField,
   }),
   run: ({ archived, ...page }, api) => api.get("/v1/personas", { archived, ...pageQuery(page) }),

@@ -149,6 +149,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Fixed
 
+- Agents' list tools name the fields they can return (CR-239). Before, an agent that asked for a shorter answer had to guess the names, and a wrong guess was refused.
 - A running campaign's **Settings** no longer print the mailboxes it sends from over each other (CR-237).
 - An approved reply always leaves before the queued cold emails of its mailbox (CR-236). Now and then one cold email left first, when the random wait before the reply was long. The time between two emails is as before.
 - **Review**, **People** and agents' tasks stay fast in a workspace with many contacts (CR-229). The review queue took seconds with a million contacts and now takes milliseconds. Old events are deleted in small parts, so the nightly clean-up no longer holds up the rest.
