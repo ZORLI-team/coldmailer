@@ -10,11 +10,13 @@
  */
 import { EmptyState, TextLink } from "@ce/ui";
 import { APP_ROUTES } from "@ce/core/app-routes";
+import { TheirTime } from "../../../components/time-zone/own-time.tsx";
+import { useAges } from "../../../lib/ages.ts";
 import { AccountPanel } from "../../../components/account/account-panel.tsx";
 import { Link } from "@tanstack/react-router";
 import { iw } from "./messages.ts";
 import { useProspects, type InboxThread, type Mailbox } from "../queries.ts";
-import { domainOf, messageTime } from "./format.ts";
+import { domainOf } from "./format.ts";
 
 export interface ContextPaneProps {
   thread: InboxThread;
@@ -22,6 +24,7 @@ export interface ContextPaneProps {
 }
 
 export function ContextDetails({ thread, mailbox }: ContextPaneProps) {
+  const { moment } = useAges();
   const [first] = thread.participants;
   const prospects = useProspects([thread]);
   const contact = prospects.data?.contacts.find((each) => each.id === thread.contactId);
@@ -48,6 +51,14 @@ export function ContextDetails({ thread, mailbox }: ContextPaneProps) {
                     name: contact.name ?? iw("inbox.context.unknown"),
                     title: contact.title,
                   })}
+            </dd>
+          </div>
+        )}
+        {contact?.timeZone == null ? null : (
+          <div>
+            <dt>{iw("inbox.context.theirTime")}</dt>
+            <dd>
+              <TheirTime zone={contact.timeZone} />
             </dd>
           </div>
         )}
@@ -97,7 +108,7 @@ export function ContextDetails({ thread, mailbox }: ContextPaneProps) {
         </div>
         <div>
           <dt>{iw("inbox.context.lastActivity")}</dt>
-          <dd>{messageTime(thread.lastActivityAt)}</dd>
+          <dd>{moment(thread.lastActivityAt)}</dd>
         </div>
       </dl>
       {company === undefined ? (

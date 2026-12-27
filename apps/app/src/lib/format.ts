@@ -1,3 +1,5 @@
+import { DAYS_PER_WEEK, MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE } from "@ce/core/time";
+
 /**
  * The one place the app formats dates and numbers (CR-123, UI-15). One
  * locale, British English like the app's copy, so every pane of a screen
@@ -28,6 +30,7 @@ const MOMENT_YEAR = new Intl.DateTimeFormat(LOCALE, {
 });
 const STAMP = new Intl.DateTimeFormat(LOCALE, { dateStyle: "medium", timeStyle: "short" });
 const WEEKDAY = new Intl.DateTimeFormat(LOCALE, { weekday: "short" });
+const AGE = new Intl.RelativeTimeFormat(LOCALE, { numeric: "auto" });
 const COUNT = new Intl.NumberFormat(LOCALE);
 const SHARE = new Intl.NumberFormat(LOCALE, { style: "percent", maximumFractionDigits: 1 });
 
@@ -59,6 +62,33 @@ export const formatMoment = (at: When): string => {
 };
 /** "5 Nov 2026, 09:42". */
 export const formatStamp = (at: When): string => STAMP.format(dateOf(at));
+/** Midnight of the reader's day, as a count of days, so two days can be compared across a clock change. */
+const dayNumber = (date: Date): number =>
+  Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / MS_PER_DAY;
+
+/**
+ * "5 minutes ago", "yesterday" or "in 2 hours" (CR-238); null once it is a
+ * week or more away, when the date says more. From a day on it counts the
+ * reader's own days, so "yesterday" is always the day before today.
+ */
+export function formatAge(at: When, now: number = Date.now()): string | null {
+  const date = dateOf(at);
+  const away = date.getTime() - now;
+  const size = Math.abs(away);
+  if (size < MS_PER_MINUTE) return AGE.format(0, "second");
+  if (size < MS_PER_HOUR) return AGE.format(Math.trunc(away / MS_PER_MINUTE), "minute");
+  if (size < MS_PER_DAY) return AGE.format(Math.trunc(away / MS_PER_HOUR), "hour");
+  const days = dayNumber(date) - dayNumber(new Date(now));
+  return Math.abs(days) < DAYS_PER_WEEK ? AGE.format(days, "day") : null;
+}
+/** "2 hours ago", or the date once it is a week or more away. */
+export const formatAgeOrDate = (at: When, now?: number): string =>
+  formatAge(at, now) ?? formatDate(at);
+/** "5 Nov, 9:42 (2 hours ago)": the exact time and how long ago, or the time alone past a week. */
+export function formatMomentAge(at: When, now?: number): string {
+  const age = formatAge(at, now);
+  return age === null ? formatMoment(at) : `${formatMoment(at)} (${age})`;
+}
 /** "12,000". */
 export const formatCount = (value: number): string => COUNT.format(value);
 /** `part` as a share of `whole`, "12.5%"; nothing to share is 0%. */

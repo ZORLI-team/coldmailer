@@ -15,7 +15,13 @@ import type { DirectoryLookup } from "../inbound/directory.ts";
 import { campaignsById, claimOf, claimsOfCompanies } from "./store.ts";
 
 export interface ProspectDirectory {
-  readonly contacts: { id: string; companyId: string; name: string | null; title: string | null }[];
+  readonly contacts: {
+    id: string;
+    companyId: string;
+    name: string | null;
+    title: string | null;
+    timeZone: string | null;
+  }[];
   readonly companies: {
     id: string;
     name: string | null;
@@ -55,6 +61,7 @@ export async function prospectDirectory(
       companyId: person.companyId,
       name: person.name,
       title: person.title,
+      timeZone: person.timeZone,
     })),
     companies: firms.map((firm) => {
       const campaign = holder.get(firm.id);

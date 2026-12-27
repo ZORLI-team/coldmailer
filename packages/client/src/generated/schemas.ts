@@ -1188,6 +1188,8 @@ export type WaitingEmail = {
   campaignName: string | null;
   name: string | null;
   email: string;
+  /** The recipient's time zone: their emails go out in its send window. */
+  timeZone: string;
   mailboxId: string;
   mailboxAddress: string;
   /** Which email of the sequence, from 1. */
@@ -1223,6 +1225,8 @@ export type ScheduledPerson = {
   sequenceId: string;
   name: string | null;
   email: string;
+  /** The recipient's time zone: their emails go out in its send window. */
+  timeZone: string;
   emails: {
     /** Which email of the sequence, from 1. */
     step: number;
@@ -1268,6 +1272,8 @@ export type PersonPlace = {
   detail: string | null;
   /** When their next email is due, or when an out-of-office pause ends (ms since the epoch). */
   nextAt: number | null;
+  /** Their time zone, whose send window their emails go out in; null when not known. */
+  timeZone: string | null;
   enrollmentId: string | null;
   /** The sequence that emails them. */
   sequenceId: string | null;
@@ -4195,6 +4201,7 @@ export type ProspectDirectory = {
     companyId: string;
     name: string | null;
     title: string | null;
+    timeZone: string | null;
   }[];
   companies: {
     id: string;

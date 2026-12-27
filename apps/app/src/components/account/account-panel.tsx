@@ -12,7 +12,7 @@
 import { EmptyState, Loading, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
-import { formatDate } from "../../lib/format.ts";
+import { useAges } from "../../lib/ages.ts";
 import { AttributeValues } from "../attributes/attribute-values.tsx";
 import { atw } from "../attributes/messages.ts";
 import { ApiProblem } from "../problem/api-problem.tsx";
@@ -25,6 +25,7 @@ import { Suggestions } from "./suggestions.tsx";
 import { useAccount, useAccountChanges, type Account } from "./queries.ts";
 
 function Conversations({ account }: { account: Account }) {
+  const { age } = useAges();
   return (
     <section className="ce-account__section" aria-labelledby="account-threads">
       <h3 id="account-threads" className="ui-heading">
@@ -45,7 +46,7 @@ function Conversations({ account }: { account: Account }) {
                 </Link>
               </TextLink>
               <span className="ui-small ce-account__meta">
-                {[thread.participants.join(", "), formatDate(thread.lastActivityAt)].join(" · ")}
+                {[thread.participants.join(", "), age(thread.lastActivityAt)].join(" · ")}
               </span>
             </li>
           ))}

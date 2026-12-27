@@ -17,6 +17,7 @@ import {
   TableRow,
   TableStack,
 } from "@ce/ui";
+import { Age } from "../../../components/time-zone/age.tsx";
 import { useWaitingLine } from "../../../components/waiting/waiting.ts";
 import { CAMPAIGNS_LAUNCH } from "@ce/core/permissions";
 import { useHolds } from "../../../lib/access.ts";
@@ -27,7 +28,7 @@ import { useSelection } from "../../../lib/selection.ts";
 import { isLive, nameOf, StopBar } from "./stop-bar.tsx";
 import { sqw } from "./messages.ts";
 import type { Enrolment, Mailbox } from "../queries.ts";
-import { dateOf, stateOf } from "./labels.ts";
+import { stateOf } from "./labels.ts";
 import { stateText } from "./state-text.ts";
 
 export interface EnrollmentsTableProps {
@@ -111,9 +112,11 @@ export function EnrollmentsTable({
                 </TableCell>
                 <TableCell>{addressOf(enrolment.mailboxId)}</TableCell>
                 <TableCell>
-                  {enrolment.lastSentAt === null
-                    ? sqw("sequences.enrolments.notYet")
-                    : dateOf(enrolment.lastSentAt)}
+                  {enrolment.lastSentAt === null ? (
+                    sqw("sequences.enrolments.notYet")
+                  ) : (
+                    <Age at={enrolment.lastSentAt} />
+                  )}
                 </TableCell>
                 <TableCell>
                   {live && may ? (

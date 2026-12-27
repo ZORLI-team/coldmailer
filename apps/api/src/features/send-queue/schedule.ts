@@ -27,6 +27,8 @@ export interface ScheduledPerson {
   readonly sequenceId: string;
   readonly name: string | null;
   readonly email: string;
+  /** The recipient's. */
+  readonly timeZone: string;
   readonly emails: ScheduledEmail[];
 }
 
@@ -98,6 +100,7 @@ export async function schedule(context: QueueContext): Promise<Schedule> {
         sequenceId: row.sequenceId,
         name: row.name,
         email: row.address,
+        timeZone: row.timeZone,
         emails: [
           ...(sent.get(row.id) ?? []),
           ...toCome(row.stepsSent + 1, first, coming.then ?? []),

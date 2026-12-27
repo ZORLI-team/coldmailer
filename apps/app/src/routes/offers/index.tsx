@@ -21,6 +21,7 @@ import {
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
+import { Age } from "../../components/time-zone/age.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { useState } from "react";
 import {
@@ -37,7 +38,6 @@ import { useOffersStyles } from "../../styles/screens/offers.ts";
 import { useOffers } from "./queries.ts";
 import { OFFERS_UPDATE } from "@ce/core/permissions";
 import { useHolds } from "../../lib/access.ts";
-import { formatDate } from "../../lib/format.ts";
 
 export const Route = createFileRoute("/offers/")({
   component: OffersScreen,
@@ -90,7 +90,9 @@ function OffersScreen() {
                   <StatusChip quiet>{ofw("offers.notUsedForDrafts")}</StatusChip>
                 )}
               </TableCell>
-              <TableCell>{formatDate(offer.updatedAt)}</TableCell>
+              <TableCell>
+                <Age at={offer.updatedAt} />
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>

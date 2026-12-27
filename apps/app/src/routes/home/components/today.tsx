@@ -13,6 +13,7 @@ import { Loading } from "@ce/ui";
 import { ColumnChart } from "@ce/ui/views";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { CountedDayNote } from "../../../components/time-zone/own-time.tsx";
 import { dayColumns } from "../../../components/trend/day-columns.ts";
 import { formatCount } from "../../../lib/format.ts";
 import { countWords, useWorkWaiting } from "../../../lib/work-waiting.ts";
@@ -117,6 +118,7 @@ export function Today({ launched }: { launched: boolean }) {
           format={formatCount}
         />
       )}
+      {sent === null && totals === undefined ? null : <CountedDayNote />}
     </section>
   );
 }

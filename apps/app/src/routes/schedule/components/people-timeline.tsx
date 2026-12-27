@@ -28,7 +28,7 @@ function groupsOf(people: readonly PlacedPerson[]): TimelineGroup[] {
         day: email.day,
         state: STATE[email.state],
         text: String(email.step),
-        label: markOf(email),
+        label: markOf(email, person),
       })),
     })),
   }));

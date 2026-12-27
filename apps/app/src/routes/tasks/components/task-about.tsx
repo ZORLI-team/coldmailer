@@ -3,7 +3,8 @@ import { TextLink, WhyDisclosure } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { APP_ROUTES } from "@ce/core/app-routes";
-import { formatDay, formatMoment } from "../../../lib/format.ts";
+import { useAges } from "../../../lib/ages.ts";
+import { formatDay } from "../../../lib/format.ts";
 import type { TaskDetail } from "../queries.ts";
 import { agentOf, statusLabel } from "./labels.ts";
 import { tkw } from "./messages.ts";
@@ -54,6 +55,7 @@ function Others({ heading, tasks }: { heading: string; tasks: TaskDetail["waitsF
 }
 
 export function TaskAbout({ task }: { task: TaskDetail }) {
+  const { moment } = useAges();
   const { companyId, threadId, dueAt, heldUntil, agentNote, personNote } = task;
   return (
     <>
@@ -81,7 +83,7 @@ export function TaskAbout({ task }: { task: TaskDetail }) {
         )}
         {dueAt === null ? null : <Fact label={tkw("fact.due")}>{formatDay(dueAt)}</Fact>}
         {heldUntil === null ? null : (
-          <Fact label={tkw("fact.held", { agent: agentOf(task) })}>{formatMoment(heldUntil)}</Fact>
+          <Fact label={tkw("fact.held", { agent: agentOf(task) })}>{moment(heldUntil)}</Fact>
         )}
         {companyId === null && threadId === null ? null : (
           <Fact label={tkw("fact.about")}>

@@ -47,6 +47,8 @@ export interface PersonPlace {
   readonly reason: string | null;
   readonly detail: string | null;
   readonly nextAt: number | null;
+  /** The one their emails go out in: the enrolment's, else the contact's. */
+  readonly timeZone: string | null;
   readonly enrollmentId: string | null;
   /** The sequence that emails them, in a campaign or not (CR-226). */
   readonly sequenceId: string | null;
@@ -193,6 +195,7 @@ export async function peoplePage(
       reason: stage === "in_review" && hidden.has(id) ? "private_persona" : reason,
       detail: why,
       nextAt: view?.nextAt ?? null,
+      timeZone: view?.timeZone ?? known?.timeZone ?? null,
       enrollmentId: view?.id ?? null,
       sequenceId: view?.sequenceId ?? null,
       campaignId: campaign?.id ?? null,

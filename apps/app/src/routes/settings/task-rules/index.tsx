@@ -7,6 +7,7 @@ import { Button, EmptyState, Loading, Switch, toast } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { OFFERS_UPDATE } from "@ce/core/permissions";
 import { APP_ROUTES } from "@ce/core/app-routes";
+import { useAges } from "../../../lib/ages.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { useHolds } from "../../../lib/access.ts";
 import { useTaskTypesStyles } from "../../../styles/screens/task-types.ts";
@@ -29,7 +30,7 @@ function RuleRow({
   edits: boolean;
 }) {
   const { id, name, on, version } = rule;
-  const activity = activityOf(rule);
+  const activity = activityOf(rule, useAges());
   return (
     <li className="ce-app-settings__row">
       <span className="ce-app-settings__text">

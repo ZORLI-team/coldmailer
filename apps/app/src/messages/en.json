@@ -53,6 +53,7 @@
   "workspace.none": "No workspace yet",
   "user.profile": "Your profile",
   "user.notifications": "Notification preferences",
+  "user.time": "Your time:",
   "user.signOut": "Sign out",
   "user.signOutTitle": "Sign out of {product}?",
   "user.signOutText": "You will need to sign in again on this device. Anything already sending keeps going.",

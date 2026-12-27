@@ -3,8 +3,8 @@
  * list on Mailboxes and beside each running contact of a campaign or sequence.
  */
 import { useListWaitingEmails, type Schemas } from "@ce/client";
-import { formatMoment } from "../../lib/format.ts";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
+import { momentForBoth } from "../time-zone/their-time.ts";
 import { wtw } from "./messages.ts";
 
 export type WaitingEmail = Schemas.WaitingEmail;
@@ -21,6 +21,8 @@ export function useWaitingLine(): (enrollmentId: string) => string | undefined {
     const email = byId.get(enrollmentId);
     if (email === undefined) return undefined;
     if (email.expectedAt === null) return wtw("waiting.line.paused");
-    return wtw(`waiting.line.${email.waitsFor}`, { time: formatMoment(email.expectedAt) });
+    return wtw(`waiting.line.${email.waitsFor}`, {
+      time: momentForBoth(email.expectedAt, email.timeZone),
+    });
   };
 }

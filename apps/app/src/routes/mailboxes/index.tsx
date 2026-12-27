@@ -34,6 +34,7 @@ import { TestEmailDialog } from "./index/components/test-email-dialog.tsx";
 import { SharingDialog, SharingProblem } from "./index/components/sharing.tsx";
 import { WaitingEmails } from "./index/components/waiting-emails.tsx";
 import { useMailboxesStyles } from "../../styles/screens/mailboxes.ts";
+import { CountedDayNote } from "../../components/time-zone/own-time.tsx";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import {
   useMailboxHealth,
@@ -165,6 +166,7 @@ function MailboxesScreen() {
             onShare={setSharing}
             mayShare={mayShare}
           />
+          <CountedDayNote />
         </section>
         <WaitingEmails />
         <SharingDialog

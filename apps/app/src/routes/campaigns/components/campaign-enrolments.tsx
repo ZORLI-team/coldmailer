@@ -24,12 +24,13 @@ import {
 import { Link } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
 import { CAMPAIGNS_LAUNCH } from "@ce/core/permissions";
+import { useAges } from "../../../lib/ages.ts";
 import { PickAllHead, PickCell } from "../../../components/bulk/pick.tsx";
 import { useHolds } from "../../../lib/access.ts";
 import { useSelection } from "../../../lib/selection.ts";
 import { isLive, nameOf, StopBar } from "../../sequences/components/stop-bar.tsx";
 import { sqw } from "../../sequences/components/messages.ts";
-import { dateOf, stateOf } from "../../sequences/components/labels.ts";
+import { stateOf } from "../../sequences/components/labels.ts";
 import { useCampaignEnrolments, useContactCounts, type Campaign } from "../queries.ts";
 import { lw } from "./messages.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
@@ -56,6 +57,7 @@ export function CampaignEnrolments({
   const counts = useContactCounts(campaign.id).data?.items;
   const total = counts?.reduce((sum, { count }) => sum + count, 0);
   const waitingLine = useWaitingLine();
+  const { age } = useAges();
   const may = useHolds(CAMPAIGNS_LAUNCH) !== false;
   const selection = useSelection(enrolments.items, ({ id }) => id, isLive);
   let body;
@@ -130,7 +132,7 @@ export function CampaignEnrolments({
                           })
                         : lw("campaigns.enrolments.from", {
                             mailbox: addressOf(enrolment.mailboxId),
-                            last: dateOf(enrolment.lastSentAt),
+                            last: age(enrolment.lastSentAt),
                           })
                     }
                   />

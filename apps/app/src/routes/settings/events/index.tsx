@@ -10,6 +10,7 @@
 import { Notice } from "@ce/ui";
 import { createFileRoute } from "@tanstack/react-router";
 import { DEAD_LETTERS_REPLAY, EVENTS_READ } from "@ce/core/permissions";
+import { OwnTimeNote } from "../../../components/time-zone/own-time.tsx";
 import { useHolds } from "../../../lib/access.ts";
 import { SettingsHeader } from "../components/settings-header.tsx";
 import { DeadLetters } from "./components/dead-letters.tsx";
@@ -26,7 +27,14 @@ function EventsScreen() {
   const replays = useHolds(DEAD_LETTERS_REPLAY);
   return (
     <div className="ce-app-page ce-settings">
-      <SettingsHeader title={evw("events.title")} text={evw("events.text")} />
+      <SettingsHeader
+        title={evw("events.title")}
+        text={
+          <>
+            {evw("events.text")} <OwnTimeNote />
+          </>
+        }
+      />
       {reads === false ? (
         <Notice tone="caution" title={evw("events.title")}>
           {evw("events.forbidden")}

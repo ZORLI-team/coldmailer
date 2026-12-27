@@ -220,6 +220,7 @@ export const directorySchema = z
         companyId: z.string(),
         name: z.string().nullable(),
         title: z.string().nullable(),
+        timeZone: z.string().nullable(),
       }),
     ),
     companies: z.array(

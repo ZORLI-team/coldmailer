@@ -18,9 +18,9 @@ import {
 } from "@ce/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { useAges } from "../../../../lib/ages.ts";
 import { ConfirmDialog } from "../../../../components/confirm-dialog.tsx";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
-import { formatDate } from "../../../../lib/format.ts";
 import {
   useTypeChanges,
   useTypeVersions,
@@ -40,6 +40,7 @@ interface VersionsProps extends TypeVersionsProps {
 }
 
 function Versions({ type, mayChange, unsaved, onRestored, items }: VersionsProps) {
+  const { age } = useAges();
   const { change } = useTypeChanges();
   const [asking, setAsking] = useState<TypeVersion | null>(null);
   const goBack = ({ version, content }: TypeVersion) => {
@@ -74,7 +75,7 @@ function Versions({ type, mayChange, unsaved, onRestored, items }: VersionsProps
                 <TableCell>
                   {ttw("versions.since", {
                     version: item.version,
-                    date: formatDate(item.changedAt),
+                    date: age(item.changedAt),
                   })}
                 </TableCell>
                 <TableCell>{item.finished}</TableCell>

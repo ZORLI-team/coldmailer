@@ -4,10 +4,10 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { APP_ROUTES } from "@ce/core/app-routes";
 import { DRAFTS_APPROVE, OFFERS_UPDATE } from "@ce/core/permissions";
+import { useAges } from "../../../../lib/ages.ts";
 import { PageHeader } from "../../../../components/layout/page-header.tsx";
 import { ApiProblem, problemText } from "../../../../components/problem/api-problem.tsx";
 import { useHolds } from "../../../../lib/access.ts";
-import { formatDate } from "../../../../lib/format.ts";
 import { useTaskTypesStyles } from "../../../../styles/screens/task-types.ts";
 import {
   useAgentChanges,
@@ -57,6 +57,7 @@ function PauseType({ id }: { id: string }) {
 }
 
 function EditType({ type, onRestored }: { type: TaskType; onRestored: () => void }) {
+  const { age } = useAges();
   const { change } = useTypeChanges();
   const [unsaved, setUnsaved] = useState(false);
   const navigate = useNavigate();
@@ -69,7 +70,7 @@ function EditType({ type, onRestored }: { type: TaskType; onRestored: () => void
       <PageHeader
         back={<Link to={APP_ROUTES.taskTypes}>{ttw("back")}</Link>}
         title={type.name}
-        text={ttw("edit.text", { date: formatDate(type.changedAt), version: opened.version + 1 })}
+        text={ttw("edit.text", { date: age(type.changedAt), version: opened.version + 1 })}
         actions={pauses ? <PauseType id={type.id} /> : undefined}
       />
       {readOnly ? (

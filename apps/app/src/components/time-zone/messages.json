@@ -4,5 +4,11 @@
   "timeZone.none": "No time zone matches. Try the largest city nearby, or the country.",
   "timeZone.common": "Common",
   "timeZone.all": "All time zones",
-  "timeZone.now": "{time} there now"
+  "timeZone.now": "{time} there now",
+  "timeZone.exact": "{time} ({offset})",
+  "timeZone.own": "Times are in your time zone: {zone} ({offset}).",
+  "timeZone.ownNow": "{time} in {zone} ({offset})",
+  "timeZone.their": "{time}, {zone}",
+  "timeZone.day": "Days are counted in UTC here, so each one starts at {time} your time.",
+  "timeZone.both": "{time} ({theirs} for them)"
 }

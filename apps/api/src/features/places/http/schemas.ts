@@ -32,6 +32,10 @@ export const personPlaceSchema = z
       description:
         "When their next email is due, or when an out-of-office pause ends (ms since the epoch).",
     }),
+    timeZone: z.string().nullable().openapi({
+      description:
+        "Their time zone, whose send window their emails go out in; null when not known.",
+    }),
     enrollmentId: z.string().nullable(),
     sequenceId: z.string().nullable().openapi({ description: "The sequence that emails them." }),
     campaignId: z.string().nullable(),

@@ -90,6 +90,23 @@ function partOf(zone: string, at: Date, name: "shortOffset" | "long"): string {
   return parts.formatToParts(at).find((part) => part.type === "timeZoneName")?.value ?? "";
 }
 
+/** "GMT+5:30" for `Asia/Kolkata`, on that date. */
+export const offsetOf = (zone: string, at: Date): string => partOf(zone, at, "shortOffset");
+
+/** The day and time on a clock there, written as `formatMoment` does; null for a zone this browser does not know. */
+export function clockIn(zone: string, at: number): { day: string; time: string } | null {
+  try {
+    const part = (options: Intl.DateTimeFormatOptions) =>
+      new Intl.DateTimeFormat(LOCALE, { timeZone: zone, ...options }).format(at);
+    return {
+      day: part({ day: "numeric", month: "short" }),
+      time: part({ hour: "numeric", minute: "2-digit" }),
+    };
+  } catch {
+    return null;
+  }
+}
+
 /** "09:42" there, or null for a zone this browser does not know. */
 export function timeIn(zone: string, at: Date): string | null {
   try {

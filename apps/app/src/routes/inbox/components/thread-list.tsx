@@ -11,6 +11,7 @@
 import { Button, EmptyState, List, ListRow, Loading, StatusChip } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
+import { Age } from "../../../components/time-zone/age.tsx";
 import { useMailboxes } from "../../../lib/mailboxes.ts";
 import {
   INBOX_CHANGED,
@@ -27,7 +28,6 @@ import { PickRow } from "../../../components/bulk/pick.tsx";
 import { NextPageButton } from "../../../components/next-page-button.tsx";
 import { useCurrentInView } from "../../../lib/current-in-view.ts";
 import { useInboxBulk } from "./inbox-bulk.ts";
-import { rowTime } from "./format.ts";
 import { iw } from "./messages.ts";
 import { filterKey, intentKey, intentTone, isIntent, REPLY_TONE } from "./labels.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
@@ -134,7 +134,7 @@ export function ThreadList({ filters, search }: ThreadListProps) {
             <ListRow
               asChild
               title={nameOf(thread)}
-              meta={rowTime(thread.lastActivityAt)}
+              meta={<Age at={thread.lastActivityAt} />}
               sub={thread.subject === "" ? iw("inbox.row.noSubject") : thread.subject}
               chips={<Chips thread={thread} />}
               current={thread.id === search.thread}

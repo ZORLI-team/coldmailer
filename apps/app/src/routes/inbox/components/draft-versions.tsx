@@ -7,15 +7,16 @@
  */
 import { Loading, WhyDisclosure } from "@ce/ui";
 import { useState } from "react";
+import { useAges } from "../../../lib/ages.ts";
 import { NextPageButton } from "../../../components/next-page-button.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
-import { formatMoment } from "../../../lib/format.ts";
 import { useDraftVersions } from "../queries.ts";
 import { checkKey } from "./labels.ts";
 import { LetterText } from "./letter-text.tsx";
 import { iw } from "./messages.ts";
 
 export function DraftVersions({ draftId }: { draftId: string }) {
+  const { moment } = useAges();
   const [open, setOpen] = useState(false);
   const versions = useDraftVersions(draftId, open);
   let body;
@@ -32,7 +33,7 @@ export function DraftVersions({ draftId }: { draftId: string }) {
               <p className="ui-label">
                 {iw("inbox.versions.heading", {
                   version: version.version,
-                  at: formatMoment(version.createdAt),
+                  at: moment(version.createdAt),
                 })}
               </p>
               <p className="ui-small">

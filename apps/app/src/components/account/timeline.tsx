@@ -21,7 +21,7 @@ import {
 import { useSaaSAuth } from "@buildbase/sdk/react";
 import { Link } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
-import { formatMoment } from "../../lib/format.ts";
+import { useAges } from "../../lib/ages.ts";
 import { NextPageButton } from "../next-page-button.tsx";
 import { ApiProblem } from "../problem/api-problem.tsx";
 import { aw, type AccountWord } from "./messages.ts";
@@ -189,6 +189,7 @@ export function shownOf(entry: TimelineEntry): Shown {
 }
 
 function Entry({ entry, me }: { entry: TimelineEntry; me: string | null }) {
+  const { moment } = useAges();
   const shown = shownOf(entry);
   const how =
     shown.how === "account.timeline.byPerson" && me !== null && entry.by === me
@@ -215,7 +216,7 @@ function Entry({ entry, me }: { entry: TimelineEntry; me: string | null }) {
       meta={
         <span className="ce-account__entry-meta">
           <span>
-            {[formatMoment(entry.at), how === undefined ? null : aw(how)]
+            {[moment(entry.at), how === undefined ? null : aw(how)]
               .filter((part) => part !== null)
               .join(" · ")}
           </span>

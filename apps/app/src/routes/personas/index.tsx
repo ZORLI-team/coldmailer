@@ -20,6 +20,7 @@ import {
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
 import { OFFERS_UPDATE } from "@ce/core/permissions";
+import { Age } from "../../components/time-zone/age.tsx";
 import { useHolds } from "../../lib/access.ts";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { useState } from "react";
@@ -35,7 +36,6 @@ import { pew } from "./components/messages.ts";
 import { usePersonasStyles } from "../../styles/screens/personas.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { usePersonas, type PersonaSummary } from "./queries.ts";
-import { formatDate } from "../../lib/format.ts";
 
 export const Route = createFileRoute("/personas/")({
   component: PersonasScreen,
@@ -102,7 +102,9 @@ function PersonasScreen() {
                   <StatusChip>{pew("personas.personal")}</StatusChip>
                 )}
               </TableCell>
-              <TableCell>{formatDate(persona.updatedAt)}</TableCell>
+              <TableCell>
+                <Age at={persona.updatedAt} />
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>

@@ -9,12 +9,12 @@ import { useState } from "react";
 import { useSaaSAuth } from "@buildbase/sdk/react";
 import { DRAFTS_APPROVE } from "@ce/core/permissions";
 import { APP_ROUTES } from "@ce/core/app-routes";
+import { useAges } from "../../../lib/ages.ts";
 import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
 import { TwoWays } from "../../../components/guide/two-ways.tsx";
 import { AGENT_PATH } from "../../../components/layout/app-nav.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { useHolds } from "../../../lib/access.ts";
-import { formatMoment } from "../../../lib/format.ts";
 import {
   useAgentChanges,
   useTaskAgents,
@@ -100,6 +100,7 @@ function AgentRow({
   pause: Pause;
   onChoose: () => void;
 }) {
+  const { moment } = useAges();
   const myId = useSaaSAuth().user?.id;
   const { id, name, state, tasks, typeIds } = agent;
   const paused = agent.pausedAt !== null;
@@ -145,7 +146,7 @@ function AgentRow({
           agent.userId === myId
             ? tkw("agents.ownerYou")
             : tkw("agents.owner", { person: nameOf(agent.userId) }),
-          tkw("agents.lastSeen", { time: formatMoment(agent.lastSeenAt) }),
+          tkw("agents.lastSeen", { time: moment(agent.lastSeenAt) }),
           tkw("agents.today", { done: agent.doneToday, back: agent.sentBackToday }),
         ].join(", ")}
       </p>

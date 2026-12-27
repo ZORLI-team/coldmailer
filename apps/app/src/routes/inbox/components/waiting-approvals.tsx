@@ -10,15 +10,16 @@ import { TextLink, WhyDisclosure } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
 import { DRAFTS_APPROVE_SHARED } from "@ce/core/permissions";
+import { useAges } from "../../../lib/ages.ts";
 import { NextPageButton } from "../../../components/next-page-button.tsx";
 import { useMailboxes } from "../../../lib/mailboxes.ts";
 import { useHolds } from "../../../lib/access.ts";
 import { useWaitingSharedDrafts, type InboxSearch } from "../queries.ts";
-import { rowTime } from "./format.ts";
 import { intentKey, isIntent } from "./labels.ts";
 import { iw } from "./messages.ts";
 
 export function WaitingApprovals({ search }: { search: InboxSearch }) {
+  const { age } = useAges();
   const approves = useHolds(DRAFTS_APPROVE_SHARED) === true;
   const waiting = useWaitingSharedDrafts(approves);
   const mailboxes = useMailboxes().data?.items ?? [];
@@ -41,7 +42,7 @@ export function WaitingApprovals({ search }: { search: InboxSearch }) {
                 {iw("inbox.waiting.item", {
                   intent: isIntent(item.intent) ? iw(intentKey(item.intent)) : item.intent,
                   mailbox: addressOf(item.mailboxId),
-                  when: rowTime(item.updatedAt),
+                  when: age(item.updatedAt),
                 })}
               </span>
               <TextLink asChild size="label" standalone>

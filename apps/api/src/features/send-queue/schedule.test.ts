@@ -49,6 +49,8 @@ describe("the send schedule (CR-206)", () => {
     expect({ paused, complete }).toEqual({ paused: false, complete: true });
     const [person] = items;
     expect(person).toMatchObject({ enrollmentId: row.id, email: row.address, campaignId: null });
+    // CR-238: whose working hours it goes out in, so the app can say the time there too.
+    expect(person?.timeZone).toBe(row.timeZone);
     const emails = person?.emails ?? [];
     expect(emails.map((each) => each.state)).toEqual([
       "sent",

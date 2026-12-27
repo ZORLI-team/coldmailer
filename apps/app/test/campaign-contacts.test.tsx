@@ -41,7 +41,7 @@ describe("a campaign's contacts", () => {
     );
     renderAppAt(`/campaigns/${CAMPAIGN_ID}`);
     await openTab("Contacts");
-    await screen.findByText(`The next email goes from ${formatMoment(nextAt)}`);
+    await screen.findByText(`The next email goes from ${formatMoment(nextAt)} (3:00 for them)`);
     expect(await screen.findByText("1 of 2 shown")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Show more contacts" }));
     await screen.findByText("Rhea Kapoor");

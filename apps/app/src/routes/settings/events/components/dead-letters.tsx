@@ -21,12 +21,12 @@ import {
 } from "@ce/ui";
 import { useState } from "react";
 import { useApiClient } from "@ce/client";
+import { useAges } from "../../../../lib/ages.ts";
 import { bulkAction, BulkBar } from "../../../../components/bulk/bulk-bar.tsx";
 import { PickAllHead, PickCell } from "../../../../components/bulk/pick.tsx";
 import { NextPageButton } from "../../../../components/next-page-button.tsx";
 import { useSelection } from "../../../../lib/selection.ts";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
-import { formatMoment } from "../../../../lib/format.ts";
 import {
   useDeadLetters,
   useDismiss,
@@ -55,11 +55,12 @@ function ReplayCell({
   replay: ReturnType<typeof useReplay>;
   dismiss: ReturnType<typeof useDismiss>;
 }) {
+  const { moment } = useAges();
   const event = letterName(letter);
   if (letter.replayedAt !== null)
     return (
       <span className="ui-small">
-        {evw("events.dead.replayedAt", { at: formatMoment(letter.replayedAt) })}
+        {evw("events.dead.replayedAt", { at: moment(letter.replayedAt) })}
       </span>
     );
   if (!letter.replayable)
@@ -106,6 +107,7 @@ function ReplayCell({
 }
 
 export function DeadLetters({ canReplay }: { canReplay: boolean }) {
+  const { moment } = useAges();
   const [status, setStatus] = useState<DeadLetterStatus>("unresolved");
   const letters = useDeadLetters(status);
   const replay = useReplay();
@@ -154,7 +156,7 @@ export function DeadLetters({ canReplay }: { canReplay: boolean }) {
                   primary={letter.handler}
                   secondary={evw("events.dead.attempts", {
                     attempts: letter.attempts,
-                    at: formatMoment(letter.lastFailedAt),
+                    at: moment(letter.lastFailedAt),
                   })}
                 />
               </TableCell>

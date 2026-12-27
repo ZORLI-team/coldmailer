@@ -2481,6 +2481,10 @@
           "campaignName": { "type": ["string", "null"] },
           "name": { "type": ["string", "null"] },
           "email": { "type": "string" },
+          "timeZone": {
+            "type": "string",
+            "description": "The recipient's time zone: their emails go out in its send window."
+          },
           "mailboxId": { "type": "string" },
           "mailboxAddress": { "type": "string" },
           "step": {
@@ -2505,6 +2509,7 @@
           "campaignName",
           "name",
           "email",
+          "timeZone",
           "mailboxId",
           "mailboxAddress",
           "step",
@@ -2556,6 +2561,10 @@
           "sequenceId": { "type": "string" },
           "name": { "type": ["string", "null"] },
           "email": { "type": "string" },
+          "timeZone": {
+            "type": "string",
+            "description": "The recipient's time zone: their emails go out in its send window."
+          },
           "emails": {
             "type": "array",
             "items": {
@@ -2587,6 +2596,7 @@
           "sequenceId",
           "name",
           "email",
+          "timeZone",
           "emails"
         ]
       },
@@ -2647,6 +2657,10 @@
             "type": ["integer", "null"],
             "description": "When their next email is due, or when an out-of-office pause ends (ms since the epoch)."
           },
+          "timeZone": {
+            "type": ["string", "null"],
+            "description": "Their time zone, whose send window their emails go out in; null when not known."
+          },
           "enrollmentId": { "type": ["string", "null"] },
           "sequenceId": {
             "type": ["string", "null"],
@@ -2675,6 +2689,7 @@
           "reason",
           "detail",
           "nextAt",
+          "timeZone",
           "enrollmentId",
           "sequenceId",
           "campaignId",
@@ -8993,9 +9008,10 @@
                 "id": { "type": "string" },
                 "companyId": { "type": "string" },
                 "name": { "type": ["string", "null"] },
-                "title": { "type": ["string", "null"] }
+                "title": { "type": ["string", "null"] },
+                "timeZone": { "type": ["string", "null"] }
               },
-              "required": ["id", "companyId", "name", "title"]
+              "required": ["id", "companyId", "name", "title", "timeZone"]
             }
           },
           "companies": {
@@ -15500,6 +15516,7 @@
                   "campaignName",
                   "name",
                   "email",
+                  "timeZone",
                   "mailboxId",
                   "mailboxAddress",
                   "step",
@@ -15508,7 +15525,7 @@
                 ]
               },
               "minItems": 1,
-              "maxItems": 11,
+              "maxItems": 12,
               "description": "Only these fields of each item, separated by commas or repeated; `enrollmentId` always comes too. All of them when left out."
             },
             "required": false,
@@ -15770,6 +15787,7 @@
                   "reason",
                   "detail",
                   "nextAt",
+                  "timeZone",
                   "enrollmentId",
                   "sequenceId",
                   "campaignId",
@@ -15779,7 +15797,7 @@
                 ]
               },
               "minItems": 1,
-              "maxItems": 17,
+              "maxItems": 18,
               "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
             },
             "required": false,

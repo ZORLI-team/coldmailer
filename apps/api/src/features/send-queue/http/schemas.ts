@@ -14,6 +14,9 @@ export const waitingEmailSchema = z
     campaignName: z.string().nullable(),
     name: z.string().nullable(),
     email: z.string(),
+    timeZone: z.string().openapi({
+      description: "The recipient's time zone: their emails go out in its send window.",
+    }),
     mailboxId: z.string(),
     mailboxAddress: z.string(),
     step: z
@@ -50,6 +53,9 @@ const scheduledPersonSchema = z
     sequenceId: z.string(),
     name: z.string().nullable(),
     email: z.string(),
+    timeZone: z.string().openapi({
+      description: "The recipient's time zone: their emails go out in its send window.",
+    }),
     emails: z.array(
       z.object({
         step: z.number().int().positive().openapi({

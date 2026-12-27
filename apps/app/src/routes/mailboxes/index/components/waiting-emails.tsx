@@ -20,9 +20,11 @@ import {
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
+import { OwnTimeNote } from "../../../../components/time-zone/own-time.tsx";
+import { momentForBoth } from "../../../../components/time-zone/their-time.ts";
 import { wtw } from "../../../../components/waiting/messages.ts";
 import { useWaitingEmails, type WaitingEmail } from "../../../../components/waiting/waiting.ts";
-import { formatCount, formatMoment } from "../../../../lib/format.ts";
+import { formatCount } from "../../../../lib/format.ts";
 
 function Row({ email }: { email: WaitingEmail }) {
   const step =
@@ -51,7 +53,9 @@ function Row({ email }: { email: WaitingEmail }) {
       </TableCell>
       <TableCell>{wtw(`waiting.${email.waitsFor}`)}</TableCell>
       <TableCell>
-        {email.expectedAt === null ? wtw("waiting.unknown") : formatMoment(email.expectedAt)}
+        {email.expectedAt === null
+          ? wtw("waiting.unknown")
+          : momentForBoth(email.expectedAt, email.timeZone)}
       </TableCell>
     </TableRow>
   );
@@ -69,7 +73,9 @@ export function WaitingEmails() {
     const shown = all ? items : items.slice(0, SEND_QUEUE_SHOWN);
     body = (
       <>
-        <p>{wtw("waiting.text")}</p>
+        <p>
+          {wtw("waiting.text")} <OwnTimeNote />
+        </p>
         <Table>
           <TableCaption>{wtw("waiting.caption")}</TableCaption>
           <TableHeader>

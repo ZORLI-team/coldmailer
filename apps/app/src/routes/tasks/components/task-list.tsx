@@ -20,6 +20,7 @@ import {
 } from "@ce/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
+import { useAges } from "../../../lib/ages.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { useApiClient } from "@ce/client";
 import { DRAFTS_APPROVE } from "@ce/core/permissions";
@@ -137,6 +138,7 @@ function Rows({
   search: TasksSearch;
   nameOf: PersonName;
 }) {
+  const ages = useAges();
   return (
     <ul className="ce-list ce-tasks__list" aria-label={tkw("title")}>
       {tasks.map((task) => {
@@ -145,8 +147,8 @@ function Rows({
           <ListRow
             asChild
             title={task.title}
-            sub={whyOf(task, nameOf)}
-            snippet={metaOf(task)}
+            sub={whyOf(task, nameOf, ages)}
+            snippet={metaOf(task, ages)}
             chips={<StatusChip tone={chip.tone}>{tkw(chip.label)}</StatusChip>}
             current={task.id === search.task}
           >

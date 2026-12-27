@@ -55,7 +55,13 @@ function routes() {
     [DIRECTORY]: () =>
       json(200, {
         contacts: [
-          { id: CONTACT, companyId: COMPANY, name: "Priya Raman", title: "Head of Finance" },
+          {
+            id: CONTACT,
+            companyId: COMPANY,
+            name: "Priya Raman",
+            title: "Head of Finance",
+            timeZone: "Europe/London",
+          },
         ],
         companies: [
           {
@@ -97,6 +103,8 @@ describe("the inbox with contacts, companies and campaigns", () => {
     const pane = within(await screen.findByRole("complementary", { name: "Company" }));
     await pane.findByRole("heading", { name: "Copperleaf Digital" });
     expect(pane.getByText("Priya Raman, Head of Finance")).toBeTruthy();
+    // CR-238: what time it is for them, before anyone answers.
+    expect(pane.getByText(/^\d+:\d\d, London, United Kingdom$/)).toBeTruthy();
     expect(pane.getByText("42")).toBeTruthy();
     expect(pane.getByText("London")).toBeTruthy();
     expect(pane.getByRole("link", { name: "Agency finance leads" }).getAttribute("href")).toBe(

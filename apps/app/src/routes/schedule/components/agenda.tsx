@@ -25,7 +25,7 @@ export function Agenda(props: { days: readonly ShownDay[]; people: readonly Plac
               <TimelineMarkShape state={STATE[email.state]} text={String(email.step)} />
               <span>
                 <PersonLink person={person} />
-                <span className="ui-small">{markOf(email)}</span>
+                <span className="ui-small">{markOf(email, person)}</span>
               </span>
             </li>
           ))}

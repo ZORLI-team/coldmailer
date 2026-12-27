@@ -1,27 +1,5 @@
-/**
- * Times in the inbox, from the app's one formatter (src/lib/format.ts): a
- * list row shows the time for today and the date otherwise; a message
- * shows both.
- */
-import {
-  formatClock,
-  formatDate,
-  formatDay,
-  formatMoment,
-  formatTime,
-} from "../../../lib/format.ts";
-
-function sameDay(a: Date, b: Date): boolean {
-  return a.toDateString() === b.toDateString();
-}
-
-/** "9:42" today, "5 Nov" this year, "5 Nov 2025" before. */
-export function rowTime(at: number, now: number = Date.now()): string {
-  const when = new Date(at);
-  const today = new Date(now);
-  if (sameDay(when, today)) return formatTime(when);
-  return when.getFullYear() === today.getFullYear() ? formatDay(when) : formatDate(when);
-}
+/** Times in the inbox, from the app's one formatter (src/lib/format.ts). */
+import { formatClock, formatMoment } from "../../../lib/format.ts";
 
 /** "5 Nov, 09:42". */
 export const messageTime = formatMoment;
