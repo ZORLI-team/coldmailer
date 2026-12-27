@@ -753,6 +753,13 @@ export interface Operations {
     output: Schemas.AttributeValues;
     errorStatus: 401 | 403 | 404;
   };
+  /** The checklist by which first emails are approved automatically: `GET /v1/auto-approval`, needs `resources.read`. */
+  getAutoApproval: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.AutoApproval;
+    errorStatus: 401 | 403;
+  };
   /** A persona's calibration sample with marks, and its proposed changes: `GET /v1/personas/{id}/calibration`, needs `resources.read`. */
   getCalibration: {
     input: {
@@ -3075,6 +3082,15 @@ export interface Operations {
     output: Schemas.Import;
     errorStatus: 400 | 401 | 403 | 409 | 422;
   };
+  /** Change the checklist, or turn automatic approval on or off: `PUT /v1/auto-approval`, needs `settings.update`. */
+  saveAutoApproval: {
+    input: {
+      body: Schemas.AutoApprovalChange;
+    };
+    inputRequired: true;
+    output: Schemas.AutoApproval;
+    errorStatus: 400 | 401 | 403 | 409;
+  };
   /** Set a mailbox's own bounce limits: `PUT /v1/mailboxes/{id}/bounce-limits`, needs `settings.update`. */
   saveBounceLimits: {
     input: {
@@ -3540,6 +3556,15 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.SyncedMailbox;
     errorStatus: 401 | 403 | 404 | 409;
+  };
+  /** Turn automatic approval off and take back what has not been sent: `POST /v1/auto-approval/take-back`, needs `settings.update`. */
+  takeBackAutoApprovals: {
+    input: {
+      body: Schemas.AutoApprovalStop;
+    };
+    inputRequired: true;
+    output: Schemas.AutoApproval;
+    errorStatus: 400 | 401 | 403 | 409;
   };
   /** Take the next task, with everything needed to do it: `POST /v1/tasks/next`, needs `offers.update`. */
   takeNextTask: {
@@ -4529,6 +4554,17 @@ export const operations = {
     method: "GET",
     path: "/v1/attributes/values/{target}/{entityId}",
     pathParams: ["target", "entityId"],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  getAutoApproval: {
+    method: "GET",
+    path: "/v1/auto-approval",
+    pathParams: [],
     queryParams: [],
     headerParams: [],
     body: false,
@@ -6077,6 +6113,17 @@ export const operations = {
     permission: "campaigns.launch",
     recentSignIn: false,
   },
+  saveAutoApproval: {
+    method: "PUT",
+    path: "/v1/auto-approval",
+    pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
   saveBounceLimits: {
     method: "PUT",
     path: "/v1/mailboxes/{id}/bounce-limits",
@@ -6471,6 +6518,17 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "mailboxes.connect",
+    recentSignIn: false,
+  },
+  takeBackAutoApprovals: {
+    method: "POST",
+    path: "/v1/auto-approval/take-back",
+    pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "settings.update",
     recentSignIn: false,
   },
   takeNextTask: {

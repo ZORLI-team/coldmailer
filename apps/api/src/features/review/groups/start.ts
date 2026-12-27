@@ -37,7 +37,7 @@ export interface PossibleGroup {
 }
 
 /** The campaign that would take this persona's emails, or null. */
-async function takes(db: Database, member: PersonaViewer, personaId: string) {
+export async function takes(db: Database, member: PersonaViewer, personaId: string) {
   return await campaignForPersona(db, member.workspaceId, personaId).catch((error: unknown) => {
     if (isAppError(error) && error.code === CAMPAIGN_ERRORS.noCampaign.code) return null;
     throw error;

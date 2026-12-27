@@ -96,6 +96,7 @@ describe("every settings screen", () => {
   for (const [path, title] of [
     ["/settings/provider-apps", "Provider apps"],
     ["/settings/contact-finding", "Contact finding"],
+    ["/settings/auto-approval", "Automatic approval"],
     ["/settings/tracking-domains", "Tracking domains"],
     ["/settings/developers", "Developers"],
     ["/settings/deployment", "Deployment"],

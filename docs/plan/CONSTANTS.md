@@ -452,6 +452,16 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `EMAIL_GROUP_SAMPLE`                   | `20`    | emails        | fixed | How many of a group's emails, picked at random, are read before the rest can be approved; a person may read more, and a smaller group is read whole (CR-185).  |
 | `EMAIL_GROUP_BATCH_SIZE`               | `10`    | emails        | fixed | Most emails of a group one queue message approves or takes back; the rest go on in follow-up messages (CR-185).                                                |
 | `EMAIL_GROUPS_SHOWN`                   | `10`    | groups        | fixed | How many of the newest groups Review lists (CR-185).                                                                                                           |
+| `AUTO_APPROVE_SCORE` | `80` | score | workspace | Lowest fit score of the company, of FIT_SCORE_MAX, for an email to be approved automatically, until the workspace says otherwise (CR-241). |
+| `AUTO_APPROVE_READ_FIRST` | `10` | emails | workspace | How many first emails of a campaign in a row a person must have approved without a change before others are approved automatically, until the workspace says otherwise (CR-241). |
+| `AUTO_APPROVE_READ_FIRST_MIN` | `5` | emails | fixed | The fewest it may be set to (CR-241). |
+| `AUTO_APPROVE_READ_FIRST_MAX` | `50` | emails | fixed | The most it may be set to (CR-241). |
+| `AUTO_APPROVE_PER_DAY` | `25` | emails | workspace | Most first emails approved automatically in 24 hours, until the workspace says otherwise (CR-241). |
+| `AUTO_APPROVE_PER_DAY_MAX` | `200` | emails | fixed | The most it may be set to (CR-241). |
+| `AUTO_APPROVE_EVERY_MINUTES` | `5` | minutes | fixed | How often a workspace's waiting first emails are compared with its checklist (CR-241). |
+| `AUTO_APPROVE_BATCH_SIZE` | `10` | emails | fixed | Most first emails one such look approves, or takes back (CR-241). |
+| `AUTO_APPROVE_WORKSPACES` | `10` | workspaces | fixed | Most workspaces one run of that job looks at (CR-241). |
+| `AUTO_APPROVE_SHOWN` | `10` | rows | fixed | How many campaigns, and how many of the newest automatic approvals, the checklist's screen shows (CR-241). |
 | `TASK_IMPROVE_AFTER`                   | `20`    | tasks         | fixed | Finished tasks of a type, since the last suggestion, before an agent is asked for one; also how many a version needs before its results are compared (CR-185). |
 | `TASK_IMPROVE_READ`                    | `100`   | tasks         | fixed | Most finished tasks of a type looked at for a suggestion, newest first (CR-185).                                                                               |
 | `TASK_IMPROVE_SIGNALS_MIN`             | `3`     | tasks         | fixed | Fewest of them that a person changed or turned down, or that went wrong, before an agent is asked (CR-185).                                                    |

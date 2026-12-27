@@ -11,6 +11,7 @@ import {
   useApproveAngle,
   useApproveEmailGroup,
   useDismissPersonaProposal,
+  useGetAutoApproval,
   useGetCalibration,
   useGetEmailGroup,
   useGetPersonaResearch,
@@ -89,7 +90,13 @@ export const DECIDED = [
   "getReviewItem",
   "getEmailGroup",
   "listEmailGroups",
+  "getAutoApproval",
 ] as const;
+
+/** Whether strong emails are approved automatically (CR-241). */
+export function useAutoApprovalState() {
+  return useGetAutoApproval({}, { enabled: useWorkspaceChosen() });
+}
 
 export function useDecisions() {
   const read = useRefresh(...DECIDED);

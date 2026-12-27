@@ -57,6 +57,7 @@ describe("the handler registry", () => {
       { type: "setting.changed", handler: "tracking.retention_rescheduler" },
       { type: "setting.changed", handler: "sequences.sending_unblocked" },
       { type: "member.role_changed", handler: "ownership.member_departures" },
+      { type: "member.role_changed", handler: "review.auto_approval_ended" },
       { type: "workspace.archived", handler: "mailbox_coordinator.workspace_archived" },
       { type: "workspace.archived", handler: "mailboxes.workspace_archived" },
       { type: "workspace.archived", handler: "sequences.workspace_archived" },

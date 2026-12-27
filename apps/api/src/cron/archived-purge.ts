@@ -30,6 +30,7 @@ import { MINUTES_PER_HOUR, MS_PER_DAY } from "@ce/core/time";
 import {
   and,
   auditLog,
+  autoApprovalRules,
   draftReminders,
   eq,
   mailboxAppLinks,
@@ -78,6 +79,11 @@ async function purgeRows(runtime: EventRuntime, workspaceId: Id<"ws">) {
       eq(sendingDomainRechecks.domainWorkspaceId, workspaceId),
     ),
     instance.deleteSome(draftReminders, limit, eq(draftReminders.draftWorkspaceId, workspaceId)),
+    instance.deleteSome(
+      autoApprovalRules,
+      limit,
+      eq(autoApprovalRules.rulesWorkspaceId, workspaceId),
+    ),
     instance.deleteSome(
       mailboxAppLinks,
       limit,

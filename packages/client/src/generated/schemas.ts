@@ -3744,6 +3744,22 @@ export type ReviewItem = {
   }[];
   /** Why an agent asked to write this email again would not, in its words; null when none refused. */
   skipped: string | null;
+  /** How the email stands against the workspace's checklist for automatic approval; null while that is off, or once the email is decided. */
+  autoApproval: {
+    /** The items of the checklist this email does not meet, so it waits for a person; empty when it is about to be approved. */
+    missed: (
+      | "writing"
+      | "score"
+      | "address"
+      | "time_zone"
+      | "group"
+      | "refused"
+      | "persona"
+      | "campaign"
+      | "read"
+      | "today"
+    )[];
+  } | null;
   review: ReviewDecision;
 };
 
@@ -3751,6 +3767,8 @@ export type ReviewDecision = {
   decision: "approved" | "rejected";
   reason: "not_a_fit" | "wrong_person" | "already_customer" | null;
   edited: boolean;
+  /** Approved by the workspace's checklist, without a person reading it (CR-241). */
+  automatic: boolean;
   sequenceId: string | null;
   enrollmentId: string | null;
   reviewedBy: string;
@@ -3901,6 +3919,65 @@ export type StopEmailGroupInput = {
 export type SendBackEmailGroupInput = {
   /** What to change; the agents read it in the task. */
   note: string;
+};
+
+export type AutoApproval = {
+  enabled: boolean;
+  /** The lowest fit score of the company. It says nothing of how the email reads. */
+  minScore: number;
+  /** Whether a valid address made from the company's address pattern will do; else only one seen on a page, imported or given in a reply. */
+  allowGuessed: boolean;
+  /** How many of a campaign's newest first emails, written with the same instructions, a person must have approved in a row without a change. A change or a rejection starts the count again. */
+  readFirst: number;
+  /** Most emails approved automatically in 24 hours. */
+  perDay: number;
+  /** The version you loaded (0 when nothing was saved). A newer one answers 409. */
+  version: number;
+  changedBy: string | null;
+  changedAt: number | null;
+  /** `member_changed`: the person who turned it on left or changed role, so it was turned off. */
+  stopReason: "member_changed" | null;
+  takingBack: boolean;
+  /** How many were approved automatically in the last 24 hours. */
+  approvedToday: number;
+  /** Emails approved automatically that have not been sent. */
+  unsent: number;
+  /** The newest running campaigns. */
+  campaigns: {
+    campaignId: string;
+    name: string;
+    /** How many of its newest emails a person approved in a row without a change, at most `readFirst`. */
+    read: number;
+  }[];
+  /** The newest automatic approvals. */
+  newest: {
+    contactId: string;
+    runId: string;
+    contactName: string | null;
+    companyName: string;
+    approvedAt: number;
+    /** It has not been sent yet. */
+    waiting: boolean;
+  }[];
+};
+
+export type AutoApprovalChange = {
+  enabled: boolean;
+  /** The lowest fit score of the company. It says nothing of how the email reads. */
+  minScore: number;
+  /** Whether a valid address made from the company's address pattern will do; else only one seen on a page, imported or given in a reply. */
+  allowGuessed: boolean;
+  /** How many of a campaign's newest first emails, written with the same instructions, a person must have approved in a row without a change. A change or a rejection starts the count again. */
+  readFirst: number;
+  /** Most emails approved automatically in 24 hours. */
+  perDay: number;
+  /** The version you loaded (0 when nothing was saved). A newer one answers 409. */
+  version: number;
+};
+
+export type AutoApprovalStop = {
+  /** The version you loaded (0 when nothing was saved). A newer one answers 409. */
+  version: number;
 };
 
 export type Calibration = {

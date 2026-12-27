@@ -17,7 +17,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { axeViolations, scrollsSideways } from "./browser.ts";
 import { seedDemoDatabase } from "./demo-seed.ts";
 import { openDemoCampaign } from "./campaigns-shots.ts";
-import { openReview } from "./review-shots.ts";
+import { openReview, waitingPeople } from "./review-shots.ts";
 import { RESPONSIVE_WIDTHS } from "./responsive-shots.ts";
 import { finishSetup } from "./setup-flow.ts";
 import { startStack, type Stack } from "./stack.ts";
@@ -194,11 +194,7 @@ describe("review in three shapes", () => {
     const phone = await sized(375);
     await openReview(stack, phone);
     expect(await phone.getByRole("region", { name: "Prospect" }).isVisible()).toBe(false);
-    await phone
-      .getByRole("region", { name: "Waiting for review" })
-      .getByRole("link")
-      .first()
-      .click();
+    await waitingPeople(phone).first().click();
     await phone
       .getByRole("region", { name: "Prospect" })
       .getByText(/^Subject: /)

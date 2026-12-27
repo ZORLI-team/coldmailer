@@ -33,6 +33,7 @@ const SCREENS = [
   "/settings/developers",
   "/settings/tracking-domains",
   "/settings/contact-finding",
+  "/settings/auto-approval",
 ];
 const ERROR_TEXT =
   /That did not work|Something went wrong|You do not have permission|not ready yet/i;

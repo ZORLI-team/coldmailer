@@ -96,6 +96,8 @@ export const angles = sqliteTable(
     editedBy: text("edited_by"),
     editedByAgent: integer("edited_by_agent", { mode: "boolean" }),
     editedAt: integer("edited_at"),
+    /** The error code that kept it from being approved automatically, so a person decides (CR-241), or null. */
+    autoRefused: text("auto_refused"),
   },
   (table) => [
     uniqueIndex("angles_workspace_contact_run").on(table.workspaceId, table.contactId, table.runId),

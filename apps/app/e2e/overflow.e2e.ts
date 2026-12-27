@@ -43,6 +43,7 @@ const SCREENS = [
   "/settings/booking",
   "/settings/connect-agent",
   "/settings/contact-finding",
+  "/settings/auto-approval",
   "/settings/deployment",
   "/settings/developers",
   "/settings/events",

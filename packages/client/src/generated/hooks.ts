@@ -194,6 +194,9 @@ export const useGetAgentConnection = createQueryHook("getAgentConnection");
 /** Read a company's, contact's or member's attributes, set or not: `GET /v1/attributes/values/{target}/{entityId}`, needs `resources.read`. */
 export const useGetAttributeValues = createQueryHook("getAttributeValues");
 
+/** The checklist by which first emails are approved automatically: `GET /v1/auto-approval`, needs `resources.read`. */
+export const useGetAutoApproval = createQueryHook("getAutoApproval");
+
 /** A persona's calibration sample with marks, and its proposed changes: `GET /v1/personas/{id}/calibration`, needs `resources.read`. */
 export const useGetCalibration = createQueryHook("getCalibration");
 
@@ -596,6 +599,9 @@ export const useRunDeploymentCheck = createMutationHook("runDeploymentCheck");
 /** Import companies and people from a CSV or a domain list: `POST /v1/imports`, needs `campaigns.launch`. */
 export const useRunImport = createMutationHook("runImport");
 
+/** Change the checklist, or turn automatic approval on or off: `PUT /v1/auto-approval`, needs `settings.update`. */
+export const useSaveAutoApproval = createMutationHook("saveAutoApproval");
+
 /** Set a mailbox's own bounce limits: `PUT /v1/mailboxes/{id}/bounce-limits`, needs `settings.update`. */
 export const useSaveBounceLimits = createMutationHook("saveBounceLimits");
 
@@ -700,6 +706,9 @@ export const useSuppressPerson = createMutationHook("suppressPerson");
 
 /** Read a mailbox for new mail now: `POST /v1/mailboxes/{id}/sync`, needs `mailboxes.connect`. */
 export const useSyncMailbox = createMutationHook("syncMailbox");
+
+/** Turn automatic approval off and take back what has not been sent: `POST /v1/auto-approval/take-back`, needs `settings.update`. */
+export const useTakeBackAutoApprovals = createMutationHook("takeBackAutoApprovals");
 
 /** Take the next task, with everything needed to do it: `POST /v1/tasks/next`, needs `offers.update`. */
 export const useTakeNextTask = createMutationHook("takeNextTask");

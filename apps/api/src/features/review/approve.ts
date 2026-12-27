@@ -26,7 +26,8 @@ import type { PersonaViewer } from "../personas/visible.ts";
 import { campaignForPersona, enrolInCampaign, type CampaignRow } from "../campaigns/index.ts";
 import { poolOf } from "../campaigns/store.ts";
 import { assertFooterFor, enrol, SEQUENCE_ERRORS, type EnrolContext } from "../sequences/index.ts";
-import { aiSlotsOf, decisionOf, slotTextsOf } from "./detail.ts";
+import { decisionOf } from "./decision.ts";
+import { aiSlotsOf, slotTextsOf } from "./detail.ts";
 import { REVIEW_ERRORS } from "./errors.ts";
 import { angleApproved } from "./events.ts";
 import { assertSequenceFilled } from "./sequence-filled.ts";
@@ -58,6 +59,8 @@ export interface ApproveInput {
   readonly writtenAt?: number | undefined;
   /** The group it is approved with, unread itself (CR-185). */
   readonly groupId?: string | undefined;
+  /** Approved by the workspace's checklist, unread (CR-241). */
+  readonly automatic?: boolean | undefined;
 }
 
 export interface ApproveContext {
@@ -231,6 +234,7 @@ export async function approveAngle(
     mailboxId: enrollment.mailboxId,
     enrollmentId: enrollment.id,
     groupId: input.groupId ?? null,
+    automatic: input.automatic ?? false,
     reviewedBy: member.userId,
     reviewedAt: runtime.now(),
   });

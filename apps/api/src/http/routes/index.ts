@@ -63,6 +63,7 @@ import { outreachDirectory } from "../../features/inbound/directory.ts";
 import { offerRoutes, offerSource } from "../../features/offers/index.ts";
 import { personaRoutes } from "../../features/personas/index.ts";
 import { calibrationRoutes, emailGroupRoutes, reviewRoutes } from "../../features/review/index.ts";
+import { autoApprovalRoutes } from "../../features/review/http/index.ts";
 import { resultRoutes } from "../../features/results/index.ts";
 import {
   trackingDomainRoutes,
@@ -266,6 +267,7 @@ export function registerRoutes(api: Api): void {
   // Review queue and calibration (T-052): approve or reject angles, a persona's sample and proposals.
   register(api, "/v1/review", reviewRoutes);
   register(api, "/v1/email-groups", emailGroupRoutes);
+  register(api, "/v1/auto-approval", autoApprovalRoutes); // The checklist for approving by itself (CR-241).
   // The calibration routes also research the rest of a persona's companies (CR-121).
   register(api, "/v1/personas", calibrationRoutes);
   // Campaigns and company ownership (T-053): campaigns, launch and pause, do-not-contact domains,

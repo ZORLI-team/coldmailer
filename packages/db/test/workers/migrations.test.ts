@@ -22,6 +22,7 @@ const TABLES = [
   "booking_connections",
   "calibration_marks",
   "calibrations",
+  "auto_approval_rules",
   "campaign_mailboxes",
   "campaigns",
   "companies",
@@ -234,6 +235,7 @@ describe("migrations on local D1", () => {
       "0085_research_until_done.sql",
       "0086_export_files.sql",
       "0087_search_terms.sql",
+      "0088_auto_approval.sql",
     ]);
   });
 

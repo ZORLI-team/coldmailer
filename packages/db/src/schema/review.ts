@@ -49,6 +49,8 @@ export const angleReviews = sqliteTable(
     enrollmentId: text("enrollment_id"),
     /** The group it was approved with, without being read itself (CR-185), or null. */
     groupId: text("group_id"),
+    /** Approved by the workspace's checklist, unread by a person (CR-241). */
+    automatic: integer("automatic", { mode: "boolean" }).notNull().default(false),
     reviewedBy: text("reviewed_by").notNull(),
     reviewedAt: integer("reviewed_at").notNull(),
   },
@@ -65,6 +67,12 @@ export const angleReviews = sqliteTable(
     ),
     // The approval an enrolment came from, read as its emails are counted (CR-229).
     index("angle_reviews_workspace_enrollment").on(table.workspaceId, table.enrollmentId),
+    // What was approved automatically, newest first (CR-241).
+    index("angle_reviews_workspace_automatic").on(
+      table.workspaceId,
+      table.automatic,
+      table.reviewedAt,
+    ),
   ],
 );
 
