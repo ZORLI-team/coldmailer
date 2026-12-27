@@ -34,12 +34,13 @@ export const contactEmailSchema = z
     contactId: z.string(),
     name: z.string().max(IMPORT_FIELD_MAX_CHARACTERS).nullable(),
     title: z.string().max(IMPORT_FIELD_MAX_CHARACTERS).nullable(),
-    source: z.enum(["page", "pattern", "finder", "import", "referral"]).openapi({
+    source: z.enum(["page", "pattern", "finder", "import", "agent", "referral"]).openapi({
       description:
-        "Where it came from: a saved page of the company, the domain's learned pattern, an outside finder (only addresses found before finders were removed), an import, or a reply that named them as the person to write to.",
+        "Where it came from: a saved page of the company, the domain's learned pattern, an outside finder (only addresses found before finders were removed), an import or a person, an agent (`agent`, until a person confirms it), or a reply that named them as the person to write to.",
     }),
     sourceDetail: z.string().nullable().openapi({
-      description: "The page's address, the pattern, or the finder's name; null for an import.",
+      description:
+        "The page's address, the pattern, or the finder's name; null for an import and an agent's.",
     }),
     status: z.enum(["valid", "risky", "invalid", "unchecked"]),
     reason: z.string().openapi({ description: "The check that decided the status." }),

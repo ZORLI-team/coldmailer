@@ -5,7 +5,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ownTimeZone, timeZoneName } from "../src/lib/time-zones.ts";
-import { installNetwork, json } from "./fixtures/fake-api.ts";
+import { API, installNetwork, json } from "./fixtures/fake-api.ts";
 import { violations } from "./fixtures/home-page.ts";
 import { renderAppAt } from "./fixtures/render-app.tsx";
 import {
@@ -59,6 +59,33 @@ describe("the email in Review", () => {
     pane.getByText(/“It also halves late payments\.” Nothing we saved shows this\./);
     expect(pane.queryByText(/^Every claim about/)).toBeNull();
     expect(await violations()).toEqual([]);
+  });
+
+  it("CR-243 a person confirms an address an agent gave", async () => {
+    const item = reviewItem();
+    const { email } = item.contact;
+    const PERSON = `PATCH ${API}/v1/contacts/${DANIEL}`;
+    const given = (source: string, reason: string) =>
+      json(200, {
+        ...item,
+        contact: { ...item.contact, email: { ...email, status: "valid", source, reason } },
+      });
+    const network = installNetwork(
+      reviewRoutes({
+        [ITEM]: () =>
+          network.sent(PERSON).length === 0
+            ? given("agent", "given_by_agent")
+            : given("import", "imported"),
+        [PERSON]: () => json(200, { contact: { email: email.address }, email: null }),
+      }),
+    );
+    renderAppAt("/review");
+    await screen.findByText("Given by an agent, not confirmed");
+    expect(await violations()).toEqual([]);
+    await userEvent.click(screen.getByRole("button", { name: "Confirm address" }));
+    await screen.findByText("Imported, mailbox not checked");
+    expect(network.sent(PERSON)[0]?.body).toEqual({ email: email.address });
+    expect(screen.queryByRole("button", { name: "Confirm address" })).toBeNull();
   });
 
   it("CR-197 the follow-ups are read under it, and change as the person edits them", async () => {

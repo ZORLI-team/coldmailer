@@ -7620,12 +7620,12 @@
           "title": { "type": ["string", "null"], "maxLength": 200 },
           "source": {
             "type": "string",
-            "enum": ["page", "pattern", "finder", "import", "referral"],
-            "description": "Where it came from: a saved page of the company, the domain's learned pattern, an outside finder (only addresses found before finders were removed), an import, or a reply that named them as the person to write to."
+            "enum": ["page", "pattern", "finder", "import", "agent", "referral"],
+            "description": "Where it came from: a saved page of the company, the domain's learned pattern, an outside finder (only addresses found before finders were removed), an import or a person, an agent (`agent`, until a person confirms it), or a reply that named them as the person to write to."
           },
           "sourceDetail": {
             "type": ["string", "null"],
-            "description": "The page's address, the pattern, or the finder's name; null for an import."
+            "description": "The page's address, the pattern, or the finder's name; null for an import and an agent's."
           },
           "status": { "type": "string", "enum": ["valid", "risky", "invalid", "unchecked"] },
           "reason": { "type": "string", "description": "The check that decided the status." },
@@ -7767,11 +7767,11 @@
               },
               "reason": {
                 "type": "string",
-                "description": "The check that decided the status. `imported`: a person gave the address and its domain accepts mail; nobody checked that the mailbox exists. `pattern_match`: made from the company's address pattern, not checked either."
+                "description": "The check that decided the status. `imported`: a person gave the address and its domain accepts mail; nobody checked that the mailbox exists. `given_by_agent`: an agent gave it and no person has confirmed it. `pattern_match`: made from the company's address pattern, not checked either."
               },
               "source": {
                 "type": "string",
-                "enum": ["page", "pattern", "finder", "import", "referral"]
+                "enum": ["page", "pattern", "finder", "import", "agent", "referral"]
               },
               "checkedAt": { "type": "integer" }
             },
@@ -7870,11 +7870,11 @@
                   },
                   "reason": {
                     "type": "string",
-                    "description": "The check that decided the status. `imported`: a person gave the address and its domain accepts mail; nobody checked that the mailbox exists. `pattern_match`: made from the company's address pattern, not checked either."
+                    "description": "The check that decided the status. `imported`: a person gave the address and its domain accepts mail; nobody checked that the mailbox exists. `given_by_agent`: an agent gave it and no person has confirmed it. `pattern_match`: made from the company's address pattern, not checked either."
                   },
                   "source": {
                     "type": "string",
-                    "enum": ["page", "pattern", "finder", "import", "referral"]
+                    "enum": ["page", "pattern", "finder", "import", "agent", "referral"]
                   },
                   "checkedAt": { "type": "integer" }
                 },
@@ -8418,7 +8418,7 @@
           },
           "allowGuessed": {
             "type": "boolean",
-            "description": "Whether a valid address made from the company's address pattern will do; else only one seen on a page, imported or given in a reply."
+            "description": "Whether a valid address made from the company's address pattern will do; else only one seen on a page, imported or given in a reply. One an agent gave never does until a person confirms it."
           },
           "readFirst": {
             "type": "integer",
@@ -8522,7 +8522,7 @@
           },
           "allowGuessed": {
             "type": "boolean",
-            "description": "Whether a valid address made from the company's address pattern will do; else only one seen on a page, imported or given in a reply."
+            "description": "Whether a valid address made from the company's address pattern will do; else only one seen on a page, imported or given in a reply. One an agent gave never does until a person confirms it."
           },
           "readFirst": {
             "type": "integer",
@@ -22023,7 +22023,7 @@
         "operationId": "updateContact",
         "tags": ["contacts"],
         "summary": "Change a contact's name, title, address or time zone",
-        "description": "What is left out stays. A new name or time zone also reaches the sequences they are in, from the next email. A new address is checked, and refused while a sequence is emailing them, when another contact has it, or when they opted out.",
+        "description": "What is left out stays. A new name or time zone also reaches the sequences they are in, from the next email. A new address is checked, and refused while a sequence is emailing them, when another contact has it, or when they opted out. An address an agent gave stays marked as the agent's until a person saves it, changed or not.",
         "x-permission": "campaigns.launch",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [

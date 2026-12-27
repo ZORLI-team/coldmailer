@@ -4,6 +4,10 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ## Unreleased
 
+### Fixed
+
+- Automatic approval no longer trusts an address an agent typed in (CR-243). An address an agent set on a person, or gave in an import, is shown in **Review** as "Given by an agent, not confirmed", and no email to it goes out unread until a person presses **Confirm address** or saves it on the person. You can still approve such an email yourself. Addresses agents gave before this version look the same as yours and stay trusted: check those people if you use automatic approval. API: an address's `source` may be `agent`. Self-hosters: migration `0089_import_by_agent` adds a column.
+
 ### Added
 
 - Approve strong first emails automatically (CR-241). **Settings → Automatic approval** has a checklist, off until an Owner or Admin turns it on. A first email that meets every item is approved without being read: it passed every writing check and nobody changed it, its address is verified and was not guessed, the company's fit score is high enough (80), a person approved the campaign's last 10 emails without a change, and fewer than 25 were approved this way in 24 hours. You choose the numbers. All other emails wait in **Review**, which says which item each one missed. **Turn off and take back** returns every email that has not been sent. Replies always need a person.

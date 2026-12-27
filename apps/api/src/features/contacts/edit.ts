@@ -6,8 +6,9 @@
  *   emails greet them by the first word of the new one.
  * - A changed name or time zone also reaches the sequences they are in now,
  *   so the next email uses it; values someone set for one enrolment stay.
- * - A changed address is one a person gave, so it is checked as an imported
- *   one is, and the old one's check is dropped. It is refused while a
+ * - A changed address is checked as an imported one is, and the old one's
+ *   check is dropped. One an agent gave is kept as the agent's (CR-243) until
+ *   a person confirms it, by saving the same address. It is refused while a
  *   sequence is emailing them (its thread is with the old address), when
  *   another contact has it, when it may not be emailed, and when the old
  *   address or the person opted out: a new address is no way round that.
@@ -43,6 +44,11 @@ export interface ContactChanges {
   readonly title?: string | null | undefined;
   readonly email?: string | undefined;
   readonly timeZone?: string | undefined;
+}
+
+export interface EditOptions {
+  /** A member's agent made the change, not the member. */
+  readonly byAgent: boolean;
 }
 
 export interface EditContext {
@@ -98,13 +104,14 @@ async function addressQueries(
   workspace: ScopedRepository,
   contact: ContactRow,
   address: string,
+  source: "import" | "agent",
 ): Promise<ScopedQuery<unknown>[]> {
   const existing = await emailRowOf(workspace, address);
   const result = await runChecks(
     { mx: memoizedMx(await context.resolver()) },
     {
       address,
-      source: "import",
+      source,
       pattern: "none",
       ...(existing === null ? {} : { last: existing.checks }),
     },
@@ -119,7 +126,7 @@ async function addressQueries(
       contactId: contact.id,
       companyId: contact.companyId,
       domain: address.slice(address.lastIndexOf("@") + 1),
-      source: "import",
+      source,
       sourceDetail: null,
       pattern: null,
       status: result.status,
@@ -171,6 +178,7 @@ export async function editContact(
   workspaceId: Id<"ws">,
   contactId: string,
   changes: ContactChanges,
+  { byAgent }: EditOptions,
 ): Promise<EditedContact> {
   const { runtime, logger } = context;
   const workspace = runtime.db.forWorkspace(workspaceId);
@@ -194,13 +202,26 @@ export async function editContact(
   };
   const live = await liveEnrollments(workspace, contact.id);
   const moved = email !== null && email !== contact.email;
+  const confirms =
+    !byAgent &&
+    !moved &&
+    changes.email !== undefined &&
+    email !== null &&
+    (await emailRowOf(workspace, email))?.source === "agent";
   if (moved) await assertAddressAllowed(context, workspaceId, contact, email, live);
   const edited = { ...contact, ...fields, updatedAt: runtime.now() };
   const uow = workspace.unitOfWork();
   uow.add(workspace.update(contacts, fields, eq(contacts.id, contact.id)));
   for (const query of await enrollmentQueries(workspace, contact, edited, live)) uow.add(query);
-  if (moved)
-    for (const query of await addressQueries(context, workspace, contact, email)) uow.add(query);
+  if (moved || confirms)
+    for (const query of await addressQueries(
+      context,
+      workspace,
+      contact,
+      email,
+      byAgent ? "agent" : "import",
+    ))
+      uow.add(query);
   await uow.commit();
   logger.info("contact edited", {
     contactId: contact.id,

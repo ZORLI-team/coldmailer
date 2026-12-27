@@ -13,6 +13,7 @@ import { CAMPAIGNS_LAUNCH, RESOURCES_READ } from "@ce/core/permissions";
 import { jsonResponse, jsonBody, signInRefusals } from "../../../http/routes/platform/responses.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
+import { AGENT_WRITER, WRITTEN_BY_HEADER } from "../../approval/written.ts";
 import { IMPORT_ERRORS } from "../errors.ts";
 import { previewImport, runImport } from "../importing.ts";
 import type { SkipReason } from "../skip-reasons.ts";
@@ -96,6 +97,7 @@ export const runImportRoute = defineRoute({
         workspaceId: member.workspaceId,
         userId: member.userId,
         correlationId: c.get("correlationId"),
+        byAgent: c.req.header(WRITTEN_BY_HEADER) === AGENT_WRITER,
       },
       c.req.valid("json"),
     );

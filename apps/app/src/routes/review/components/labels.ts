@@ -40,6 +40,7 @@ const STATUS_KEYS: Readonly<Record<string, ReviewWord>> = {
 /** Valid addresses whose mailbox no one checked: only the domain or its pattern was (CR-171). */
 const MAILBOX_UNCHECKED_KEYS: Readonly<Record<string, ReviewWord>> = {
   imported: "review.address.imported",
+  given_by_agent: "review.address.givenByAgent",
   pattern_match: "review.address.patternMatch",
   given_in_reply: "review.address.givenInReply",
 };
@@ -58,6 +59,7 @@ const SOURCE_KEYS: Readonly<Record<string, ReviewWord>> = {
   pattern: "review.address.fromPattern",
   finder: "review.address.fromFinder",
   import: "review.address.fromImport",
+  agent: "review.address.fromAgent",
 };
 
 export function addressSourceKey(source: string): ReviewWord {

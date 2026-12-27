@@ -14,6 +14,7 @@ import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { settingsOf } from "../../../http/routes/settings/service.ts";
 import { signedInUser } from "../../../platform/ownership/http/viewer.ts";
+import { AGENT_WRITER, WRITTEN_BY_HEADER } from "../../approval/written.ts";
 import { contactView } from "../../import/http/views.ts";
 import { runtimeOn } from "../../sequences/deps.ts";
 import { contactsResolver } from "../context.ts";
@@ -32,7 +33,8 @@ export const editContactRoute = defineRoute({
     summary: "Change a contact's name, title, address or time zone",
     description:
       "What is left out stays. A new name or time zone also reaches the sequences they are in, from the next email. " +
-      "A new address is checked, and refused while a sequence is emailing them, when another contact has it, or when they opted out.",
+      "A new address is checked, and refused while a sequence is emailing them, when another contact has it, or when they opted out. " +
+      "An address an agent gave stays marked as the agent's until a person saves it, changed or not.",
     request: {
       params: contactIdParamsSchema,
       body: jsonBody(editContactSchema),
@@ -59,6 +61,7 @@ export const editContactRoute = defineRoute({
       workspaceId,
       c.req.valid("param").id,
       c.req.valid("json"),
+      { byAgent: c.req.header(WRITTEN_BY_HEADER) === AGENT_WRITER },
     );
     const settings = await settingsOf(c).forWorkspace(workspaceId).value(contactFindingSection);
     return c.json(

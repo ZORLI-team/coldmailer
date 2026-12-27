@@ -39,6 +39,7 @@ import { readPage } from "./people.ts";
 import { save, type FindContext, type FindInput, type FindSummary, type Target } from "./save.ts";
 import { isSharedAddress, sharedAddressAmong } from "./shared.ts";
 import type { PersonaTargets } from "./titles.ts";
+import { fromAgents } from "./given.ts";
 import { savedWithoutAddress } from "./unaddressed.ts";
 
 export {
@@ -182,13 +183,13 @@ export async function findContacts(
   const shared = sharedAddressAmong(read.flatMap((page) => page.reading.addresses));
   // Known addresses never checked, or checked too long ago, are checked again with their source.
   const now = runtime.now();
+  const agents = await fromAgents(workspace, known);
   const recheck = known.flatMap((person) => {
     if (person.email === null) return [];
     const row = rows.get(person.email);
     if (row !== undefined && !isStale(row, now)) return [];
-    return [
-      { person, source: row?.source ?? ("import" as const), detail: row?.sourceDetail ?? null },
-    ];
+    const given = agents.has(person.importId) ? ("agent" as const) : ("import" as const);
+    return [{ person, source: row?.source ?? given, detail: row?.sourceDetail ?? null }];
   });
   const deps: CheckDeps = { mx: memoizedMx(context.resolver) };
   return await save(context, input, { known, rows, learned, targets, shared, recheck, deps });

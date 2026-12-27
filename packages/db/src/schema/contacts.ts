@@ -54,8 +54,11 @@ export const contactEmails = sqliteTable(
     companyId: text("company_id").notNull(),
     /** The part after the `@`, lower case. */
     domain: text("domain").notNull(),
-    source: text("source", { enum: ["page", "pattern", "finder", "import", "referral"] }).notNull(),
-    /** The page's address, the pattern, or the finder's id; null for an import. */
+    /** `agent`: a member's agent gave it and no person has confirmed it (CR-243). */
+    source: text("source", {
+      enum: ["page", "pattern", "finder", "import", "agent", "referral"],
+    }).notNull(),
+    /** The page's address, the pattern, or the finder's id; null for an import and an agent's. */
     sourceDetail: text("source_detail"),
     /** The domain's learned pattern when it was checked (`first.last`), or null. */
     pattern: text("pattern"),

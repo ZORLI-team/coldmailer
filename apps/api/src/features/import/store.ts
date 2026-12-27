@@ -34,6 +34,8 @@ export interface ImportRecord {
   readonly fileName: string | null;
   readonly mapping: Record<string, string> | null;
   readonly rows: number;
+  /** A member's agent gave the rows (CR-243). */
+  readonly byAgent: boolean;
 }
 
 export interface SaveContext {
@@ -169,6 +171,7 @@ export async function saveImport(
       fileName: record.fileName,
       mapping: record.mapping,
       rows: record.rows,
+      byAgent: record.byAgent,
       companiesAdded: added.companies,
       contactsAdded: added.contacts,
       ...skipsOf(plan.skipped),

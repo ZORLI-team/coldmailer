@@ -36,7 +36,7 @@ const choices = {
   }),
   allowGuessed: z.boolean().openapi({
     description:
-      "Whether a valid address made from the company's address pattern will do; else only one seen on a page, imported or given in a reply.",
+      "Whether a valid address made from the company's address pattern will do; else only one seen on a page, imported or given in a reply. One an agent gave never does until a person confirms it.",
   }),
   readFirst: z
     .number()
