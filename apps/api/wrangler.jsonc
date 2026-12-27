@@ -34,6 +34,10 @@
   "workers_dev": true,
   "keep_vars": true,
   "observability": { "enabled": true },
+  // CR-242: a request makes many trips to the one D1 database, so it runs
+  // where those are short instead of where the person is. An automatic
+  // deploy may name the region instead (docs/self-hosting/automatic-deploys.md).
+  "placement": { "mode": "smart" },
   "d1_databases": [
     {
       "binding": "DB",

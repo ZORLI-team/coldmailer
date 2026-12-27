@@ -26,6 +26,21 @@ const ID_VARIABLES = /** @type {const} */ ([
   { variable: "SELF_HOST_KV_ID", kind: "kv", label: "KV namespace", shape: /^[0-9a-f]{32}$/ },
 ]);
 
+/** Optional: the cloud region nearest the database, where the API then runs (CR-242). */
+const REGION_VARIABLE = "SELF_HOST_REGION";
+const REGION_SHAPE = /^(aws|gcp|azure):[a-z0-9-]+$/;
+
+/** @param {string | undefined} given */
+function placementIn(given) {
+  const region = given?.trim() ?? "";
+  if (region === "") return {};
+  if (!REGION_SHAPE.test(region))
+    throw new Error(
+      `the build variable ${REGION_VARIABLE} must be a cloud region such as aws:eu-central-1 (docs/self-hosting/automatic-deploys.md)`,
+    );
+  return { placement: { region } };
+}
+
 /**
  * @param {WranglerConfig} api the API's `wrangler.jsonc`
  * @param {Record<string, string | undefined>} env the build's variables
@@ -51,5 +66,8 @@ export function buildApiConfig(api, env) {
       );
     ids.set(`${kind}:${resource.name}`, id);
   }
-  return selfHostApiConfig(api, BUILD_PREFIX, ids);
+  return {
+    ...selfHostApiConfig(api, BUILD_PREFIX, ids),
+    ...placementIn(env[REGION_VARIABLE]),
+  };
 }

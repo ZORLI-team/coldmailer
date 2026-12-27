@@ -45,6 +45,17 @@ describe("CR-162 the API's configuration written during a Cloudflare build", () 
     expect(() => buildApiConfig(api, { ...env, WORKERS_CI_BRANCH: "feature" })).toThrow(/feature/);
   });
 
+  it("CR-242 runs the API near its database, in the region named when there is one", () => {
+    expect(buildApiConfig(api, env)["placement"]).toEqual({ mode: "smart" });
+    expect(buildApiConfig(api, { ...env, SELF_HOST_REGION: "aws:eu-central-1" })).toEqual({
+      ...buildApiConfig(api, env),
+      placement: { region: "aws:eu-central-1" },
+    });
+    expect(() => buildApiConfig(api, { ...env, SELF_HOST_REGION: "nonsense" })).toThrow(
+      /^(?!.*nonsense).*SELF_HOST_REGION/,
+    );
+  });
+
   it("CR-162 the build's deploy command writes the file before it deploys", () => {
     const scripts = /** @type {{ scripts: Record<string, string> }} */ (
       readJson(join(repoRoot, "apps/api/package.json"))
