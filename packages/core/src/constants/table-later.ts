@@ -174,6 +174,9 @@ export const LATER_POLICY_CONSTANTS = Object.freeze({
   PLACE_REFRESH_PARTS_PER_READ: policy(4, "parts", "fixed"),
   PLACE_REFRESH_PARTS_PER_RUN: policy(20, "parts", "fixed"),
   PLACE_REFRESH_WORKSPACES: policy(10, "workspaces", "fixed"),
+  // Changing many rows at once
+  BULK_ROWS_MAX: policy(1000, "rows", "fixed"),
+  BULK_REQUESTS_PER_MINUTE: policy(300, "requests", "fixed"),
   // Budgets
   API_BUNDLE_MAX_KB: policy(3072, "KB compressed", "fixed"),
   APP_INITIAL_JS_MAX_KB: policy(250, "KB gzip", "fixed"),

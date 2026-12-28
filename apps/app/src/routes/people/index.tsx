@@ -59,6 +59,7 @@ function People({ search, total }: { search: PeopleSearch; total: number | undef
   return (
     <PeopleTable
       people={items}
+      pages={pages}
       end={
         <NextPageButton pages={pages} area="companies" total={total}>
           {pew("people.more")}

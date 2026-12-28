@@ -41,6 +41,7 @@
   "http.rate_limited": "That was a lot of tries in a short time. Wait a minute, then try again.",
   "idempotency.in_progress": "This is already being saved. Wait a moment, then reload the page.",
   "idempotency.unanswered": "This may or may not have been saved. Reload the page to see, before you try again.",
+  "import.still_running": "This import is still adding companies. Undo it once it is done.",
   "mailbox.address_unproven": "We sent a 6-digit code to this address. Find that email and enter its code.",
   "mailbox.checks_limited": "Too many check emails were sent in the last hour. Use the code in the latest one, or try again later.",
   "mailbox.not_owner": "Only the person who connected this mailbox can do this.",

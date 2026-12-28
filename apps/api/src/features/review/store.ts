@@ -21,6 +21,7 @@ import {
   eq,
   fitScores,
   inArray,
+  isNull,
   not,
   researchBriefs,
   tasks,
@@ -184,6 +185,18 @@ export async function reviewOf(
   });
   return row ?? null;
 }
+
+/** Keeps a time zone a person gave, never over one that is known by now. */
+export const keepTimeZoneQuery = (
+  workspace: ScopedRepository,
+  contactId: string,
+  timeZone: string,
+): ScopedQuery<unknown> =>
+  workspace.update(
+    contacts,
+    { timeZone },
+    and(eq(contacts.id, contactId), isNull(contacts.timeZone)),
+  );
 
 export function deleteReviewQuery(
   workspace: ScopedRepository,

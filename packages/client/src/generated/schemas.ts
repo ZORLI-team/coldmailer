@@ -2561,6 +2561,15 @@ export type ImportList = {
   items: Import[];
 };
 
+export type UndoneImport = {
+  /** Companies this call archived. */
+  archived: number;
+  /** Still to archive: ask again until this is 0. */
+  left: number;
+  /** Companies a campaign holds or a sequence is emailing; they stay. */
+  inUse: number;
+};
+
 export type CompanyDirectory = {
   /** False while the instance's operator has loaded no company list. */
   ready: boolean;
@@ -3802,6 +3811,8 @@ export type ApproveAngleInput = {
   mailboxId?: string;
   /** The contact's time zone, when it is not stored. */
   timeZone?: string;
+  /** The person says `timeZone` is the contact's: it is saved on them when none is stored. */
+  keepTimeZone?: boolean;
   /** Edited slot texts, by slot name; an edit is recorded. */
   slots?: {
     [key: string]: string;

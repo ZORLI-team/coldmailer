@@ -74,6 +74,11 @@ export const COMPANIES = defineList({
       z.enum(companies.source.enumValues),
       "Only companies that came in this way.",
     ),
+    importId: anyOf(
+      companies.importId,
+      z.string().regex(idPattern("cor")),
+      "Only companies this import added.",
+    ),
     addedSince: since(companies.createdAt, "Added at this time (ms since the epoch) or later."),
     addedUntil: until(companies.createdAt, "Added before this time (ms since the epoch)."),
   },

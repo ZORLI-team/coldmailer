@@ -9,11 +9,14 @@
   "list.shown": "{shown} of {total} shown",
   "list.select": "Select {name}",
   "list.selectAll": "Select all shown",
+  "bulk.selectEvery": "Select all that match, up to {max}",
+  "bulk.reading": "Reading the list: {count} so far",
   "bulk.label": "Selected items",
   "bulk.count": "{count} selected",
   "bulk.some": "{action} ({count})",
   "bulk.clear": "Clear",
   "bulk.working": "{done} of {total} done",
+  "bulk.held": "{done} of {total} done. Waiting up to a minute before going on",
   "bulk.failed": "{count} could not be changed",
   "bulk.failedText": "{names}: {why}",
   "bulk.failedMore": "{names} and {more} more",
@@ -231,6 +234,6 @@
   "transfers.invalidRecipient": "Pick someone who is still a member of this workspace.",
   "sending.problemTitle": "That did not work.",
   "sending.forbidden": "Only workspace admins can change the sending rules.",
-  "sending.overLimit": "A value goes past a limit set for this server. Choose a smaller number, or ask an instance admin.",
+  "sending.overLimit": "A number goes past a limit set for this server. Choose one within the limit, or ask an instance admin to change the limit under Settings, Sending.",
   "sending.invalid": "Check the numbers: the shortest gap cannot be longer than the longest, and the bounce rate is from 0 to 100."
 }

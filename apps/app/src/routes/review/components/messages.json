@@ -279,6 +279,7 @@
   "review.proposal.remove_title": "Stop writing to {value}",
   "review.proposal.remove_disqualifier": "Stop skipping companies that mention {value}",
   "review.approve.timeZoneOwn": "We do not know theirs, so this is your own. Change it if they work somewhere else: the first email goes out in its working hours.",
+  "review.approve.timeZoneKeep": "This is where {name} works: remember it",
   "review.approve.campaignsLoading": "Loading campaigns",
   "review.edit.pending": "Your changes are not saved yet. They go out with the approval."
 }

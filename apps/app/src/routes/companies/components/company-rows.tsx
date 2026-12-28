@@ -91,9 +91,11 @@ function Rows({
 function CompanyBar({
   selection,
   archived,
+  pages,
 }: {
   selection: Selection<CompanySummary>;
   archived: boolean;
+  pages: ReturnType<typeof useCompanyPages>;
 }) {
   const client = useApiClient();
   const { refresh, action } = useArchiveMany("company", archived);
@@ -113,6 +115,7 @@ function CompanyBar({
       nameOf={nameOf}
       area="companies"
       refresh={[...refresh, "listDoNotContact", "listPeople"]}
+      pages={pages}
       actions={archived ? [action] : [doNotContact, action]}
     />
   );
@@ -155,7 +158,7 @@ export function CompanyRows({
           <Rows items={items} selection={may ? selection : null} />
         </TableBody>
       </Table>
-      <CompanyBar selection={selection} archived={archived} />
+      <CompanyBar selection={selection} archived={archived} pages={pages} />
     </>
   );
 }

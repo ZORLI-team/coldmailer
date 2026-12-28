@@ -1,7 +1,7 @@
 // CR-186: the first email in Review as its campaign sends it, in jsdom: its
 // own words around the agent's texts, what no source stands behind, and when
 // it goes out. Fake values only.
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ownTimeZone, timeZoneName } from "../src/lib/time-zones.ts";
@@ -9,6 +9,7 @@ import { API, installNetwork, json } from "./fixtures/fake-api.ts";
 import { violations } from "./fixtures/home-page.ts";
 import { renderAppAt } from "./fixtures/render-app.tsx";
 import {
+  APPROVE,
   DANIEL,
   ITEM,
   QUEUE,
@@ -154,7 +155,7 @@ describe("the email in Review", () => {
 
   it("CR-186 when nobody knows the prospect's time zone, one's own is picked and said to be", async () => {
     const item = reviewItem();
-    installNetwork(
+    const network = installNetwork(
       reviewRoutes({
         [ITEM]: () => json(200, { ...item, contact: { ...item.contact, timeZone: null } }),
       }),
@@ -167,6 +168,17 @@ describe("the email in Review", () => {
     expect(dialog.getByRole("combobox", { name: /time zone/ }).textContent).toBe(
       timeZoneName(ownTimeZone()),
     );
+    // CR-245: a guess is not kept on them; it is once the person says it is right.
+    const keep = dialog.getByRole("checkbox", { name: /^This is where .+ works: remember it$/ });
+    expect(keep.getAttribute("aria-checked")).toBe("false");
+    await userEvent.click(keep);
+    await userEvent.click(dialog.getByRole("button", { name: "Approve and close" }));
+    await waitFor(() => {
+      expect(network.sent(APPROVE)[0]?.body).toMatchObject({
+        timeZone: ownTimeZone(),
+        keepTimeZone: true,
+      });
+    });
   });
 
   it("CR-186 the email reads as its campaign sends it, and as another one would before that is picked", async () => {

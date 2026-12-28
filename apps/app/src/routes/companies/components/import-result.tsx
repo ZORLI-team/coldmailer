@@ -11,6 +11,7 @@ import { formatCount } from "../../../lib/format.ts";
 import { useImportProgress, type ImportResult } from "../queries.ts";
 import { ImportSummary } from "./import-summary.tsx";
 import { cow } from "./messages.ts";
+import { UndoImport } from "./undo-import.tsx";
 
 function Outcome({ result }: { result: ImportResult }) {
   if (result.status === "running")
@@ -66,6 +67,7 @@ export function ImportResultScreen({
         }}
       />
       <div className="ce-app-form__actions">
+        <UndoImport result={result} />
         <Button onClick={onAgain}>{cow("companies.done.again")}</Button>
         <Button asChild variant="primary">
           <Link to={APP_ROUTES.companies}>{cow("companies.done.view")}</Link>

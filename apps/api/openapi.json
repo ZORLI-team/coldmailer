@@ -5437,6 +5437,21 @@
         },
         "required": ["items"]
       },
+      "UndoneImport": {
+        "type": "object",
+        "properties": {
+          "archived": { "type": "integer", "description": "Companies this call archived." },
+          "left": {
+            "type": "integer",
+            "description": "Still to archive: ask again until this is 0."
+          },
+          "inUse": {
+            "type": "integer",
+            "description": "Companies a campaign holds or a sequence is emailing; they stay."
+          }
+        },
+        "required": ["archived", "left", "inUse"]
+      },
       "CompanyDirectory": {
         "type": "object",
         "properties": {
@@ -8137,6 +8152,10 @@
           "timeZone": {
             "type": "string",
             "description": "The contact's time zone, when it is not stored."
+          },
+          "keepTimeZone": {
+            "type": "boolean",
+            "description": "The person says `timeZone` is the contact's: it is saved on them when none is stored."
           },
           "slots": {
             "type": "object",
@@ -17867,6 +17886,24 @@
           },
           {
             "schema": {
+              "anyOf": [
+                { "type": "string", "pattern": "^cor_[0-9A-HJKMNP-TV-Z]{26}$" },
+                {
+                  "type": "array",
+                  "items": { "type": "string", "pattern": "^cor_[0-9A-HJKMNP-TV-Z]{26}$" },
+                  "minItems": 1,
+                  "maxItems": 50
+                }
+              ],
+              "description": "Only companies this import added. Repeat it for any of several."
+            },
+            "required": false,
+            "description": "Only companies this import added. Repeat it for any of several.",
+            "name": "importId",
+            "in": "query"
+          },
+          {
+            "schema": {
               "type": ["integer", "null"],
               "minimum": 0,
               "description": "Added at this time (ms since the epoch) or later."
@@ -19233,6 +19270,56 @@
           },
           "404": {
             "description": "No such import in this workspace (`import.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/imports/{id}/undo": {
+      "post": {
+        "operationId": "undoImport",
+        "tags": ["imports"],
+        "summary": "Archive the companies an import added",
+        "description": "Up to 1000 companies a call; ask again until `left` is 0. They leave the lists, are kept whole and can be restored. People the import added to companies that were there before stay.",
+        "x-permission": "campaigns.launch",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^cor_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What was archived, and what is left or stays.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/UndoneImport" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `campaigns.launch` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such import in this workspace (`import.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The import is not finished (`import.still_running`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

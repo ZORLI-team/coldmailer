@@ -21,6 +21,10 @@ export const approveSchema = z
       .refine(isTimeZone, "an IANA time zone, such as Europe/London")
       .optional()
       .openapi({ description: "The contact's time zone, when it is not stored." }),
+    keepTimeZone: z.boolean().optional().openapi({
+      description:
+        "The person says `timeZone` is the contact's: it is saved on them when none is stored.",
+    }),
     slots: z
       .record(z.string(), z.string().max(ANGLE_SLOT_MAX_CHARACTERS))
       .refine((slots) => Object.keys(slots).length <= ANGLE_SLOTS_MAX, "too many slots")
