@@ -37,6 +37,7 @@ export function domain(overrides: Record<string, unknown> = {}) {
       softBounced: 0,
       complained: 0,
     },
+    blocklists: [{ list: "nordspam", status: "clear" }],
     records: ["mx", "spf", "dkim", "dmarc"].map(pass),
     ...overrides,
   };

@@ -630,6 +630,7 @@ export type SendingDomain = {
   };
   delivery: DomainDelivery;
   records: DnsRecordCheck[];
+  blocklists: DomainBlocklist[];
 };
 
 export type DomainDelivery = {
@@ -667,6 +668,12 @@ export type DnsRecordFix = {
   /** Cloudflare can write it for you. */
   writable: boolean;
 } | null;
+
+export type DomainBlocklist = {
+  list: "nordspam";
+  /** `listed`: the list names the domain as seen in spam. `unknown`: the list did not answer. It never pauses sends. */
+  status: "clear" | "listed" | "unknown";
+};
 
 export type SendingDomainAnswer = {
   domain: SendingDomain;
@@ -1438,6 +1445,42 @@ export type SendTestEmail = {
 
 export type SyncedMailbox = {
   mailbox: MailboxHealth;
+};
+
+export type PlacementTestList = {
+  items: PlacementTest[];
+};
+
+export type PlacementTest = {
+  id: string;
+  /** The mailbox that sent it. */
+  mailboxId: string;
+  subject: string;
+  sentAt: number;
+  /** No copy is waited for any more. */
+  finished: boolean;
+  copies: PlacementCopy[];
+};
+
+export type PlacementCopy = {
+  mailboxId: string;
+  address: string;
+  /** On the sending mailbox's own domain, which often lets its own email through: weak evidence. */
+  sameDomain: boolean;
+  /** `tab`: Gmail's inbox, in a tab such as Promotions. `elsewhere`: archived, filtered or deleted. `missing`: not found in time. `unread`: that mailbox could not be read. */
+  result: "waiting" | "inbox" | "tab" | "spam" | "elsewhere" | "missing" | "unread";
+  resultAt: number | null;
+};
+
+export type StartPlacementTest = {
+  /** Sends one of this sequence's emails; left out, a short message that checks the mailbox. */
+  sequenceId?: string;
+  /** Which of the sequence's emails; the first when left out. */
+  position?: number;
+  /** Fills the email for this contact, with the first email written for them; left out, sample values. The email still goes only to you. */
+  contactId?: string;
+  /** The connected mailboxes to write to; left out, the others you may use, those on other domains first. */
+  to?: string[];
 };
 
 export type SenderDetailsList = {

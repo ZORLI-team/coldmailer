@@ -75,6 +75,8 @@
   "mailboxes.problem.domain": "Its sending domain's checks are not passing, so nothing can be sent. Fix the domain's records first.",
   "mailboxes.problem.noAddress": "Your account has no email address to send the test to.",
   "mailboxes.problem.noStep": "This sequence has no email with that number.",
+  "mailboxes.problem.noPlacement": "Connect another mailbox first. A test needs one to write to, best at another provider.",
+  "mailboxes.problem.placementUnusable": "One of those mailboxes cannot be read now. Reconnect it first.",
   "mailboxes.problem.wait": "This mailbox keeps a gap between emails and a daily cap, and a test counts like any other. It can send again from {retryAt}.",
   "mailboxes.problem.paused": "This mailbox is paused, stopped or signed out. Fix that first.",
   "mailboxes.problem.notReadable": "This mailbox cannot be read now. Reconnect it first.",

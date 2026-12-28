@@ -4,7 +4,7 @@
  * tests answer from a fake zone (`../fixtures/fake-dns.ts`), so no test asks
  * a real resolver.
  */
-export type DnsRecordType = "MX" | "TXT";
+export type DnsRecordType = "A" | "MX" | "TXT";
 
 /**
  * `ok`: the name was resolved; `records` is empty when it has none of that

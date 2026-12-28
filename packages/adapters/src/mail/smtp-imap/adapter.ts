@@ -13,6 +13,7 @@ import { AppError } from "@ce/core/errors";
 import { parseWith } from "@ce/core/validation";
 import { MAIL_ERRORS } from "../contract/errors.ts";
 import { renderMime } from "../contract/mime.ts";
+import type { MailPlaceFinder } from "../contract/placement.ts";
 import type {
   MailboxAdapter,
   MailboxAdapterContext,
@@ -26,11 +27,12 @@ import { append, examine, findFolders, type ImapFolders } from "./imap/mailbox.t
 import { ImapSession } from "./imap/session.ts";
 import type { SmtpImapConfig } from "./manifest.ts";
 import { currentCursor, readChangesFrom, resyncThreads } from "./read.ts";
+import { imapPlaceOf } from "./place.ts";
 import { SmtpSession } from "./smtp/session.ts";
 
 type PasswordCredentials = Extract<MailCredentials, { kind: "password" }>;
 
-export interface SmtpImapMailboxAdapter extends MailboxAdapter {
+export interface SmtpImapMailboxAdapter extends MailboxAdapter, MailPlaceFinder {
   /**
    * Appends a sent message to Sent again, for a send whose receipt has no
    * `providerMessageId` (the copy could not be saved). Pass the receipt's
@@ -132,6 +134,8 @@ export function createSmtpImapAdapter(
     readChanges: (cursor, { limit }) =>
       withImap((session, folders) => readChangesFrom(session, folders, cursor, limit)),
     resync: (threads) => withImap((session, folders) => resyncThreads(session, folders, threads)),
+    placeOf: (messageId) =>
+      withImap((session, folders) => imapPlaceOf(session, folders, messageId)),
     close: () => Promise.resolve(),
     saveSentCopy(input, sentAt) {
       const mail = parseWith(outgoingMailSchema, input, {

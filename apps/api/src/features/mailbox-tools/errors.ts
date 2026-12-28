@@ -30,6 +30,18 @@ export const MAILBOX_TOOL_ERRORS = Object.freeze({
     description:
       "This mailbox's sending is paused or stopped, or it needs reconnecting; fix that on the Mailboxes screen first.",
   }),
+  noPlacementMailbox: defineErrorCode("placement.no_mailbox", {
+    kind: "permanent",
+    status: 409,
+    description:
+      "A placement test needs another connected mailbox to write to. Connect one you own at another provider, such as a personal Gmail or Yahoo address.",
+  }),
+  notPlacementMailbox: defineErrorCode("placement.mailbox_not_usable", {
+    kind: "permanent",
+    status: 422,
+    description:
+      "A placement test goes only to other mailboxes you may use here, and only while they can be read.",
+  }),
   notRead: defineErrorCode("mailbox.not_readable", {
     kind: "permanent",
     status: 409,

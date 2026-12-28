@@ -23,6 +23,8 @@ const TABLES = [
   "calibration_marks",
   "calibrations",
   "auto_approval_rules",
+  "placement_checks",
+  "placement_tests",
   "campaign_mailboxes",
   "campaigns",
   "companies",
@@ -239,6 +241,7 @@ describe("migrations on local D1", () => {
       "0089_import_by_agent.sql",
       "0090_import_companies.sql",
       "0091_scheduled_agents.sql",
+      "0092_placement_tests.sql",
     ]);
   });
 

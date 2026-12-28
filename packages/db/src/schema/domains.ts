@@ -27,11 +27,20 @@ export interface StoredRecordCheck {
   foundOn?: string;
 }
 
+/** What a public list of domains seen in spam says about the domain (CR-252). */
+export interface StoredBlocklistCheck {
+  list: "nordspam";
+  /** `unknown`: the list did not answer, or its own test entry did not come back. */
+  status: "clear" | "listed" | "unknown";
+}
+
 export interface StoredDomainChecks {
   mx: StoredRecordCheck;
   spf: StoredRecordCheck;
   dkim: StoredRecordCheck;
   dmarc: StoredRecordCheck;
+  /** Absent on a check from before CR-252. It never stops sends. */
+  blocklists?: StoredBlocklistCheck[];
 }
 
 export const sendingDomains = sqliteTable(

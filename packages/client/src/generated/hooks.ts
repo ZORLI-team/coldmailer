@@ -401,6 +401,9 @@ export const useListPeople = createQueryHook("listPeople");
 /** The personas you may see: your own and the shared ones: `GET /v1/personas`, needs `resources.read`. */
 export const useListPersonas = createQueryHook("listPersonas");
 
+/** Where a mailbox's placement tests landed: `GET /v1/mailboxes/{id}/placement-tests`, needs `resources.read`. */
+export const useListPlacementTests = createQueryHook("listPlacementTests");
+
 /** List the provider apps this workspace may use: `GET /v1/provider-apps`, needs `settings.read`. */
 export const useListProviderApps = createQueryHook("listProviderApps");
 
@@ -688,6 +691,9 @@ export const useStartLibrarySequence = createMutationHook("startLibrarySequence"
 
 /** Start connecting a Google mailbox: `POST /v1/mailboxes/oauth/start`, needs `mailboxes.connect`. */
 export const useStartMailboxOAuth = createMutationHook("startMailboxOAuth");
+
+/** Test whether a mailbox's email reaches the inbox: `POST /v1/mailboxes/{id}/placement-tests`, needs `mailboxes.connect`. */
+export const useStartPlacementTest = createMutationHook("startPlacementTest");
 
 /** Start a reply draft in a thread that has none; it waits for approval: `POST /v1/threads/{id}/draft`, needs `drafts.approve`. */
 export const useStartThreadDraft = createMutationHook("startThreadDraft");

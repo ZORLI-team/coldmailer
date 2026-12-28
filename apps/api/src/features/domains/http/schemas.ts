@@ -75,6 +75,16 @@ const deliverySchema = z
   })
   .openapi("DomainDelivery");
 
+const blocklistSchema = z
+  .object({
+    list: z.enum(["nordspam"]),
+    status: z.enum(["clear", "listed", "unknown"]).openapi({
+      description:
+        "`listed`: the list names the domain as seen in spam. `unknown`: the list did not answer. It never pauses sends.",
+    }),
+  })
+  .openapi("DomainBlocklist");
+
 export const domainSchema = z
   .object({
     id: z.string(),
@@ -92,6 +102,7 @@ export const domainSchema = z
     mailboxes: z.object({ addresses: z.array(z.string()), max: z.number().int() }),
     delivery: deliverySchema,
     records: z.array(recordSchema),
+    blocklists: z.array(blocklistSchema),
   })
   .openapi("SendingDomain");
 

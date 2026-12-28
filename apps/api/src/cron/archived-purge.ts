@@ -36,6 +36,7 @@ import {
   mailboxAppLinks,
   ne,
   placeMarks,
+  placementChecks,
   sendingDomainRechecks,
   sequenceAddresses,
   settings,
@@ -78,6 +79,7 @@ async function purgeRows(runtime: EventRuntime, workspaceId: Id<"ws">) {
       limit,
       eq(sendingDomainRechecks.domainWorkspaceId, workspaceId),
     ),
+    instance.deleteSome(placementChecks, limit, eq(placementChecks.testWorkspaceId, workspaceId)),
     instance.deleteSome(draftReminders, limit, eq(draftReminders.draftWorkspaceId, workspaceId)),
     instance.deleteSome(
       autoApprovalRules,

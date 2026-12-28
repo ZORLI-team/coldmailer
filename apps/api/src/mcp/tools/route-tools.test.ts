@@ -156,6 +156,7 @@ describe("the route tools", () => {
       "manage_tracking_domain",
       "reject_angle",
       "set_tracking",
+      "test_mailbox",
       "withdraw_reply_draft",
     ]);
     for (const [name, actions] of groups) {

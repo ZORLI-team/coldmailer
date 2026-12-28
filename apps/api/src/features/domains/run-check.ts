@@ -10,6 +10,7 @@ import { createEvent, getEvent, type EventInput } from "@ce/core/events";
 import { eq, sendingDomains } from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
 import type { Change, DomainsContext } from "./context.ts";
+import { checkBlocklists } from "./dns/blocklists.ts";
 import { checkDomain, outcomeOf, type CheckOutcome } from "./dns/checks.ts";
 import { mailboxesOn, selectorsFor } from "./mailboxes.ts";
 import { failedRecords, subjectOf, type CheckTrigger, type DomainStatus } from "./model.ts";
@@ -54,11 +55,11 @@ export async function runCheck(
   const { db } = runtime;
   const workspaceId = change.workspaceId;
   const mailboxes = await mailboxesOn(db, workspaceId, row.domain);
-  const checks = await checkDomain(
-    context.resolver,
-    row.domain,
-    selectorsFor(row.dkimSelector, mailboxes),
-  );
+  const [records, blocklists] = await Promise.all([
+    checkDomain(context.resolver, row.domain, selectorsFor(row.dkimSelector, mailboxes)),
+    checkBlocklists(context.resolver, row.domain),
+  ]);
+  const checks = { ...records, blocklists };
   const outcome = outcomeOf(checks);
   const status = statusAfter(row.status, outcome);
   const now = runtime.now();

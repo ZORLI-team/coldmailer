@@ -48,6 +48,9 @@ export const rawMessageSchema = z.object({
 });
 export type RawMessage = z.infer<typeof rawMessageSchema>;
 
+/** A message without its text: only where Gmail filed it. */
+export const labelledSchema = z.object({ labelIds: z.array(z.string()).optional() });
+
 export const threadSchema = z.object({
   id: z.string().min(1),
   messages: z.array(z.object({ id: z.string().min(1) })).optional(),

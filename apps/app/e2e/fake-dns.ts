@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import type { Stack } from "./stack.ts";
 
 const API_DIR = fileURLToPath(new URL("../../api", import.meta.url));
-const TYPES = { MX: 15, TXT: 16 } as const;
+const TYPES = { A: 1, MX: 15, TXT: 16 } as const;
 type RecordType = keyof typeof TYPES;
 
 export interface FakeDns {
@@ -81,6 +81,7 @@ export function useFakeResolver(stack: Pick<Stack, "statePath">, dns: Pick<FakeD
 
 /** A domain set up as Google Workspace asks: MX, SPF, DKIM (selector `google`) and DMARC. */
 export function passingDomain(dns: FakeDns, domain: string): void {
+  dns.set("test.dbl.nordspam.com", "A", ["127.0.0.2"]);
   dns.set(domain, "MX", ["1 smtp.google.com."]);
   dns.set(domain, "TXT", ["v=spf1 include:_spf.google.com ~all"]);
   dns.set(`google._domainkey.${domain}`, "TXT", ["v=DKIM1; k=rsa; p=MIIBIjANfake"]);

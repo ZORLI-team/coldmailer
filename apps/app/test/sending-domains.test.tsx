@@ -260,6 +260,21 @@ describe("the sending domains screen", () => {
     expect(screen.queryByRole("region", { name: "What to fix" })).toBeNull();
   });
 
+  it("CR-252 says which domain a blocklist names, and which could not be checked", async () => {
+    const listed = domain({ blocklists: [{ list: "nordspam", status: "listed" }] });
+    const silent = { ...FAILING, blocklists: [{ list: "nordspam", status: "unknown" }] };
+    installNetwork(routes({ [LIST]: () => json(200, list({ items: [listed, silent] })) }));
+    renderAppAt("/mailboxes/domains");
+    expect(await screen.findByText("getbrightside.example is on a blocklist.")).toBeTruthy();
+    const section = within(screen.getByRole("region", { name: "Blocklists" }));
+    const rowOf = (name: RegExp) => within(section.getByRole("row", { name }));
+    expect(rowOf(/^getbrightside/).getByText("Listed")).toBeTruthy();
+    expect(rowOf(/^trybrightside/).getByText("No answer")).toBeTruthy();
+    expect(
+      section.getByRole("link", { name: "Open the Spamhaus checker" }).getAttribute("href"),
+    ).toBe("https://check.spamhaus.org/");
+  });
+
   it("CL-UI-04 shows loading, the empty state, and a problem when the domains cannot load", async () => {
     const network = installNetwork(
       routes({ [LIST]: () => json(200, list({ items: [], suggestions: [] })) }),

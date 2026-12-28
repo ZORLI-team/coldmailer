@@ -11,21 +11,26 @@
 import {
   useChangeResourceScope,
   useGetMailboxHealth,
+  useListPlacementTests,
   useListSignatures,
   usePauseMailboxSends,
   useResumeMailboxSends,
   useSaveBounceLimits,
   useSaveSignature,
   useSendTestEmail,
+  useStartPlacementTest,
   useSyncMailbox,
   type Schemas,
 } from "@ce/client";
+import { PLACEMENT_CHECK_MINUTES } from "@ce/core/constants";
+import { MS_PER_MINUTE } from "@ce/core/time";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEverySequence } from "../../../lib/every-page.ts";
 import { useWorkspaceChosen } from "../../../lib/workspace-chosen.ts";
 import { useRefresh } from "../../../lib/refresh.ts";
 
 export type MailboxHealth = Schemas.MailboxHealth;
+export type PlacementTest = Schemas.PlacementTest;
 export type SendingDomain = Schemas.SendingDomain;
 
 export function useMailboxHealth() {
@@ -74,6 +79,27 @@ export function useTestEmail() {
   const queryClient = useQueryClient();
   return useSendTestEmail({
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["getMailboxHealth"] }),
+  });
+}
+
+/** A mailbox's placement tests (CR-252), read again while one still waits for a copy. */
+export function usePlacementTests(mailboxId: string) {
+  return useListPlacementTests(
+    { path: { id: mailboxId } },
+    {
+      enabled: useWorkspaceChosen(),
+      refetchInterval: ({ state }) =>
+        state.data?.items.some((test) => !test.finished) === true
+          ? (PLACEMENT_CHECK_MINUTES * MS_PER_MINUTE) / 2
+          : false,
+    },
+  );
+}
+
+/** A placement test counts as one of today's sends too. */
+export function usePlacementStart() {
+  return useStartPlacementTest({
+    onSuccess: useRefresh("listPlacementTests", "getMailboxHealth"),
   });
 }
 

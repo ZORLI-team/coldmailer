@@ -277,3 +277,13 @@ Find companies searches a copy of Overture Maps Places that the instance's opera
 Why: the owner asked for a built-in way to find companies; open data gives one without a new outside service.
 
 People Data Labs' free company list (CC BY 4.0) is the second source, for industry and company size (CR-198). The owner chose this on 2026-12-25. It is optional, and the operator downloads it, because its form asks them to accept a policy.
+
+## D-029 Blocklists: NordSpam by itself, Spamhaus by hand
+
+**Status:** default, pending review (2026-12-27, CR-252)
+
+Each sending domain is looked up on NordSpam's domain blocklist when its DNS records are checked. The lookup goes through the instance's DNS resolver, needs no key or account, and tells the list only the domain's name. NordSpam allows [free commercial use](https://www.nordspam.com/usage/) up to 10,000 queries a day; a check asks for three names, two of which are the same for every domain.
+
+Not asked, because their free terms rule out a product like this one: Spamhaus (its [free service](https://www.spamhaus.com/terms-of-use-fair-use-policy-for-free-data-query-service/) is for non-commercial use), [SURBL](https://surbl.org/usage-policy) (not in fee-charging products) and [URIBL](https://uribl.com/datafeed_faq.shtml) (commercial services need a data feed). The Sending domains screen links to Spamhaus's own checker instead. The owner chose on 2026-12-27 to add no paid check.
+
+Why: a listing is a reason for spam placement that no bounce explains. NordSpam is small, so a clear answer proves little; the screen says so, and a listing never pauses sends.

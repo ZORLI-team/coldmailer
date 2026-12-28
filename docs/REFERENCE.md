@@ -194,6 +194,24 @@ A provider's sending limit (5.4.5) is about the mailbox, so it stops no one's se
 
 Mailboxes, Sending domains shows each domain's counts over DOMAIN_DELIVERY_WINDOW_DAYS. It shows no spam rate: Gmail sends no complaint reports, so a rate made from the reports received would look better than the truth. Gmail's own rate is in [Google Postmaster Tools](https://postmaster.google.com/), and covers personal Gmail addresses only. Yahoo sends reports for each domain enrolled in its [Complaint Feedback Loop](https://senders.yahooinc.com/complaint-feedback-loop); the reporting address must be a mailbox connected to the workspace.
 
+### Where email lands (CR-252)
+
+The table above is about email that already went wrong. Two checks look earlier, and neither pauses anything:
+
+- **Placement test.** A person, or their agent, sends one email from a mailbox to up to PLACEMENT_MAILBOXES_MAX other mailboxes connected in the workspace that they may use, those on other domains first. It takes one of the mailbox's sends for the day and counts in no result. The `placement_checks` job then looks for it by its Message-ID in each mailbox every PLACEMENT_CHECK_MINUTES, for up to PLACEMENT_WAIT_MINUTES.
+
+  | Result      | Meaning |
+  | ----------- | ------- |
+  | `inbox`     | In the inbox; in Gmail, its Primary tab |
+  | `tab`       | In Gmail's inbox, under another tab such as Promotions. Gmail read over IMAP does not say, and answers `inbox` |
+  | `spam`      | In the spam or junk folder |
+  | `elsewhere` | Gmail only: archived, filtered or deleted |
+  | `missing`   | Not found in time: refused, held back, filed in another IMAP folder, or given a new Message-ID by the mail service |
+  | `unread`    | The mailbox itself could not be read |
+
+  It says how those mailboxes treat the email, not how everyone's will: the copies share one To line, carry no unsubscribe link or headers, and a mailbox on the sender's own domain (`sameDomain`) is weak evidence.
+- **Blocklist.** With the DNS checks, each sending domain is looked up on NordSpam's domain list (D-029): `listed`, `clear`, or `unknown` when the list does not answer its own test entries as it should. Spamhaus is a link for a person to open.
+
 ## Unified inbox query
 
 One D1 query over the member's visible mailbox ids (cached VISIBLE_MAILBOX_CACHE_SECONDS), newest activity first, INBOX_PAGE_SIZE per page, keyset paging on (last_activity_at, id). Filter counts come from event-maintained counters. Search: FTS5 over subject, participants and cleaned body; operators from:, to:, mailbox:, company: become filters. Live updates through the WorkspaceLive Durable Object, filtered by visibility.

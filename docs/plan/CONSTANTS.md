@@ -515,6 +515,16 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `BULK_ROWS_MAX`            | `1000` | rows     | fixed | Most rows **Select all that match** ticks in a list: each is read and shown before it is changed (CR-247). |
 | `BULK_REQUESTS_PER_MINUTE` | `300`  | requests | fixed | Rows the app changes a minute once there are more than this many: half of API_RATE_LIMIT_REQUESTS, so the person's other screens still load (CR-248). |
 
+## Inbox placement
+
+| Name                        | Value | Unit      | Scope | Meaning |
+| --------------------------- | ----- | --------- | ----- | ------- |
+| `PLACEMENT_MAILBOXES_MAX`   | `5`   | mailboxes | fixed | Most mailboxes one placement test writes to (CR-252). |
+| `PLACEMENT_CHECK_MINUTES`   | `2`   | minutes   | fixed | How long after sending, and how often, a placement test looks for its email (CR-252). |
+| `PLACEMENT_WAIT_MINUTES`    | `30`  | minutes   | fixed | After this, a copy not found is answered as not found (CR-252). |
+| `PLACEMENT_TESTS_PER_SWEEP` | `3`   | tests     | fixed | Most placement tests one run of the every-minute job looks at (CR-252). |
+| `PLACEMENT_TESTS_KEPT`      | `10`  | tests     | fixed | How many of a mailbox's placement tests are kept; older ones are deleted (CR-252). |
+
 ## Budgets
 
 | Name                    | Value  | Unit          | Scope | Meaning                        |

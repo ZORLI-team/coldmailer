@@ -15,7 +15,7 @@ export const DEFAULT_DOH_URL = "https://cloudflare-dns.com/dns-query";
 /** DNS response codes (RFC 1035) and record type numbers. */
 const NOERROR = 0;
 const NXDOMAIN = 3;
-const TYPE_NUMBERS: Readonly<Record<DnsRecordType, number>> = { MX: 15, TXT: 16 };
+const TYPE_NUMBERS: Readonly<Record<DnsRecordType, number>> = { A: 1, MX: 15, TXT: 16 };
 
 const answerSchema = z.object({
   Status: z.number().int(),

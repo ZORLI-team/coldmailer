@@ -55,6 +55,8 @@ export const PRIVATE_CONTENT_COLUMNS: Readonly<Record<string, ContentColumns>> =
     columns: ["title", "details", "rewrite", "answers", "agentNote", "personNote"],
   },
   task_history: { by: "mailboxId", columns: ["note", "answers"] },
+  // CR-252: the test email's subject, and which mailboxes it went to.
+  placement_tests: { by: "mailboxId", columns: ["subject", "copies"] },
 });
 
 /** Tables whose rows name a mailbox and hold nothing of its mail (CR-223); a new one is listed here or above. */

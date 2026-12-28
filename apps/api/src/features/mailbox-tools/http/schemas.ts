@@ -53,32 +53,44 @@ export const saveSignatureSchema = z
   })
   .openapi("SaveSignature");
 
-export const testEmailSchema = z
-  .strictObject({
-    sequenceId: z.string().regex(idPattern("seq")).optional().openapi({
-      description:
-        "Sends one of this sequence's emails; left out, a short message that checks the mailbox.",
-    }),
-    position: z
-      .number()
-      .int()
-      .positive()
-      .optional()
-      .openapi({ description: "Which of the sequence's emails; the first when left out." }),
-    contactId: z.string().regex(idPattern("ct")).optional().openapi({
-      description:
-        "Fills the email for this contact, with the first email written for them; left out, sample values. The email still goes only to you.",
-    }),
-  })
-  .refine((body) => body.sequenceId !== undefined || body.position === undefined, {
-    error: "name the sequence the position is in",
-    path: ["position"],
-  })
-  .refine((body) => body.sequenceId !== undefined || body.contactId === undefined, {
-    error: "name the sequence to fill for the contact",
-    path: ["contactId"],
-  })
-  .openapi("SendTestEmail");
+/** Which email a test sends: a short check, or one of a sequence's. */
+export const testContentShape = {
+  sequenceId: z.string().regex(idPattern("seq")).optional().openapi({
+    description:
+      "Sends one of this sequence's emails; left out, a short message that checks the mailbox.",
+  }),
+  position: z
+    .number()
+    .int()
+    .positive()
+    .optional()
+    .openapi({ description: "Which of the sequence's emails; the first when left out." }),
+  contactId: z.string().regex(idPattern("ct")).optional().openapi({
+    description:
+      "Fills the email for this contact, with the first email written for them; left out, sample values. The email still goes only to you.",
+  }),
+};
+
+type TestContentBody = {
+  sequenceId?: string | undefined;
+  position?: number | undefined;
+  contactId?: string | undefined;
+};
+
+export const testContentRules = <Schema extends z.ZodType<TestContentBody>>(schema: Schema) =>
+  schema
+    .refine((body) => body.sequenceId !== undefined || body.position === undefined, {
+      error: "name the sequence the position is in",
+      path: ["position"],
+    })
+    .refine((body) => body.sequenceId !== undefined || body.contactId === undefined, {
+      error: "name the sequence to fill for the contact",
+      path: ["contactId"],
+    });
+
+export const testEmailSchema = testContentRules(z.strictObject(testContentShape)).openapi(
+  "SendTestEmail",
+);
 
 export const testEmailSentSchema = z
   .object({

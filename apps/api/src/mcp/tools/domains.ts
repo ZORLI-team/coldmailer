@@ -19,7 +19,7 @@ export const listSendingDomainsTool = defineOutreachTool({
   name: "list_domains",
   title: "List sending domains",
   description:
-    "Lists the workspace's sending domains with each DNS record's check (MX, SPF, DKIM, DMARC: found, expected, passing), whether its mailboxes may send, and domains of connected mailboxes not added yet.",
+    "Lists the workspace's sending domains with each DNS record's check (MX, SPF, DKIM, DMARC: found, expected, passing), whether its mailboxes may send, whether the NordSpam blocklist names it (Spamhaus is not asked), and domains of connected mailboxes not added yet.",
   access: "read",
   input: z.object({ workspaceId: workspaceField }),
   run: async (_input, api) => linked(await api.get("/v1/domains"), api.appUrl(APP_PATHS.domains)),
