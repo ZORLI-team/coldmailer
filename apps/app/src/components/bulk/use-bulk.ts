@@ -6,6 +6,7 @@ import { useRefresh } from "../../lib/refresh.ts";
 import type { Selection } from "../../lib/selection.ts";
 import { t } from "../../messages/index.ts";
 import { genericProblem, problemText } from "../problem/api-problem.tsx";
+import { paced } from "./pace.ts";
 import type { ProblemArea } from "../problem/problems.ts";
 
 /** Requests at once: quick for a page of rows, and far from the API's limit. */
@@ -45,6 +46,8 @@ export function useBulk<Row>({
   refresh: readonly string[];
 }) {
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  /** The API's limit holds the rows up for a moment (CR-248). */
+  const [held, setHeld] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
   const readAgain = useRefresh(...refresh);
 
@@ -54,12 +57,14 @@ export function useBulk<Row>({
     /** The rows refused, by why. */
     const reasons = new Map<string, string[]>();
     let finished = 0;
+    const inTurn = paced(rows.length, setHeld);
     setFailure(null);
     setProgress({ done: 0, total: rows.length });
     const work = async () => {
       for (let row = waiting.shift(); row !== undefined; row = waiting.shift()) {
         try {
-          await run(row);
+          const each = row;
+          await inTurn(() => run(each));
         } catch (error) {
           failed.push(row);
           const reason = !isApiError(error)
@@ -89,6 +94,7 @@ export function useBulk<Row>({
   return {
     start,
     progress,
+    held,
     failure,
     forget: () => {
       setFailure(null);

@@ -16,6 +16,7 @@
   "bulk.some": "{action} ({count})",
   "bulk.clear": "Clear",
   "bulk.working": "{done} of {total} done",
+  "bulk.held": "{done} of {total} done. Waiting up to a minute before going on",
   "bulk.failed": "{count} could not be changed",
   "bulk.failedText": "{names}: {why}",
   "bulk.failedMore": "{names} and {more} more",

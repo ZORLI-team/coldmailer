@@ -510,9 +510,10 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 
 ## Changing many rows at once
 
-| Name            | Value  | Unit | Scope | Meaning |
-| --------------- | ------ | ---- | ----- | ------- |
-| `BULK_ROWS_MAX` | `1000` | rows | fixed | Most rows **Select all that match** ticks in a list: each is read and shown before it is changed (CR-247). |
+| Name                       | Value  | Unit     | Scope | Meaning |
+| -------------------------- | ------ | -------- | ----- | ------- |
+| `BULK_ROWS_MAX`            | `1000` | rows     | fixed | Most rows **Select all that match** ticks in a list: each is read and shown before it is changed (CR-247). |
+| `BULK_REQUESTS_PER_MINUTE` | `300`  | requests | fixed | Rows the app changes a minute once there are more than this many: half of API_RATE_LIMIT_REQUESTS, so the person's other screens still load (CR-248). |
 
 ## Budgets
 

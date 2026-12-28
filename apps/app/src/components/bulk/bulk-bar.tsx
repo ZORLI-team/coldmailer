@@ -133,7 +133,7 @@ export function BulkBar<Row>({
 }: BulkBarProps<Row>) {
   const { picked, rows, toggleAll } = selection;
   const [asking, setAsking] = useState<Asking<Row> | null>(null);
-  const { start, progress, failure, forget } = useBulk({ selection, nameOf, area, refresh });
+  const { start, progress, held, failure, forget } = useBulk({ selection, nameOf, area, refresh });
   const busy = progress !== null;
   if (picked.length === 0 && !busy && failure === null) return null;
   const question = asking?.change.confirm?.(asking.rows.length);
@@ -152,7 +152,11 @@ export function BulkBar<Row>({
       {picked.length === 0 && !busy ? null : (
         <DataTableBulkActions
           label={t("bulk.label")}
-          count={busy ? t("bulk.working", progress) : t("bulk.count", { count: picked.length })}
+          count={
+            busy
+              ? t(held ? "bulk.held" : "bulk.working", progress)
+              : t("bulk.count", { count: picked.length })
+          }
         >
           {picked.length === rows.length ? null : (
             <DataTableBulkAction
