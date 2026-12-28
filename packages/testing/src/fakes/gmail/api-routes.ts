@@ -131,10 +131,14 @@ export function apiRoutes(core: GmailCore): Hono<{ Variables: { account: GmailAc
   app.get("/gmail/v1/users/:user/messages", read, (c) => {
     const account = c.get("account");
     const labels = c.req.queries("labelIds") ?? [];
+    // As Gmail does: spam and trash are left out unless they are asked for.
+    const everywhere = c.req.query("includeSpamTrash") === "true";
+    const hidden = (m: GmailMessage) => m.labelIds.has("SPAM") || m.labelIds.has("TRASH");
     const msgId = /rfc822msgid:\s*(\S+)/i.exec(c.req.query("q") ?? "")?.[1];
     const wanted = msgId === undefined ? null : msgId.startsWith("<") ? msgId : `<${msgId}>`;
     const matches = [...account.messages]
       .reverse()
+      .filter((m) => everywhere || !hidden(m))
       .filter((m) => labels.every((label) => m.labelIds.has(label)))
       .filter((m) => wanted === null || m.headers.messageId === wanted);
     const { page, nextPageToken } = pageOf(matches, c);

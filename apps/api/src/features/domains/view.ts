@@ -5,6 +5,7 @@
  * MAX_MAILBOXES_PER_DOMAIN, and whether its sends are paused.
  */
 import { MAX_MAILBOXES_PER_DOMAIN } from "@ce/core/constants";
+import type { StoredBlocklistCheck } from "@ce/db";
 import type { DomainDelivery } from "../deliverability/by-domain.ts";
 import type { DomainMailbox } from "./mailboxes.ts";
 import {
@@ -40,6 +41,8 @@ export interface DomainView {
   delivery: DomainDelivery;
   /** In the order MX, SPF, DKIM, DMARC; empty before the first check. */
   records: RecordView[];
+  /** What public lists of domains seen in spam say (CR-252); empty before a check asked them. */
+  blocklists: StoredBlocklistCheck[];
 }
 
 function recordOf(
@@ -76,5 +79,6 @@ export function viewOf(
     delivery,
     records:
       checks === null ? [] : DNS_RECORDS.map((kind) => recordOf(kind, row, checks, mailboxes)),
+    blocklists: checks?.blocklists ?? [],
   };
 }

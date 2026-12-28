@@ -74,6 +74,7 @@ export function sendingDomain(overrides: Record<string, unknown> = {}) {
       softBounced: 0,
       complained: 0,
     },
+    blocklists: [],
     records: [],
     ...overrides,
   };

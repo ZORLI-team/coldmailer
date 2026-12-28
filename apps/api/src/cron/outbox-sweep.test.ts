@@ -101,6 +101,7 @@ describe("the outbox sweeper", () => {
       "alert_check",
       "outbox_sweep",
       "domain_recheck",
+      "placement_checks",
       "approval_reminders",
       "auto_approval",
       "follow_ups",

@@ -8,7 +8,7 @@
  */
 import { createFakeCloudflare, type FakeCloudflare } from "./fake-cloudflare.ts";
 
-const TYPES = { MX: 15, TXT: 16 } as const;
+const TYPES = { A: 1, MX: 15, TXT: 16 } as const;
 type RecordType = keyof typeof TYPES;
 
 export interface FakeDns {
@@ -90,6 +90,11 @@ export function createFakeDns(): FakeDns {
     },
   };
   return fake;
+}
+
+/** NordSpam answering, as its test entries show, with `listed` on it (CR-252). */
+export function nordspamAnswers(dns: FakeDns, ...listed: string[]): void {
+  for (const name of ["test", ...listed]) dns.set(`${name}.dbl.nordspam.com`, "A", ["127.0.0.2"]);
 }
 
 /** A domain set up as Google Workspace asks: MX, SPF, DKIM (selector `google`) and DMARC. */

@@ -17,6 +17,10 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- See whether your email reaches the inbox (CR-252). In a mailbox's menu, **Test inbox placement** sends one email, a short one or one of a sequence's, to up to 5 other mailboxes connected here, and shows whether each copy landed in the inbox, another Gmail tab or spam. Connect a mailbox of your own at Gmail, Yahoo or another provider to test that provider. It counts as one of the mailbox's sends that day.
+  - Sending domains are looked up on the NordSpam blocklist when their DNS records are checked, every day. A listing is shown and never pauses a mailbox. Spamhaus, which does not allow free automatic checks for business use, is a link.
+  - API: `GET` and `POST /v1/mailboxes/{id}/placement-tests`; a sending domain answers `blocklists`. Agent tools: `email_yourself_a_test` is now an action of `test_mailbox`, beside `start_placement` and `list_placement`; reconnect an agent that keeps the old name.
+  - Self-hosters: migration `0092_placement_tests` adds two tables, and a new job runs every minute while a test is open. The DNS resolver is now also asked for names under `dbl.nordspam.com`. No new resource, permission or console step.
 - Keep your agent running (CR-253). **Connect an agent** now says how to start your agent on a schedule in Claude, ChatGPT, Cursor or another app, with the prompt each run starts from, and shows when a scheduled run was last here. Home has a step for it after **Import companies**, so a workspace whose agent only ran by hand has one step left. When work waits, **Tasks** leads to the schedule.
   - The schedule is in your AI app and each run counts toward your plan there. Nothing about approval changes: a person still approves what a prospect would see.
   - Agents send `scheduled` with their first `do_tasks` call of a scheduled run. API: `scheduled` on `POST /v1/tasks/next` and on each agent of `GET /v1/task-agents`, which also answers `lastScheduledAt`. If your agent's app remembers a server's tools, reconnect it once.

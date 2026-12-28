@@ -177,6 +177,63 @@ describe("a test email to yourself", () => {
   });
 });
 
+describe("a placement test", () => {
+  const PLACEMENT = `${API}/v1/mailboxes/${SAM.id}/placement-tests`;
+  const copy = (address: string, result: string, sameDomain = false) => ({
+    mailboxId: `mbx_${address}`,
+    address,
+    sameDomain,
+    result,
+    resultAt: result === "waiting" ? null : 2,
+  });
+  const placement = (copies: ReturnType<typeof copy>[]) => ({
+    id: "plt_01JD0000000000000000000001",
+    mailboxId: SAM.id,
+    subject: "A question about invoices",
+    sentAt: 1,
+    finished: copies.every((each) => each.result !== "waiting"),
+    copies,
+  });
+
+  it("CR-252 sends one, then shows where each copy landed and what to do about spam", async () => {
+    const network = installNetwork(
+      routes({
+        [`GET ${PLACEMENT}`]: () => json(200, { items: [] }),
+        [`POST ${PLACEMENT}`]: () => apiError(409, "placement.no_mailbox"),
+      }),
+    );
+    renderAppAt("/mailboxes");
+    await choose("Test inbox placement");
+    const dialog = within(
+      await screen.findByRole("dialog", {
+        name: "Where does email from sam@trybrightside.example land?",
+      }),
+    );
+    expect(dialog.queryByRole("textbox")).toBeNull();
+    await userEvent.click(dialog.getByRole("button", { name: "Send placement test" }));
+    await dialog.findByText(/Connect another mailbox first\./);
+    const landed = placement([
+      copy("me@gmail.example", "spam"),
+      copy("alex@trybrightside.example", "inbox", true),
+    ]);
+    network.routes[`POST ${PLACEMENT}`] = () => json(201, landed);
+    network.routes[`GET ${PLACEMENT}`] = () => json(200, { items: [landed] });
+    await userEvent.click(await dialog.findByRole("radio", { name: "Agency finance leads" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Send placement test" }));
+    const spam = within(await dialog.findByRole("row", { name: /me@gmail\.example/ }));
+    expect(spam.getByText("Spam")).toBeTruthy();
+    const own = within(dialog.getByRole("row", { name: /alex@trybrightside\.example/ }));
+    expect(own.getByText("Inbox")).toBeTruthy();
+    expect(own.getByText(/^Same domain/)).toBeTruthy();
+    expect(dialog.getByText(/At least one copy went to spam/)).toBeTruthy();
+    expect(await violations()).toEqual([]);
+    expect(network.sent(`POST ${PLACEMENT}`)[1]?.body).toEqual({
+      sequenceId: SEQUENCE_ID,
+      position: 1,
+    });
+  });
+});
+
 describe("checking for new mail now", () => {
   it("CR-163 reads the mailbox, and says when it could not", async () => {
     const network = installNetwork(routes({ [SYNC]: () => json(200, { mailbox: SAM }) }));

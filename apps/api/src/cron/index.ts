@@ -20,6 +20,7 @@ import { exportExpirer } from "../features/data-rights/index.ts";
 import { refreshStalePlaces } from "../features/places/index.ts";
 import { approveStrongEmails } from "../features/review/index.ts";
 import { recheckSendingDomains } from "../features/domains/index.ts";
+import { checkPlacementTests } from "../features/mailbox-tools/index.ts";
 import { unattendedJob, wakeTasks } from "../features/tasks/index.ts";
 import { checkTrackingDomains } from "../features/tracking-domains/index.ts";
 import { purgeExpiredTracking } from "../features/tracking/index.ts";
@@ -46,6 +47,8 @@ const JOBS: readonly { name: string; everySeconds: number; job: CronJob }[] = [
   { name: "outbox_sweep", everySeconds: OUTBOX_SWEEP_SECONDS, job: sweepOutbox },
   // The daily DNS recheck of sending domains (AC-F022-2) takes the due ones each minute.
   { name: "domain_recheck", everySeconds: SECONDS_PER_MINUTE, job: recheckSendingDomains },
+  // Placement tests (CR-252): where the copies of the due ones landed, each minute.
+  { name: "placement_checks", everySeconds: SECONDS_PER_MINUTE, job: checkPlacementTests },
   // Approval reminders and escalations (AC-F030-4) take the due drafts each minute.
   { name: "approval_reminders", everySeconds: SECONDS_PER_MINUTE, job: remindApprovers },
   // First emails that meet every item of a workspace's checklist (CR-241): the due workspaces, each minute.

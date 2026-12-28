@@ -2001,6 +2001,21 @@ export interface Operations {
     output: Schemas.PersonaPage;
     errorStatus: 401 | 403;
   };
+  /** Where a mailbox's placement tests landed: `GET /v1/mailboxes/{id}/placement-tests`, needs `resources.read`. */
+  listPlacementTests: {
+    input: {
+      path: {
+        id: string;
+      };
+      query?: {
+        /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
+        fields?: ("id" | "mailboxId" | "subject" | "sentAt" | "finished" | "copies")[];
+      };
+    };
+    inputRequired: true;
+    output: Schemas.PlacementTestList;
+    errorStatus: 401 | 403 | 404;
+  };
   /** List the provider apps this workspace may use: `GET /v1/provider-apps`, needs `settings.read`. */
   listProviderApps: {
     input: Record<string, never>;
@@ -2176,6 +2191,7 @@ export interface Operations {
           | "mailboxes"
           | "delivery"
           | "records"
+          | "blocklists"
         )[];
       };
     };
@@ -3491,6 +3507,18 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.MailboxAuthorization;
     errorStatus: 400 | 401 | 403 | 404 | 422 | 503;
+  };
+  /** Test whether a mailbox's email reaches the inbox: `POST /v1/mailboxes/{id}/placement-tests`, needs `mailboxes.connect`. */
+  startPlacementTest: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.StartPlacementTest;
+    };
+    inputRequired: true;
+    output: Schemas.PlacementTest;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 422 | 502;
   };
   /** Start a reply draft in a thread that has none; it waits for approval: `POST /v1/threads/{id}/draft`, needs `drafts.approve`. */
   startThreadDraft: {
@@ -5372,6 +5400,17 @@ export const operations = {
     permission: "resources.read",
     recentSignIn: false,
   },
+  listPlacementTests: {
+    method: "GET",
+    path: "/v1/mailboxes/{id}/placement-tests",
+    pathParams: ["id"],
+    queryParams: ["fields"],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
   listProviderApps: {
     method: "GET",
     path: "/v1/provider-apps",
@@ -6466,6 +6505,17 @@ export const operations = {
     headerParams: [],
     body: true,
     successStatus: 200,
+    permission: "mailboxes.connect",
+    recentSignIn: false,
+  },
+  startPlacementTest: {
+    method: "POST",
+    path: "/v1/mailboxes/{id}/placement-tests",
+    pathParams: ["id"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 201,
     permission: "mailboxes.connect",
     recentSignIn: false,
   },

@@ -40,8 +40,12 @@ const OLDER_EVENTS = {
   name: "get_older_events",
   title: "List the files of older events, or read the events in one",
 };
-const TEST_NOTE =
-  "Sends one email to you, at the address you sign in with; sends no email to anyone else.";
+// CR-252: the test email of CR-163 and placement tests share one tool, within MCP_TOOLS_MAX.
+const TEST_MAILBOX = {
+  name: "test_mailbox",
+  title:
+    "Email yourself a test from a mailbox, or test whether its email reaches the inbox or spam (results take 2 to 30 minutes). Each sends one email, only to you or to mailboxes connected here",
+};
 
 export { resumesSending, SENDING_PAUSE_SECTION } from "./person-changes.ts";
 
@@ -94,10 +98,15 @@ export const WORKSPACE_DECISIONS: Readonly<Record<string, AgentDecision>> = Obje
   listSenderDetails: read({ group: action(SIGNATURE, "list_sender_details") }),
   saveSenderDetails: write(MAILBOXES, { group: action(SIGNATURE, "save_sender_details") }),
   sendTestEmail: write(MAILBOXES, {
-    name: "email_yourself_a_test",
-    note: TEST_NOTE,
+    group: action(TEST_MAILBOX, "email_yourself"),
     openWorld: true,
   }),
+  // CR-252: where a mailbox's email lands, tested on the person's own mailboxes.
+  startPlacementTest: write(MAILBOXES, {
+    group: action(TEST_MAILBOX, "start_placement"),
+    openWorld: true,
+  }),
+  listPlacementTests: read({ group: action(TEST_MAILBOX, "list_placement") }),
   syncMailbox: write(MAILBOXES, { name: "sync_mailbox" }),
   // Sending domains (T-028).
   listSendingDomains: tool("read", "list_domains"),

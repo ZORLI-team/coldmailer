@@ -5,4 +5,5 @@
  */
 export * from "./errors.ts";
 export * from "./mime.ts";
+export * from "./placement.ts";
 export * from "./types.ts";

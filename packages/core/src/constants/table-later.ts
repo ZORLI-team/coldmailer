@@ -177,6 +177,12 @@ export const LATER_POLICY_CONSTANTS = Object.freeze({
   // Changing many rows at once
   BULK_ROWS_MAX: policy(1000, "rows", "fixed"),
   BULK_REQUESTS_PER_MINUTE: policy(300, "requests", "fixed"),
+  // Inbox placement
+  PLACEMENT_MAILBOXES_MAX: policy(5, "mailboxes", "fixed"),
+  PLACEMENT_CHECK_MINUTES: policy(2, "minutes", "fixed"),
+  PLACEMENT_WAIT_MINUTES: policy(30, "minutes", "fixed"),
+  PLACEMENT_TESTS_PER_SWEEP: policy(3, "tests", "fixed"),
+  PLACEMENT_TESTS_KEPT: policy(10, "tests", "fixed"),
   // Budgets
   API_BUNDLE_MAX_KB: policy(3072, "KB compressed", "fixed"),
   APP_INITIAL_JS_MAX_KB: policy(250, "KB gzip", "fixed"),

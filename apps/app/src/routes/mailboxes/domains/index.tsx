@@ -17,6 +17,7 @@ import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { SettingsLock } from "../../settings/components/settings-lock.tsx";
 import { mxw } from "../components/messages.ts";
 import { AddDomain } from "./components/add-domain.tsx";
+import { Blocklists, ListedDomains } from "./components/blocklists.tsx";
 import { CloudflareToken } from "./components/cloudflare-token.tsx";
 import { DeliveryTable } from "./components/delivery-table.tsx";
 import { DomainsTable } from "./components/domains-table.tsx";
@@ -53,6 +54,7 @@ function SendingDomainsScreen() {
               area="sendingDomains"
               error={changes.check.error ?? changes.remove.error ?? changes.write.error}
             />
+            <ListedDomains domains={domains.data.items} />
             <DomainsTable
               domains={domains.data.items}
               busy={changes.check.isPending}
@@ -79,6 +81,7 @@ function SendingDomainsScreen() {
               write={changes.write}
               selector={changes.selector}
             />
+            <Blocklists domains={domains.data.items} />
             <DeliveryTable domains={domains.data.items} />
           </>
         )}

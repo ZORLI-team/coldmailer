@@ -184,6 +184,8 @@ export const PROBLEMS = {
       "test_email.mailbox_paused": "mailboxes.problem.paused",
       "test_email.no_address": "mailboxes.problem.noAddress",
       "test_email.no_step": "mailboxes.problem.noStep",
+      "placement.no_mailbox": "mailboxes.problem.noPlacement",
+      "placement.mailbox_not_usable": "mailboxes.problem.placementUnusable",
       "test_email.wait": "mailboxes.problem.wait",
       "ownership.in_use": "mailboxes.problem.inUse",
       "ownership.not_owner": "mailboxes.problem.notOwner",

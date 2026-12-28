@@ -28,6 +28,7 @@ import { DomainsSummary } from "./index/components/domains-summary.tsx";
 import type { MailboxActions } from "./index/components/mailbox-menu.tsx";
 import { MailboxesTable } from "./index/components/mailboxes-table.tsx";
 import { RemoveMailbox } from "./components/remove-mailbox.tsx";
+import { PlacementDialog } from "./index/components/placement-dialog.tsx";
 import { SenderDialog } from "./index/components/sender-dialog.tsx";
 import { SignatureDialog } from "./index/components/signature-dialog.tsx";
 import { TestEmailDialog } from "./index/components/test-email-dialog.tsx";
@@ -52,7 +53,10 @@ export const Route = createFileRoute("/mailboxes/")({
 /** The dialog that is open: a signature (null for one's own), or a test from a mailbox. */
 type OpenDialog =
   | { readonly kind: "signature"; readonly mailbox: MailboxHealth | null }
-  | { readonly kind: "sender" | "limits" | "test" | "remove"; readonly mailbox: MailboxHealth };
+  | {
+      readonly kind: "sender" | "limits" | "test" | "placement" | "remove";
+      readonly mailbox: MailboxHealth;
+    };
 
 function MailboxesScreen() {
   useMailboxesStyles();
@@ -112,6 +116,9 @@ function MailboxesScreen() {
       : undefined,
     onTest: (mailbox) => {
       setDialog({ kind: "test", mailbox });
+    },
+    onPlacement: (mailbox) => {
+      setDialog({ kind: "placement", mailbox });
     },
     onRemove: (mailbox) => {
       setDialog({ kind: "remove", mailbox });
@@ -201,6 +208,9 @@ function MailboxesScreen() {
       ) : null}
       {dialog?.kind === "remove" ? (
         <RemoveMailbox mailbox={dialog.mailbox} onClose={close} />
+      ) : null}
+      {dialog?.kind === "placement" ? (
+        <PlacementDialog mailbox={dialog.mailbox} onClose={close} />
       ) : null}
       {dialog?.kind === "test" ? (
         <TestEmailDialog mailbox={dialog.mailbox} onClose={close} />

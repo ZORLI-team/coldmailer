@@ -22,6 +22,8 @@ export interface MailboxActions {
   /** Undefined for people who may not change the limits. */
   onLimits: ((mailbox: MailboxHealth) => void) | undefined;
   onTest: (mailbox: MailboxHealth) => void;
+  /** Tests whether its email reaches the inbox (CR-252). */
+  onPlacement: (mailbox: MailboxHealth) => void;
   onSync: (mailbox: MailboxHealth) => void;
   onRemove: (mailbox: MailboxHealth) => void;
 }
@@ -78,6 +80,13 @@ export function MailboxMenu({
           }}
         >
           {mxw("mailboxes.test.action")}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={() => {
+            actions.onPlacement(mailbox);
+          }}
+        >
+          {mxw("mailboxes.placement.action")}
         </DropdownMenuItem>
         <DropdownMenuItem
           onSelect={() => {

@@ -59,8 +59,9 @@ const WRITES = [
   // CR-163: archiving and restoring (CR-123 FLOW-9), one tool by action.
   "archive_or_restore_item",
   // CR-163: what the agent could not do before; the test email goes only to the person.
+  // CR-252: placement tests joined it, one tool by action.
+  "test_mailbox",
   "manage_signature",
-  "email_yourself_a_test",
   "sync_mailbox",
   // CR-168: stops one mailbox's sends; resuming stays a person's.
   "pause_mailbox",

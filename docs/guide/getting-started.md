@@ -74,6 +74,16 @@ If your DNS is at Cloudflare, save a Cloudflare API token on the same screen and
 
 **Ask your agent:** `In Zorli, add trybrightside.co as a sending domain, tell me which DNS records to set, and check it again once I have.`
 
+### Check that your email reaches the inbox
+
+Passing records do not promise the inbox. Before your first campaign, and now and then after:
+
+1. Connect a mailbox or two of your own at other providers, such as a personal Gmail or Yahoo address (over SMTP and IMAP, with an app password). Leave them out of your campaigns.
+2. In **Mailboxes**, open the sending mailbox's menu, choose **Test inbox placement**, pick a sequence and choose **Send placement test**.
+3. After about two minutes the same place shows whether each copy landed in the inbox, another Gmail tab or spam.
+
+**Ask your agent:** `In Zorli, test whether email from sam@trybrightside.co reaches the inbox, and tell me where it landed.`
+
 ### Say who you are, once
 
 Every cold email needs your real postal address and a way to opt out, and most need your name and company too. Write them once:

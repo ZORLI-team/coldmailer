@@ -13,12 +13,14 @@ import { parseWith } from "@ce/core/validation";
 import { MAIL_ERRORS } from "../contract/errors.ts";
 import { renderMime } from "../contract/mime.ts";
 import { handOver } from "../contract/submission.ts";
+import type { MailPlaceFinder } from "../contract/placement.ts";
 import type { MailboxAdapter, MailboxAdapterContext, SendReceipt } from "../contract/types.ts";
 import { outgoingMailSchema } from "../contract/types.ts";
 import { gmailApi } from "./api.ts";
 import { textBytes, toBase64Url } from "./base64.ts";
 import { readHistory } from "./history.ts";
 import type { GmailConfig } from "./manifest.ts";
+import { gmailPlaceOf } from "./place.ts";
 import { currentHistoryId, resyncThreads } from "./resync.ts";
 import { emptySchema, profileSchema, sentSchema, watchSchema } from "./schemas.ts";
 
@@ -29,7 +31,7 @@ export interface GmailWatch {
   readonly expiresAt: number;
 }
 
-export interface GmailMailboxAdapter extends MailboxAdapter {
+export interface GmailMailboxAdapter extends MailboxAdapter, MailPlaceFinder {
   /** Asks Gmail to push the mailbox's inbox changes to the app's Pub/Sub topic. */
   watch(): Promise<GmailWatch>;
   /** Ends the mailbox's watch. */
@@ -75,6 +77,7 @@ export function createGmailAdapter(
     currentPosition: () => currentHistoryId(api),
     readChanges: (cursor, options) => readHistory(api, cursor, options),
     resync: (threads) => resyncThreads(api, threads),
+    placeOf: (messageId) => gmailPlaceOf(api, messageId),
     close: () => Promise.resolve(),
     async watch() {
       const topicName = context.config.pushTopic;
