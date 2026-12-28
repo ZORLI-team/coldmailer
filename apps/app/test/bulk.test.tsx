@@ -157,4 +157,33 @@ describe("a list with more pages", () => {
     expect(network.sent(NEXT)).toHaveLength(1);
     expect(screen.queryByRole("button", { name: "Show more companies" })).toBeNull();
   });
+
+  it("CR-247 ticks what the filters match on the pages not read yet, too", async () => {
+    const network = installNetwork(
+      companyRoutes({
+        [LIST]: () => json(200, { items: [company()], next: NEXT_CURSOR, nextCursor: NEXT_CURSOR }),
+        [NEXT]: () =>
+          json(200, {
+            items: [company({ id: KILN, name: "Kiln and Co" })],
+            next: null,
+            nextCursor: null,
+          }),
+        [archiveOf(COMPANY_ID)]: () => json(200, company()),
+        [archiveOf(KILN)]: () => json(200, company({ id: KILN })),
+      }),
+    );
+    renderAppAt("/companies");
+    await tick("Select all shown");
+    expect(bar().getByText("1 selected")).toBeTruthy();
+    await userEvent.click(
+      bar().getByRole("button", { name: "Select all that match, up to 1,000" }),
+    );
+    await bar().findByText("2 selected");
+    expect(bar().queryByRole("button", { name: /^Select all that match/ })).toBeNull();
+    await userEvent.click(bar().getByRole("button", { name: "Archive" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Archive 2 items?" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Archive" }));
+    await screen.findByText("2 archived. Show archived finds them again.");
+    expect(network.sent(archiveOf(KILN))).toHaveLength(1);
+  });
 });

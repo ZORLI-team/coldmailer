@@ -112,6 +112,7 @@ describe("the OpenAPI document", () => {
       "/v1/imports",
       "/v1/imports/preview",
       "/v1/imports/{id}",
+      "/v1/imports/{id}/undo",
       "/v1/live/tickets",
       "/v1/mailboxes",
       "/v1/mailboxes/connect-options",

@@ -42,6 +42,11 @@ export const IMPORT_ERRORS = Object.freeze({
     description:
       "The rest of this import's file is gone. Import the file again: what is in already is skipped.",
   }),
+  stillRunning: defineErrorCode("import.still_running", {
+    kind: "permanent",
+    status: 409,
+    description: "This import is still adding companies. Undo it once it is done.",
+  }),
   importNotFound: defineErrorCode("import.not_found", {
     kind: "permanent",
     status: 404,

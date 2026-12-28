@@ -139,6 +139,7 @@ export function RejectedRows({ pages }: { pages: ReturnType<typeof useRejectedPa
         nameOf={nameOf}
         area="companies"
         refresh={MOVED_BACK}
+        pages={pages}
         actions={[
           bulkAction<RejectedCompany>({
             label: rjw("rejected.moveBack"),

@@ -1454,6 +1454,8 @@ export interface Operations {
         /** Only companies that came in this way. Repeat it for any of several. */
         source?:
           ("csv" | "domains" | "discovery" | "mail") | ("csv" | "domains" | "discovery" | "mail")[];
+        /** Only companies this import added. Repeat it for any of several. */
+        importId?: string | string[];
         /** Added at this time (ms since the epoch) or later. */
         addedSince?: number | null;
         /** Added before this time (ms since the epoch). */
@@ -3635,6 +3637,17 @@ export interface Operations {
     output: Schemas.EmailGroup;
     errorStatus: 400 | 401 | 403 | 404 | 409;
   };
+  /** Archive the companies an import added: `POST /v1/imports/{id}/undo`, needs `campaigns.launch`. */
+  undoImport: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.UndoneImport;
+    errorStatus: 401 | 403 | 404 | 409;
+  };
   /** Undo your own rejection of a contact's angle, within 30 seconds: `POST /v1/review/{contactId}/reject/undo`, needs `drafts.approve`. */
   undoRejection: {
     input: {
@@ -5125,6 +5138,7 @@ export const operations = {
       "stage",
       "industry",
       "source",
+      "importId",
       "addedSince",
       "addedUntil",
       "fields",
@@ -6595,6 +6609,17 @@ export const operations = {
     body: false,
     successStatus: 202,
     permission: "drafts.approve",
+    recentSignIn: false,
+  },
+  undoImport: {
+    method: "POST",
+    path: "/v1/imports/{id}/undo",
+    pathParams: ["id"],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "campaigns.launch",
     recentSignIn: false,
   },
   undoRejection: {

@@ -178,6 +178,7 @@ function DoNotContactScreen() {
         nameOf={({ domain }) => domain}
         area="campaigns"
         refresh={["listDoNotContact"]}
+        pages={list}
         actions={[
           bulkAction<DoNotContactDomain>({
             label: lw("campaigns.dnc.remove"),

@@ -82,6 +82,7 @@ const CASES: Readonly<Record<string, Case>> = {
       stage: ["researching", "not_a_fit"],
       industry: "Logistics",
       source: "csv",
+      importId: newId("cor"),
       addedSince: 1,
       addedUntil: 2,
     },

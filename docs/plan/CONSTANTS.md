@@ -508,6 +508,12 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `PLACE_REFRESH_PARTS_PER_RUN`  | `20`   | parts      | fixed | Most parts the every-minute job works out for one workspace (CR-230). |
 | `PLACE_REFRESH_WORKSPACES`     | `10`   | workspaces | fixed | Most workspaces one run of that job works stages out for (CR-230). |
 
+## Changing many rows at once
+
+| Name            | Value  | Unit | Scope | Meaning |
+| --------------- | ------ | ---- | ----- | ------- |
+| `BULK_ROWS_MAX` | `1000` | rows | fixed | Most rows **Select all that match** ticks in a list: each is read and shown before it is changed (CR-247). |
+
 ## Budgets
 
 | Name                    | Value  | Unit          | Scope | Meaning                        |

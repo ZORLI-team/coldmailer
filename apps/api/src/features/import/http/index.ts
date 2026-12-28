@@ -11,6 +11,7 @@ import {
   listImportsRoute,
   previewImportRoute,
   runImportRoute,
+  undoImportRoute,
 } from "./import-routes.ts";
 
 export const companyRoutes: readonly ApiRoute[] = [
@@ -25,4 +26,5 @@ export const importRoutes: readonly ApiRoute[] = [
   runImportRoute,
   listImportsRoute,
   getImportRoute,
+  undoImportRoute,
 ];
