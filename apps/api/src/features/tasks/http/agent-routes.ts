@@ -21,12 +21,12 @@ import {
 import { agentView } from "./views.ts";
 
 async function agentsAnswer(context: TaskContext, viewer: TaskViewer) {
-  const [agents, pauses, { connected, waiting }] = await Promise.all([
+  const [agents, pauses, { connected, waiting, lastScheduledAt }] = await Promise.all([
     agentsAtWork(context, viewer),
     pausesOf(context),
     unattendedNow(context),
   ]);
-  return { items: agents.map(agentView), pauses, connected, waiting };
+  return { items: agents.map(agentView), pauses, connected, waiting, lastScheduledAt };
 }
 
 const listAgentsRoute = defineRoute({

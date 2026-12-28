@@ -153,6 +153,7 @@ export function stagingReads({ clock, state, scenario }) {
           pausedAt: null,
           pausedBy: null,
           lastSeenAt: clock.now(),
+          scheduled: false,
           tasks: [],
           doneToday: 0,
           sentBackToday: 0,
@@ -164,6 +165,7 @@ export function stagingReads({ clock, state, scenario }) {
             pauses: { workspace: false, types: [], people: [] },
             connected: scenario.agentAtWork,
             waiting: 0,
+            lastScheduledAt: null,
           },
         };
       }

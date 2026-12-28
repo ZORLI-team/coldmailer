@@ -88,6 +88,23 @@
   background: var(--surface-muted);
   font-family: var(--font-code);
 }
+.ce-agent__keep {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-top: var(--border-width) solid var(--line);
+}
+.ce-agent__keep .ce-agent__card-head {
+  align-self: stretch;
+}
+.ce-agent__keep h3 {
+  margin: 0;
+}
+.ce-agent__keep .ce-agent__keep-steps {
+  padding: 0 0 0 var(--space-4);
+}
 .ce-agent__links {
   display: flex;
   flex-wrap: wrap;

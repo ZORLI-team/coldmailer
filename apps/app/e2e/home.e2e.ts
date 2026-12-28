@@ -34,21 +34,21 @@ afterAll(async () => {
 });
 
 describe("Home", () => {
-  it("T-092 a fresh workspace has 0 of 9 done, and the steps lead on from connecting an agent to the mailbox screen", async () => {
+  it("T-092 a fresh workspace has 0 of 10 done, and the steps lead on from connecting an agent to the mailbox screen", async () => {
     const page = await themedPage(founder, 1280, "light");
     await openHome(stack, page);
     const setup = page.getByRole("region", { name: "Setup" });
-    await setup.getByText("0 of 9 done").waitFor();
-    expect(await setup.getByRole("listitem").count()).toBe(9);
+    await setup.getByText("0 of 10 done").waitFor();
+    expect(await setup.getByRole("listitem").count()).toBe(10);
     expect(await page.getByRole("button", { name: "Pause all sending" }).count()).toBe(1);
-    const next = page.getByRole("region", { name: "Next step · 1 of 9" });
+    const next = page.getByRole("region", { name: "Next step · 1 of 10" });
     await next.getByRole("link", { name: "Connect your agent" }).click();
     await page.waitForURL(/\/settings\/connect-agent$/);
     const bar = page.getByRole("region", { name: "Setup steps" });
-    await bar.getByText(/^Step 1 of 9/).waitFor();
+    await bar.getByText(/^Step 1 of 10/).waitFor();
     await bar.getByRole("link", { name: "Skip for now: Connect a mailbox" }).click();
     await page.waitForURL(/\/mailboxes\/connect$/);
-    await bar.getByText("Step 2 of 9: Connect a mailbox. Do it here.").waitFor();
+    await bar.getByText("Step 2 of 10: Connect a mailbox. Do it here.").waitFor();
     await page.close();
   });
 
@@ -88,7 +88,7 @@ describe("Home", () => {
     const page = await themedPage(founder, 1280, "light");
     await openHome(stack, page);
     const setup = page.getByRole("region", { name: "Setup" });
-    const progress = (await setup.getByText(/^\d of 9 done$/).textContent()) ?? "";
+    const progress = (await setup.getByText(/^\d+ of 10 done$/).textContent()) ?? "";
     const done = Number(progress.split(" ")[0]);
     expect(done).toBeGreaterThan(0);
     expect(await setup.locator('li[data-status="done"]').count()).toBe(done);

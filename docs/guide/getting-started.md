@@ -37,6 +37,8 @@ Your agent researches companies, writes the first emails and answers the replies
 
 ![Connect an agent: the MCP address with Copy, and each client's steps](../screenshots/connect-agent/1280-light.png)
 
+Once you have companies, Home asks you to keep the agent running: put it on a schedule in your AI app, and research and replies no longer wait for you to start it. [Keep it running](working-with-your-agent.md#keep-it-running) has the steps.
+
 ## 3. Connect a mailbox
 
 **Why** Cold emails go out from a real mailbox you own, and its replies sync back here. **Takes** about 5 minutes; 30 more the first time an admin adds a Google provider app. **Have ready** the mailbox's sign-in, or its SMTP and IMAP server and password.

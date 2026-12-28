@@ -28,7 +28,7 @@ describe("Home as the guide", () => {
   it("CR-126 the next step says why, how long and what to have ready", async () => {
     installNetwork(emptyWorkspace({ [HOME.agents]: () => json(200, taskAgents(true)) }));
     await openHome();
-    const next = screen.getByRole("region", { name: "Next step · 2 of 9" });
+    const next = screen.getByRole("region", { name: "Next step · 2 of 10" });
     expect(within(next).getByText("Why")).toBeTruthy();
     expect(within(next).getByText(/^Cold emails go out from a real mailbox/)).toBeTruthy();
     expect(within(next).getByText("Takes")).toBeTruthy();
@@ -36,16 +36,27 @@ describe("Home as the guide", () => {
     expect(within(next).getByText("Have ready")).toBeTruthy();
     expect(within(next).getByText(/Google needs a provider app first/)).toBeTruthy();
     const setup = screen.getByRole("region", { name: "Setup" });
-    // The offer and the companies take about 5 minutes each.
-    expect(within(setup).getAllByText("About 5 minutes.")).toHaveLength(2);
+    // The offer, the companies and the schedule take about 5 minutes each.
+    expect(within(setup).getAllByText("About 5 minutes.")).toHaveLength(3);
     expect(within(setup).getByText(/^Research 10 sample companies with your persona/)).toBeTruthy();
     expect(await violations()).toEqual([]);
+  });
+
+  it("CR-253 an agent that only ran by hand leaves one step: put it on a schedule", async () => {
+    installNetwork(readyWorkspace({ [HOME.agents]: () => json(200, taskAgents(true)) }));
+    renderAppAt("/");
+    const next = await screen.findByRole("region", { name: "Next step · 8 of 10" });
+    expect(within(next).getByRole("heading", { name: "Keep your agent running" })).toBeTruthy();
+    expect(within(next).getByRole("link", { name: "Set up a schedule" }).getAttribute("href")).toBe(
+      "/settings/connect-agent#keep-running",
+    );
+    expect(within(next).getByText(/^Set up a task that repeats every hour/)).toBeTruthy();
   });
 
   it("CR-126 calibration is a step, started from the first persona", async () => {
     installNetwork(readyWorkspace({ [HOME.calibration]: () => json(200, calibration(null)) }));
     renderAppAt("/");
-    const next = await screen.findByRole("region", { name: "Next step · 8 of 9" });
+    const next = await screen.findByRole("region", { name: "Next step · 9 of 10" });
     expect(within(next).getByRole("heading", { name: "Calibrate your persona" })).toBeTruthy();
     expect(
       within(next).getByText(/^Research 10 sample companies with Agency finance lead/),
@@ -61,7 +72,7 @@ describe("Home as the guide", () => {
   it("CR-126 calibration waits while sample companies are unmarked", async () => {
     installNetwork(readyWorkspace({ [HOME.calibration]: () => json(200, calibration(1)) }));
     renderAppAt("/");
-    const next = await screen.findByRole("region", { name: "Next step · 8 of 9" });
+    const next = await screen.findByRole("region", { name: "Next step · 9 of 10" });
     expect(within(next).getByText("1 of 2 sample companies marked.")).toBeTruthy();
     expect(within(next).getByRole("link", { name: "Mark the rest" })).toBeTruthy();
   });
@@ -71,7 +82,7 @@ describe("Home as the guide", () => {
       readyWorkspace({ [HOME.calibration]: () => apiError(404, "persona.not_found") }),
     );
     renderAppAt("/");
-    const next = await screen.findByRole("region", { name: "Next step · 8 of 9" });
+    const next = await screen.findByRole("region", { name: "Next step · 9 of 10" });
     expect(within(next).getByText("Check this step")).toBeTruthy();
   });
 

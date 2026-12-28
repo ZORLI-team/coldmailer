@@ -172,6 +172,7 @@ export const agents = (change: Partial<Schemas.TaskAgents["pauses"]> = {}): Sche
       pausedAt: null,
       pausedBy: null,
       lastSeenAt: AT,
+      scheduled: false,
       tasks: [{ id: idFor("tsk", "3"), title: "Research Harbor Labs", takenAt: AT }],
       doneToday: 3,
       sentBackToday: 1,
@@ -186,6 +187,7 @@ export const agents = (change: Partial<Schemas.TaskAgents["pauses"]> = {}): Sche
       pausedAt: AT,
       pausedBy: null,
       lastSeenAt: AT,
+      scheduled: false,
       tasks: [],
       doneToday: 0,
       sentBackToday: 5,
@@ -194,6 +196,7 @@ export const agents = (change: Partial<Schemas.TaskAgents["pauses"]> = {}): Sche
   pauses: { workspace: false, types: [], people: [], ...change },
   connected: true,
   waiting: 0,
+  lastScheduledAt: null,
 });
 
 export const listKey = (query: string) => `GET ${API}/v1/tasks?${query}`;

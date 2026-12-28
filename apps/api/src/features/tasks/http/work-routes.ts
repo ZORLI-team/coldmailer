@@ -77,6 +77,7 @@ const nextRoute = defineRoute({
       agentId: input.agent,
       name: input.name,
       tools: input.tools,
+      scheduled: input.scheduled,
     });
     if (agent === null) return c.json(answer(context, "assistant.unknown"), 200);
     const slowed = await slowedDown(c.env, context, agent.id);

@@ -50,6 +50,21 @@ Home gives the exact prompt for the step you are on, with **Copy prompt**, and o
 | What waits for you | `In Zorli, show me what needs me.` |
 | Every day | `In Zorli, which threads need a reply? Draft an answer to each and queue it for my approval.` |
 
+## Keep it running
+
+Research, first emails and replies wait until an agent asks for work. Let your AI app start one by itself, so you do not have to:
+
+1. On **Connect an agent**, pick your app and go to **Keep it running**.
+2. Let the app use the `do_tasks` tool without asking each time. Otherwise a run waits for you.
+3. Add a scheduled task in the app, every hour if your plan allows it, and paste the prompt from that screen.
+4. Run it once. **Last scheduled run** then shows the time, and Home marks the step as done.
+
+- **Claude**: **Scheduled → New task → Set up manually**. It needs a paid plan and runs with your computer off.
+- **ChatGPT**: **Scheduled** in the sidebar. Every hour needs a paid plan. ChatGPT may stop a run to ask before a tool changes something, so look at the first runs.
+- **Your own program**: send `"scheduled": true` with its first call ([the four calls](../self-hosting/connect-an-agent.md#without-mcp-your-own-program-cr-189)).
+
+Each run counts toward your plan with that app, also when nothing waits. With a run once a day, work waits until the next one, and Zorli says so meanwhile. A scheduled agent has the same limits as any other: what a prospect would see waits for you.
+
 ## Let your agent find people
 
 Research names the people a company's own site shows. Many sites show nobody, or no address. If you use a tool that finds people, connect it to the same agent, next to Zorli. Hunter, for example, has [a connector for Claude](https://help.hunter.io/en/articles/15553243-how-to-connect-hunter-to-claude-with-mcp). The research tasks then ask the agent to look there when a site is not enough, and to say which tool it used.

@@ -80,11 +80,11 @@ describe("the setup bar", () => {
   it("CR-151 Home's step button turns it on: the step's screen says where it is and offers the next one", async () => {
     installNetwork(emptyWorkspace({ [HOME.agents]: () => json(200, taskAgents(true)) }));
     await openHome();
-    const next = screen.getByRole("region", { name: "Next step · 2 of 9" });
+    const next = screen.getByRole("region", { name: "Next step · 2 of 10" });
     await userEvent.click(within(next).getByRole("link", { name: "Connect a mailbox" }));
     const path = await bar();
     expect(within(path).getByRole("status").textContent).toBe(
-      "Step 2 of 9: Connect a mailbox. Do it here.",
+      "Step 2 of 10: Connect a mailbox. Do it here.",
     );
     expect(
       within(path).getByRole("link", { name: "Skip for now: Add a sending domain" }),
@@ -100,7 +100,7 @@ describe("the setup bar", () => {
     renderAppAt("/mailboxes");
     const path = await bar();
     expect(within(path).getByRole("status").textContent).toBe(
-      "Step 2 of 9: Connect a mailbox. Done.",
+      "Step 2 of 10: Connect a mailbox. Done.",
     );
     const next = within(path).getByRole("link", { name: "Next: Add a sending domain" });
     expect(next.getAttribute("href")).toBe("/mailboxes/domains");

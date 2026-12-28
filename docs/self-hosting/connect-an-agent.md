@@ -88,7 +88,7 @@ An agent you build yourself can do the same over HTTP with a workspace API key (
 
 | Call                                      | Body                                                                                                                                          |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST <api>/v1/tasks/next`                | `{"request_id": "run-1", "name": "Research", "tools": ["web"]}`; from the second call on also `"agent"`, the `agent.id` of the first answer   |
+| `POST <api>/v1/tasks/next`                | `{"request_id": "run-1", "name": "Research", "tools": ["web"]}`; from the second call on also `"agent"`, the `agent.id` of the first answer. A run your scheduler started adds `"scheduled": true` to its first call |
 | `POST <api>/v1/tasks/{task_id}/result`    | `{"agent": "...", "attempt": 1, "finish": true, "fields": [...]}`, with `fields` in the form of `work.example`; `finish` `false` saves a part |
 | `POST <api>/v1/tasks/{task_id}/hold`      | `{"agent": "...", "attempt": 1}`, before `task.held_until`                                                                                    |
 | `POST <api>/v1/tasks/{task_id}/give-back` | `{"agent": "...", "attempt": 1, "reason": "cannot_do", "note": "..."}`                                                                        |

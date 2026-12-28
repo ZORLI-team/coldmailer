@@ -2263,6 +2263,7 @@ export interface Operations {
           | "pausedAt"
           | "pausedBy"
           | "lastSeenAt"
+          | "scheduled"
           | "tasks"
           | "doneToday"
           | "sentBackToday"

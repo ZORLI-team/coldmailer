@@ -82,11 +82,16 @@ export function sendingDomain(overrides: Record<string, unknown> = {}) {
 const empty = { items: [], next: null, nextCursor: null };
 
 /** Whether an agent ever asked for work, and how many tasks wait while none runs (CR-186). */
-export const taskAgents = (connected: boolean, waiting = 0) => ({
+export const taskAgents = (
+  connected: boolean,
+  waiting = 0,
+  lastScheduledAt: number | null = null,
+) => ({
   items: [],
   pauses: { workspace: false, types: [], people: [] },
   connected,
   waiting,
+  lastScheduledAt,
 });
 
 /** A new workspace: nothing set up, agent sign-in ready. */
@@ -115,7 +120,7 @@ export function emptyWorkspace(extra: Routes = {}): Routes {
 /** Every step done, one campaign sending. */
 export function readyWorkspace(extra: Routes = {}): Routes {
   return emptyWorkspace({
-    [HOME.agents]: () => json(200, taskAgents(true)),
+    [HOME.agents]: () => json(200, taskAgents(true, 0, Date.now())),
     [HOME.mailboxes]: () => json(200, { items: [mailbox()] }),
     [HOME.domains]: () =>
       json(200, {

@@ -35,11 +35,14 @@ export const taskAgents = sqliteTable(
     /** Who paused it: a user id, or null for Zorli after too many failures. */
     pausedBy: text("paused_by"),
     lastSeenAt: integer("last_seen_at").notNull(),
+    /** Started by its app's schedule and not by a person (CR-253). */
+    scheduled: integer("scheduled", { mode: "boolean" }).notNull().default(false),
   },
   (table) => [
     uniqueIndex("task_agents_number").on(table.workspaceId, table.number),
     uniqueIndex("task_agents_start").on(table.workspaceId, table.startKey),
     index("task_agents_seen").on(table.workspaceId, table.lastSeenAt),
+    index("task_agents_scheduled").on(table.workspaceId, table.scheduled, table.lastSeenAt),
   ],
 );
 

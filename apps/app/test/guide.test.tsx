@@ -119,6 +119,7 @@ describe("the guide pieces", () => {
       "prompt.persona": ["list_persona_templates", "start_persona_from_template"],
       "prompt.sequence": ["list_sequence_templates", "start_sequence_from_template"],
       "prompt.companies": ["preview_import", "import_companies"],
+      "prompt.schedule": ["do_tasks"],
       "prompt.calibrate": ["calibrate_persona", "get_calibration"],
       "prompt.calibrate.any": ["list_personas", "calibrate_persona", "get_calibration"],
       "prompt.campaign": ["create_campaign", "get_handoff_link"],
