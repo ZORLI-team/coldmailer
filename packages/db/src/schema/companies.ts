@@ -133,6 +133,8 @@ export const imports = sqliteTable(
     partsDone: integer("parts_done").notNull().default(1),
     /** The error code when it stopped part way; what was added stays. */
     failureCode: text("failure_code"),
+    /** A member's agent gave the rows, not the member (CR-243). */
+    byAgent: integer("by_agent", { mode: "boolean" }).notNull().default(false),
   },
   (table) => [index("imports_workspace_created").on(table.workspaceId, table.createdAt)],
 );

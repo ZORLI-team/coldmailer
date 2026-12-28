@@ -33,8 +33,8 @@ type Condition = NonNullable<SelectOptions["where"]>;
 
 /**
  * Why an email is not approved automatically: `writing`, it failed a check
- * or was changed since; `score`; `address`, not valid, or made from a
- * pattern; `time_zone`, unknown; `group`, a person reads it, or stopped, in
+ * or was changed since; `score`; `address`, not valid, made from a
+ * pattern, or given by an agent and not confirmed; `time_zone`, unknown; `group`, a person reads it, or stopped, in
  * a group; `refused`, it could not be approved; `persona`, not one the
  * person who turned this on may see; `campaign`, none is running; `read`,
  * too few of the campaign's emails read; `today`, the day's limit.
@@ -55,6 +55,8 @@ export type AutoCheck = (typeof AUTO_CHECKS)[number];
 
 /** Addresses nobody saw: made from the way the company writes them. */
 const GUESSED = ["pattern", "finder"] as const;
+/** An agent's word alone: never enough, whatever the checklist allows, until a person confirms it (CR-243). */
+const UNCONFIRMED = ["agent"] as const;
 
 const present = (...parts: Parameters<typeof and>): Condition => {
   const all = and(...parts);
@@ -91,7 +93,10 @@ export const emailConditions = (
           and(
             eq(contactEmails.address, contacts.email),
             eq(contactEmails.status, "valid"),
-            rules.allowGuessed ? undefined : notInArray(contactEmails.source, [...GUESSED]),
+            notInArray(
+              contactEmails.source,
+              rules.allowGuessed ? [...UNCONFIRMED] : [...UNCONFIRMED, ...GUESSED],
+            ),
           ),
         ),
       ),

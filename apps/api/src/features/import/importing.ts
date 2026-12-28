@@ -117,6 +117,8 @@ export async function previewImport(
 export interface ImportContext extends LargeImportContext {
   readonly db: Database;
   readonly newId: IdFactory;
+  /** A member's agent asked for the import, not the member. */
+  readonly byAgent: boolean;
 }
 
 export async function runImport(context: ImportContext, input: ImportInput): Promise<ImportRow> {
@@ -126,6 +128,7 @@ export async function runImport(context: ImportContext, input: ImportInput): Pro
     fileName: input.source === "csv" ? input.fileName : null,
     mapping: table === null ? null : mappingByHeader(mapping, table.headers),
     rows,
+    byAgent: context.byAgent,
   };
   if (rows > IMPORT_ROWS_MAX) return await startLargeImport(context, candidates, record);
   const plan = await planImport(context.db, context.workspaceId, candidates);

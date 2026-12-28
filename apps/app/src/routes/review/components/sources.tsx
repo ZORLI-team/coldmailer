@@ -8,6 +8,7 @@
 import { Evidence, StatusChip } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
+import { ConfirmAddress } from "./confirm-address.tsx";
 import { rw } from "./messages.ts";
 import type { ReviewItem } from "../queries.ts";
 import { evidenceId } from "./first-email.tsx";
@@ -60,6 +61,9 @@ function Contact({ item }: { item: ReviewItem }) {
               date: formatDay(contact.email.checkedAt),
             })}
           </span>
+          {contact.email.source === "agent" ? (
+            <ConfirmAddress contactId={item.contactId} address={contact.email.address} />
+          ) : null}
         </>
       )}
     </div>

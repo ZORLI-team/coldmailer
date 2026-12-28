@@ -114,6 +114,19 @@ describe("the checklist for approving automatically", () => {
     expect(await waits(each, guessed)).toBe(false);
   });
 
+  it("CR-243 leaves an address an agent gave, even when guessed ones will do", async () => {
+    const each = await trusted({ allowGuessed: true });
+    const contactId = await addEmail(each);
+    const workspace = db().forWorkspace(each.workspaceId);
+    const from = (source: "agent" | "import") =>
+      workspace.update(contactEmails, { source }, eq(contactEmails.contactId, contactId));
+    await from("agent");
+    expect(await missed(each, contactId)).toEqual({ missed: ["address"] });
+    expect((await run()).approved).toBe(0);
+    await from("import");
+    expect((await run()).approved).toBe(1);
+  });
+
   it("CR-241 waits until enough of the campaign's emails were read, and one change starts the count again", async () => {
     const each = await campaignWith(1);
     await save(each);

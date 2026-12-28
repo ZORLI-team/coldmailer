@@ -219,7 +219,7 @@ describe("introductions by name only", () => {
         ],
         skipped: [],
       },
-      { source: "csv", fileName: "people.csv", mapping: null, rows: 1 },
+      { source: "csv", fileName: "people.csv", mapping: null, rows: 1, byAgent: false },
     );
     expect(await introductions(workspaceId)).toEqual([
       [acme.kim.address, "introduced_by", acme.raj.address],

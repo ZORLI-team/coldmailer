@@ -1,0 +1,1 @@
+ALTER TABLE `imports` ADD `by_agent` integer DEFAULT false NOT NULL;

@@ -3561,9 +3561,9 @@ export type ContactEmail = {
   contactId: string;
   name: string | null;
   title: string | null;
-  /** Where it came from: a saved page of the company, the domain's learned pattern, an outside finder (only addresses found before finders were removed), an import, or a reply that named them as the person to write to. */
-  source: "page" | "pattern" | "finder" | "import" | "referral";
-  /** The page's address, the pattern, or the finder's name; null for an import. */
+  /** Where it came from: a saved page of the company, the domain's learned pattern, an outside finder (only addresses found before finders were removed), an import or a person, an agent (`agent`, until a person confirms it), or a reply that named them as the person to write to. */
+  source: "page" | "pattern" | "finder" | "import" | "agent" | "referral";
+  /** The page's address, the pattern, or the finder's name; null for an import and an agent's. */
   sourceDetail: string | null;
   status: "valid" | "risky" | "invalid" | "unchecked";
   /** The check that decided the status. */
@@ -3628,9 +3628,9 @@ export type ReviewQueueItem = {
     address: string;
     /** What the last check found. `valid` may be enrolled; it does not mean that the mailbox exists. */
     status: "valid" | "risky" | "invalid" | "unchecked";
-    /** The check that decided the status. `imported`: a person gave the address and its domain accepts mail; nobody checked that the mailbox exists. `pattern_match`: made from the company's address pattern, not checked either. */
+    /** The check that decided the status. `imported`: a person gave the address and its domain accepts mail; nobody checked that the mailbox exists. `given_by_agent`: an agent gave it and no person has confirmed it. `pattern_match`: made from the company's address pattern, not checked either. */
     reason: string;
-    source: "page" | "pattern" | "finder" | "import" | "referral";
+    source: "page" | "pattern" | "finder" | "import" | "agent" | "referral";
     checkedAt: number;
   } | null;
   score: number | null;
@@ -3677,9 +3677,9 @@ export type ReviewItem = {
       address: string;
       /** What the last check found. `valid` may be enrolled; it does not mean that the mailbox exists. */
       status: "valid" | "risky" | "invalid" | "unchecked";
-      /** The check that decided the status. `imported`: a person gave the address and its domain accepts mail; nobody checked that the mailbox exists. `pattern_match`: made from the company's address pattern, not checked either. */
+      /** The check that decided the status. `imported`: a person gave the address and its domain accepts mail; nobody checked that the mailbox exists. `given_by_agent`: an agent gave it and no person has confirmed it. `pattern_match`: made from the company's address pattern, not checked either. */
       reason: string;
-      source: "page" | "pattern" | "finder" | "import" | "referral";
+      source: "page" | "pattern" | "finder" | "import" | "agent" | "referral";
       checkedAt: number;
     } | null;
     /** Why an approval would be refused for the address now (`review.not_enrollable`, with the same reason), or null. `not_checked`: there is no checked address. `invalid`: it cannot receive email. `unchecked`: its domain did not answer. `risky` and `free_mail`: the workspace's `contact_finding` settings leave those out. */
@@ -3925,7 +3925,7 @@ export type AutoApproval = {
   enabled: boolean;
   /** The lowest fit score of the company. It says nothing of how the email reads. */
   minScore: number;
-  /** Whether a valid address made from the company's address pattern will do; else only one seen on a page, imported or given in a reply. */
+  /** Whether a valid address made from the company's address pattern will do; else only one seen on a page, imported or given in a reply. One an agent gave never does until a person confirms it. */
   allowGuessed: boolean;
   /** How many of a campaign's newest first emails, written with the same instructions, a person must have approved in a row without a change. A change or a rejection starts the count again. */
   readFirst: number;
@@ -3965,7 +3965,7 @@ export type AutoApprovalChange = {
   enabled: boolean;
   /** The lowest fit score of the company. It says nothing of how the email reads. */
   minScore: number;
-  /** Whether a valid address made from the company's address pattern will do; else only one seen on a page, imported or given in a reply. */
+  /** Whether a valid address made from the company's address pattern will do; else only one seen on a page, imported or given in a reply. One an agent gave never does until a person confirms it. */
   allowGuessed: boolean;
   /** How many of a campaign's newest first emails, written with the same instructions, a person must have approved in a row without a change. A change or a rejection starts the count again. */
   readFirst: number;
