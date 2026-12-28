@@ -3798,6 +3798,8 @@ export type ApproveAngleInput = {
   mailboxId?: string;
   /** The contact's time zone, when it is not stored. */
   timeZone?: string;
+  /** The person says `timeZone` is the contact's: it is saved on them when none is stored. */
+  keepTimeZone?: boolean;
   /** Edited slot texts, by slot name; an edit is recorded. */
   slots?: {
     [key: string]: string;

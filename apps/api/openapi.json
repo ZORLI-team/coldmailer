@@ -8130,6 +8130,10 @@
             "type": "string",
             "description": "The contact's time zone, when it is not stored."
           },
+          "keepTimeZone": {
+            "type": "boolean",
+            "description": "The person says `timeZone` is the contact's: it is saved on them when none is stored."
+          },
           "slots": {
             "type": "object",
             "additionalProperties": { "type": "string", "maxLength": 600 },
