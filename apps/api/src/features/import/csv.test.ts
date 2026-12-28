@@ -72,6 +72,38 @@ describe("mapping", () => {
     expect(guessMapping(["Domain", "Domain"])).toEqual({ domain: 0 });
   });
 
+  it("CR-246 a bare Name is the company's beside a full name, and never overrides it", () => {
+    expect(guessMapping(["Domain", "Name", "Email", "Full name"])).toEqual({
+      domain: 0,
+      company_name: 1,
+      email: 2,
+      name: 3,
+    });
+    expect(guessMapping(["Name", "Full name", "Company", "Email"])).toEqual({
+      name: 1,
+      company_name: 2,
+      email: 3,
+    });
+    // A list of companies, and people beside their company or alone.
+    expect(guessMapping(["Name", "Domain", "Industry"])).toEqual({
+      company_name: 0,
+      domain: 1,
+      industry: 2,
+    });
+    expect(guessMapping(["Name", "Company", "Domain"])).toEqual({
+      name: 0,
+      company_name: 1,
+      domain: 2,
+    });
+    expect(guessMapping(["Name", "Email"])).toEqual({ name: 0, email: 1 });
+    // Either is possible here, so the person says which; the parts already name them.
+    expect(guessMapping(["Name", "First name", "Last name", "Email"])).toEqual({
+      first_name: 1,
+      last_name: 2,
+      email: 3,
+    });
+  });
+
   it("AC-F036-1 refuses a column out of range or used twice, and a mapping with no domain or email", () => {
     expect(codeOf(() => checkMapping({ domain: 3 }, 3))).toBe("import.bad_mapping");
     expect(codeOf(() => checkMapping({ domain: 0, email: 0 }, 3))).toBe("import.bad_mapping");
