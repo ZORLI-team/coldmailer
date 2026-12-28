@@ -8,8 +8,9 @@
  * all, as one drawn by a script (CR-189). An about page and a team page are
  * both read when both are linked and there is room (CR-172). A persona that
  * names no pages gets DEFAULT_PAGES. What room is left goes to the linked
- * pages where people write plainly (TELLING_PAGES), then to single case
- * studies, jobs and news items those pages list (CR-189).
+ * pages where people write plainly (TELLING_PAGES), then to the contact page,
+ * where the company shows its addresses (CR-249), then to single case
+ * studies, jobs and news items the telling pages list (CR-189).
  */
 import { RESEARCH_DETAIL_PAGES_MAX } from "@ce/core/constants";
 import { isReadableAddress } from "../../../features/offers/page/address.ts";
@@ -25,6 +26,9 @@ export const DEFAULT_PAGES = Object.freeze([
 
 /** Read for every persona when linked and there is room: they say what happened and how work is done. */
 export const TELLING_PAGES = Object.freeze(["Customers page", "Careers page", "News page"]);
+
+/** Shows how the company writes its addresses, and often who to write to (CR-249). */
+const CONTACT_PAGE = "Contact page";
 
 const STOP_WORDS = new Set([
   "a",
@@ -181,7 +185,7 @@ export function pagesToRead(
       if (first !== undefined && !linked.some((link) => chosen.includes(link.url)))
         chosen.push(first.url);
     }
-  for (const kind of TELLING_PAGES) {
+  for (const kind of [...TELLING_PAGES, CONTACT_PAGE]) {
     if (chosen.length >= budget) break;
     const words = wordsOf(kind);
     if (links.some((each) => chosen.includes(each.url) && matches(each, words))) continue;

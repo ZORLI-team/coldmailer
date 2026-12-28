@@ -2,11 +2,15 @@
 // cards, the addresses at the company's domain, and who matches a persona,
 // within MAX_CONTACTS_PER_COMPANY. Read without a model; nothing on the
 // page is followed.
-import { CONTACT_PAGE_PEOPLE_MAX, MAX_CONTACTS_PER_COMPANY } from "@ce/core/constants";
+import {
+  CONTACT_PAGE_PEOPLE_MAX,
+  MAX_CONTACTS_PER_COMPANY,
+  OFFER_PAGE_TEXT_MAX_CHARACTERS,
+} from "@ce/core/constants";
 import { describe, expect, it } from "vitest";
 import { learnedFor, pickPeople, type ReadPage } from "./choose.ts";
 import { isSharedAddress, sharedAddressAmong } from "./shared.ts";
-import { addressesIn, isName, jsonLdPeople, readPage } from "./people.ts";
+import { addressesIn, cardPeople, isName, jsonLdPeople, readPage } from "./people.ts";
 import { isTitle, personaRank, seniorityOf } from "./titles.ts";
 
 const DOMAIN = "lumenworks.example";
@@ -119,6 +123,54 @@ describe("people on a saved page", () => {
       examples: 2,
       confident: true,
     });
+  });
+
+  it("CR-249 reads a title above or before the name, and gives nobody the next person's title", () => {
+    const of = (body: string) =>
+      cardPeople(`<body>${body}</body>`).map(({ name, title }) => [name, title]);
+    const lines = (...each: string[]) => of(each.map((line) => `<p>${line}</p>`).join(""));
+    expect(lines("Founder", "Priya Shah", "Operations Director", "Tom Becker")).toEqual([
+      ["Priya Shah", "Founder"],
+      ["Tom Becker", "Operations Director"],
+    ]);
+    expect(lines("Managing Director: Tom Becker")).toEqual([["Tom Becker", "Managing Director"]]);
+    expect(lines("Partner Brand kit", "Northwind Studio", "What we do")).toEqual([]);
+    // Name first stays name first, also under a line that mentions a title.
+    expect(lines("Speak with a manager today.", "Priya Shah", "Founder", "Tom Becker")).toEqual([
+      ["Priya Shah", "Founder"],
+    ]);
+    expect(lines("Priya Shah", "Founder", "Tom Becker", "Operations Director")).toEqual([
+      ["Priya Shah", "Founder"],
+      ["Tom Becker", "Operations Director"],
+    ]);
+  });
+
+  it("CR-249 reads cards made of table cells, captions and parts side by side, and long pages to the end", () => {
+    const of = (body: string) =>
+      cardPeople(`<body>${body}</body>`).map(({ name, title }) => [name, title]);
+    const priya = [["Priya Shah", "Founder"]];
+    expect(of("<table><tr><td>Priya Shah</td><td>Founder</td></tr></table>")).toEqual(priya);
+    expect(of("<dl><dt>Priya Shah</dt><dd>Founder</dd></dl>")).toEqual(priya);
+    expect(of("<strong>Priya Shah</strong> <span>Founder</span>")).toEqual(priya);
+    expect(of("<h3><span>Priya</span> <span>Shah</span></h3><p>Founder</p>")).toEqual(priya);
+    expect(of(`<a href="/m">Mail</a><h3>Priya Shah</h3><p>Founder</p>`)).toEqual(priya);
+    expect(of(`<a href="/a">Case Studies</a> <a href="/b">Partner programme</a>`)).toEqual([]);
+    const long = `<p>${"word ".repeat(OFFER_PAGE_TEXT_MAX_CHARACTERS / 4)}</p>`;
+    expect(of(`${long}<h3>Priya Shah</h3><p>Founder</p>`)).toEqual(priya);
+  });
+
+  it("CR-249 reads names with small words inside, and titles in other languages", () => {
+    expect(isName("Ludwig van der Berg")).toBe(true);
+    expect(isName("Ana de la Cruz")).toBe(true);
+    expect(isName("van der Berg")).toBe(false);
+    expect(isName("Priya shah")).toBe(false);
+    expect(seniorityOf("Geschäftsführerin")).toBe("c_level");
+    expect(seniorityOf("Gérant")).toBe("c_level");
+    expect(seniorityOf("Fondatrice")).toBe("founder");
+    expect(seniorityOf("Leiter Finanzen")).toBe("head");
+    expect(seniorityOf("Directora de Operaciones")).toBe("director");
+    expect(isTitle("Geschäftsführer")).toBe(true);
+    expect(personaRank("Geschäftsführer", { titles: ["geschäftsführer"], seniority: [] })).toBe(0);
   });
 
   it("CR-172 a shared inbox is offered, never one for jobs or support", () => {

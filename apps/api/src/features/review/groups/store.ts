@@ -2,6 +2,7 @@
 import {
   and,
   angles,
+  contactEmails,
   contacts,
   emailGroupItems,
   emailGroups,
@@ -11,6 +12,7 @@ import {
   inJsonList,
   isNotNull,
   isNull,
+  not,
   type Row,
   type ScopedQuery,
   type ScopedRepository,
@@ -27,7 +29,8 @@ type Condition = NonNullable<SelectOptions["where"]>;
 /**
  * The first emails (`angles` rows) that wait for a decision and may be
  * approved without being read: they passed every check, nobody changed
- * them since, their company still fits, and their person can be written to.
+ * them since, their company still fits, and their person can be written to, at an address
+ * that is not only an agent's word (CR-250).
  */
 export function approvableTogether(workspace: ScopedRepository): Condition | undefined {
   return and(
@@ -50,6 +53,12 @@ export function approvableTogether(workspace: ScopedRepository): Condition | und
         eq(contacts.id, angles.contactId),
         isNotNull(contacts.email),
         isNotNull(contacts.timeZone),
+        not(
+          workspace.exists(
+            contactEmails,
+            and(eq(contactEmails.address, contacts.email), eq(contactEmails.source, "agent")),
+          ),
+        ),
       ),
     ),
   );

@@ -34,6 +34,8 @@ describe("a group of first emails", () => {
     const each = await campaignWith(EMAIL_GROUP_SAMPLE + 3);
     const flagged = await addEmail(each, { status: "flagged" });
     const noAddress = await addEmail(each, { email: null });
+    // CR-250: an address that is only an agent's word is read by a person.
+    await addEmail(each, { foundWith: "Hunter" });
     const other = await addEmail(each, { writtenWith: "write_first_email.v2" });
     expect((await groupsOf(each.as)).possible).toEqual([
       {

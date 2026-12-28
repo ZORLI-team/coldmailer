@@ -57,7 +57,10 @@ function Contact({ item }: { item: ReviewItem }) {
           </span>
           <span className="ce-review__muted ui-small">
             {rw("review.address.found", {
-              source: rw(addressSourceKey(contact.email.source)),
+              source:
+                contact.email.foundWith === null
+                  ? rw(addressSourceKey(contact.email.source))
+                  : rw("review.address.foundWith", { tool: contact.email.foundWith }),
               date: formatDay(contact.email.checkedAt),
             })}
           </span>

@@ -7788,9 +7788,13 @@
                 "type": "string",
                 "enum": ["page", "pattern", "finder", "import", "agent", "referral"]
               },
+              "foundWith": {
+                "type": ["string", "null"],
+                "description": "The tool an agent says gave it the address, such as Hunter, until a person confirms it; null otherwise."
+              },
               "checkedAt": { "type": "integer" }
             },
-            "required": ["address", "status", "reason", "source", "checkedAt"],
+            "required": ["address", "status", "reason", "source", "foundWith", "checkedAt"],
             "description": "The contact's address and its last check, or null when none is known."
           },
           "score": { "type": ["integer", "null"], "minimum": 0, "maximum": 100 },
@@ -7891,9 +7895,13 @@
                     "type": "string",
                     "enum": ["page", "pattern", "finder", "import", "agent", "referral"]
                   },
+                  "foundWith": {
+                    "type": ["string", "null"],
+                    "description": "The tool an agent says gave it the address, such as Hunter, until a person confirms it; null otherwise."
+                  },
                   "checkedAt": { "type": "integer" }
                 },
-                "required": ["address", "status", "reason", "source", "checkedAt"],
+                "required": ["address", "status", "reason", "source", "foundWith", "checkedAt"],
                 "description": "The contact's address and its last check, or null when none is known."
               },
               "refusal": {

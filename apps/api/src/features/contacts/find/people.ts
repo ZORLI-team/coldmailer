@@ -4,7 +4,9 @@
  * 1. schema.org `Person` entries in the page's JSON-LD (name, job title,
  *    email);
  * 2. team cards: a line that reads as a name followed by a line that reads
- *    as a job title, or both on one line ("Priya Shah, Head of Finance");
+ *    as a job title, or both on one line ("Priya Shah, Head of Finance"),
+ *    or the title first ("Founder: Priya Shah", or a title line above each
+ *    name, CR-249);
  * 3. the addresses at the company's domain the page shows (mailto links and
  *    plain text); one whose part before the `@` a pattern makes of a
  *    person's name, and of nobody else's there, becomes that person's address. A shared inbox (`info@`)
@@ -16,8 +18,8 @@
  */
 import { CONTACT_PAGE_PEOPLE_MAX, IMPORT_FIELD_MAX_CHARACTERS } from "@ce/core/constants";
 import { normalizeAddress } from "@ce/adapters/addresses";
-import { pageText } from "../../offers/page/text.ts";
-import { nameParts } from "./names.ts";
+import { visibleText } from "../../offers/page/text.ts";
+import { nameParts, PARTICLES } from "./names.ts";
 import { patternsOf } from "./patterns.ts";
 import { isSharedAddress } from "./shared.ts";
 import { isTitle } from "./titles.ts";
@@ -37,6 +39,9 @@ export interface PageReading {
 
 const NAME_WORD = /^\p{Lu}[\p{L}'’.-]*$/u;
 const MOST_NAME_WORDS = 4;
+const MOST_WORDS_ABOVE_NAME = 6;
+/** One title above one name may be a menu item above the company's own name. */
+const LINES_OF_TWO = 4;
 const LONGEST_NAME = 60;
 /** Words that start headings, not names ("Our Team", "Meet Priya"). */
 const NOT_NAMES: ReadonlySet<string> = new Set(
@@ -44,6 +49,7 @@ const NOT_NAMES: ReadonlySet<string> = new Set(
     " ",
   ),
 );
+const TITLE_FIRST = /^([^:]+):\s+(.+)$/;
 const SEPARATOR = /\s+[,|–—-]\s+|,\s+/;
 const ADDRESS = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi;
 const MOST_JSON_DEPTH = 6;
@@ -51,11 +57,14 @@ const MOST_JSON_DEPTH = 6;
 const cut = (text: string) =>
   text.replace(/\s+/g, " ").trim().slice(0, IMPORT_FIELD_MAX_CHARACTERS);
 
-/** True when `line` reads as a person's name: two to four capitalised words, no title words. */
+/** True when `line` reads as a person's name: two to four capitalised words, small ones such as "van" between them aside, no title words. */
 export function isName(line: string): boolean {
   const text = line.trim();
   if (text === "" || text.length > LONGEST_NAME || isTitle(text)) return false;
-  const parts = text.split(/\s+/);
+  const written = text.split(/\s+/);
+  const parts = written.filter(
+    (word, at) => at === 0 || at === written.length - 1 || !PARTICLES.has(word),
+  );
   if (parts.length < 2 || parts.length > MOST_NAME_WORDS) return false;
   return parts.every(
     (word) => NAME_WORD.test(word) && !NOT_NAMES.has(word.toLowerCase().replace(/[^a-z]/g, "")),
@@ -116,14 +125,46 @@ export function jsonLdPeople(html: string): PagePerson[] {
   return people;
 }
 
-/** Team cards in the page's visible text: a name line and a title line, or both on one line. */
-export function cardPeople(html: string): PagePerson[] {
-  const lines = pageText(html)
-    .text.split("\n")
-    .map((line) => line.trim());
+/** A title standing alone, not a sentence that mentions one ("Speak with a manager today."). */
+const isShortTitle = (line: string) =>
+  isTitle(line) &&
+  /^\p{Lu}/u.test(line) &&
+  !/[.!?]$/.test(line) &&
+  line.split(/\s+/).length <= MOST_WORDS_ABOVE_NAME;
+
+/**
+ * How many lines from `at` are title above name, title above name: 0 unless
+ * they start with a title, take turns and end with a name. Read the other
+ * way round, each name would get the next person's title (CR-249).
+ */
+function titleFirstLines(lines: readonly string[], at: number): number {
+  let end = at;
+  const fits = (line: string) => ((end - at) % 2 === 0 ? isShortTitle(line) : isName(line));
+  const last = Math.min(lines.length, at + 2 * CONTACT_PAGE_PEOPLE_MAX);
+  while (end < last && fits(lines[end] ?? "")) end += 1;
+  return (end - at) % 2 === 0 && end - at >= LINES_OF_TWO ? end - at : 0;
+}
+
+function peopleInLines(lines: readonly string[]): PagePerson[] {
   const people: PagePerson[] = [];
-  for (let at = 0; at < lines.length; at += 1) {
+  for (let at = 0; at < lines.length && people.length < CONTACT_PAGE_PEOPLE_MAX; at += 1) {
     const line = lines[at] ?? "";
+    const titled = TITLE_FIRST.exec(line);
+    if (titled !== null && isShortTitle(titled[1] ?? "") && isName(titled[2] ?? "")) {
+      people.push({ name: cut(titled[2] ?? ""), title: cut(titled[1] ?? ""), address: null });
+      continue;
+    }
+    const titleFirst = titleFirstLines(lines, at);
+    if (titleFirst > 0) {
+      for (let pair = at; pair < at + titleFirst; pair += 2)
+        people.push({
+          name: cut(lines[pair + 1] ?? ""),
+          title: cut(lines[pair] ?? ""),
+          address: null,
+        });
+      at += titleFirst - 1;
+      continue;
+    }
     const [left = "", ...rest] = line.split(SEPARATOR);
     const right = rest.join(", ");
     if (rest.length > 0 && isName(left) && isTitle(right)) {
@@ -137,6 +178,31 @@ export function cardPeople(html: string): PagePerson[] {
     }
   }
   return people;
+}
+
+/** Where a card starts or ends a line of its own, beside those `visibleText` knows. */
+const BLOCK_STARTS =
+  /<(?=(?:p|div|li|ul|ol|h[1-6]|table|tr|td|th|dl|dt|dd|figure|figcaption|section|article|header|footer|nav|main|aside)\b)/gi;
+const BLOCK_ENDS = /<\/(?:td|th|dt|dd|figure|figcaption|header|footer|nav|main|aside)\s*>/gi;
+/** Two parts side by side, such as `<strong>Priya Shah</strong> <span>Founder</span>`; not links, which menus are made of. */
+const PARTS = /(<\/(?:span|strong|b|em|i|small)\s*>)\s*(?=<(?:span|strong|b|em|i|small)\b)/gi;
+
+const linesOf = (html: string) =>
+  visibleText(html.replace(BLOCK_STARTS, "<br><").replace(BLOCK_ENDS, "<br>"))
+    .split("\n")
+    .map((line) => line.trim());
+
+/**
+ * Team cards in the page's visible text: a name line and a title line, in
+ * either order, or both on one line. Read first by its blocks, then with
+ * parts side by side as lines of their own, for the people only that shows
+ * (CR-249).
+ */
+export function cardPeople(html: string): PagePerson[] {
+  const people = peopleInLines(linesOf(html));
+  const known = new Set(people.map(({ name }) => name.toLowerCase()));
+  const beside = peopleInLines(linesOf(html.replace(PARTS, "$1<br>")));
+  return [...people, ...beside.filter(({ name }) => !known.has(name.toLowerCase()))];
 }
 
 /** Whether a pattern makes the address of the person's name. */

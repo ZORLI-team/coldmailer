@@ -3640,6 +3640,8 @@ export type ReviewQueueItem = {
     /** The check that decided the status. `imported`: a person gave the address and its domain accepts mail; nobody checked that the mailbox exists. `given_by_agent`: an agent gave it and no person has confirmed it. `pattern_match`: made from the company's address pattern, not checked either. */
     reason: string;
     source: "page" | "pattern" | "finder" | "import" | "agent" | "referral";
+    /** The tool an agent says gave it the address, such as Hunter, until a person confirms it; null otherwise. */
+    foundWith: string | null;
     checkedAt: number;
   } | null;
   score: number | null;
@@ -3689,6 +3691,8 @@ export type ReviewItem = {
       /** The check that decided the status. `imported`: a person gave the address and its domain accepts mail; nobody checked that the mailbox exists. `given_by_agent`: an agent gave it and no person has confirmed it. `pattern_match`: made from the company's address pattern, not checked either. */
       reason: string;
       source: "page" | "pattern" | "finder" | "import" | "agent" | "referral";
+      /** The tool an agent says gave it the address, such as Hunter, until a person confirms it; null otherwise. */
+      foundWith: string | null;
       checkedAt: number;
     } | null;
     /** Why an approval would be refused for the address now (`review.not_enrollable`, with the same reason), or null. `not_checked`: there is no checked address. `invalid`: it cannot receive email. `unchecked`: its domain did not answer. `risky` and `free_mail`: the workspace's `contact_finding` settings leave those out. */

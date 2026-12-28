@@ -5,9 +5,24 @@
  * persona (AC-F039-1): a title naming one of the persona's titles comes
  * first, then a seniority level the persona lists; a person whose title
  * matches neither does not match. A persona that names no titles and no
- * seniority takes anyone with a title.
+ * seniority takes anyone with a title. The common German, French, Spanish,
+ * Portuguese, Italian and Dutch words for these levels count too, with or
+ * without their accents (CR-249).
  */
 import type { SeniorityLevel } from "../../personas/index.ts";
+
+/** The words for a level on sites in other languages, accents removed (CR-249). */
+const FOUNDER_ELSEWHERE =
+  "grunder grunderin inhaber inhaberin fondateur fondatrice cofondateur cofondatrice proprietaire fundador fundadora propietario propietaria proprietario proprietaria fondatore titolare oprichter eigenaar".split(
+    " ",
+  );
+const CHIEF_ELSEWHERE = "geschaftsfuhrer geschaftsfuhrerin gerant gerante".split(" ");
+const HEAD_ELSEWHERE = "leiter leiterin".split(" ");
+const DIRECTOR_ELSEWHERE =
+  "directeur directrice directora diretor diretora direttore direttrice direktor direktorin".split(
+    " ",
+  );
+const MANAGER_ELSEWHERE = "responsable responsabile gerente".split(" ");
 
 /** The words that make a line a job title. */
 const TITLE_WORDS: readonly string[] = [
@@ -55,16 +70,26 @@ const TITLE_WORDS: readonly string[] = [
   "marketer",
   "advisor",
   "architect",
+  "chairman",
+  "chairwoman",
+  ...FOUNDER_ELSEWHERE,
+  ...CHIEF_ELSEWHERE,
+  ...HEAD_ELSEWHERE,
+  ...DIRECTOR_ELSEWHERE,
+  ...MANAGER_ELSEWHERE,
 ];
 
 /** Seniority levels in the order they are tried; the first whose words a title holds wins. */
 const LEVEL_WORDS: readonly (readonly [SeniorityLevel, readonly string[]])[] = [
-  ["founder", ["founder", "co-founder", "cofounder", "owner"]],
-  ["c_level", ["chief", "ceo", "cto", "cfo", "coo", "cmo", "cro", "cio", "president"]],
+  ["founder", ["founder", "co-founder", "cofounder", "owner", ...FOUNDER_ELSEWHERE]],
+  [
+    "c_level",
+    ["chief", "ceo", "cto", "cfo", "coo", "cmo", "cro", "cio", "president", ...CHIEF_ELSEWHERE],
+  ],
   ["vice_president", ["vp", "svp", "evp", "vice president"]],
-  ["head", ["head"]],
-  ["director", ["director"]],
-  ["manager", ["manager", "lead", "partner", "principal"]],
+  ["head", ["head", ...HEAD_ELSEWHERE]],
+  ["director", ["director", ...DIRECTOR_ELSEWHERE]],
+  ["manager", ["manager", "lead", "partner", "principal", ...MANAGER_ELSEWHERE]],
 ];
 
 const LONGEST_TITLE = 100;
@@ -72,6 +97,8 @@ const MOST_TITLE_WORDS = 12;
 
 function words(text: string): string {
   return ` ${text
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
     .toLowerCase()
     .replace(/[^a-z0-9-]+/g, " ")
     .trim()} `;

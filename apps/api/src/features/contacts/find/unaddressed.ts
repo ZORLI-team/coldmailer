@@ -24,6 +24,7 @@ const OWN_PAGES: ReadonlySet<string> = new Set(
 const NAMES_ANOTHER = /,|@|\bat\b/i;
 
 function mayWorkThere(person: FoundPerson): boolean {
+  if (person.page === null) return false;
   const words = new URL(person.page).pathname
     .toLowerCase()
     .split(/[^a-z]+/)

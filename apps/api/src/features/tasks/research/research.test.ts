@@ -62,6 +62,7 @@ describe("a company an agent researches", () => {
       "tools",
       "people",
       "findings",
+      "people_from_tools",
       "company_name",
       "time_zone",
       "signal_1",
@@ -213,6 +214,38 @@ describe("a company an agent researches", () => {
       ["Dana Whitfield", "Head of Finance", "Europe/London"],
     ]);
     expect(await nameOf(each)).toBe("Kiln and Co");
+  });
+});
+
+describe("people a tool of the agent's own found", () => {
+  it("CR-250 names what is wrong with them all at once, and takes the right ones", async () => {
+    const each = await study();
+    await research(each);
+    const { worker, task } = await takeWork(each.person);
+    const found = (over: Record<string, string>) => ({
+      name: "people_from_tools",
+      value: [
+        {
+          name: "Dana Whitfield",
+          title: "Head of Finance",
+          address: `dana@${each.domain}`,
+          tool: "Hunter",
+          ...over,
+        },
+      ],
+    });
+    const sent = async (over: Record<string, string>) =>
+      (await worker.result(task, [...answers(each), found(over)])).fields?.map(
+        ({ name, code }) => `${name} ${code}`,
+      );
+    const refused = ["people_from_tools breaks_rule"];
+    expect(await sent({ address: "dana@elsewhere.example" })).toEqual(refused);
+    expect(await sent({ title: "Gardener", tool: "" })).toEqual(refused);
+    // On the last try the wrong ones are left out, and the task is not lost.
+    const last = await worker.result(task, [found({ address: `info@${each.domain}` })]);
+    expect(last.code, last.message).toBe("task.accepted");
+    await settle(each);
+    expect(await db().forWorkspace(each.workspaceId).select(contacts)).toEqual([]);
   });
 });
 

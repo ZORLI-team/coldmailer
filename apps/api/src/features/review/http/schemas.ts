@@ -39,6 +39,10 @@ const addressSchema = z
         "The check that decided the status. `imported`: a person gave the address and its domain accepts mail; nobody checked that the mailbox exists. `given_by_agent`: an agent gave it and no person has confirmed it. `pattern_match`: made from the company's address pattern, not checked either.",
     }),
     source: z.enum(["page", "pattern", "finder", "import", "agent", "referral"]),
+    foundWith: z.string().nullable().openapi({
+      description:
+        "The tool an agent says gave it the address, such as Hunter, until a person confirms it; null otherwise.",
+    }),
     checkedAt: z.number().int(),
   })
   .nullable()

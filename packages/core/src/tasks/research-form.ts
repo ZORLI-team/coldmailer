@@ -4,7 +4,7 @@
  * answer counts only when its quote was found on its page, or when a person
  * gave it.
  */
-import { TASK_LABEL_MAX_CHARACTERS } from "../constants/index.ts";
+import { MAX_CONTACTS_PER_COMPANY, TASK_LABEL_MAX_CHARACTERS } from "../constants/index.ts";
 import { FINDINGS } from "./findings.ts";
 import type { TaskAnswer, TaskAnswers, TaskField } from "./form.ts";
 
@@ -66,6 +66,21 @@ export const COMPANY_NAME: TaskField = Object.freeze({
   help: "The company's name as it writes it itself, without Ltd, Inc or a slogan, such as Copperleaf. Emails to them use it. Leave it out when no page says it.",
 });
 
+/**
+ * People a tool of the agent's own found, such as Hunter (CR-250). Zorli
+ * cannot look them up, so they stay the agent's word until a person
+ * confirms the address or approves the email.
+ */
+export const TOOL_PEOPLE: TaskField = Object.freeze({
+  name: "people_from_tools",
+  label: "People your own tools found",
+  kind: "table",
+  required: false,
+  source: false,
+  options: ["name", "title", "address", "tool"],
+  help: `Only when no page names the right person or shows their address, and the user gave you a tool that finds people, such as Hunter: up to ${String(MAX_CONTACTS_PER_COMPANY)} people who work there now, with the job titles in the material. Copy the name, title and address as the tool gave them, and name the tool. Leave out an address the tool calls invalid. Never send one you made up or worked out from others. A person approves each before any email.`,
+});
+
 /** The form for a company: what rules it out first, then what it must have, the type's fields, and signals. */
 export function researchForm(type: readonly TaskField[], asks: ResearchAsks): TaskField[] {
   const own = [
@@ -91,7 +106,7 @@ export function researchForm(type: readonly TaskField[], asks: ResearchAsks): Ta
       `true when a page shows this: ${signal}. Otherwise not_found: true.`,
     ),
   );
-  const after = [FINDINGS, COMPANY_NAME, TIME_ZONE, ...signals];
+  const after = [FINDINGS, TOOL_PEOPLE, COMPANY_NAME, TIME_ZONE, ...signals];
   const taken = new Set([...own, ...after].map(({ name }) => name));
   return [...own, ...type.filter(({ name }) => !taken.has(name)), ...after];
 }

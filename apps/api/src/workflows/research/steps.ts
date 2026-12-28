@@ -102,7 +102,7 @@ export const findContactsStep = guarded("find contacts", async (context, state) 
     context.research,
     context.params,
     state.extraction?.pages ?? state.pages,
-    state.agent?.people ?? [],
+    { named: state.agent?.people ?? [], fromTools: state.agent?.toolPeople ?? [] },
     state.agent?.timeZone ?? null,
   );
   return { kind: "continue", state };

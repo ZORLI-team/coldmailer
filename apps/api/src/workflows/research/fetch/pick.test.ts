@@ -64,6 +64,15 @@ describe("picking pages", () => {
     expect(paths(2)).toEqual(["/prices", "/our-work"]);
   });
 
+  it("CR-249 reads the contact page last, when it is linked and there is room", () => {
+    const html = `<a href="/contact-us">Contact</a><a href="/about">About</a><a href="/news">News</a>`;
+    const links = linksOf(html, HOME, "northwind.example");
+    const paths = (budget: number) =>
+      pagesToRead(["About page"], links, HOME, budget).map((url) => new URL(url).pathname);
+    expect(paths(5)).toEqual(["/about", "/news", "/contact-us"]);
+    expect(paths(2)).toEqual(["/about", "/news"]);
+  });
+
   it("CR-189 goes on from a list to the first items it names, and only from such a list", () => {
     const html = `<a href="/case-studies/bakery">Bakery</a><a href="/case-studies/florist">Florist</a>
 <a href="/case-studies/garage">Garage</a><a href="/contact">Contact</a>`;
