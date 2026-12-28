@@ -24,6 +24,8 @@ import { WorkspaceSwitcher } from "./workspace-switcher.tsx";
 
 /** Where Connect an agent opens: its own settings screen (T-095). */
 export const AGENT_PATH = APP_ROUTES.connectAgent;
+/** The part of that screen on starting the agent by a schedule (CR-253). */
+export const KEEP_RUNNING = "keep-running";
 
 function firstSegment(pathname: string): string {
   return pathname.split("/")[1] ?? "";

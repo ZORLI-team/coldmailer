@@ -13,13 +13,14 @@ const SCREENS: readonly (readonly [prefix: string, id: StepId])[] = [
   [APP_ROUTES.campaigns, "campaign"],
 ];
 
-/** The step `pathname` is for, or null. A persona's screens are also where it is calibrated. */
+/** The step `pathname` is for, or null. An agent is connected and put on a schedule on one screen; a persona's screens are also where it is calibrated. */
 export function stepOfScreen(pathname: string, steps: readonly HomeStep[]): HomeStep | null {
   const id = SCREENS.find(
     ([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   )?.[1];
   const of = (wanted: StepId) => steps.find((step) => step.id === wanted) ?? null;
   if (id === undefined) return null;
+  if (id === "agent") return of(of("agent")?.status === "done" ? "schedule" : "agent");
   if (id !== "persona") return of(id);
   const ready = of("persona")?.status === "done" && of("companies")?.status === "done";
   return of(ready ? "calibrate" : "persona");

@@ -77,6 +77,12 @@ const input = z.object({
     .boolean()
     .optional()
     .describe("next: whether you can wait by yourself and ask again later."),
+  scheduled: z
+    .boolean()
+    .optional()
+    .describe(
+      "next, your very first: true when a schedule started this run and no person did, so the app can show when it last ran.",
+    ),
   task_id: z
     .string()
     .regex(idPattern("tsk"))
@@ -160,8 +166,8 @@ async function run(call: TaskCall, api: WorkspaceApi): Promise<Record<string, un
   requireNeeded(call);
   const { request_id, agent, attempt, note } = call;
   if (call.action === "next") {
-    const { name, tools, type_ids, can_wait } = call;
-    const body = { request_id, agent, name, tools, type_ids, can_wait };
+    const { name, tools, type_ids, can_wait, scheduled } = call;
+    const body = { request_id, agent, name, tools, type_ids, can_wait, scheduled };
     return linked(await api.send("POST", "/v1/tasks/next", body), api.appUrl(APP_PATHS.tasks));
   }
   const taskId = call.task_id ?? "";

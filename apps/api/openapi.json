@@ -6233,6 +6233,10 @@
           "can_wait": {
             "type": "boolean",
             "description": "Whether you can wait by yourself and ask again later."
+          },
+          "scheduled": {
+            "type": "boolean",
+            "description": "On the first call: whether a schedule started this run and no person did. The app shows when one last ran."
           }
         },
         "required": ["request_id"],
@@ -7460,9 +7464,13 @@
           "waiting": {
             "type": "integer",
             "description": "Tasks an agent could take now while none is running; 0 while one is. Nobody else does them."
+          },
+          "lastScheduledAt": {
+            "type": ["integer", "null"],
+            "description": "When a run that a schedule started was last here; null when none was."
           }
         },
-        "required": ["items", "pauses", "connected", "waiting"]
+        "required": ["items", "pauses", "connected", "waiting", "lastScheduledAt"]
       },
       "TaskAgent": {
         "type": "object",
@@ -7476,6 +7484,10 @@
           "pausedAt": { "type": ["integer", "null"] },
           "pausedBy": { "type": ["string", "null"] },
           "lastSeenAt": { "type": "integer" },
+          "scheduled": {
+            "type": "boolean",
+            "description": "Whether its app's schedule started it."
+          },
           "tasks": {
             "type": "array",
             "items": {
@@ -7501,6 +7513,7 @@
           "pausedAt",
           "pausedBy",
           "lastSeenAt",
+          "scheduled",
           "tasks",
           "doneToday",
           "sentBackToday"
@@ -21650,13 +21663,14 @@
                   "pausedAt",
                   "pausedBy",
                   "lastSeenAt",
+                  "scheduled",
                   "tasks",
                   "doneToday",
                   "sentBackToday"
                 ]
               },
               "minItems": 1,
-              "maxItems": 12,
+              "maxItems": 13,
               "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
             },
             "required": false,

@@ -12,6 +12,7 @@ import { Button, TextLink } from "@ce/ui";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { GUIDES } from "../../../../components/guide/links.ts";
 import { copyText } from "../../../../lib/copy-text.ts";
+import { KeepRunning } from "./keep-running.tsx";
 import { aw, type AgentKey } from "./messages.ts";
 import { t } from "../../../../messages/index.ts";
 
@@ -19,7 +20,7 @@ import { t } from "../../../../messages/index.ts";
 const CLAUDE_CONNECTORS = "https://claude.ai/settings/connectors";
 
 const CLIENTS = ["claude", "chatgpt", "cursor", "other"] as const;
-type Client = (typeof CLIENTS)[number];
+export type Client = (typeof CLIENTS)[number];
 
 /** The mcp.json entry Cursor reads, with this instance's address. */
 export function cursorSettings(endpoint: string): string {
@@ -146,6 +147,7 @@ export function Clients({ endpoint }: { endpoint: string | null }) {
         className="ce-agent__panel"
       >
         <Steps client={current} endpoint={endpoint} />
+        <KeepRunning client={current} />
         <div className="ce-agent__links">
           {current === "claude" ? (
             <Button asChild variant="secondary">

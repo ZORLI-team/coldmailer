@@ -99,6 +99,20 @@ describe("work that waits with no agent", () => {
     expect((await agents()).waiting).toBeGreaterThan(0);
   });
 
+  it("CR-253 the app sees when a run that a schedule started was last here, and not one a person started", async () => {
+    const { person } = await team();
+    const agents = async () => await answerOf<AgentsView>(send("GET", "/v1/task-agents", person));
+    await new Worker(person).ask();
+    expect(await agents()).toMatchObject({ connected: true, lastScheduledAt: null });
+    clock.advance(MS_PER_HOUR);
+    const at = clock.now();
+    await new Worker(person).ask({ scheduled: true });
+    expect((await agents()).items.map(({ scheduled }) => scheduled)).toContain(true);
+    clock.advance(24 * MS_PER_HOUR);
+    await new Worker(person).ask();
+    expect((await agents()).lastScheduledAt).toBe(at);
+  });
+
   it("CR-186 nobody is told of work a person paused", async () => {
     const { workspaceId, person } = await team();
     await addTask(person);

@@ -9,6 +9,7 @@ export type StepId =
   | "persona"
   | "sequence"
   | "companies"
+  | "schedule"
   | "calibrate"
   | "campaign";
 

@@ -49,6 +49,10 @@ export const nextSchema = z
     can_wait: z.boolean().optional().openapi({
       description: "Whether you can wait by yourself and ask again later.",
     }),
+    scheduled: z.boolean().optional().openapi({
+      description:
+        "On the first call: whether a schedule started this run and no person did. The app shows when one last ran.",
+    }),
   })
   .openapi("NextTask");
 

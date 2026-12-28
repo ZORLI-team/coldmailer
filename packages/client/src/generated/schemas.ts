@@ -2939,6 +2939,8 @@ export type NextTask = {
   type_ids?: string[];
   /** Whether you can wait by yourself and ask again later. */
   can_wait?: boolean;
+  /** On the first call: whether a schedule started this run and no person did. The app shows when one last ran. */
+  scheduled?: boolean;
 };
 
 export type TaskResult = {
@@ -3488,6 +3490,8 @@ export type TaskAgents = {
   connected: boolean;
   /** Tasks an agent could take now while none is running; 0 while one is. Nobody else does them. */
   waiting: number;
+  /** When a run that a schedule started was last here; null when none was. */
+  lastScheduledAt: number | null;
 };
 
 export type TaskAgent = {
@@ -3500,6 +3504,8 @@ export type TaskAgent = {
   pausedAt: number | null;
   pausedBy: string | null;
   lastSeenAt: number;
+  /** Whether its app's schedule started it. */
+  scheduled: boolean;
   tasks: {
     id: string;
     title: string;

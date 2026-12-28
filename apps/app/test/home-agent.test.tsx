@@ -104,10 +104,10 @@ describe("Home on a phone", () => {
     );
     const setup = screen.getByRole("region", { name: "Setup" });
     expect(within(setup).getAllByRole("listitem")).toHaveLength(2);
-    const more = within(setup).getByRole("button", { name: "6 more steps" });
+    const more = within(setup).getByRole("button", { name: "7 more steps" });
     expect(more.getAttribute("aria-expanded")).toBe("false");
     await userEvent.click(more);
-    expect(within(setup).getAllByRole("listitem")).toHaveLength(9);
+    expect(within(setup).getAllByRole("listitem")).toHaveLength(10);
     expect(within(setup).getByRole("button", { name: "Show fewer steps" })).toBeTruthy();
     const main = screen.getByRole("main");
     expect(within(main).queryByRole("link", { name: "Connect an agent" })).toBeNull();

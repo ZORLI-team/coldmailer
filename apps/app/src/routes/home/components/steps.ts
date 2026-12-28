@@ -7,6 +7,7 @@
  */
 import { CALIBRATION_SAMPLE_SIZE } from "@ce/core/constants";
 import { APP_ROUTES } from "@ce/core/app-routes";
+import { KEEP_RUNNING } from "../../../components/layout/app-nav.tsx";
 import { ht, type HomeKey } from "./messages.ts";
 import {
   agentStep,
@@ -18,6 +19,7 @@ import {
   mailboxStep,
   namedStep,
   outcomeOf,
+  scheduleStep,
 } from "./step-outcomes.ts";
 import type { HomeStep, Outcome, Read, StepId, StepLink, StepReads } from "./step-types.ts";
 
@@ -36,7 +38,8 @@ export function allAnswered(reads: StepReads): boolean {
   return Object.values(reads).every((read: Read<unknown>) => !read.isPending);
 }
 
-type StepKey = "agent" | "mailbox" | "domain" | "offer" | "persona" | "sequence" | "companies";
+type StepKey =
+  "agent" | "mailbox" | "domain" | "offer" | "persona" | "sequence" | "companies" | "schedule";
 
 interface Definition {
   id: StepId;
@@ -105,6 +108,14 @@ const DEFINITIONS: readonly Definition[] = [
     open: { to: APP_ROUTES.companies },
     outcome: (reads) => outcomeOf(reads.companies, companiesStep),
     prompt: () => ht("prompt.companies"),
+  },
+  {
+    // Once there are companies, research and first emails wait for an agent (CR-253).
+    id: "schedule",
+    start: { to: APP_ROUTES.connectAgent, hash: KEEP_RUNNING },
+    open: { to: APP_ROUTES.connectAgent, hash: KEEP_RUNNING },
+    outcome: (reads) => outcomeOf(reads.agents, scheduleStep),
+    prompt: () => ht("prompt.schedule"),
   },
   {
     id: "calibrate",

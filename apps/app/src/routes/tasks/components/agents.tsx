@@ -1,7 +1,6 @@
 /**
- * Who works on what (CR-185): the agents that asked for work lately, the
- * tasks each holds and how its day went; and the ways to stop them: all of
- * them, one's own, or one. A pause gives out no new tasks and loses no work.
+ * Who works on what (CR-185): the agents of late, their tasks and day, and the ways
+ * to stop all, one's own or one. A pause gives out no new tasks and loses no work.
  */
 import { Button, Loading, Notice, StatusChip, TextLink, toast } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
@@ -146,6 +145,7 @@ function AgentRow({
           agent.userId === myId
             ? tkw("agents.ownerYou")
             : tkw("agents.owner", { person: nameOf(agent.userId) }),
+          ...(agent.scheduled ? [tkw("agents.scheduled")] : []),
           tkw("agents.lastSeen", { time: moment(agent.lastSeenAt) }),
           tkw("agents.today", { done: agent.doneToday, back: agent.sentBackToday }),
         ].join(", ")}

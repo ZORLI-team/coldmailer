@@ -66,6 +66,6 @@ describe("every page", () => {
     await screen.findByText("No campaigns yet");
     await openFromNav("Home");
     const setup = await screen.findByRole("region", { name: "Setup" });
-    expect(within(setup).getByText("0 of 9 done")).toBeTruthy();
+    expect(within(setup).getByText("0 of 10 done")).toBeTruthy();
   });
 });

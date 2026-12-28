@@ -191,6 +191,17 @@
   .ce-agents__actions > .ce-btn {
     width: 100%;
   }
+  /* The words keep their width; the prompt and the link go below them (CR-253). */
+  .ce-tasks__nobody {
+    flex-wrap: wrap;
+  }
+  .ce-tasks__nobody > .ce-notice__body {
+    flex-basis: 70%;
+  }
+  .ce-tasks__nobody > .ce-notice__actions {
+    flex-basis: 100%;
+    align-items: center;
+  }
 }
 
 /* A suggested change to a task type: now and suggested, side by side where they fit. */

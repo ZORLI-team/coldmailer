@@ -38,6 +38,8 @@ export interface AgentCall {
   readonly name?: string | undefined;
   /** The tools it has beside the product's; left out, its earlier list stays. */
   readonly tools?: readonly string[] | undefined;
+  /** Whether its app's schedule started it; read when it gets its number (CR-253). */
+  readonly scheduled?: boolean | undefined;
 }
 
 /** The agent with this number, if it works under `userId`'s sign-in. */
@@ -86,6 +88,7 @@ async function start(
         pausedAt: null,
         pausedBy: null,
         lastSeenAt: runtime.now(),
+        scheduled: call.scheduled ?? false,
       },
       { ignoreConflicts: true },
     );

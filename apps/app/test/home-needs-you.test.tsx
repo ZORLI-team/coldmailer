@@ -59,7 +59,7 @@ describe("what needs you on Home", () => {
       "/mailboxes/domains#records-to-fix",
     );
     // CR-150: a campaign is running, so Home no longer says nothing is sent yet.
-    expect(screen.getByText(/^A campaign is running\. 1 of 9 steps is left/)).toBeTruthy();
+    expect(screen.getByText(/^A campaign is running\. 1 of 10 steps is left/)).toBeTruthy();
     expect(screen.queryByText(/Nothing is sent until you launch/)).toBeNull();
   });
 });

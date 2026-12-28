@@ -6,6 +6,7 @@
 import type { Schemas } from "@ce/client";
 import { CALIBRATION_SAMPLE_SIZE } from "@ce/core/constants";
 import { APP_ROUTES } from "@ce/core/app-routes";
+import { formatAgeOrDate } from "../../../lib/format.ts";
 import { ht, type HomeKey } from "./messages.ts";
 import type { Outcome, Read, StepReads } from "./step-types.ts";
 
@@ -22,6 +23,16 @@ export function agentStep({ connected }: Schemas.TaskAgents): Outcome {
   return connected
     ? { status: "done", detail: ht("step.agent.done") }
     : { status: "todo", detail: ht("step.agent.todo") };
+}
+
+/** Done once a run that a schedule started asked for work (CR-253). */
+export function scheduleStep({ lastScheduledAt }: Schemas.TaskAgents): Outcome {
+  return lastScheduledAt === null
+    ? { status: "todo", detail: ht("step.schedule.todo") }
+    : {
+        status: "done",
+        detail: ht("step.schedule.done", { age: formatAgeOrDate(lastScheduledAt) }),
+      };
 }
 
 /** The domain of the first mailbox, a likely sending domain and product site. */

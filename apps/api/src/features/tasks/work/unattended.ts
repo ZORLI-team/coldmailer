@@ -56,10 +56,13 @@ async function waiting(context: TaskContext, since: number): Promise<number> {
   return row?.count ?? 0;
 }
 
-/** Whether any agent ever asked for work here, and what waits now while none is running. */
+/**
+ * Whether any agent ever asked for work here, what waits now while none is
+ * running, and when one last came by a schedule (CR-253).
+ */
 export async function unattendedNow(
   context: TaskContext,
-): Promise<{ connected: boolean; waiting: number }> {
+): Promise<{ connected: boolean; waiting: number; lastScheduledAt: number | null }> {
   const { repository, runtime } = context;
   const now = runtime.now();
   const [last] = await repository.select(taskAgents, {
@@ -70,9 +73,15 @@ export async function unattendedNow(
     where: and(isNull(taskAgents.pausedAt), gt(taskAgents.lastSeenAt, waitingSince(now))),
     limit: 1,
   });
+  const [scheduled] = await repository.select(taskAgents, {
+    where: eq(taskAgents.scheduled, true),
+    orderBy: [desc(taskAgents.lastSeenAt)],
+    limit: 1,
+  });
   return {
     connected: last !== undefined,
     waiting: running === undefined ? await waiting(context, now) : 0,
+    lastScheduledAt: scheduled?.lastSeenAt ?? null,
   };
 }
 

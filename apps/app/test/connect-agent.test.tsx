@@ -20,6 +20,7 @@ import {
   type Routes,
 } from "./fixtures/fake-api.ts";
 import { currentPath, renderAppAt } from "./fixtures/render-app.tsx";
+import { agents } from "./fixtures/tasks.ts";
 import { resetSdk, setSdk, WORKSPACES } from "./fixtures/sdk.ts";
 
 vi.mock("@buildbase/sdk/react", async () => (await import("./fixtures/sdk.ts")).sdkModule);
@@ -29,6 +30,7 @@ for (const name of ["setPointerCapture", "releasePointerCapture", "hasPointerCap
     Object.defineProperty(Element.prototype, name, { value: () => false });
 
 const CONNECTION = `GET ${API}/v1/mcp/connection`;
+const AGENTS = `GET ${API}/v1/task-agents`;
 const ENDPOINT = `${API}/mcp`;
 const LONG_ENDPOINT = "https://zorli-api.a-rather-long-account-name.workers.dev/mcp";
 const READY = { endpoint: ENDPOINT, ready: true, problem: null };
@@ -60,6 +62,7 @@ function routes(connection: Routes[string], admin = false): Routes {
     [`GET ${API}/v1/auth/session`]: () =>
       json(200, { session: { ...SESSION, instanceAdmin: admin } }),
     [CONNECTION]: connection,
+    [AGENTS]: () => json(200, agents()),
   };
 }
 

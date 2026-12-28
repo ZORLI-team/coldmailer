@@ -147,7 +147,7 @@ export function agentView({
   doneToday,
   sentBackToday,
 }: AgentAtWork): z.infer<typeof agentsSchema>["items"][number] {
-  const { id, userId, tools, typeIds, pausedAt, pausedBy, lastSeenAt } = agent;
+  const { id, userId, tools, typeIds, pausedAt, pausedBy, lastSeenAt, scheduled } = agent;
   return {
     id,
     name: agentName(agent),
@@ -158,6 +158,7 @@ export function agentView({
     pausedAt,
     pausedBy,
     lastSeenAt,
+    scheduled,
     tasks: tasks.map((task) => ({ id: task.id, title: task.title, takenAt: task.takenAt })),
     doneToday,
     sentBackToday,

@@ -268,6 +268,7 @@ const agentSchema = z
     /** Who paused it; null when the product did, after too many failures. */
     pausedBy: z.string().nullable(),
     lastSeenAt: z.number().int(),
+    scheduled: z.boolean().openapi({ description: "Whether its app's schedule started it." }),
     tasks: z.array(
       z.object({ id: z.string(), title: z.string(), takenAt: z.number().int().nullable() }),
     ),
@@ -290,6 +291,9 @@ export const agentsSchema = z
     waiting: z.number().int().openapi({
       description:
         "Tasks an agent could take now while none is running; 0 while one is. Nobody else does them.",
+    }),
+    lastScheduledAt: z.number().int().nullable().openapi({
+      description: "When a run that a schedule started was last here; null when none was.",
     }),
   })
   .openapi("TaskAgents");
