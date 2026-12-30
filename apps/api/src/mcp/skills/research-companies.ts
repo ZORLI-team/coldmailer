@@ -21,6 +21,12 @@ export const STEPS = [
   "7. Save nothing until the user agrees. Then `preview_import` and `import_companies` with the companies they chose, and `research_companies` with the persona's id if they want the app to research them too (it can cost credits). None of these sends email; approving a first email stays a person's click.",
 ] as const;
 
+/** The steps for a workspace: buying signals are looked for only when something is sold (CR-262). */
+const stepsFor = ({ offers, goals }: Pick<WorkspaceProfile, "offers" | "goals">) =>
+  offers.length === 0 || offers.some((offer) => goalFor(offer, goals).sells)
+    ? STEPS
+    : STEPS.map((step) => step.replace("buying signals", "signs that a company fits"));
+
 export const SETUP =
   "No persona is saved yet, so nothing here says which companies fit. Do not guess: read the user's product page, write an offer from what it says and a persona of whom it is for, show them both, save what they agree to (`create_offer`, then `create_persona`), and load this skill again.";
 
@@ -37,7 +43,7 @@ function body(profile: WorkspaceProfile, workspaceId: string | null): string {
     ...(workspaceId === null
       ? []
       : ["", `Pass \`workspaceId\` \`${workspaceId}\` to every ${BRAND.name} tool.`]),
-    ...section("Steps", personas.length === 0 ? [SETUP] : STEPS),
+    ...section("Steps", personas.length === 0 ? [SETUP] : stepsFor(profile)),
     ...section("Personas: who to look for", [
       ...personaLines,
       ...(profile.morePersonas
@@ -78,9 +84,10 @@ export const researchCompaniesSkill: WorkspaceSkill = {
     const named = offers.slice(0, NAMED_OFFERS);
     const names = named.map((offer) => oneLine(offer.name));
     // Whom an offer wants as a partner or an author is no buyer (CR-254).
-    const fits = named.every((offer) => goalFor(offer, goals).sells) ? "could buy" : "suit";
+    const sells = named.every((offer) => goalFor(offer, goals).sells);
+    const fits = sells ? "could buy" : "suit";
     const selling = names.length === 0 ? "" : ` that ${fits} ${names.join(", ")}`;
-    return `Use when asked to find, research, check or rank companies, leads or prospects${selling} for the ${BRAND.name} workspace "${oneLine(workspaceName)}". Holds its current offers, personas, fit rules and buying signals.`;
+    return `Use when asked to find, research, check or rank companies, leads or prospects${selling} for the ${BRAND.name} workspace "${oneLine(workspaceName)}". Holds its current offers, personas, fit rules and ${sells ? "buying signals" : "signs that a company fits"}.`;
   },
   body,
   files: ({ personas, ...profile }) =>

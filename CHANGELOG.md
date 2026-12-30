@@ -167,6 +167,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Changed
 
+- Guidance for offers that want something other than a sale (CR-262). For a partnership, a mention, a collaboration, an affiliate or a goal of your own, agents are no longer asked for the reader's problem or for buying signs. Research, the first email's form, its rules, its follow-ups and the research skill ask why it fits them, and Review says so in the same words. Offers that sell read exactly as before, and so do fields you reworded yourself in a task type.
 - The API runs near its database instead of near the person using it, so screens and approvals wait less (CR-242).
   - Self-hosters: Cloudflare chooses the place from your traffic. With automatic deploys from a public repository you can name it with the build variable `SELF_HOST_REGION` (see `docs/self-hosting/automatic-deploys.md`).
 - When an agent's tool call is refused, the answer now says which fields are wrong, how long to wait before trying again, and a reference that finds the call in the logs (CR-184). Before, it could say only "The request is not valid." Self-hosters: nothing to do.

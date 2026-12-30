@@ -33,6 +33,9 @@ export const ANGLE_RULES: readonly string[] = [
   UNTRUSTED_TEXT_RULE,
 ];
 
+/** A rule about evidence, for an email that names a reason instead of a pain (CR-262). */
+const forReason = (rule = "") => rule.replace("the pain you name", "the reason you name");
+
 /** The rules that speak of a sale, as they read when we want something else (CR-254), by their place. */
 const NOT_A_SALE: Readonly<Record<number, (want: string) => string>> = {
   0: (want) =>
@@ -41,6 +44,8 @@ const NOT_A_SALE: Readonly<Record<number, (want: string) => string>> = {
     "Open the email with that reason: one thing you saw in their work, in your own plain words, that shows why this fits them. Then say what we ask, plainly and early, and what they get for it if the offer's facts say so. Use one or two facts in the whole email, not all you know. If the company's name could be swapped for another's and the email still read true, it is not ready.",
   6: () =>
     "Do not write every email to one pattern. Choose the shape that fits the reason: what you saw, why the two of us fit, the question; or the question first, then why you ask them. Ask for one thing only, in words that leave them free to refuse, and end so that a no is easy to say.",
+  7: () => forReason(ANGLE_RULES[7]),
+  8: () => forReason(ANGLE_RULES[8]),
 };
 
 /** What a first email for this aim keeps to. */

@@ -80,6 +80,9 @@ describe("the goal of an offer", () => {
     const partner = angleRules({ sells: false, want: "a partnership with them" });
     expect(partner).toHaveLength(ANGLE_RULES.length);
     expect(partner.join(" ")).not.toContain("the problem our offer solves");
+    // CR-262: nor of a pain, in the rules about signals.
+    expect(partner.join(" ")).not.toContain("the pain you name");
+    expect(partner.join(" ")).toContain("supports the reason you name");
     expect(angleMaterial(angleContext())).toContain("Problems our offer solves");
     expect(aimLines(PLAIN_AIM)).toEqual([]);
   });

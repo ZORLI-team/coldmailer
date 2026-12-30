@@ -15,7 +15,7 @@ import type { AngleClaim, Database } from "@ce/db";
 import type { EventRuntime } from "../../events/runtime.ts";
 import { evidenceOf } from "../../workflows/research/store.ts";
 import { flat } from "../drafting/check/text.ts";
-import { dataValuesOf, type AngleRow } from "../angles/index.ts";
+import { dataValuesOf, offerContext, type AngleRow } from "../angles/index.ts";
 import { autoApprovalOf } from "./auto/missed.ts";
 import { contactSettingsOf, knownRefusal } from "../contacts/index.ts";
 import { findPersona } from "../personas/store.ts";
@@ -209,7 +209,7 @@ export async function reviewDetail(
   const { db } = runtime;
   const angle = await reviewableAngle(db, member, contactId, runId);
   const workspace = db.forWorkspace(member.workspaceId);
-  const [[company], [contact], emails, [fit], [brief], persona, review, pages, skipped] =
+  const [[company], [contact], emails, [fit], [brief], persona, review, pages, skipped, offer] =
     await Promise.all([
       companiesById(workspace, [angle.companyId]),
       contactsById(workspace, [angle.contactId]),
@@ -220,6 +220,7 @@ export async function reviewDetail(
       reviewOf(workspace, angle.contactId, angle.runId),
       pagesOf(db, member.workspaceId, angle.claims),
       skippedSince(workspace, angle),
+      offerContext(workspace, angle.offerId),
     ]);
   const wording = await wordingFor(db, member.workspaceId, angle, {
     now: runtime.now(),
@@ -257,6 +258,7 @@ export async function reviewDetail(
     },
     useCase: angle.useCase,
     pain: angle.pain,
+    sells: offer?.context.aim?.sells ?? true,
     whyNow: whyNowOf(angle.whyNow),
     doubt: angle.doubt,
     writtenAt: angle.writtenAt,

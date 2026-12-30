@@ -23,7 +23,7 @@ import { ApproveDialog } from "./approve-dialog.tsx";
 import { withChanges } from "./changed-email.ts";
 import { EmailSection } from "./email-section.tsx";
 import { useApproveInGroup } from "./groups/approve-in-group.ts";
-import { REASON_KEYS, WHY_NOW_KEYS } from "./labels.ts";
+import { OTHER_AIM_WHY_NOW_KEYS, REASON_KEYS, WHY_NOW_KEYS } from "./labels.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { UnsavedGuard } from "../../../components/unsaved/unsaved-guard.tsx";
 import { RejectPicker } from "./reject-picker.tsx";
@@ -189,13 +189,13 @@ function Body({
               <p>{item.useCase ?? rw("review.none")}</p>
             </div>
             <div>
-              <h3 className="ui-label">{rw("review.pain")}</h3>
+              <h3 className="ui-label">{rw(item.sells ? "review.pain" : "review.pain.other")}</h3>
               <p>{item.pain ?? rw("review.none")}</p>
             </div>
             {item.whyNow === null ? null : (
               <div>
                 <h3 className="ui-label">{rw("review.whyNow")}</h3>
-                <p>{rw(WHY_NOW_KEYS[item.whyNow])}</p>
+                <p>{rw((item.sells ? WHY_NOW_KEYS : OTHER_AIM_WHY_NOW_KEYS)[item.whyNow])}</p>
               </div>
             )}
             {item.doubt === null ? null : (

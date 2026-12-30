@@ -45,6 +45,7 @@ export function personaFile(
 ): string {
   const { companies, siteSignals, research } = persona;
   const signals = (codes: readonly string[]) => codes.map((code) => signalText(code, own));
+  const sells = offer === null || goalFor(offer, goals).sells;
   return [
     `# Persona: ${oneLine(persona.name)}`,
     "",
@@ -72,7 +73,7 @@ export function personaFile(
       ...why(companies.why),
     ]),
     ...section("What makes one stronger", [
-      ...field("Buying signals", persona.signals.values),
+      ...field(sells ? "Buying signals" : "Signs that it fits", persona.signals.values),
       ...field("Words on its own pages", persona.keywords.values),
       ...field("Better when its site shows", signals(siteSignals.boosted)),
       ...why(persona.signals.why),
@@ -87,9 +88,7 @@ export function personaFile(
       ...why(persona.titles.why),
       ...why(persona.seniority.why),
       ...field(
-        offer === null || goalFor(offer, goals).sells
-          ? "Problems the offer solves for them"
-          : "Why it matters to them",
+        sells ? "Problems the offer solves for them" : "Why it matters to them",
         persona.pains.values,
       ),
     ]),

@@ -8389,6 +8389,10 @@
           },
           "useCase": { "type": ["string", "null"] },
           "pain": { "type": ["string", "null"] },
+          "sells": {
+            "type": "boolean",
+            "description": "Whether its offer sells. When it wants something else (CR-254), `pain` says why it matters to them."
+          },
           "whyNow": {
             "type": ["string", "null"],
             "enum": [
@@ -8535,6 +8539,7 @@
           "contact",
           "useCase",
           "pain",
+          "sells",
           "whyNow",
           "doubt",
           "writtenAt",

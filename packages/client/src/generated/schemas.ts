@@ -3907,6 +3907,8 @@ export type ReviewItem = {
   };
   useCase: string | null;
   pain: string | null;
+  /** Whether its offer sells. When it wants something else (CR-254), `pain` says why it matters to them. */
+  sells: boolean;
   /** Why the agent says to write now; null when it was not asked. */
   whyNow:
     | "said_so"

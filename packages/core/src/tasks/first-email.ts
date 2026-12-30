@@ -37,17 +37,32 @@ export const FIRST_EMAIL_REASONS = Object.freeze({
 export type FirstEmailReason = keyof typeof FIRST_EMAIL_REASONS;
 const REASONS = Object.keys(FIRST_EMAIL_REASONS) as FirstEmailReason[];
 
-const REASON: TaskField = Object.freeze({
-  name: "reason",
-  label: "Why now",
-  kind: "choice",
-  required: true,
-  source: false,
-  help: `The first of these that a fact in the material proves. ${REASONS.map(
-    (reason) => `${reason}: ${FIRST_EMAIL_REASONS[reason]}`,
-  ).join(". ")}. The prospect does not see it.`,
-  options: REASONS,
+/** The same reasons as they read when we want something other than a sale (CR-262). */
+export const OTHER_AIM_REASONS: Readonly<Record<FirstEmailReason, string>> = Object.freeze({
+  said_so: "They say in their own words that they want or welcome something like this",
+  something_changed: "Something changed lately that makes it fit now",
+  seen_in_their_work: "Their real work shows why it fits them",
+  uses_a_tool: "They use or write about something that goes with what we have",
+  like_our_customers: "They only look like others who said yes, which is weak",
 });
+
+const reasonField = (
+  meanings: Readonly<Record<FirstEmailReason, string>>,
+  reader: string,
+): TaskField =>
+  Object.freeze({
+    name: "reason",
+    label: "Why now",
+    kind: "choice",
+    required: true,
+    source: false,
+    help: `The first of these that a fact in the material proves. ${REASONS.map(
+      (reason) => `${reason}: ${meanings[reason]}`,
+    ).join(". ")}. ${reader} not see it.`,
+    options: REASONS,
+  });
+const REASON = reasonField(FIRST_EMAIL_REASONS, "The prospect does");
+const OTHER_AIM_REASON = reasonField(OTHER_AIM_REASONS, "They do");
 const DOUBT: TaskField = Object.freeze({
   name: "doubt",
   label: "What speaks against it",
@@ -70,10 +85,12 @@ const SKIP: TaskField = Object.freeze({
 /** The thinking behind the email, asked for whatever the workspace made of the type. */
 const THINKING: readonly TaskField[] = Object.freeze([REASON, DOUBT, SKIP]);
 
-/** The form of one first email: the thinking first, then the type's own fields. */
-export const firstEmailForm = (type: readonly TaskField[]): TaskField[] => [
-  ...THINKING,
-  ...type.filter(({ name }) => !THINKING.some((field) => field.name === name)),
+/** The form of one first email: the thinking first, then the type's own fields; `sells` is false when we want something else. */
+export const firstEmailForm = (type: readonly TaskField[], sells = true): TaskField[] => [
+  ...THINKING.map((field) => (!sells && field === REASON ? OTHER_AIM_REASON : field)),
+  ...type
+    .filter(({ name }) => !THINKING.some((field) => field.name === name))
+    .map((field) => (sells ? field : forOtherAim(field))),
 ];
 
 const textIn = (answers: TaskAnswers, name: string): string | null => {
@@ -107,6 +124,41 @@ export function thinkingIn(answers: TaskAnswers): {
   };
 }
 
+const OWN_WORDS: Readonly<
+  Record<"use_case" | "pain" | "bridge", readonly [sale: TaskField, other: TaskField]>
+> = Object.freeze({
+  use_case: [
+    text("use_case", "Why we write", "One sentence: what the offer would do for this company."),
+    text(
+      "use_case",
+      "Why we write",
+      "One sentence: what they or their audience gain by what we ask.",
+    ),
+  ],
+  pain: [
+    text("pain", "Their problem", "One sentence: the problem you guess they have, and why."),
+    text(
+      "pain",
+      "Why it matters to them",
+      "One sentence: why you guess this matters to them now, and what shows it.",
+    ),
+  ],
+  bridge: [
+    text("bridge", "Bridge", "One or two full sentences from their problem to the offer."),
+    text("bridge", "Bridge", "One or two full sentences from what you saw to what we ask."),
+  ],
+});
+
+/** A field in the words of an aim that is no sale (CR-262), unless the workspace gave it words of its own. */
+function forOtherAim(field: TaskField): TaskField {
+  const words = Object.entries(OWN_WORDS).find(([name]) => name === field.name)?.[1];
+  if (words === undefined) return field;
+  const [{ label, help }, other] = words;
+  return field.label === label && field.help === help
+    ? { ...field, label: other.label, help: other.help }
+    : field;
+}
+
 export const FIRST_EMAIL_TASK_TYPES: readonly StarterTaskType[] = Object.freeze([
   {
     key: WRITE_FIRST_EMAIL,
@@ -123,11 +175,11 @@ export const FIRST_EMAIL_TASK_TYPES: readonly StarterTaskType[] = Object.freeze(
         "5. Finish the task. If something is not right, the answer names the field; put it right and send it again.",
       ].join("\n"),
       fields: [
-        text("use_case", "Why we write", "One sentence: what the offer would do for this company."),
-        text("pain", "Their problem", "One sentence: the problem you guess they have, and why."),
+        OWN_WORDS.use_case[0],
+        OWN_WORDS.pain[0],
         text("subject", "Subject", "Short and plain, about them."),
         text("opener", "Opener", "One or two full sentences on what you saw at the company."),
-        text("bridge", "Bridge", "One or two full sentences from their problem to the offer."),
+        OWN_WORDS.bridge[0],
         text("ask", "Ask", "One question they can answer easily, with a question mark."),
         {
           name: "facts",

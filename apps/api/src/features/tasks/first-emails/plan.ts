@@ -5,6 +5,7 @@
  */
 import type { Id } from "@ce/core/ids";
 import { FOLLOW_UP_MAX_WORDS } from "@ce/core/constants";
+import { PLAIN_AIM } from "@ce/core/offers";
 import { followUpsIn } from "@ce/core/tasks";
 import { contacts, eq } from "@ce/db";
 import { evidenceOf } from "../../../workflows/research/store.ts";
@@ -98,13 +99,15 @@ export async function followUpsWanted(
 }
 
 /** How the follow-ups are written, and the emails their texts go into. */
-function followUpLines({ template }: AngleContext, wording: Wording | null): string[] {
+function followUpLines({ template, offer }: AngleContext, wording: Wording | null): string[] {
   const slots = template.followUps ?? [];
   if (slots.length === 0) return [];
+  const { sells } = offer?.aim ?? PLAIN_AIM;
+  const other = sells ? "another side of the same problem" : "another reason why it fits them";
   return [
     [
       `Write the follow-ups too: ${slots.join(", ")}. Each goes out days later in the same conversation, and only if nobody has answered. A person approves them together with the first email.`,
-      "Each one gives a reason of its own to answer: another fact about the company, an offer fact you have not used, or another side of the same problem. Never repeat a sentence of an earlier email, say that you are following up, or mention that they did not answer.",
+      `Each one gives a reason of its own to answer: another fact about the company, an offer fact you have not used, or ${other}. Never repeat a sentence of an earlier email, say that you are following up, or mention that they did not answer.`,
       `Write one to three full sentences, at most ${String(FOLLOW_UP_MAX_WORDS)} words, without a greeting or a signature. It is read days or weeks from now, so say nothing that is only true today, such as "this week". When the material has nothing more to state, ask one short, different question and state nothing.`,
       "The rules for facts hold here too: list each statement about the company or the offer in facts.",
       ...(wording?.later ?? []).map(

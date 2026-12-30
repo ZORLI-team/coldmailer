@@ -17,18 +17,29 @@ import type { WorkContext } from "../replies/material.ts";
 import { briefOfTask, personaOf, type Brief, type Persona } from "./asks.ts";
 import { offered } from "./offer.ts";
 
+const WORTH_MOST = "Their own words about a problem are worth most.";
+
 /** How a good researcher works, for every company (CR-189). */
 const METHOD = [
   "How to research, for a first email that one person writes to another:",
   "1. Find out what they do all day and for whom, what changed lately and when, and how the work gets done.",
   "2. Look where people write plainly: job posts, case studies, the team page, news, then the rest of the site. You may open other public pages, never one behind a sign-in.",
-  "3. Put every useful fact in findings, each with its page, exact words and date. Their own words about a problem are worth most.",
+  `3. Put every useful fact in findings, each with its page, exact words and date. ${WORTH_MOST}`,
   "4. Look for what speaks against writing now as hard as for what speaks for it, and put it in findings too.",
   "5. A conclusion of your own is guessed. When two pages disagree, list both.",
   "6. Leave out private life: family, health, religion, politics, a home, personal posts.",
   "7. Stop once you have one strong reason to write, a second fact that supports it and the right person, or when new pages add nothing.",
   "8. When no page names the right person or shows their address, and the user gave you a tool that finds people, such as Hunter, look there and fill in people_from_tools. Without one, leave it out: never work an address out yourself.",
 ].join("\n");
+
+/** The same when we want something other than a sale (CR-262). */
+const methodFor = (sells: boolean) =>
+  sells
+    ? METHOD
+    : METHOD.replace(
+        WORTH_MOST,
+        "Their own words about what they make, want and welcome are worth most.",
+      );
 
 const listed = (label: string, values: readonly string[]) =>
   values.length === 0 ? null : `${label}: ${values.join("; ")}.`;
@@ -113,7 +124,7 @@ export async function toResearch(context: WorkContext, task: TaskRow): Promise<s
   const links = company === undefined ? [] : await unreadLinks(copies, read, company.domain);
   return [
     UNTRUSTED_TEXT_RULE,
-    METHOD,
+    methodFor(sells),
     await offered(context.repository, offer),
     lookFor(persona, sells),
     ...sources.map(({ number, url, title, text }) =>
