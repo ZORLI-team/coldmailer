@@ -6,6 +6,7 @@
  * known yet. Nothing is stored.
  */
 import { sendingPaused } from "../sequences/index.ts";
+import { campaignEnded } from "../sequences/campaign-end.ts";
 import { asc, inJsonList, resultSends } from "@ce/db";
 import { upcoming, waitingEmails, type QueueContext, type Upcoming } from "./waiting.ts";
 
@@ -103,7 +104,9 @@ export async function schedule(context: QueueContext): Promise<Schedule> {
         timeZone: row.timeZone,
         emails: [
           ...(sent.get(row.id) ?? []),
-          ...toCome(row.stepsSent + 1, first, coming.then ?? []),
+          ...toCome(row.stepsSent + 1, first, coming.then ?? []).filter(
+            ({ at }) => at === null || !campaignEnded(campaign, at, row.timeZone),
+          ),
         ],
       };
     });

@@ -8,7 +8,7 @@
  */
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
-import { contacts, eq, type ResearchPage, inJsonList } from "@ce/db";
+import { contacts, eq, type PersonNotSaved, type ResearchPage, inJsonList } from "@ce/db";
 import type { EventRuntime } from "../../../events/runtime.ts";
 import type { DnsResolver } from "../../domains/index.ts";
 import type { PageCache } from "../../../workflows/research/fetch/cache.ts";
@@ -45,7 +45,12 @@ export interface FindSummary {
   readonly peopleAdded: number;
   readonly checked: number;
   readonly valid: number;
+  /** People an agent named who were not saved, with why (CR-257). */
+  readonly notSaved: readonly PersonNotSaved[];
 }
+
+/** What the writes came to, with the new people whose address another person has. */
+type Saved = Omit<FindSummary, "notSaved"> & { readonly inUse: readonly Target[] };
 
 /** Who a person contact finding adds was added by, when no member started the run. */
 export const CONTACT_FINDING_ACTOR = "contact-finding";
@@ -74,11 +79,7 @@ export interface Plan {
   readonly deps: CheckDeps;
 }
 
-export async function save(
-  context: FindContext,
-  input: FindInput,
-  plan: Plan,
-): Promise<FindSummary> {
+export async function save(context: FindContext, input: FindInput, plan: Plan): Promise<Saved> {
   const { runtime, logger } = context;
   const workspace = runtime.db.forWorkspace(input.workspaceId);
   const addresses = [
@@ -98,6 +99,7 @@ export async function save(
   let checked = 0;
   let valid = 0;
   let added = 0;
+  const inUse: Target[] = [];
   const record = async (
     contactId: string,
     address: string,
@@ -141,7 +143,10 @@ export async function save(
   };
   for (const target of plan.targets) {
     if (target.address !== null) {
-      if (taken.has(target.address)) continue;
+      if (taken.has(target.address)) {
+        if (target.contactId === null) inUse.push(target);
+        continue;
+      }
       taken.add(target.address);
       if (await isSuppressed(runtime.db, target.address)) continue;
     }
@@ -178,5 +183,5 @@ export async function save(
     if (person.email !== null) await record(person.id, person.email, person.name, source, detail);
   await uow.commit();
   logger.info("contacts found", { companyId: input.companyId, added, checked, valid });
-  return { peopleAdded: added, checked, valid };
+  return { peopleAdded: added, checked, valid, inUse };
 }

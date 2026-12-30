@@ -17,6 +17,7 @@
  *   when the page was captured and the SHA-256 of the stored page. Rows of
  *   earlier runs are kept, so a draft's cited evidence stays readable.
  */
+import type { NotSavedReason } from "@ce/core/kinds";
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { scopeColumns } from "./columns.ts";
 
@@ -60,6 +61,15 @@ export interface ResearchFacts {
    * was seen names its page and words; `checked` says whether they are on it.
    */
   findings?: ResearchFinding[];
+  /** People the agent named who were not saved as contacts (CR-257); missing before it. */
+  peopleNotSaved?: PersonNotSaved[];
+}
+
+export interface PersonNotSaved {
+  name: string;
+  title: string | null;
+  page: string | null;
+  reason: NotSavedReason;
 }
 
 /** One fact about a company: seen on a page, or concluded from others. */

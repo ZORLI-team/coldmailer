@@ -29,6 +29,8 @@
   "people.open.campaign": "Open the campaign",
   "people.open.sequence": "Open the sequence",
   "people.openFor": "{action}: {who}",
+  "people.emptyDetailTitle": "Nobody matches this detail",
+  "people.emptyDetailText": "Change the filter, set the detail on a person, or import it from a file.",
   "people.emptyTitle": "No people yet",
   "people.emptyText": "Import companies with their people, or let research find them. Everyone shows here from the first moment.",
   "people.emptyStageTitle": "Nobody is at this stage",

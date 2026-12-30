@@ -16,10 +16,13 @@ import {
   companySearch,
   contacts,
   countAll,
+  desc,
   eq,
+  type PersonNotSaved,
   type Row,
   type ScopedRepository,
   inJsonList,
+  researchBriefs,
 } from "@ce/db";
 import {
   currentSignals,
@@ -110,9 +113,12 @@ export async function companyPage(
   read: ListRead<string>,
   signals: SignalFilter = NO_SIGNAL_FILTER,
   search?: string,
+  /** The condition of a saved detail (CR-261). */
+  saved?: ReturnType<typeof and>,
 ): Promise<Page<ListedCompany, string>> {
   const wanted = and(
     signalFilterOf(signals),
+    saved,
     search === undefined ? undefined : await companySearch(workspace, search),
   );
   const { rows, ...next } = await readPage(workspace, companies, read, wanted);
@@ -134,6 +140,27 @@ export async function companyPage(
 }
 
 /** One company and its people (the first COMPANIES_PAGE_SIZE, oldest first). */
+/** People research named there and did not save (CR-257), each once, leaving out who is there by now. */
+async function notSavedAt(
+  workspace: ScopedRepository,
+  companyId: string,
+  people: readonly ContactRow[],
+): Promise<PersonNotSaved[]> {
+  const briefs = await workspace.select(researchBriefs, {
+    where: eq(researchBriefs.companyId, companyId),
+    orderBy: [desc(researchBriefs.startedAt)],
+  });
+  const seen = new Set(people.map(({ name }) => name?.toLowerCase()));
+  return briefs
+    .flatMap(({ facts }) => facts?.peopleNotSaved ?? [])
+    .filter(({ name }) => {
+      const key = name.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
 export async function companyWithPeople(
   workspace: ScopedRepository,
   id: string,
@@ -141,6 +168,7 @@ export async function companyWithPeople(
   company: CompanyRow & { readonly place: string };
   people: ContactRow[];
   signals: SiteSignalRow[];
+  notSaved: PersonNotSaved[];
 }> {
   const [company] = await workspace.select(companies, { where: eq(companies.id, id), limit: 1 });
   if (company === undefined) throw new AppError(IMPORT_ERRORS.companyNotFound);
@@ -151,7 +179,12 @@ export async function companyWithPeople(
     limit: COMPANIES_PAGE_SIZE,
   });
   const place = (await placesOfCompanies(workspace, [id])).get(id) ?? "";
-  return { company: { ...company, place }, people, signals };
+  return {
+    company: { ...company, place },
+    people,
+    signals,
+    notSaved: await notSavedAt(workspace, id, people),
+  };
 }
 
 /** The person with this id, else with this address (any case), in the workspace; null when none. */

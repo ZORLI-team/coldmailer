@@ -2,8 +2,11 @@
 import { createRoute } from "@hono/zod-openapi";
 import { RESOURCES_READ } from "@ce/core/permissions";
 import { jsonResponse, signInRefusals } from "../../../http/routes/platform/responses.ts";
+import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { sequencesOf } from "../../sequences/http/context.ts";
+import { contacts } from "@ce/db";
+import { attributeFilterOf } from "../../attributes/index.ts";
 import { placeCounts } from "../counts.ts";
 import { PEOPLE } from "../people-page.ts";
 import { peoplePage } from "../people.ts";
@@ -29,6 +32,10 @@ export const listPeopleRoute = defineRoute({
     responses: {
       200: jsonResponse("A page of people.", peoplePageSchema),
       ...signInRefusals(RESOURCES_READ),
+      404: errorResponse("There is no such attribute in this workspace (`attribute.not_found`)."),
+      422: errorResponse(
+        "The attribute is not a contact's, or its value does not fit (`attribute.wrong_target`, `attribute.invalid_value`).",
+      ),
     },
   }),
   handler: async (c) => {
@@ -38,7 +45,10 @@ export const listPeopleRoute = defineRoute({
     const member = { workspaceId, userId };
     const stages = typeof stage === "string" ? [stage] : stage;
     const read = listRead(PEOPLE, query, PEOPLE_FIELDS);
-    return c.json(await peoplePage(runtime, member, { stages, companyId, search }, read), 200);
+    const repository = runtime.db.forWorkspace(workspaceId);
+    const saved = await attributeFilterOf(repository, "contact", contacts, query);
+    const wanted = { stages, companyId, search, saved };
+    return c.json(await peoplePage(runtime, member, wanted, read), 200);
   },
 });
 

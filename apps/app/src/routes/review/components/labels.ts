@@ -23,6 +23,15 @@ export const WHY_NOW_KEYS: Readonly<Record<NonNullable<ReviewItem["whyNow"]>, Re
   like_our_customers: "review.whyNow.like_our_customers",
 };
 
+/** The same when the offer wants something other than a sale (CR-262). */
+export const OTHER_AIM_WHY_NOW_KEYS: typeof WHY_NOW_KEYS = {
+  said_so: "review.whyNow.other.said_so",
+  something_changed: "review.whyNow.other.something_changed",
+  seen_in_their_work: "review.whyNow.other.seen_in_their_work",
+  uses_a_tool: "review.whyNow.other.uses_a_tool",
+  like_our_customers: "review.whyNow.other.like_our_customers",
+};
+
 /** The reasons as the Reject menu lists them (CR-123, UI-11). */
 export const MENU_KEYS: Readonly<Record<RejectReason, ReviewWord>> = {
   not_a_fit: "review.reject.menu.not_a_fit",

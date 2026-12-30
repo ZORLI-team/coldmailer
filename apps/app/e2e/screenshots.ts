@@ -21,6 +21,7 @@ import { RESEARCH_WIDTHS, shootResearch } from "./research-shots.ts";
 import { RESPONSIVE_WIDTHS } from "./responsive-shots.ts";
 import { shootResults } from "./results-shots.ts";
 import { shootReview } from "./review-shots.ts";
+import { shootSavedDetails } from "./saved-details-shots.ts";
 import { shootSendingDomains } from "./sending-domains-shots.ts";
 import { shootSequences } from "./sequences-shots.ts";
 import { shootSettings } from "./settings-shots.ts";
@@ -248,6 +249,7 @@ try {
   await wizardPage.close();
   await shootResults(stack, (state, open) => shoot(asAdmin, "results", state, open));
   await shootGoals(stack, admin, (screen, state, open) => shoot(asAdmin, screen, state, open));
+  await shootSavedDetails(stack, admin, (state, open) => shoot(asAdmin, "companies", state, open));
   await shootTasks(stack, admin, (state, open) => shoot(asAdmin, "tasks", state, open));
   const byScreen = (screen: string, state: string, open: (page: Page) => Promise<void>) =>
     shoot(asAdmin, screen, state, open);

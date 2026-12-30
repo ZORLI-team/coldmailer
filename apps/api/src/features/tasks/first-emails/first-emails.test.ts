@@ -15,7 +15,16 @@ import {
   toWriteTo,
   written,
 } from "../fixtures/first-emails.ts";
-import { answers, research, researchedAs, settle, useResearchTasks } from "../fixtures/research.ts";
+import { offerIn } from "../../angles/fixtures/angles.ts";
+import {
+  answers,
+  ASKING,
+  research,
+  researchedAs,
+  settle,
+  study,
+  useResearchTasks,
+} from "../fixtures/research.ts";
 import { takeWork } from "../fixtures/replies.ts";
 import { answerOf, clock, decide, refusedWith, send, switchOff } from "../fixtures/tasks-api.ts";
 
@@ -227,6 +236,44 @@ describe("which first emails are asked for", () => {
     await research(each);
     await researchedAs(each, answers(each));
     expect(await emailTasks(each)).toHaveLength(MAX_CONTACTS_PER_COMPANY);
+  });
+
+  it("CR-256 only for people who suit the persona, however many others came first", async () => {
+    const each = await study(ASKING, offerIn);
+    const names = Array.from(
+      { length: MAX_CONTACTS_PER_COMPANY },
+      (_, at) => `Seller ${String(at)}`,
+    );
+    for (const name of names) await addPerson(each, { name, email: null, title: "Sales Rep" });
+    const founder = await addPerson(each, { name: "Ana Lima", email: null, title: "Team Manager" });
+    const untitled = await addPerson(each, { name: "Tom Becker", email: null, title: null });
+    const daniel = await addPerson(each);
+    await research(each);
+    await researchedAs(each, answers(each));
+    const asked = (await emailTasks(each)).map(({ contactId }) => contactId);
+    expect(asked.toSorted()).toEqual([founder, untitled, daniel].toSorted());
+  });
+
+  it("CR-256 a named title comes before a level of seniority, and nobody known comes last", async () => {
+    const each = await study(ASKING, offerIn);
+    await addPerson(each, { name: "Tom Becker", email: null, title: null });
+    for (let at = 1; at < MAX_CONTACTS_PER_COMPANY; at += 1)
+      await addPerson(each, { name: `Lead ${String(at)}`, email: null, title: "Team Manager" });
+    const daniel = await addPerson(each);
+    await research(each);
+    await researchedAs(each, answers(each));
+    const titles = (await emailTasks(each)).map(({ title }) => title);
+    expect(titles).toHaveLength(MAX_CONTACTS_PER_COMPANY);
+    expect((await emailTasks(each)).map(({ contactId }) => contactId)).toContain(daniel);
+    expect(titles.join()).not.toContain("Tom Becker");
+  });
+
+  it("CR-256 none when nobody there suits the persona", async () => {
+    const each = await study(ASKING, offerIn);
+    await addPerson(each, { name: "Sam Seller", email: null, title: "Sales Rep" });
+    await research(each);
+    await researchedAs(each, answers(each));
+    expect(await emailTasks(each)).toEqual([]);
   });
 
   it("CR-185 a company researched again ends the work its earlier run asked for", async () => {

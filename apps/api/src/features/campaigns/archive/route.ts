@@ -38,6 +38,9 @@ export const archiveCampaignRoute = defineRoute({
     const { id } = campaignParamsSchema.parse(c.req.param());
     const campaign = await archiveCampaign(context, id);
     const { runtime, member } = context;
-    return c.json(await campaignView(runtime.db, member.workspaceId, campaign, []), 200);
+    return c.json(
+      await campaignView(runtime.db, member.workspaceId, campaign, [], runtime.now()),
+      200,
+    );
   },
 });

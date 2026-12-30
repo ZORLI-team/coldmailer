@@ -11,17 +11,22 @@
 import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import type { Database } from "@ce/db";
+import { campaignEnded } from "../sequences/campaign-end.ts";
 import { enrol, type EnrolContext, type EnrolRequest } from "../sequences/index.ts";
 import type { EnrollmentRow } from "../sequences/store.ts";
 import { CAMPAIGN_ERRORS } from "./errors.ts";
 import { pickMailbox } from "./pool.ts";
 import { campaignsOfPersona, findCampaign, type CampaignRow } from "./store.ts";
 
-/** The campaign an approved angle of `personaId` is enrolled in. */
+/**
+ * The campaign an approved angle of `personaId` is enrolled in. One whose
+ * last day has passed is picked only when there is no other (CR-260).
+ */
 export async function campaignForPersona(
   db: Database,
   workspaceId: Id<"ws">,
   personaId: string,
+  now: number,
   campaignId?: string,
 ): Promise<CampaignRow> {
   if (campaignId !== undefined) {
@@ -32,9 +37,11 @@ export async function campaignForPersona(
     return named;
   }
   // An archived campaign enrols no one, so it is never picked (T-080).
-  const targeting = (await campaignsOfPersona(db, workspaceId, personaId)).filter(
+  const all = (await campaignsOfPersona(db, workspaceId, personaId)).filter(
     (each) => each.status !== "archived",
   );
+  const open = all.filter((each) => !campaignEnded(each, now));
+  const targeting = open.length > 0 ? open : all;
   const chosen = targeting.find((each) => each.status === "active") ?? targeting[0];
   if (chosen === undefined) throw new AppError(CAMPAIGN_ERRORS.noCampaign);
   return chosen;

@@ -14,7 +14,8 @@
  *   written for each person: the first email's and the follow-ups' (CR-220),
  *   so an approved angle can be enrolled;
  * - every company and mailbox tag its emails, footer and signatures use has
- *   a value (CR-164), for each mailbox that lacks one.
+ *   a value (CR-164), for each mailbox that lacks one;
+ * - its last day, when it has one, has not passed (CR-260).
  */
 import { isAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
@@ -28,6 +29,7 @@ import { DOMAIN_ERRORS } from "../domains/errors.ts";
 import { domainSettings, sendingAllowed } from "../domains/index.ts";
 import { missingMergeTags } from "../merge-tags/missing.ts";
 import { usableMailbox } from "../mailboxes/index.ts";
+import { campaignEnded } from "../sequences/campaign-end.ts";
 import { completeFooter, sequenceDefinition, workspaceFooter } from "../sequences/index.ts";
 import { poolOf, type CampaignRow } from "./store.ts";
 
@@ -42,11 +44,12 @@ export const LAUNCH_PROBLEMS = Object.freeze([
   "footer_missing",
   "sequence_slots",
   "tags_empty",
+  "end_date_passed",
 ] as const);
 export type LaunchProblem = (typeof LAUNCH_PROBLEMS)[number];
 
 export interface LaunchCheck {
-  readonly key: "main_domain" | "pool" | "mailbox" | "footer" | "sequence" | "tags";
+  readonly key: "main_domain" | "pool" | "mailbox" | "footer" | "sequence" | "tags" | "end_date";
   readonly mailboxId: string | null;
   readonly ok: boolean;
   readonly problem: LaunchProblem | null;
@@ -143,5 +146,9 @@ export async function launchChecks(
   });
   if (missing.length === 0) checks.push(check("tags", null));
   for (const each of missing) checks.push(check("tags", "tags_empty", each.mailboxId, each.tags));
+  if (campaign.endsOn !== null)
+    checks.push(
+      check("end_date", campaignEnded(campaign, runtime.now()) ? "end_date_passed" : null),
+    );
   return checks;
 }

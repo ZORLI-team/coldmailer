@@ -52,6 +52,10 @@ export const winInputSchema = z
       description:
         "False when it is not true yet: an agent is asked to look for it, as the goal says. Only for a win with a `check`.",
     }),
+    again: z.boolean().default(false).openapi({
+      description:
+        "True when they did it once more, such as a second guest post: it is kept and counted beside the time before. Left out, recording the same win again changes the latest one. With a `link` already recorded for this win, that one is changed.",
+    }),
     link: z
       .string()
       .trim()
@@ -65,6 +69,10 @@ export const winInputSchema = z
   .refine((input) => input.companyId !== undefined || input.contactId !== undefined, {
     error: "send companyId or contactId",
     path: ["contactId"],
+  })
+  .refine((input) => input.happened || !input.again, {
+    error: "only something that happened can happen again",
+    path: ["again"],
   })
   .openapi("WinInput");
 
@@ -80,6 +88,9 @@ export const winSchema = z
     win: z.string(),
     winName: z.string().openapi({ description: "What happened, as the goal said it then." }),
     status: z.enum(WIN_STATUSES),
+    occurrence: z.number().int().openapi({
+      description: "1 the first time they did it, 2 the second, and so on.",
+    }),
     link: z.string().nullable(),
     note: z.string().nullable(),
     campaignId: z.string().nullable().openapi({

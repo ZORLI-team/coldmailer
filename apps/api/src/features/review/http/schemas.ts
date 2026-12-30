@@ -137,6 +137,10 @@ export const reviewItemSchema = z
     }),
     useCase: z.string().nullable(),
     pain: z.string().nullable(),
+    sells: z.boolean().openapi({
+      description:
+        "Whether its offer sells. When it wants something else (CR-254), `pain` says why it matters to them.",
+    }),
     whyNow: z
       .enum(Object.keys(FIRST_EMAIL_REASONS) as [FirstEmailReason, ...FirstEmailReason[]])
       .nullable()

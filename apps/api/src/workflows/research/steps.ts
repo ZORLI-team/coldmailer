@@ -113,7 +113,7 @@ async function keepAnswers({ research, params }: StepContext, kept: readonly Kep
 }
 
 export const findContactsStep = guarded("find contacts", async (context, state) => {
-  await findContactsInRun(
+  const found = await findContactsInRun(
     context.research,
     context.params,
     state.extraction?.pages ?? state.pages,
@@ -121,7 +121,11 @@ export const findContactsStep = guarded("find contacts", async (context, state) 
     state.agent?.timeZone ?? null,
   );
   await keepAnswers(context, state.agent?.kept ?? []);
-  return { kind: "continue", state };
+  const { extraction } = state;
+  const notSaved = found?.notSaved ?? [];
+  if (extraction === null || notSaved.length === 0) return { kind: "continue", state };
+  const facts = { ...extraction.facts, peopleNotSaved: [...notSaved] };
+  return { kind: "continue", state: { ...state, extraction: { ...extraction, facts } } };
 });
 
 export const saveStep = guarded("save", async (context, state, brief) => {

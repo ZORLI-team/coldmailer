@@ -37,6 +37,12 @@ export {
   siteSignalIs,
 } from "./expressions.ts";
 export {
+  attributeNotSet,
+  attributeValueIs,
+  type AttributeTest,
+  valueById,
+} from "./attribute-values.ts";
+export {
   companyOnDoNotContact,
   companyPlace,
   enrolledPlace,

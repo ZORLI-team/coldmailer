@@ -38,7 +38,7 @@ import { CampaignProgress } from "../components/campaign-progress.tsx";
 import { CampaignWhere } from "../components/campaign-where.tsx";
 import { CampaignRules, rulesKey, type CampaignRulesProps } from "../components/campaign-rules.tsx";
 import { CampaignTracking } from "../../../components/tracking/campaign-tracking.tsx";
-import { STATUS, targetLine } from "../components/labels.ts";
+import { statusOf, targetLine } from "../components/labels.ts";
 import { LaunchChecks } from "../components/launch-checks.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { PersonaVersionNotice } from "../components/persona-version.tsx";
@@ -146,7 +146,7 @@ function CampaignScreen() {
   else if (campaign.isLoadingError) body = <ApiProblem area="campaigns" error={campaign.error} />;
   else {
     const shown = campaign.data;
-    const status = STATUS[shown.status];
+    const status = statusOf(shown);
     body = (
       <>
         <PageHeader

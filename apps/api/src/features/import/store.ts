@@ -23,6 +23,7 @@ import {
 } from "@ce/db";
 import { linkPendingIntroductions } from "../accounts/introductions.ts";
 import { IMPORT_ERRORS } from "./errors.ts";
+import { savedValueInserts, type SavedValues } from "./attribute-columns.ts";
 import { slices } from "./chunks.ts";
 import type { ImportPlan } from "./plan.ts";
 
@@ -43,6 +44,7 @@ export interface SaveContext {
   readonly newId: IdFactory;
   readonly workspaceId: Id<"ws">;
   readonly userId: string;
+  readonly now: () => number;
 }
 
 /** `workspace_id`, `created_at` and `updated_at`, which the repository adds to each row. */
@@ -83,9 +85,13 @@ export async function recentImports(db: Database, workspaceId: Id<"ws">): Promis
 
 /** What a plan adds, as the queries of one batch, with how many rows of each. */
 export async function additionsOf(
-  context: Omit<SaveContext, "db"> & { readonly workspace: ScopedRepository },
+  context: Omit<SaveContext, "db" | "now"> & { readonly workspace: ScopedRepository },
   plan: ImportPlan,
-  { importId, source }: { readonly importId: Id<"cor">; readonly source: ImportSource },
+  {
+    importId,
+    source,
+    now,
+  }: { readonly importId: Id<"cor">; readonly source: ImportSource; readonly now: number },
 ) {
   const { workspace, newId, userId } = context;
   const companyIds = new Map<string, Id<"co">>();
@@ -105,12 +111,15 @@ export async function additionsOf(
       addedBy: userId,
     };
   });
+  const contactValues: { id: string; values: SavedValues | undefined }[] = [];
   const contactRows = plan.contacts.flatMap((contact) => {
     const companyId = contact.existingCompanyId ?? companyIds.get(contact.domain);
     if (companyId === undefined) return [];
+    const id = newId("ct");
+    contactValues.push({ id, values: contact.values });
     return [
       {
-        id: newId("ct"),
+        id,
         companyId,
         email: contact.email,
         name: contact.name,
@@ -131,6 +140,11 @@ export async function additionsOf(
     ),
     contactRows,
   );
+  const setting = { userId, now };
+  const companyValues = plan.companies.map(({ domain, values }) => ({
+    id: companyIds.get(domain) ?? "",
+    values,
+  }));
   return {
     companies: companyRows.length,
     contacts: contactRows.length,
@@ -141,6 +155,8 @@ export async function additionsOf(
       ...slices(contactRows, valuesEach(contactRows)).map((slice) =>
         workspace.insert(contacts, slice),
       ),
+      ...savedValueInserts(workspace, "company", companyValues, setting),
+      ...savedValueInserts(workspace, "contact", contactValues, setting),
       ...introductions,
     ],
   };
@@ -163,6 +179,7 @@ export async function saveImport(
   const added = await additionsOf({ ...context, workspace }, plan, {
     importId,
     source: record.source,
+    now: context.now(),
   });
   const results = await db.batch([
     workspace.insert(imports, {

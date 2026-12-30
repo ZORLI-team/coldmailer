@@ -65,6 +65,9 @@ const winGroupSchema = z
     win: z.string(),
     label: z.string(),
     count,
+    times: count.openapi({
+      description: "How often it happened: more than `count` when someone did it again.",
+    }),
   })
   .openapi("ResultWin");
 

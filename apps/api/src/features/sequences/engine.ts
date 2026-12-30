@@ -42,6 +42,7 @@ import {
   onDoNotContact,
   type CampaignRow,
 } from "./campaign.ts";
+import { campaignEnded, noLaterThanEnd } from "./campaign-end.ts";
 import type { StopReason } from "./events.ts";
 import { BLOCK_STOPS, holdsRun } from "./blocks.ts";
 import { moveToPool } from "./rehome.ts";
@@ -254,16 +255,18 @@ export async function checkEnrollment(
   // Archived: it stops now, even before the archive's stopper reaches it (CR-139).
   if (campaign?.status === "archived") return await stopped(change, row, "stopped_by_person");
   if (campaignHolds(campaign)) return waitLong;
+  if (campaignEnded(campaign, now, row.timeZone))
+    return await stopped(change, row, "campaign_ended");
   if (await onDoNotContact(runtime.db, params.workspaceId, row))
     return await stopped(change, row, "do_not_contact");
 
   const due = dueAt(row, step);
-  if (due > now) return waitUntil(now, due);
+  if (due > now) return waitUntil(now, noLaterThanEnd(campaign, due));
   const policy = await stepPolicy(runtime, logger, params.workspaceId, row.mailboxId as Id<"mbx">);
   if (policy.paused) return await held(change, row, now);
   if (!policy.testMailbox) {
     const opens = nextWindowOpening(now, row.timeZone, policy.window);
-    if (opens !== null && opens > now) return waitUntil(now, opens);
+    if (opens !== null && opens > now) return waitUntil(now, noLaterThanEnd(campaign, opens));
   }
   // They may have answered in an inbox nobody could read (CR-191).
   const inboxGate = context.inboxGate ?? inboxReadLately;

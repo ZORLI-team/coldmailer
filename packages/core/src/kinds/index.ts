@@ -55,3 +55,16 @@ export type OfferGoal = (typeof OFFER_GOALS)[number];
 /** Where a win stands (CR-255): not true yet, true, true once and no longer, or taken back by a person. */
 export const WIN_STATUSES = Object.freeze(["waiting", "won", "lost", "undone"] as const);
 export type WinStatus = (typeof WIN_STATUSES)[number];
+
+/**
+ * Why someone an agent named was not saved as a contact (CR-257): no name to
+ * read, a job the persona does not look for, no place left at the company,
+ * or an address another person has.
+ */
+export const NOT_SAVED_REASONS = Object.freeze([
+  "no_name",
+  "other_role",
+  "company_full",
+  "address_in_use",
+] as const);
+export type NotSavedReason = (typeof NOT_SAVED_REASONS)[number];

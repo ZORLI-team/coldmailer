@@ -59,7 +59,7 @@ export const getCampaignTool = defineOutreachTool({
 export const createCampaignTool = defineOutreachTool({
   name: "create_campaign",
   title: "Create a draft campaign",
-  description: `Creates a draft campaign: its offer, persona version, sequence (one no other campaign runs), mailbox pool, A/B subjects and footer. A draft sends no email. ${LAUNCH_BY_PERSON}`,
+  description: `Creates a draft campaign: its offer, persona version, sequence (one no other campaign runs), mailbox pool, A/B subjects, footer and, for something with a date, its last day (endsOn). A draft sends no email. ${LAUNCH_BY_PERSON}`,
   access: "write",
   input: z.object({ workspaceId: workspaceField, campaign: campaignInputSchema }),
   run: async ({ campaign }, api) => {
@@ -75,7 +75,7 @@ export const updateCampaignTool = defineOutreachTool({
   name: "update_campaign",
   title: "Change a campaign",
   description:
-    "Changes a campaign's name, offer, persona version, sequence, mailbox pool, A/B subjects or footer (only the fields given). Never launches or resumes it; sends no email.",
+    "Changes a campaign's name, offer, persona version, sequence, mailbox pool, A/B subjects, footer or last day (only the fields given). Never launches or resumes it; sends no email.",
   access: "write",
   input: z.object({ workspaceId: workspaceField, campaignId, changes: campaignChangesSchema }),
   run: async ({ campaignId: id, changes }, api) =>

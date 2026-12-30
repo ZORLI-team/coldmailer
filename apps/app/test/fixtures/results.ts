@@ -40,6 +40,7 @@ export function results(overrides: Record<string, unknown> = {}) {
         win: "agreed",
         label: "Agreed to partner",
         count: 3,
+        times: 5,
       },
       {
         goal: "mention",
@@ -47,6 +48,7 @@ export function results(overrides: Record<string, unknown> = {}) {
         win: "live",
         label: "The mention is live",
         count: 2,
+        times: 2,
       },
     ],
     byPersona: [

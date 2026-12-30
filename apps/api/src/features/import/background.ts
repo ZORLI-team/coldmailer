@@ -134,7 +134,7 @@ export function importPartSaver(deps: ImportPartDeps = workerDeps): EventHandler
       const { workspaceId } = event;
       if (workspaceId === null) return;
       const { importId, part } = read(event);
-      const { db, newId } = await deps.runtime();
+      const { db, newId, now } = await deps.runtime();
       const row = await findImport(db, workspaceId, importId);
       if (row?.status !== "running" || row.partsDone !== part) return;
       const file = await (await deps.blobs()).get(partKey(workspaceId, importId, part));
@@ -143,7 +143,7 @@ export function importPartSaver(deps: ImportPartDeps = workerDeps): EventHandler
       const added = await additionsOf(
         { workspace: context.repository, newId, workspaceId, userId: row.importedBy },
         plan,
-        { importId, source: row.source },
+        { importId, source: row.source, now: now() },
       );
       for (const query of added.queries) context.add(query);
       const last = part + 1 === row.parts;

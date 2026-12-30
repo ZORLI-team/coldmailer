@@ -202,7 +202,7 @@ describe("introductions by name only", () => {
     await replyFrom(mailbox, sent, acme.raj, "Please contact Kim Ito for the paperwork.");
     await settle(workspaceId);
     await saveImport(
-      { db: db(), newId, workspaceId, userId: "usr_owner" },
+      { db: db(), newId, workspaceId, userId: "usr_owner", now: () => Date.now() },
       {
         companies: [],
         contacts: [

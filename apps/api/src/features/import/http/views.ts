@@ -2,6 +2,7 @@
 import { IMPORT_ROWS_MAX } from "@ce/core/constants";
 import { placeOf, type CompanyStage } from "@ce/core/places";
 import type { z } from "@hono/zod-openapi";
+import type { PersonNotSaved } from "@ce/db";
 import type { MeetingRow } from "../../bookings/record.ts";
 import {
   ownSignalSeen,
@@ -17,7 +18,7 @@ import type { contactSchema } from "./contact-schema.ts";
 
 type CompanyFields = Omit<
   z.infer<typeof companySchema>,
-  "people" | "siteSignals" | "ownSignals" | "meeting"
+  "people" | "peopleNotSaved" | "siteSignals" | "ownSignals" | "meeting"
 >;
 
 type PlacedCompany = CompanyRow & { readonly place: string };
@@ -79,10 +80,12 @@ export function companyView(
   signals: readonly SiteSignalRow[],
   meeting: MeetingRow | null,
   own: readonly OwnSignalRow[],
+  peopleNotSaved: readonly PersonNotSaved[],
 ): z.infer<typeof companySchema> {
   return {
     ...companyFields(company),
     people: people.map(contactView),
+    peopleNotSaved: [...peopleNotSaved],
     siteSignals: catalogOf(signals).map(siteSignalView),
     ownSignals: own.map((each) => ownSignalSeen(each, signals)),
     meeting:

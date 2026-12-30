@@ -23,6 +23,7 @@ export const STOP_REASON: Readonly<Record<NonNullable<Enrolment["stopReason"]>, 
   not_started: "sequences.stop.not_started",
   address_not_enrollable: "sequences.stop.address_not_enrollable",
   do_not_contact: "sequences.stop.do_not_contact",
+  campaign_ended: "sequences.stop.campaign_ended",
 };
 
 /** Stops that are an answer: the good end of a sequence (CR-226). */

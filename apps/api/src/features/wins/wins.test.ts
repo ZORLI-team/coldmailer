@@ -142,6 +142,29 @@ describe("wins", () => {
     expect(await refused({ goal: "nothing" }, 404)).toBe("goal.not_found");
   });
 
+  it("CR-259 a win can happen again, each with its own link, and is told apart from a change", async () => {
+    const { person, companyId } = await setUp();
+    const live = { ...agreed(companyId), win: "live" };
+    const second = { ...live, again: true, link: `${PAGE}/second` };
+    const tell = async (body: object) => (await answerOf<WinRow>(record(person, body))).occurrence;
+    expect(await tell({ ...live, link: PAGE })).toBe(1);
+    expect(await tell(second)).toBe(2);
+    // The same call tried again, and a note on the first.
+    expect(await tell(second)).toBe(2);
+    expect(await tell({ ...live, link: PAGE, note: "In the footer" })).toBe(1);
+    const [latest] = await listed(person, "?win=live");
+    await answerOf(send("POST", `/v1/wins/${latest?.id ?? ""}/undo`, person));
+    // The one taken back is not changed in place of the one that stands.
+    expect(await tell({ ...live, note: "In the text" })).toBe(1);
+    expect(await tell({ ...live, again: true, link: `${PAGE}/third` })).toBe(2);
+    expect((await listed(person, "?win=live&status=won")).map(({ link }) => link)).toEqual([
+      `${PAGE}/third`,
+      PAGE,
+    ]);
+    const waiting = { ...live, again: true, happened: false };
+    expect((await refusedWith(record(person, waiting), 400)).code).toBe("validation.invalid_input");
+  });
+
   it("CR-255 nobody is asked to look while the task type is off", async () => {
     const { person, companyId, workspaceId } = await setUp();
     await switchOff(person, CHECK_WIN);

@@ -1,6 +1,6 @@
 /**
  * `/results` (F-043; design/screens/Results.dc.html): what the sends of one
- * campaign (or every one) got over the last 30 or 90 days, measured by
+ * campaign (or every one) got over the last 30, 90 or 365 days, measured by
  * replies, never opens: the totals, the days and the way from first email to
  * meeting as charts (CR-206), the reply rate by persona, what came of it by goal (CR-255), then by
  * angle, by why it was written then (CR-189), by subject line (CR-163), by step (which step got the reply), by mailbox, and the share of
@@ -17,6 +17,7 @@ import { PageHeader } from "../../components/layout/page-header.tsx";
 import { Filters } from "./components/filters.tsx";
 import { Funnel } from "./components/funnel.tsx";
 import { ModelTable } from "./components/model-table.tsx";
+import { byWeek } from "../../components/trend/day-columns.ts";
 import { PersonaChart } from "./components/persona-chart.tsx";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { RateTable } from "./components/rate-table.tsx";
@@ -63,7 +64,10 @@ function Breakdown({ results, period }: { results: Results; period: Period }) {
       <Summary results={results} period={period} />
       {results.totals.sent === 0 ? null : (
         <>
-          <Section id="results-trend" title={rsw("results.trend.title")}>
+          <Section
+            id="results-trend"
+            title={rsw(byWeek(results.byDay) ? "results.trend.titleWeek" : "results.trend.title")}
+          >
             <Trend days={results.byDay} />
             <CountedDayNote />
           </Section>

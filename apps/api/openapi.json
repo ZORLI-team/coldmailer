@@ -2370,6 +2370,7 @@
               "do_not_contact",
               "meeting_booked",
               "not_delivered",
+              "campaign_ended",
               null
             ]
           },
@@ -3674,6 +3675,10 @@
             "description": "What happened, as the goal said it then."
           },
           "status": { "type": "string", "enum": ["waiting", "won", "lost", "undone"] },
+          "occurrence": {
+            "type": "integer",
+            "description": "1 the first time they did it, 2 the second, and so on."
+          },
           "link": { "type": ["string", "null"] },
           "note": { "type": ["string", "null"] },
           "campaignId": {
@@ -3699,6 +3704,7 @@
           "win",
           "winName",
           "status",
+          "occurrence",
           "link",
           "note",
           "campaignId",
@@ -3739,6 +3745,11 @@
             "type": "boolean",
             "default": true,
             "description": "False when it is not true yet: an agent is asked to look for it, as the goal says. Only for a win with a `check`."
+          },
+          "again": {
+            "type": "boolean",
+            "default": false,
+            "description": "True when they did it once more, such as a second guest post: it is kept and counted beside the time before. Left out, recording the same win again changes the latest one. With a `link` already recorded for this win, that one is changed."
           },
           "link": {
             "type": ["string", "null"],
@@ -4722,6 +4733,23 @@
             "description": "When it was archived; absent while it is not."
           },
           "people": { "type": "array", "items": { "$ref": "#/components/schemas/Contact" } },
+          "peopleNotSaved": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string" },
+                "title": { "type": ["string", "null"] },
+                "page": { "type": ["string", "null"] },
+                "reason": {
+                  "type": "string",
+                  "enum": ["no_name", "other_role", "company_full", "address_in_use"]
+                }
+              },
+              "required": ["name", "title", "page", "reason"]
+            },
+            "description": "People the latest research for each persona named and did not save, with why: `no_name`, `other_role` (not a job title the persona looks for), `company_full` or `address_in_use` (another person has it)."
+          },
           "siteSignals": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/SiteSignal" },
@@ -4764,6 +4792,7 @@
           "addedBy",
           "addedAt",
           "people",
+          "peopleNotSaved",
           "siteSignals",
           "ownSignals",
           "meeting"
@@ -5673,6 +5702,7 @@
             }
           },
           "mapping": { "$ref": "#/components/schemas/ImportMapping" },
+          "attributes": { "$ref": "#/components/schemas/ImportAttributes" },
           "rows": { "type": "integer" },
           "companies": { "type": "integer", "description": "New companies the import would add." },
           "contacts": { "type": "integer", "description": "New people the import would add." },
@@ -5686,6 +5716,7 @@
         "required": [
           "columns",
           "mapping",
+          "attributes",
           "rows",
           "companies",
           "contacts",
@@ -5710,6 +5741,11 @@
         },
         "description": "Which column (0 for the first) feeds each field. Without it, columns are guessed from their headers."
       },
+      "ImportAttributes": {
+        "type": "object",
+        "additionalProperties": { "type": "integer", "minimum": 0, "maximum": 49 },
+        "description": "Which column feeds each attribute of a company or a contact (CR-261), by the attribute's id. Without it, columns no field takes are matched to attributes whose key or title is their header; `{}` imports none. Values are saved for the companies and people the import adds."
+      },
       "ImportSkip": {
         "type": "object",
         "properties": {
@@ -5720,8 +5756,8 @@
           },
           "part": {
             "type": "string",
-            "enum": ["company", "contact"],
-            "description": "`company`: the whole row was left out; `contact`: only its person was."
+            "enum": ["company", "contact", "attribute"],
+            "description": "`company`: the whole row was left out; `contact`: only its person was; `attribute`: only one value was, as it does not fit its attribute's type."
           },
           "reason": {
             "type": "string",
@@ -5736,8 +5772,13 @@
               "already_in_workspace",
               "suppressed",
               "do_not_contact",
-              "company_archived"
+              "company_archived",
+              "value_does_not_fit"
             ]
+          },
+          "attribute": {
+            "type": "string",
+            "description": "The title of the attribute whose value was left out."
           }
         },
         "required": ["row", "part", "reason"]
@@ -5755,7 +5796,8 @@
                 "description": "The file's text: a header row, then one company (and at most one person) per row."
               },
               "fileName": { "type": ["string", "null"], "maxLength": 200, "default": null },
-              "mapping": { "$ref": "#/components/schemas/ImportMapping" }
+              "mapping": { "$ref": "#/components/schemas/ImportMapping" },
+              "attributes": { "$ref": "#/components/schemas/ImportAttributes" }
             },
             "required": ["source", "csv"],
             "additionalProperties": false
@@ -8347,6 +8389,10 @@
           },
           "useCase": { "type": ["string", "null"] },
           "pain": { "type": ["string", "null"] },
+          "sells": {
+            "type": "boolean",
+            "description": "Whether its offer sells. When it wants something else (CR-254), `pain` says why it matters to them."
+          },
           "whyNow": {
             "type": ["string", "null"],
             "enum": [
@@ -8493,6 +8539,7 @@
           "contact",
           "useCase",
           "pain",
+          "sells",
           "whyNow",
           "doubt",
           "writtenAt",
@@ -9261,8 +9308,8 @@
                 "companyName": { "type": "string" },
                 "blocked": {
                   "type": ["string", "null"],
-                  "enum": ["company_full", "skipped", "writing", null],
-                  "description": "Why no first email can be written: `company_full` when 3 people there have one or are being emailed; `skipped` when an agent chose not to write to them; `writing` while their first email is being written. Null when it can."
+                  "enum": ["company_full", "skipped", "writing", "other_role", null],
+                  "description": "Why no first email can be written: `company_full` when 3 people there have one or are being emailed; `skipped` when an agent chose not to write to them; `writing` while their first email is being written; `other_role` when their job title is not one the persona looks for. Null when it can."
                 },
                 "why": {
                   "type": ["string", "null"],
@@ -9302,8 +9349,8 @@
                 "companyName": { "type": "string" },
                 "blocked": {
                   "type": ["string", "null"],
-                  "enum": ["company_full", "skipped", "writing", null],
-                  "description": "Why no first email can be written: `company_full` when 3 people there have one or are being emailed; `skipped` when an agent chose not to write to them; `writing` while their first email is being written. Null when it can."
+                  "enum": ["company_full", "skipped", "writing", "other_role", null],
+                  "description": "Why no first email can be written: `company_full` when 3 people there have one or are being emailed; `skipped` when an agent chose not to write to them; `writing` while their first email is being written; `other_role` when their job title is not one the persona looks for. Null when it can."
                 },
                 "why": {
                   "type": ["string", "null"],
@@ -9397,6 +9444,16 @@
           "launchedAt": { "type": ["integer", "null"] },
           "pausedAt": { "type": ["integer", "null"] },
           "archivedAt": { "type": ["integer", "null"] },
+          "endsOn": {
+            "type": ["string", "null"],
+            "format": "date",
+            "example": "2027-03-18",
+            "description": "The last day its emails may leave, first ones and follow-ups, in the recipient's time zone; null when it goes on until someone stops it."
+          },
+          "ended": {
+            "type": "boolean",
+            "description": "True once its last day has passed: nobody joins it and nothing more leaves."
+          },
           "createdAt": { "type": "integer" },
           "updatedAt": { "type": "integer" }
         },
@@ -9410,6 +9467,8 @@
           "launchedAt",
           "pausedAt",
           "archivedAt",
+          "endsOn",
+          "ended",
           "createdAt",
           "updatedAt"
         ]
@@ -9446,6 +9505,16 @@
           "launchedAt": { "type": ["integer", "null"] },
           "pausedAt": { "type": ["integer", "null"] },
           "archivedAt": { "type": ["integer", "null"] },
+          "endsOn": {
+            "type": ["string", "null"],
+            "format": "date",
+            "example": "2027-03-18",
+            "description": "The last day its emails may leave, first ones and follow-ups, in the recipient's time zone; null when it goes on until someone stops it."
+          },
+          "ended": {
+            "type": "boolean",
+            "description": "True once its last day has passed: nobody joins it and nothing more leaves."
+          },
           "createdAt": { "type": "integer" },
           "updatedAt": { "type": "integer" },
           "mailboxIds": { "type": "array", "items": { "type": "string" } },
@@ -9467,6 +9536,8 @@
           "launchedAt",
           "pausedAt",
           "archivedAt",
+          "endsOn",
+          "ended",
           "createdAt",
           "updatedAt",
           "mailboxIds",
@@ -9500,7 +9571,7 @@
         "properties": {
           "key": {
             "type": "string",
-            "enum": ["main_domain", "pool", "mailbox", "footer", "sequence", "tags"]
+            "enum": ["main_domain", "pool", "mailbox", "footer", "sequence", "tags", "end_date"]
           },
           "mailboxId": { "type": ["string", "null"] },
           "ok": { "type": "boolean" },
@@ -9517,6 +9588,7 @@
               "footer_missing",
               "sequence_slots",
               "tags_empty",
+              "end_date_passed",
               null
             ]
           },
@@ -9562,7 +9634,14 @@
             "default": [],
             "description": "First-email subject lines tested against each other (slots allowed); none uses the sequence's own."
           },
-          "footer": { "$ref": "#/components/schemas/CampaignFooter" }
+          "footer": { "$ref": "#/components/schemas/CampaignFooter" },
+          "endsOn": {
+            "type": ["string", "null"],
+            "format": "date",
+            "default": null,
+            "example": "2027-03-18",
+            "description": "The last day its emails may leave, first ones and follow-ups, in the recipient's time zone; null when it goes on until someone stops it."
+          }
         },
         "required": ["name", "personaId", "sequenceId"],
         "additionalProperties": false
@@ -9720,7 +9799,13 @@
             "maxItems": 2,
             "description": "First-email subject lines tested against each other (slots allowed); none uses the sequence's own."
           },
-          "footer": { "$ref": "#/components/schemas/CampaignFooter" }
+          "footer": { "$ref": "#/components/schemas/CampaignFooter" },
+          "endsOn": {
+            "type": ["string", "null"],
+            "format": "date",
+            "example": "2027-03-18",
+            "description": "The last day its emails may leave, first ones and follow-ups, in the recipient's time zone; null when it goes on until someone stops it."
+          }
         },
         "additionalProperties": false
       },
@@ -10021,9 +10106,13 @@
           "goalName": { "type": "string" },
           "win": { "type": "string" },
           "label": { "type": "string" },
-          "count": { "type": "integer" }
+          "count": { "type": "integer" },
+          "times": {
+            "type": "integer",
+            "description": "How often it happened: more than `count` when someone did it again."
+          }
         },
-        "required": ["goal", "goalName", "win", "label", "count"]
+        "required": ["goal", "goalName", "win", "label", "count", "times"]
       },
       "ResultThreadPage": {
         "type": "object",
@@ -16449,6 +16538,60 @@
           {
             "schema": {
               "type": "string",
+              "pattern": "^atr_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "Only records with a value for this attribute (CR-261); with `attributeValue`, `attributeAtLeast` or `attributeAtMost`, only those whose value passes."
+            },
+            "required": false,
+            "description": "Only records with a value for this attribute (CR-261); with `attributeValue`, `attributeAtLeast` or `attributeAtMost`, only those whose value passes.",
+            "name": "attribute",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "description": "The value of `attribute`: text and links match when they contain it, in any case; a number, a choice or `yes` and `no` match exactly."
+            },
+            "required": false,
+            "description": "The value of `attribute`: text and links match when they contain it, in any case; a number, a choice or `yes` and `no` match exactly.",
+            "name": "attributeValue",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": ["number", "null"],
+              "description": "For a number attribute: this value or more."
+            },
+            "required": false,
+            "description": "For a number attribute: this value or more.",
+            "name": "attributeAtLeast",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": ["number", "null"],
+              "description": "For a number attribute: this value or less."
+            },
+            "required": false,
+            "description": "For a number attribute: this value or less.",
+            "name": "attributeAtMost",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^atr_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "Only records with no value for this attribute."
+            },
+            "required": false,
+            "description": "Only records with no value for this attribute.",
+            "name": "withoutAttribute",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "pattern": "^(ct|enr)_[0-9A-HJKMNP-TV-Z]{26}$",
               "description": "The `next` of the previous page. `cursor` replaces it.",
               "deprecated": true
@@ -16534,6 +16677,18 @@
           },
           "403": {
             "description": "Missing the `resources.read` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "There is no such attribute in this workspace (`attribute.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The attribute is not a contact's, or its value does not fit (`attribute.wrong_target`, `attribute.invalid_value`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -18107,6 +18262,7 @@
                   "win",
                   "winName",
                   "status",
+                  "occurrence",
                   "link",
                   "note",
                   "campaignId",
@@ -18119,7 +18275,7 @@
                 ]
               },
               "minItems": 1,
-              "maxItems": 17,
+              "maxItems": 18,
               "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
             },
             "required": false,
@@ -18153,7 +18309,7 @@
         "operationId": "recordWin",
         "tags": ["wins"],
         "summary": "Record that a person or company did what a goal wants, or ask to look for it",
-        "description": "Recording the same win again changes it. Once one is recorded, agents are asked to look for the goal's other wins that say how to check them. A win counts in results for the campaign that last emailed them.",
+        "description": "Recording the same win again changes it; say `again` when they did it once more. Once one is recorded, agents are asked to look for the goal's other wins that say how to check them. A win counts in results for the campaign that last emailed them.",
         "x-permission": "threads.label",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "requestBody": {
@@ -18921,7 +19077,7 @@
       "get": {
         "operationId": "listCompanies",
         "tags": ["companies"],
-        "summary": "The workspace's companies, newest first, optionally by site signal",
+        "summary": "The workspace's companies, newest first, optionally by site signal or a saved detail",
         "x-permission": "resources.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
@@ -19228,6 +19384,60 @@
             "description": "Only companies whose latest research read their pages and did not see this site signal, such as `online_booking`. Companies never researched, or not checked for an own signal yet, are left out.",
             "name": "withoutSignal",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^atr_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "Only records with a value for this attribute (CR-261); with `attributeValue`, `attributeAtLeast` or `attributeAtMost`, only those whose value passes."
+            },
+            "required": false,
+            "description": "Only records with a value for this attribute (CR-261); with `attributeValue`, `attributeAtLeast` or `attributeAtMost`, only those whose value passes.",
+            "name": "attribute",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "description": "The value of `attribute`: text and links match when they contain it, in any case; a number, a choice or `yes` and `no` match exactly."
+            },
+            "required": false,
+            "description": "The value of `attribute`: text and links match when they contain it, in any case; a number, a choice or `yes` and `no` match exactly.",
+            "name": "attributeValue",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": ["number", "null"],
+              "description": "For a number attribute: this value or more."
+            },
+            "required": false,
+            "description": "For a number attribute: this value or more.",
+            "name": "attributeAtLeast",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": ["number", "null"],
+              "description": "For a number attribute: this value or less."
+            },
+            "required": false,
+            "description": "For a number attribute: this value or less.",
+            "name": "attributeAtMost",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^atr_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "Only records with no value for this attribute."
+            },
+            "required": false,
+            "description": "Only records with no value for this attribute.",
+            "name": "withoutAttribute",
+            "in": "query"
           }
         ],
         "responses": {
@@ -19249,8 +19459,14 @@
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
           },
+          "404": {
+            "description": "There is no such attribute in this workspace (`attribute.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
           "422": {
-            "description": "The own signal named is not in use in this workspace (`site_signal.unknown`).",
+            "description": "The own signal named is not in use in this workspace (`site_signal.unknown`), or the attribute is not a company's or its value does not fit (`attribute.wrong_target`, `attribute.invalid_value`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -25034,12 +25250,14 @@
                   "launchedAt",
                   "pausedAt",
                   "archivedAt",
+                  "endsOn",
+                  "ended",
                   "createdAt",
                   "updatedAt"
                 ]
               },
               "minItems": 1,
-              "maxItems": 11,
+              "maxItems": 13,
               "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
             },
             "required": false,
@@ -26094,7 +26312,7 @@
             "schema": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 90,
+              "maximum": 365,
               "default": 30,
               "description": "UTC days counted back from today, today included."
             },
@@ -26155,7 +26373,7 @@
             "schema": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 90,
+              "maximum": 365,
               "default": 30,
               "description": "UTC days counted back from today, today included."
             },

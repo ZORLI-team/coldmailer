@@ -41,6 +41,15 @@ async function prospect() {
 }
 
 describe("the email in Review", () => {
+  it("CR-262 an email that sells nothing says why it matters to them, not what problem they have", async () => {
+    installNetwork(reviewRoutes({ [ITEM]: () => json(200, { ...reviewItem(), sells: false }) }));
+    renderAppAt("/review");
+    const pane = await prospect();
+    expect(await pane.findByText("Why we think it matters to them")).toBeTruthy();
+    expect(pane.getByText("Something changed lately that makes it fit now.")).toBeTruthy();
+    expect(pane.queryByText("The problem we think they have")).toBeNull();
+  });
+
   it("CR-186 a sentence no source stands behind is shown to the person before they approve", async () => {
     const item = reviewItem();
     const was = item.slots["bridge"];

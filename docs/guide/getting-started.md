@@ -199,7 +199,7 @@ Every first email waits for you in **Review**, best fit first, with the research
 
 Your agent can also improve an email before you approve it: `In Zorli, make the first email to Arjun Mehta shorter and end it with a question.` Review then says an agent rewrote it, so read it before you approve.
 
-**Add contacts later:** a running campaign takes new people at any time. On its **Contacts** tab, **Add a person** or **Import a CSV**, then press **Write first emails** for people at companies researched already, or **Research** for new companies. Each new person waits in Review; choose this campaign when you approve them. A company takes at most 3 people.
+**Add contacts later:** a running campaign takes new people at any time. On its **Contacts** tab, **Add a person** or **Import a CSV**, then press **Write first emails** for people at companies researched already, or **Research** for new companies. Each new person waits in Review; choose this campaign when you approve them. A company takes at most 3 people. Someone whose job title the persona does not look for is listed as not written: change their title, or add it to the persona.
 
 Wrong name, address or time zone? Open the person's company and choose **Edit** beside them.
 

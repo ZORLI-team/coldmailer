@@ -33,6 +33,7 @@ const view = (row: WinRow) => ({
   win: row.win,
   winName: row.winName,
   status: row.status,
+  occurrence: row.occurrence,
   link: row.link,
   note: row.note,
   campaignId: row.campaignId,
@@ -75,7 +76,7 @@ const recordWinRoute = defineRoute({
     tags: TAGS,
     summary: "Record that a person or company did what a goal wants, or ask to look for it",
     description:
-      "Recording the same win again changes it. Once one is recorded, agents are asked to look for the goal's other wins that say how to check them. A win counts in results for the campaign that last emailed them.",
+      "Recording the same win again changes it; say `again` when they did it once more. Once one is recorded, agents are asked to look for the goal's other wins that say how to check them. A win counts in results for the campaign that last emailed them.",
     request: { body: jsonBody(winInputSchema) },
     responses: {
       200: jsonResponse("The win.", winSchema),

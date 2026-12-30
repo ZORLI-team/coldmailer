@@ -142,6 +142,7 @@ export async function enrol(
     companyDomain,
     contactId: request.contactId ?? null,
     companyId: request.companyId ?? null,
+    timeZone: request.timeZone,
     userId: context.userId,
     correlationId: context.correlationId,
   });

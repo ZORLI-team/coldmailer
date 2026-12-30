@@ -1,14 +1,15 @@
 /**
  * Wins in the database (CR-255): what came of outreach, one row per person
- * (or company), goal and win. Recording one again brings back a row that
- * was lost or taken back. When a win is recorded, an agent is asked to look
+ * (or company), goal, win and time it happened. Recording one again changes
+ * the latest, and brings back one that was lost or taken back; one said to
+ * have happened once more is a row of its own (CR-259). When a win is recorded, an agent is asked to look
  * later whether the goal's other wins have come true too (`checks.ts`).
  */
 import { AppError } from "@ce/core/errors";
 import { checkable, type Goal, type GoalWin } from "@ce/core/goals";
 import { newId } from "@ce/core/ids";
 import type { WinStatus } from "@ce/core/kinds";
-import { and, companies, contacts, eq, wins, type Row, type ScopedRepository } from "@ce/db";
+import { and, companies, contacts, desc, eq, wins, type Row, type ScopedRepository } from "@ce/db";
 import { GOAL_ERRORS, findGoal } from "../goals/index.ts";
 import type { TaskContext } from "../tasks/context.ts";
 import { scheduleCheck, stopCheck } from "./checks.ts";
@@ -24,6 +25,8 @@ export interface NewWin {
   readonly win: string;
   /** False: not true yet, so an agent looks for it. */
   readonly happened: boolean;
+  /** They did it once more: kept beside the time before, not in its place (CR-259). */
+  readonly again?: boolean | undefined;
   readonly link?: string | null | undefined;
   readonly note?: string | null | undefined;
 }
@@ -66,6 +69,29 @@ interface Written {
   readonly link?: string | null | undefined;
   readonly note?: string | null | undefined;
   readonly by: string;
+  readonly again?: boolean | undefined;
+}
+
+/**
+ * The row this is about, or null for a new one, and the time it is. One
+ * with the same link is the same thing said twice, so a call that is tried
+ * again adds nothing; only what was won can happen once more (CR-259).
+ */
+async function rowFor(
+  repository: ScopedRepository,
+  where: ReturnType<typeof ofSubject>,
+  { link, again }: Written,
+): Promise<{ readonly before: WinRow | null; readonly occurrence: number }> {
+  const rows = await repository.select(wins, { where, orderBy: [desc(wins.occurrence)] });
+  const [latest] = rows;
+  if (latest === undefined) return { before: null, occurrence: 1 };
+  const same = link == null ? undefined : rows.find((row) => row.link === link);
+  // One taken back does not stand in for the time before it, but may be used for the next.
+  const standing = rows.find(({ status }) => status !== "undone") ?? latest;
+  const before = same ?? (again === true ? latest : standing);
+  if (again !== true || same !== undefined || latest.status !== "won")
+    return { before, occurrence: before.occurrence };
+  return { before: null, occurrence: latest.occurrence + 1 };
 }
 
 /** Writes the win for the person; one that is there is changed, with what was not given kept. */
@@ -74,10 +100,12 @@ async function write(
   subject: Subject,
   goal: Goal,
   win: GoalWin,
-  { status, link, note, by }: Written,
+  written: Written,
 ): Promise<WinRow> {
-  const where = ofSubject(subject, goal.key, win.key);
-  const [before] = await repository.select(wins, { where, limit: 1 });
+  const { status, link, note, by } = written;
+  const theirs = ofSubject(subject, goal.key, win.key);
+  const { before, occurrence } = await rowFor(repository, theirs, written);
+  const where = and(theirs, eq(wins.occurrence, occurrence));
   const stays = before?.status === status;
   const fields = {
     goalName: goal.name,
@@ -91,7 +119,7 @@ async function write(
     recordedBy: by,
   };
   const update = () => repository.update(wins, fields, where);
-  let [row] = before === undefined ? [] : await update();
+  let [row] = before === null ? [] : await update();
   if (row === undefined) {
     [row] = await repository.insert(
       wins,
@@ -101,6 +129,7 @@ async function write(
         ...subject,
         goal: goal.key,
         win: win.key,
+        occurrence,
         ...fields,
         checkedAt: null,
         nextCheckAt: null,
@@ -145,9 +174,9 @@ export async function recordWin(context: TaskContext, by: string, input: NewWin)
     });
   if (!input.happened && !checkable(win)) throw new AppError(WIN_ERRORS.notCheckable);
   const subject = await subjectOf(repository, input);
-  const { link, note } = input;
+  const { link, note, again } = input;
   const status = input.happened ? "won" : "waiting";
-  const row = await write(context, subject, goal, win, { status, link, note, by });
+  const row = await write(context, subject, goal, win, { status, link, note, by, again });
   await stopCheck(context, row);
   await scheduleCheck(context, row, win);
   if (input.happened) await waitForOthers(context, subject, goal, win.key, by);

@@ -129,6 +129,8 @@ describe("what the skill says", () => {
     for (const words of [aim.ask, "A page about you", "White-label use"])
       expect(text).toContain(words);
     expect(text).not.toContain("that could buy");
+    expect(text).not.toContain("buying signals");
+    expect(text).toContain("signs that a company fits");
   });
 
   it("CR-181 saving a persona changes the skill at once; saving nothing keeps its digests", async () => {

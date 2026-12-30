@@ -1,11 +1,19 @@
 /** Which campaign (or every one) and which period the results cover. */
-import { RESULTS_PERIOD_DAYS_DEFAULT, RESULTS_PERIOD_DAYS_MAX } from "@ce/core/constants";
+import {
+  RESULTS_PERIOD_DAYS_DEFAULT,
+  RESULTS_PERIOD_DAYS_LONG,
+  RESULTS_PERIOD_DAYS_MAX,
+} from "@ce/core/constants";
 import { Field, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ce/ui";
 import { rsw } from "./messages.ts";
 import { useCampaignChoices, type Period } from "../queries.ts";
 
 const EVERY_CAMPAIGN = "all";
-export const PERIODS = [RESULTS_PERIOD_DAYS_DEFAULT, RESULTS_PERIOD_DAYS_MAX] as const;
+export const PERIODS = [
+  RESULTS_PERIOD_DAYS_DEFAULT,
+  RESULTS_PERIOD_DAYS_LONG,
+  RESULTS_PERIOD_DAYS_MAX,
+] as const;
 
 export function Filters({
   period,

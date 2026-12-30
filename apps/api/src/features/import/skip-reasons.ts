@@ -11,5 +11,6 @@ export const SKIP_REASONS = [
   "suppressed",
   "do_not_contact",
   "company_archived",
+  "value_does_not_fit",
 ] as const;
 export type SkipReason = (typeof SKIP_REASONS)[number];

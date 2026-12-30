@@ -61,6 +61,7 @@
   "errors.problem.limit": "Your plan's limit for this is reached. Ask a workspace admin about the plan.",
   "errors.problem.notInPlan": "Your plan does not include this. Ask a workspace admin about the plan.",
   "review.problem.coolingDown": "This contact finished a sequence recently, so they may join a campaign from {mayJoinAt}.",
+  "review.problem.ended": "That campaign's last day has passed, so no one can join it. Give it a later one, or pick another campaign.",
   "review.problem.archived": "That campaign is archived, so no one can join it. Pick another campaign.",
   "review.problem.doNotContact": "This company's domain is on the do-not-contact list.",
   "review.problem.claimed": "Another campaign already works with this company.",

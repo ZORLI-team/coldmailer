@@ -5,10 +5,12 @@
  * domain of the company record they belong to, so someone at a listed
  * company who mails from another domain is still left alone.
  */
+import { hostOfSite, isSharedSite } from "@ce/adapters/addresses";
 import { companies, dncDomains, eq, inJsonList, type ScopedRepository } from "@ce/db";
 
-/** The domain and each parent with at least two labels: `a.b.c` gives `a.b.c` and `b.c`. */
+/** The domain and each parent with at least two labels: `a.b.c` gives `a.b.c` and `b.c`; a page on a shared site, the page and then its host's (CR-258). */
 export function domainAndParents(domain: string): string[] {
+  if (isSharedSite(domain)) return [domain, ...domainAndParents(hostOfSite(domain))];
   const labels = domain.trim().toLowerCase().split(".");
   return labels.slice(0, -1).map((_label, index) => labels.slice(index).join("."));
 }
@@ -18,7 +20,11 @@ export async function dncCovered(
   workspace: ScopedRepository,
   domains: readonly string[],
 ): Promise<Set<string>> {
-  const unique = [...new Set(domains.map((domain) => domain.trim().toLowerCase()))];
+  const unique = [
+    ...new Set(
+      domains.map((domain) => (isSharedSite(domain) ? domain : domain.trim().toLowerCase())),
+    ),
+  ];
   if (unique.length === 0) return new Set();
   const candidates = [...new Set(unique.flatMap(domainAndParents))];
   const rows = await workspace.select(dncDomains, {

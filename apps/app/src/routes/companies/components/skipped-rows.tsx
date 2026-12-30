@@ -23,10 +23,18 @@ const REASONS: Readonly<Record<ImportSkip["reason"], CompaniesWord>> = {
   suppressed: "companies.reason.suppressed",
   do_not_contact: "companies.reason.do_not_contact",
   company_archived: "companies.reason.company_archived",
+  value_does_not_fit: "companies.reason.value_does_not_fit",
 };
 
 /** Why an import left this out, in words. */
-export const skipReason = (skipped: ImportSkip): string => cow(REASONS[skipped.reason]);
+export const skipReason = (skipped: ImportSkip): string =>
+  cow(REASONS[skipped.reason], { attribute: skipped.attribute ?? "" });
+
+const PARTS: Readonly<Record<ImportSkip["part"], CompaniesWord>> = {
+  company: "companies.skipped.row.all",
+  contact: "companies.skipped.row.person",
+  attribute: "companies.skipped.row.value",
+};
 
 export function SkippedRows({ skipped }: { skipped: readonly ImportSkip[] }) {
   if (skipped.length === 0) return null;
@@ -42,15 +50,11 @@ export function SkippedRows({ skipped }: { skipped: readonly ImportSkip[] }) {
       </TableHeader>
       <TableBody>
         {skipped.map((entry) => (
-          <TableRow key={`${String(entry.row)}-${entry.part}-${entry.reason}`}>
+          <TableRow
+            key={`${String(entry.row)}-${entry.part}-${entry.reason}-${entry.attribute ?? ""}`}
+          >
             <TableCell>{entry.row}</TableCell>
-            <TableCell>
-              {cow(
-                entry.part === "company"
-                  ? "companies.skipped.row.all"
-                  : "companies.skipped.row.person",
-              )}
-            </TableCell>
+            <TableCell>{cow(PARTS[entry.part])}</TableCell>
             <TableCell>{skipReason(entry)}</TableCell>
           </TableRow>
         ))}

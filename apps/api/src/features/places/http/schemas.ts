@@ -4,6 +4,7 @@ import { COMPANY_STAGES, PERSON_STAGES } from "@ce/core/places";
 import { idPattern } from "@ce/core/ids";
 import { contacts } from "@ce/db";
 import { z } from "@hono/zod-openapi";
+import { attributeQuery } from "../../attributes/index.ts";
 import { anyOf, listAnswer, pagingQuery, itemFields } from "../../../http/lists/index.ts";
 import { PEOPLE } from "../people-page.ts";
 
@@ -56,6 +57,7 @@ export const peopleQuerySchema = z.object({
   q: z.string().trim().min(1).max(SEARCH_QUERY_MAX_CHARACTERS).optional().openapi({
     description: "Only people whose name, address or company contains this, in any case.",
   }),
+  ...attributeQuery,
   ...pagingQuery(PEOPLE),
   ...PEOPLE_FIELDS.query,
 });

@@ -23,6 +23,7 @@ import {
   stepsOf,
   turnOf,
 } from "../sequences/index.ts";
+import { campaignEnded } from "../sequences/campaign-end.ts";
 import { campaignHolds, campaignsOfSequences, type CampaignRow } from "../sequences/campaign.ts";
 import { mailboxBlocked } from "./blocked.ts";
 
@@ -117,6 +118,8 @@ export async function upcoming(context: QueueContext): Promise<Upcoming> {
       from: dueAt(row, step),
       then: later.map(delayOf),
     };
+    // Due only after its campaign's last day: it never leaves (CR-260).
+    if (campaignEnded(campaign, Math.max(coming.from, runtime.now()), row.timeZone)) continue;
     byMailbox.set(row.mailboxId, [
       ...(byMailbox.get(row.mailboxId) ?? []),
       { row, coming, campaign },

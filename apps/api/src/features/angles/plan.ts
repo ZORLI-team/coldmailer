@@ -61,7 +61,7 @@ async function receivingCampaign(
   { runtime }: PlanContext,
   run: Pick<AngleRun, "workspaceId" | "personaId">,
 ) {
-  return await campaignForPersona(runtime.db, run.workspaceId, run.personaId).catch(
+  return await campaignForPersona(runtime.db, run.workspaceId, run.personaId, runtime.now()).catch(
     (error: unknown) => {
       if (isAppError(error) && error.code === CAMPAIGN_ERRORS.noCampaign.code) return null;
       throw error;

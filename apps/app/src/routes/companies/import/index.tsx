@@ -25,12 +25,7 @@ import { MappingFields } from "../components/mapping-fields.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { RecentImports } from "../components/recent-imports.tsx";
 import { SourceStep, type SourceKind } from "../components/source-step.tsx";
-import {
-  useImportSteps,
-  type ImportInput,
-  type ImportMapping,
-  type ImportPreview,
-} from "../queries.ts";
+import { useImportSteps, type ImportInput, type ImportPreview } from "../queries.ts";
 
 export const Route = createFileRoute("/companies/import/")({
   component: ImportScreen,
@@ -58,7 +53,6 @@ function ImportScreen() {
     steps.preview.reset();
     steps.run.reset();
   };
-  const mapping: ImportMapping | null = preview?.mapping ?? null;
   const back = <Link to={APP_ROUTES.companies}>{cow("companies.back")}</Link>;
 
   if (result !== undefined)
@@ -101,13 +95,12 @@ function ImportScreen() {
         {input?.source === "csv" && input.fileName !== null && input.fileName !== undefined ? (
           <p className="ui-small">{cow("companies.import.file", { name: input.fileName })}</p>
         ) : null}
-        {input?.source === "csv" && preview !== null && mapping !== null ? (
+        {input?.source === "csv" && preview !== null ? (
           <MappingFields
             preview={preview}
-            mapping={mapping}
             disabled={busy}
             onChange={(next) => {
-              check({ ...input, mapping: next });
+              check({ ...input, ...next });
             }}
           />
         ) : null}
@@ -127,7 +120,10 @@ function ImportScreen() {
                 disabled={busy || (preview.companies === 0 && preview.contacts === 0)}
                 onClick={() => {
                   steps.run.mutate({
-                    body: input.source === "csv" ? { ...input, mapping: preview.mapping } : input,
+                    body:
+                      input.source === "csv"
+                        ? { ...input, mapping: preview.mapping, attributes: preview.attributes }
+                        : input,
                   });
                 }}
               >

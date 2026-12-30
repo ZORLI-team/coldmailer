@@ -38,6 +38,8 @@ export function campaignSummary(overrides: Record<string, unknown> = {}) {
     launchedAt: NOW - 2 * MS_PER_DAY,
     pausedAt: null,
     archivedAt: null,
+    endsOn: null,
+    ended: false,
     createdAt: NOW - 3 * MS_PER_DAY,
     updatedAt: NOW - 2 * MS_PER_DAY,
     ...overrides,

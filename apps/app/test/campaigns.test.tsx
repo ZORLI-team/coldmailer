@@ -212,6 +212,7 @@ describe("campaigns", () => {
         postalAddress: "[Your postal address]",
         optOutLine: "If this isn't relevant, reply 'stop' and I won't write again.",
       },
+      endsOn: null,
     });
   });
 

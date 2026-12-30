@@ -20,11 +20,29 @@
  * A step run again finds the same people by name and rewrites the same
  * rows, so it adds no one twice.
  */
-import { normalizeAddress } from "@ce/adapters/addresses";
 import type { Id } from "@ce/core/ids";
-import { and, companies, eq, personaVersions, type Database, type ResearchPage } from "@ce/db";
+import {
+  and,
+  companies,
+  eq,
+  personaVersions,
+  type Database,
+  type PersonNotSaved,
+  type ResearchPage,
+} from "@ce/db";
+import {
+  addressOf,
+  namedOn,
+  nameKey,
+  NO_ADDRESS,
+  NOBODY,
+  toolPage,
+  toolsOf,
+  type AgentPeople,
+  type Found,
+  type Sources,
+} from "./agent-people.ts";
 import { memoizedMx } from "../checks/mx.ts";
-import type { NamedPerson, ToolPerson } from "../../tasks/research/people.ts";
 import { emailsOfCompany, isStale, peopleOfCompany, type ContactRow } from "../store.ts";
 import {
   learnedFor,
@@ -34,13 +52,12 @@ import {
   type FoundPerson,
   type ReadPage,
 } from "./choose.ts";
-import { hasParticle, nameParts } from "./names.ts";
-import { addressFor, type LearnedPattern } from "./patterns.ts";
+import { nameParts } from "./names.ts";
 import { patternCheck, type CheckDeps } from "../checks/run.ts";
 import { readPage } from "./people.ts";
 import { save, type FindContext, type FindInput, type FindSummary, type Target } from "./save.ts";
-import { isSharedAddress, sharedAddressAmong } from "./shared.ts";
-import type { PersonaTargets } from "./titles.ts";
+import { sharedAddressAmong } from "./shared.ts";
+import { personaRank, targetsOf, type PersonaTargets } from "./titles.ts";
 import { fromAgents } from "./given.ts";
 import { guessBounced, seenAddresses } from "./seen.ts";
 import { savedWithoutAddress } from "./unaddressed.ts";
@@ -52,7 +69,7 @@ export {
   type FindSummary,
 } from "./save.ts";
 
-const NONE: FindSummary = Object.freeze({ peopleAdded: 0, checked: 0, valid: 0 });
+const NONE: FindSummary = Object.freeze({ peopleAdded: 0, checked: 0, valid: 0, notSaved: [] });
 
 async function savedPages(
   cache: FindContext["pages"],
@@ -68,75 +85,37 @@ async function savedPages(
   return read;
 }
 
-/** People an agent named (CR-185), as if read on their pages; only addresses at the company count. */
-function namedOn(named: readonly NamedPerson[], domain: string): ReadPage[] {
-  return named.flatMap(({ name, title, page, address }) => {
-    if (page === null) return [];
-    const own = address === null ? null : normalizeAddress(address);
-    const theirs = own !== null && own.endsWith(`@${domain}`) && !isSharedAddress(own) ? own : null;
-    const reading = { people: [{ name, title, address: theirs }], addresses: [] };
-    return [{ url: page, reading, named: true }];
+/** The new people to add, and those an agent named who are not. */
+interface NewPeople {
+  readonly targets: readonly Target[];
+  readonly left: readonly PersonNotSaved[];
+}
+
+/** Why each person an agent named is not among those to add; nobody who opted out is listed. */
+function leftOut(
+  named: readonly { name: string; title: string | null; page: string | null }[],
+  persona: PersonaTargets,
+  skip: ReadonlySet<string>,
+): PersonNotSaved[] {
+  const listed = new Set(skip);
+  return named.flatMap(({ name, title, page }) => {
+    if (listed.has(nameKey(name))) return [];
+    listed.add(nameKey(name));
+    const reason =
+      nameParts(name) === null
+        ? "no_name"
+        : personaRank(title, persona) === null
+          ? "other_role"
+          : "company_full";
+    return [{ name, title, page, reason }];
   });
 }
 
-/** The people an agent's answers name. */
-export interface AgentPeople {
-  /** Each found on the page given for them (CR-185). */
-  readonly named: readonly NamedPerson[];
-  /** Each found by a tool of the agent's own, seen by nobody else (CR-250). */
-  readonly fromTools: readonly ToolPerson[];
-}
-
-const NOBODY: AgentPeople = Object.freeze({ named: [], fromTools: [] });
-
-/** Where an address may come from beside a page. */
-interface Sources {
-  readonly tools: ReadonlyMap<string, ToolPerson>;
-  readonly learned: LearnedPattern | null;
-}
-
-const nameKey = (name: string) => name.toLowerCase();
-
-/** People tools found, as one more page after those read; their addresses are not seen on it, so no pattern is learned from them. */
-function toolPage(people: readonly ToolPerson[]): ReadPage[] {
-  if (people.length === 0) return [];
-  const shown = people.map(({ name, title }) => ({ name, title, address: null }));
-  return [{ url: null, reading: { people: shown, addresses: [] }, named: true }];
-}
-
-/** Those whose address is their own and at the company, by name. */
-function toolsOf(people: readonly ToolPerson[], domain: string): ReadonlyMap<string, ToolPerson> {
-  return new Map(
-    people.flatMap((person): [string, ToolPerson][] => {
-      const address = normalizeAddress(person.address);
-      const own = address?.endsWith(`@${domain}`) === true && !isSharedAddress(address);
-      return own ? [[nameKey(person.name), { ...person, address }]] : [];
-    }),
-  );
-}
-
-type Found = Pick<Target, "address" | "source" | "detail">;
-
-function addressOf(
-  person: { name: string; address: string | null; page: string | null },
-  domain: string,
-  { tools, learned }: Sources,
-): Found | null {
-  if (person.address !== null)
-    return { address: person.address, source: "page", detail: person.page };
-  const given = tools.get(nameKey(person.name));
-  if (given !== undefined) return { address: given.address, source: "agent", detail: given.tool };
-  const parts = nameParts(person.name);
-  // Whether "van" is part of the address is a guess on a guess: someone adds it (CR-249).
-  if (parts === null || hasParticle(person.name)) return null;
-  const made = learned === null ? null : addressFor(learned.pattern, parts, domain);
-  if (made === null || learned === null) return null;
-  return { address: made, source: "pattern", detail: learned.pattern };
-}
-
-const NO_ADDRESS: Found = Object.freeze({ address: null, source: "page", detail: null });
-
-/** The new people to add: with an address, or without one when they may be saved so (CR-172). */
+/**
+ * The new people to add: with an address, or without one when they may be
+ * saved so (CR-172). Those with an address at the company, or seen at work
+ * there, come first; others an agent named take the places left (CR-257).
+ */
 async function newTargets(
   db: Database,
   domain: string,
@@ -144,26 +123,56 @@ async function newTargets(
   known: readonly ContactRow[],
   sources: Sources,
   persona: PersonaTargets,
-): Promise<Target[]> {
-  const given = (person: FoundPerson) => addressOf(person, domain, sources);
+): Promise<NewPeople> {
+  // Their page may name them twice: read by us without an address, and by the agent with one.
+  const given = (person: FoundPerson) =>
+    addressOf(
+      { ...person, address: person.address ?? onPages(read, person.name)?.address ?? null },
+      domain,
+      sources,
+    );
   const without = await savedWithoutAddress(
     db,
     domain,
     matchingPeople(read, known, persona).filter((person) => given(person) === null),
     known,
   );
-  return pickPeople(
+  const elsewhere = (found: Found | null) =>
+    found !== null && !(found.address ?? "").endsWith(`@${domain}`);
+  const sure = pickPeople(read, known, persona, (person) => {
+    const found = given(person);
+    return (found !== null && !elsewhere(found)) || without.atWork.has(person.name);
+  });
+  const others = pickPeople(
     read,
-    known,
+    [...known, ...sure.map(({ name, title }) => ({ name, title, email: null }))],
     persona,
-    (person) => given(person) !== null || without.has(person.name),
-  ).map((person) => ({
-    contactId: null,
-    name: person.name,
-    title: person.title,
-    foundOn: person.page,
-    ...(given(person) ?? NO_ADDRESS),
-  }));
+    (person) => given(person) !== null || without.named.has(person.name),
+  );
+  const added = [...sure, ...others];
+  const skip = new Set(
+    [
+      ...known.flatMap(({ name }) => name ?? []),
+      ...added.map(({ name }) => name),
+      ...without.optedOut,
+    ].map(nameKey),
+  );
+  return {
+    targets: added.map((person) => ({
+      contactId: null,
+      name: person.name,
+      title: person.title,
+      foundOn: person.page,
+      ...(given(person) ?? NO_ADDRESS),
+    })),
+    left: leftOut(
+      read.flatMap(({ url, reading, named }) =>
+        named === true ? reading.people.map((person) => ({ ...person, page: url })) : [],
+      ),
+      persona,
+      skip,
+    ),
+  };
 }
 
 /** The known people without an address, with one when a page or the pattern now gives it. */
@@ -214,7 +223,7 @@ export async function findContacts(
   const rows = new Map(
     (await emailsOfCompany(workspace, input.companyId)).map((row) => [row.address, row]),
   );
-  const read = [...(await savedPages(context.pages, pages, domain)), ...namedOn(named, domain)];
+  const read = [...(await savedPages(context.pages, pages, domain)), ...namedOn(named)];
   const tools = toolsOf(fromTools, domain);
   const withTools = [...read, ...toolPage([...tools.values()])];
   const agents = await fromAgents(workspace, known);
@@ -225,14 +234,8 @@ export async function findContacts(
       ? { ...pattern, confident: false }
       : pattern;
   const sources = { tools, learned };
-  const targets = [
-    ...(await newTargets(runtime.db, domain, withTools, known, sources, {
-      titles: version.titles.values,
-      seniority: version.seniority.values,
-      untitled: version.untitled ?? false,
-    })),
-    ...knownTargets(domain, withTools, known, sources),
-  ];
+  const added = await newTargets(runtime.db, domain, withTools, known, sources, targetsOf(version));
+  const targets = [...added.targets, ...knownTargets(domain, withTools, known, sources)];
   const shared = sharedAddressAmong(read.flatMap((page) => page.reading.addresses));
   // Known addresses never checked, or checked too long ago, are checked again with their source.
   const now = runtime.now();
@@ -248,5 +251,18 @@ export async function findContacts(
     return [{ person, source: row?.source ?? given, detail: row?.sourceDetail ?? null }];
   });
   const deps: CheckDeps = { mx: memoizedMx(context.resolver) };
-  return await save(context, input, { known, rows, learned, targets, shared, recheck, deps });
+  const { inUse, ...summary } = await save(context, input, {
+    known,
+    rows,
+    learned,
+    targets,
+    shared,
+    recheck,
+    deps,
+  });
+  const taken = inUse.map(({ name, title, foundOn }) => ({
+    ...{ name, title, page: foundOn },
+    reason: "address_in_use" as const,
+  }));
+  return { ...summary, notSaved: [...added.left, ...taken] };
 }

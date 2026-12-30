@@ -1414,6 +1414,8 @@ export interface Operations {
           | "launchedAt"
           | "pausedAt"
           | "archivedAt"
+          | "endsOn"
+          | "ended"
           | "createdAt"
           | "updatedAt"
         )[];
@@ -1423,7 +1425,7 @@ export interface Operations {
     output: Schemas.CampaignPage;
     errorStatus: 401 | 403;
   };
-  /** The workspace's companies, newest first, optionally by site signal: `GET /v1/companies`, needs `resources.read`. */
+  /** The workspace's companies, newest first, optionally by site signal or a saved detail: `GET /v1/companies`, needs `resources.read`. */
   listCompanies: {
     input: {
       query?: {
@@ -1529,11 +1531,21 @@ export interface Operations {
               | "tag_manager"
             )
           | string;
+        /** Only records with a value for this attribute (CR-261); with `attributeValue`, `attributeAtLeast` or `attributeAtMost`, only those whose value passes. */
+        attribute?: string;
+        /** The value of `attribute`: text and links match when they contain it, in any case; a number, a choice or `yes` and `no` match exactly. */
+        attributeValue?: string;
+        /** For a number attribute: this value or more. */
+        attributeAtLeast?: number | null;
+        /** For a number attribute: this value or less. */
+        attributeAtMost?: number | null;
+        /** Only records with no value for this attribute. */
+        withoutAttribute?: string;
       };
     };
     inputRequired: false;
     output: Schemas.CompanyPage;
-    errorStatus: 401 | 403 | 422;
+    errorStatus: 401 | 403 | 404 | 422;
   };
   /** A company's people's addresses, with where each came from and its last check: `GET /v1/contacts/emails`, needs `resources.read`. */
   listContactEmails: {
@@ -1988,6 +2000,16 @@ export interface Operations {
         companyId?: string;
         /** Only people whose name, address or company contains this, in any case. */
         q?: string;
+        /** Only records with a value for this attribute (CR-261); with `attributeValue`, `attributeAtLeast` or `attributeAtMost`, only those whose value passes. */
+        attribute?: string;
+        /** The value of `attribute`: text and links match when they contain it, in any case; a number, a choice or `yes` and `no` match exactly. */
+        attributeValue?: string;
+        /** For a number attribute: this value or more. */
+        attributeAtLeast?: number | null;
+        /** For a number attribute: this value or less. */
+        attributeAtMost?: number | null;
+        /** Only records with no value for this attribute. */
+        withoutAttribute?: string;
         /** The `next` of the previous page. `cursor` replaces it. */
         before?: string;
         /** The `nextCursor` of the previous page. Keep the other fields as they were. */
@@ -2019,7 +2041,7 @@ export interface Operations {
     };
     inputRequired: false;
     output: Schemas.PeoplePage;
-    errorStatus: 401 | 403;
+    errorStatus: 401 | 403 | 404 | 422;
   };
   /** The personas you may see: your own and the shared ones: `GET /v1/personas`, needs `resources.read`. */
   listPersonas: {
@@ -2700,6 +2722,7 @@ export interface Operations {
           | "win"
           | "winName"
           | "status"
+          | "occurrence"
           | "link"
           | "note"
           | "campaignId"
@@ -5320,6 +5343,11 @@ export const operations = {
       "fields",
       "signal",
       "withoutSignal",
+      "attribute",
+      "attributeValue",
+      "attributeAtLeast",
+      "attributeAtMost",
+      "withoutAttribute",
     ],
     headerParams: [],
     body: false,
@@ -5540,7 +5568,20 @@ export const operations = {
     method: "GET",
     path: "/v1/places",
     pathParams: [],
-    queryParams: ["stage", "companyId", "q", "before", "cursor", "limit", "fields"],
+    queryParams: [
+      "stage",
+      "companyId",
+      "q",
+      "attribute",
+      "attributeValue",
+      "attributeAtLeast",
+      "attributeAtMost",
+      "withoutAttribute",
+      "before",
+      "cursor",
+      "limit",
+      "fields",
+    ],
     headerParams: [],
     body: false,
     successStatus: 200,

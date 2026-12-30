@@ -3,6 +3,11 @@ import { useApiClient, useCountPlaces, type Schemas } from "@ce/client";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
 import { useEveryPage } from "../../lib/every-page.ts";
 import { pageFrom, useNextPages } from "../../lib/next-pages.ts";
+import {
+  ANY_ATTRIBUTE,
+  attributeQueryOf,
+  type AttributeChoice,
+} from "../attributes/filter-choice.ts";
 import type { PersonStage } from "./stages.ts";
 
 export function usePlaceCounts(enabled = true) {
@@ -15,11 +20,12 @@ export interface PeopleFilter {
   readonly q?: string | undefined;
 }
 
-export function usePeoplePages(filter: PeopleFilter) {
+export function usePeoplePages(filter: PeopleFilter, saved: AttributeChoice = ANY_ATTRIBUTE) {
   const client = useApiClient();
+  const detail = attributeQueryOf(saved);
   return useNextPages<Schemas.PersonPlace>(
-    ["listPeople", filter.stage, filter.companyId, filter.q],
-    (cursor) => client.call("listPeople", { query: { ...filter, ...pageFrom(cursor) } }),
+    ["listPeople", filter.stage, filter.companyId, filter.q, detail],
+    (cursor) => client.call("listPeople", { query: { ...filter, ...detail, ...pageFrom(cursor) } }),
   );
 }
 

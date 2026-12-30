@@ -41,7 +41,9 @@ const ENROLMENT = `case
 /** `domain` and the three above it: a do-not-contact domain covers those below it. */
 function domainAndAbove(domain: string): readonly string[] {
   const above = (inner: string) => `substr(${inner}, instr(${inner}, '.') + 1)`;
-  return [domain, above(domain), above(above(domain)), above(above(above(domain)))];
+  // The host of a page on a shared site, such as `youtube.com/@name` (CR-258); else the domain again.
+  const host = `substr(${domain}, 1, instr(${domain} || '/', '/') - 1)`;
+  return [domain, host, above(domain), above(above(domain)), above(above(above(domain)))];
 }
 
 /** Whether a do-not-contact domain covers `domain`. */

@@ -20,6 +20,8 @@ import {
   withFirstEmail,
 } from "@ce/core/tasks";
 import { companies, contacts, eq } from "@ce/db";
+import { PLAIN_AIM } from "@ce/core/offers";
+import { aimOfRun } from "../aim.ts";
 import type { TaskRow, TypeVersionRow } from "../context.ts";
 import { awaitedBy } from "../links.ts";
 import { materialOf, type WorkContext } from "../replies/material.ts";
@@ -70,9 +72,9 @@ export const writesFirstEmail = ({
   runId !== null && contactId !== null && aboutTypeId === null;
 
 /** The form of a task: its own, or its type's; a first email's also asks for the thinking behind it (CR-189). */
-export function formOf(task: TaskRow, type: TypeVersionRow): readonly TaskField[] {
+export function formOf(task: TaskRow, type: TypeVersionRow, sells = true): readonly TaskField[] {
   const own = task.fields ?? type.fields;
-  return writesFirstEmail(task) ? firstEmailForm(own) : own;
+  return writesFirstEmail(task) ? firstEmailForm(own, sells) : own;
 }
 
 /** What was accepted before with what is sent now. */
@@ -101,7 +103,9 @@ export async function briefOf(
     contactId === null
       ? []
       : await repository.select(contacts, { where: eq(contacts.id, contactId), limit: 1 });
-  const form = formOf(task, type);
+  // An agent reads the form in the words of what the offer wants (CR-262).
+  const { sells } = writesFirstEmail(task) ? await aimOfRun(context, task) : PLAIN_AIM;
+  const form = formOf(task, type, sells);
   const awaited = (await awaitedBy({ repository }, [task.id])).get(task.id) ?? [];
   return {
     title: task.title,

@@ -1135,6 +1135,7 @@ export type Enrolment = {
     | "do_not_contact"
     | "meeting_booked"
     | "not_delivered"
+    | "campaign_ended"
     | null;
   stepsSent: number;
   lastSentAt: number | null;
@@ -1713,6 +1714,8 @@ export type Win = {
   /** What happened, as the goal said it then. */
   winName: string;
   status: "waiting" | "won" | "lost" | "undone";
+  /** 1 the first time they did it, 2 the second, and so on. */
+  occurrence: number;
   link: string | null;
   note: string | null;
   /** The campaign it counts for in results: of the last email to them. */
@@ -1738,6 +1741,8 @@ export type WinInput = {
   win: string;
   /** False when it is not true yet: an agent is asked to look for it, as the goal says. Only for a win with a `check`. */
   happened?: boolean;
+  /** True when they did it once more, such as a second guest post: it is kept and counted beside the time before. Left out, recording the same win again changes the latest one. With a `link` already recorded for this win, that one is changed. */
+  again?: boolean;
   /** The page that shows it. */
   link?: string | null;
   note?: string | null;
@@ -2174,6 +2179,13 @@ export type Company = {
   /** When it was archived; absent while it is not. */
   archivedAt?: number;
   people: Contact[];
+  /** People the latest research for each persona named and did not save, with why: `no_name`, `other_role` (not a job title the persona looks for), `company_full` or `address_in_use` (another person has it). */
+  peopleNotSaved: {
+    name: string;
+    title: string | null;
+    page: string | null;
+    reason: "no_name" | "other_role" | "company_full" | "address_in_use";
+  }[];
   /** Every catalog signal its latest research observed (CR-141), present or absent; empty before any. */
   siteSignals: SiteSignal[];
   /** Every signal the workspace defined (CR-180): found, not found, or not checked here yet. */
@@ -2643,6 +2655,7 @@ export type ImportPreview = {
     samples: string[];
   }[];
   mapping: ImportMapping;
+  attributes: ImportAttributes;
   rows: number;
   /** New companies the import would add. */
   companies: number;
@@ -2669,11 +2682,16 @@ export type ImportMapping = {
   time_zone?: number;
 };
 
+/** Which column feeds each attribute of a company or a contact (CR-261), by the attribute's id. Without it, columns no field takes are matched to attributes whose key or title is their header; `{}` imports none. Values are saved for the companies and people the import adds. */
+export type ImportAttributes = {
+  [key: string]: number;
+};
+
 export type ImportSkip = {
   /** 1 is the first row after the header. */
   row: number;
-  /** `company`: the whole row was left out; `contact`: only its person was. */
-  part: "company" | "contact";
+  /** `company`: the whole row was left out; `contact`: only its person was; `attribute`: only one value was, as it does not fit its attribute's type. */
+  part: "company" | "contact" | "attribute";
   reason:
     | "missing_domain"
     | "invalid_domain"
@@ -2685,7 +2703,10 @@ export type ImportSkip = {
     | "already_in_workspace"
     | "suppressed"
     | "do_not_contact"
-    | "company_archived";
+    | "company_archived"
+    | "value_does_not_fit";
+  /** The title of the attribute whose value was left out. */
+  attribute?: string;
 };
 
 export type ImportInput =
@@ -2695,6 +2716,7 @@ export type ImportInput =
       csv: string;
       fileName?: string | null;
       mapping?: ImportMapping;
+      attributes?: ImportAttributes;
     }
   | {
       source: "domains";
@@ -3885,6 +3907,8 @@ export type ReviewItem = {
   };
   useCase: string | null;
   pain: string | null;
+  /** Whether its offer sells. When it wants something else (CR-254), `pain` says why it matters to them. */
+  sells: boolean;
   /** Why the agent says to write now; null when it was not asked. */
   whyNow:
     | "said_so"
@@ -4299,8 +4323,8 @@ export type NewPeople = {
     email: string | null;
     companyId: string;
     companyName: string;
-    /** Why no first email can be written: `company_full` when 3 people there have one or are being emailed; `skipped` when an agent chose not to write to them; `writing` while their first email is being written. Null when it can. */
-    blocked: "company_full" | "skipped" | "writing" | null;
+    /** Why no first email can be written: `company_full` when 3 people there have one or are being emailed; `skipped` when an agent chose not to write to them; `writing` while their first email is being written; `other_role` when their job title is not one the persona looks for. Null when it can. */
+    blocked: "company_full" | "skipped" | "writing" | "other_role" | null;
     /** The agent's reason, when `blocked` is `skipped`; else null. */
     why: string | null;
   }[];
@@ -4317,8 +4341,8 @@ export type FirstEmailsRequested = {
     email: string | null;
     companyId: string;
     companyName: string;
-    /** Why no first email can be written: `company_full` when 3 people there have one or are being emailed; `skipped` when an agent chose not to write to them; `writing` while their first email is being written. Null when it can. */
-    blocked: "company_full" | "skipped" | "writing" | null;
+    /** Why no first email can be written: `company_full` when 3 people there have one or are being emailed; `skipped` when an agent chose not to write to them; `writing` while their first email is being written; `other_role` when their job title is not one the persona looks for. Null when it can. */
+    blocked: "company_full" | "skipped" | "writing" | "other_role" | null;
     /** The agent's reason, when `blocked` is `skipped`; else null. */
     why: string | null;
   }[];
@@ -4364,6 +4388,10 @@ export type CampaignSummary = {
   launchedAt: number | null;
   pausedAt: number | null;
   archivedAt: number | null;
+  /** The last day its emails may leave, first ones and follow-ups, in the recipient's time zone; null when it goes on until someone stops it. */
+  endsOn: string | null;
+  /** True once its last day has passed: nobody joins it and nothing more leaves. */
+  ended: boolean;
   createdAt: number;
   updatedAt: number;
 };
@@ -4389,6 +4417,10 @@ export type Campaign = {
   launchedAt: number | null;
   pausedAt: number | null;
   archivedAt: number | null;
+  /** The last day its emails may leave, first ones and follow-ups, in the recipient's time zone; null when it goes on until someone stops it. */
+  endsOn: string | null;
+  /** True once its last day has passed: nobody joins it and nothing more leaves. */
+  ended: boolean;
   createdAt: number;
   updatedAt: number;
   mailboxIds: string[];
@@ -4405,7 +4437,7 @@ export type CampaignFooter = {
 } | null;
 
 export type CampaignLaunchCheck = {
-  key: "main_domain" | "pool" | "mailbox" | "footer" | "sequence" | "tags";
+  key: "main_domain" | "pool" | "mailbox" | "footer" | "sequence" | "tags" | "end_date";
   mailboxId: string | null;
   ok: boolean;
   problem:
@@ -4419,6 +4451,7 @@ export type CampaignLaunchCheck = {
     | "footer_missing"
     | "sequence_slots"
     | "tags_empty"
+    | "end_date_passed"
     | null;
   /** `sequence_slots`: the slots no first email fills. `tags_empty`: the company tags without a value, or, with a `mailboxId`, that mailbox's. */
   slots: string[];
@@ -4438,6 +4471,8 @@ export type CampaignInput = {
   /** First-email subject lines tested against each other (slots allowed); none uses the sequence's own. */
   subjects?: string[];
   footer?: CampaignFooter;
+  /** The last day its emails may leave, first ones and follow-ups, in the recipient's time zone; null when it goes on until someone stops it. */
+  endsOn?: string | null;
 };
 
 export type DoNotContactPage = {
@@ -4510,6 +4545,8 @@ export type CampaignChanges = {
   /** First-email subject lines tested against each other (slots allowed); none uses the sequence's own. */
   subjects?: string[];
   footer?: CampaignFooter;
+  /** The last day its emails may leave, first ones and follow-ups, in the recipient's time zone; null when it goes on until someone stops it. */
+  endsOn?: string | null;
 };
 
 export type CampaignContactCounts = {
@@ -4646,6 +4683,8 @@ export type ResultWin = {
   win: string;
   label: string;
   count: number;
+  /** How often it happened: more than `count` when someone did it again. */
+  times: number;
 };
 
 export type ResultThreadPage = {

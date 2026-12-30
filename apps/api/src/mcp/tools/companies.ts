@@ -21,12 +21,13 @@ import { APP_PATHS, linked } from "./links.ts";
 import { cursorField, pageFields, pageQuery } from "./page.ts";
 
 const COMPANY_ID = idPattern("co");
+const ATTRIBUTE_ID = z.string().regex(idPattern("atr"));
 
 export const listCompaniesTool = defineOutreachTool({
   name: "list_companies",
   title: "List companies",
   description:
-    "Lists the workspace's companies, newest first, with how many people are known at each and the site signals their latest research saw (concrete facts on their own pages, such as `google_ads` or `online_booking`), a page at a time. Find one by part of its name or domain with `search`. Filter with `signal` (seen) and `withoutSignal` (pages read, not seen), for example dentists running Google Ads with no online booking. Both also take the id of a signal the workspace defined (manage_site_signals); a company's are its `ownSignals`.",
+    "Lists the workspace's companies, newest first, with how many people are known at each and the site signals their latest research saw (concrete facts on their own pages, such as `google_ads` or `online_booking`), a page at a time. Find one by part of its name or domain with `search`. Filter with `signal` (seen) and `withoutSignal` (pages read, not seen), for example dentists running Google Ads with no online booking. Both also take the id of a signal the workspace defined (manage_site_signals); a company's are its `ownSignals`. Filter by a detail saved on companies with `attribute` (an id from manage_attributes) and its value or range, or `withoutAttribute` for those where it is not set.",
   access: "read",
   input: z.object({
     workspaceId: workspaceField,
@@ -48,15 +49,34 @@ export const listCompaniesTool = defineOutreachTool({
       .optional()
       .describe("Only companies at this stage, such as `researching` or `not_a_fit`."),
     archived: archivedField,
+    attribute: ATTRIBUTE_ID.optional().describe(
+      "Only companies with a value for this attribute, by its id from manage_attributes.",
+    ),
+    attributeValue: z
+      .string()
+      .optional()
+      .describe(
+        "The value of `attribute`: text and links match when they contain it; a number, a choice, `yes` or `no` match exactly.",
+      ),
+    attributeAtLeast: z.number().optional().describe("For a number attribute: this or more."),
+    attributeAtMost: z.number().optional().describe("For a number attribute: this or less."),
+    withoutAttribute: ATTRIBUTE_ID.optional().describe(
+      "Only companies with no value for this attribute.",
+    ),
   }),
-  run: ({ search, signal, withoutSignal, stage, archived, ...page }, api) =>
+  run: (input, api) =>
     api.get("/v1/companies", {
-      q: search,
-      signal,
-      withoutSignal,
-      stage,
-      archived,
-      ...pageQuery(page),
+      q: input.search,
+      signal: input.signal,
+      withoutSignal: input.withoutSignal,
+      stage: input.stage,
+      archived: input.archived,
+      attribute: input.attribute,
+      attributeValue: input.attributeValue,
+      attributeAtLeast: input.attributeAtLeast,
+      attributeAtMost: input.attributeAtMost,
+      withoutAttribute: input.withoutAttribute,
+      ...pageQuery(input),
     }),
 });
 
@@ -64,7 +84,7 @@ export const getCompanyTool = defineOutreachTool({
   name: "get_company",
   title: "Read a company",
   description:
-    "Reads one company and the people known there, with its account: what anyone in the workspace told it (prices, discounts, terms, promises, next steps, to whom and when), notes, who introduced or reports to whom (and colleagues someone named who are not contacts yet), the conversations you may read, the attributes set on the company and its people, each with what it means, and commitments suggested from sent mail that wait for a person (keep or dismiss them with manage_account_memory). With `timeline`, also one page of who said what to whom there, newest first: messages, commitments made, kept, dismissed or removed, notes with their versions and removal, introductions and relationships added or removed, and attributes set (with the value before) or cleared, each with who and when; pass its `nextCursor` as `timelineCursor` for the page before. Stay consistent with it when you write to anyone there.",
+    "Reads one company and the people known there (`peopleNotSaved`: those research named and did not save, with why), with its account: what anyone in the workspace told it (prices, discounts, terms, promises, next steps, to whom and when), notes, who introduced or reports to whom (and colleagues someone named who are not contacts yet), the conversations you may read, the attributes set on the company and its people, each with what it means, and commitments suggested from sent mail that wait for a person (keep or dismiss them with manage_account_memory). With `timeline`, also one page of who said what to whom there, newest first: messages, commitments made, kept, dismissed or removed, notes with their versions and removal, introductions and relationships added or removed, and attributes set (with the value before) or cleared, each with who and when; pass its `nextCursor` as `timelineCursor` for the page before. Stay consistent with it when you write to anyone there.",
   access: "read",
   input: z.object({
     workspaceId: workspaceField,
@@ -149,7 +169,7 @@ export const listImportsTool = defineOutreachTool({
 });
 
 const importField = importInputSchema.describe(
-  '`{ source: "csv", csv, fileName?, mapping? }` (a header row, then one company and at most one person per row; columns are guessed without a mapping), `{ source: "domains", domains }` (one per line, or separated by commas or spaces) or `{ source: "discovery", companies }` (companies found with find_companies or on the web, each `{ domain, name?, industry?, location? }`).',
+  '`{ source: "csv", csv, fileName?, mapping?, attributes? }` (a header row, then one company and at most one person per row; columns are guessed without a mapping, and a column whose header is the key or title of one of the workspace\'s attributes, such as follower_count, is saved as its value; `attributes` maps attribute ids to columns yourself), `{ source: "domains", domains }` (one per line, or separated by commas or spaces) or `{ source: "discovery", companies }` (companies found with find_companies or on the web, each `{ domain, name?, industry?, location? }`). A `domain` may be a person\'s own page on a shared site, such as `youtube.com/@name`, `instagram.com/name` or `medium.com/@name`: each is its own company.',
 );
 
 export const previewImportTool = defineOutreachTool({

@@ -26,5 +26,6 @@ export { findContacts, type FindContext, type FindInput, type FindSummary } from
 export { contactRoutes } from "./http/index.ts";
 export { contactsFetch, setContactsFetch } from "./network.ts";
 export { contactFindingSection, type ContactFindingSettings } from "./section.ts";
+export { knownRank, targetsOf, type PersonaTargets } from "./find/titles.ts";
 export { findContactsInRun } from "./research-step.ts";
 export { emailRowOf, type ContactEmailRow } from "./store.ts";

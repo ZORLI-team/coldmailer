@@ -23,6 +23,7 @@ import {
 } from "../../../workflows/research/fixtures/research.ts";
 import type { ResearchRunParams } from "../../../workflows/research/params.ts";
 import { startResearch } from "../../../workflows/research/start.ts";
+import { useContacts } from "../../contacts/fixtures/contacts.ts";
 import { fitOf } from "../../fit/index.ts";
 import { CONTENT, created } from "../../personas/fixtures/personas.ts";
 import { eventOf, takeWork } from "./replies.ts";
@@ -37,8 +38,10 @@ import {
   type As,
 } from "./tasks-api.ts";
 
+/** The fake web, clock and resolver: a domain takes mail only once a test gives it an MX record. */
 export function useResearchTasks(): void {
   useResearch();
+  useContacts();
   useTasksOnly();
 }
 

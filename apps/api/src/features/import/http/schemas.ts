@@ -9,7 +9,7 @@ import {
 } from "@ce/core/constants";
 import { COMPANY_STAGES } from "@ce/core/places";
 import { idPattern } from "@ce/core/ids";
-import { SCHEDULING_PROVIDERS } from "@ce/core/kinds";
+import { NOT_SAVED_REASONS, SCHEDULING_PROVIDERS } from "@ce/core/kinds";
 import { z } from "@hono/zod-openapi";
 import { ownSignalSeenSchema, siteSignalSchema } from "../../site-signals/index.ts";
 import { IMPORT_FIELDS } from "../fields.ts";
@@ -22,18 +22,21 @@ const IMPORT_ID = idPattern("cor");
 
 export const companyParamsSchema = z.object({ id: z.string().regex(COMPANY_ID) });
 export const importParamsSchema = z.object({ id: z.string().regex(IMPORT_ID) });
-const mappingSchema = z
-  .partialRecord(
-    z.enum(IMPORT_FIELDS),
-    z
-      .number()
-      .int()
-      .min(0)
-      .max(IMPORT_COLUMNS_MAX - 1),
-  )
-  .openapi("ImportMapping", {
+const column = z
+  .number()
+  .int()
+  .min(0)
+  .max(IMPORT_COLUMNS_MAX - 1);
+const mappingSchema = z.partialRecord(z.enum(IMPORT_FIELDS), column).openapi("ImportMapping", {
+  description:
+    "Which column (0 for the first) feeds each field. Without it, columns are guessed from their headers.",
+});
+
+const attributesSchema = z
+  .record(z.string().regex(idPattern("atr")), column)
+  .openapi("ImportAttributes", {
     description:
-      "Which column (0 for the first) feeds each field. Without it, columns are guessed from their headers.",
+      "Which column feeds each attribute of a company or a contact (CR-261), by the attribute's id. Without it, columns no field takes are matched to attributes whose key or title is their header; `{}` imports none. Values are saved for the companies and people the import adds.",
   });
 
 const csvInput = z.strictObject({
@@ -44,6 +47,7 @@ const csvInput = z.strictObject({
   }),
   fileName: z.string().trim().max(IMPORT_FIELD_MAX_CHARACTERS).nullable().default(null),
   mapping: mappingSchema.optional(),
+  attributes: attributesSchema.optional(),
 });
 const listInput = z.strictObject({
   source: z.literal("domains"),
@@ -81,10 +85,14 @@ export const skipSchema = z
       .int()
       .positive()
       .openapi({ description: "1 is the first row after the header." }),
-    part: z.enum(["company", "contact"]).openapi({
-      description: "`company`: the whole row was left out; `contact`: only its person was.",
+    part: z.enum(["company", "contact", "attribute"]).openapi({
+      description:
+        "`company`: the whole row was left out; `contact`: only its person was; `attribute`: only one value was, as it does not fit its attribute's type.",
     }),
     reason: z.enum(SKIP_REASONS),
+    attribute: z.string().optional().openapi({
+      description: "The title of the attribute whose value was left out.",
+    }),
   })
   .openapi("ImportSkip");
 
@@ -97,6 +105,7 @@ export const previewSchema = z
       z.object({ index: z.number().int(), header: z.string(), samples: z.array(z.string()) }),
     ),
     mapping: mappingSchema,
+    attributes: attributesSchema,
     rows: z.number().int(),
     companies: z.number().int().openapi({ description: "New companies the import would add." }),
     contacts: z.number().int().openapi({ description: "New people the import would add." }),
@@ -190,6 +199,19 @@ export const companySchema = z
   .object({
     ...companyFields,
     people: z.array(contactSchema),
+    peopleNotSaved: z
+      .array(
+        z.object({
+          name: z.string(),
+          title: z.string().nullable(),
+          page: z.string().nullable(),
+          reason: z.enum(NOT_SAVED_REASONS),
+        }),
+      )
+      .openapi({
+        description:
+          "People the latest research for each persona named and did not save, with why: `no_name`, `other_role` (not a job title the persona looks for), `company_full` or `address_in_use` (another person has it).",
+      }),
     siteSignals: z.array(siteSignalSchema).openapi({
       description:
         "Every catalog signal its latest research observed (CR-141), present or absent; empty before any.",

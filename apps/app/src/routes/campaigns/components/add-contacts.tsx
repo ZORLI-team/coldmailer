@@ -22,13 +22,17 @@ import { lw } from "./messages.ts";
 import "../../../styles/screens/campaigns.css";
 
 /** Why nobody can ask for this person's first email now. */
-function blockedText({ blocked, why, companyName }: NewPerson): string {
+function blockedText({ blocked, why, title, companyName }: NewPerson, persona: string): string {
   if (blocked === "writing") return lw("campaigns.add.beingWritten");
   if (blocked === "skipped") return lw("campaigns.add.skipped", { why: why ?? "" });
+  if (blocked === "other_role")
+    return title === null
+      ? lw("campaigns.add.noTitle", { persona })
+      : lw("campaigns.add.otherRole", { title, persona });
   return lw("campaigns.add.full", { company: companyName, count: MAX_CONTACTS_PER_COMPANY });
 }
 
-function PersonRow({ person }: { person: NewPerson }) {
+function PersonRow({ person, persona }: { person: NewPerson; persona: string }) {
   return (
     <li>
       <span className="ui-label">{person.name ?? person.email ?? lw("campaigns.add.noName")}</span>{" "}
@@ -38,7 +42,7 @@ function PersonRow({ person }: { person: NewPerson }) {
           : lw("campaigns.add.at", { title: person.title, company: person.companyName })}
       </span>
       {person.blocked === null ? null : (
-        <p className="ui-small ce-campaign-add__muted">{blockedText(person)}</p>
+        <p className="ui-small ce-campaign-add__muted">{blockedText(person, persona)}</p>
       )}
     </li>
   );
@@ -102,7 +106,7 @@ function NewPeople({ campaign }: { campaign: Campaign }) {
       </p>
       <ul className="ce-campaign-add__people">
         {items.map((person) => (
-          <PersonRow key={person.contactId} person={person} />
+          <PersonRow key={person.contactId} person={person} persona={campaign.persona.name ?? ""} />
         ))}
       </ul>
       {more ? <p className="ui-small">{lw("campaigns.add.more")}</p> : null}
