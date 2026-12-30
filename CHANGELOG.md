@@ -17,6 +17,10 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- Say what an offer wants from people (CR-254). An offer can now ask for a partnership, a mention or a link, something made together, or an affiliate, as well as a sale. Say what you ask them to do, what they get in return and what you don't offer. Your agent reads all of it when it researches, writes first emails and answers replies: it stops writing as a salesperson where you are not selling, and a reply can say no to what you don't offer. Offers you already have go on selling as before.
+  - Agents set `goal`, `ask`, `inReturn` and `notOffered` with `create_offer` and `update_offer`. API: the same fields on `/v1/offers`; a new version that leaves them out keeps them. If your agent's app remembers a server's tools, reconnect it once.
+  - Research tasks now also say what you offer, not only which problems it solves.
+  - Self-hosters: migration `0093_offer_goals` adds four columns. No new resource, permission or console step.
 - See whether your email reaches the inbox (CR-252). In a mailbox's menu, **Test inbox placement** sends one email, a short one or one of a sequence's, to up to 5 other mailboxes connected here, and shows whether each copy landed in the inbox, another Gmail tab or spam. Connect a mailbox of your own at Gmail, Yahoo or another provider to test that provider. It counts as one of the mailbox's sends that day.
   - Sending domains are looked up on the NordSpam blocklist when their DNS records are checked, every day. A listing is shown and never pauses a mailbox. Spamhaus, which does not allow free automatic checks for business use, is a link.
   - API: `GET` and `POST /v1/mailboxes/{id}/placement-tests`; a sending domain answers `blocklists`. Agent tools: `email_yourself_a_test` is now an action of `test_mailbox`, beside `start_placement` and `list_placement`; reconnect an agent that keeps the old name.

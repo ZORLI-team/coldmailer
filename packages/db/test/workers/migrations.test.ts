@@ -242,6 +242,7 @@ describe("migrations on local D1", () => {
       "0090_import_companies.sql",
       "0091_scheduled_agents.sql",
       "0092_placement_tests.sql",
+      "0093_offer_goals.sql",
     ]);
   });
 

@@ -59,6 +59,7 @@ describe("the offer layer of reply drafts", () => {
       name: "InvoiceBot",
       productUrl: CONTENT.productUrl,
       pricingPublished: false,
+      aim: { goal: "sell", ask: null, notOffered: [] },
       facts: [
         { id: `${id}/v2/one_liner`, kind: "one_liner", text: CONTENT.oneLiner },
         {

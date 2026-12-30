@@ -24,7 +24,7 @@ import { fitOf } from "../fit/index.ts";
 import { sendingPolicy } from "../send/index.ts";
 import { citableSignals, mayCite } from "../site-signals/own/cite.ts";
 import { labelled, type AngleContext } from "./context.ts";
-import { offerContext } from "./offer.ts";
+import { offerContext, type OfferForAngle } from "./offer.ts";
 import type { AngleBase } from "./store.ts";
 import { dataValuesOf, DEFAULT_FIRST_EMAIL } from "./template.ts";
 
@@ -57,12 +57,28 @@ const isOld = (happenedOn: string | null, now: number): boolean => {
 };
 
 /** The campaign an approved angle of this persona would enrol into, or null when none targets it. */
-async function receivingCampaign({ runtime }: PlanContext, run: AngleRun) {
+async function receivingCampaign(
+  { runtime }: PlanContext,
+  run: Pick<AngleRun, "workspaceId" | "personaId">,
+) {
   return await campaignForPersona(runtime.db, run.workspaceId, run.personaId).catch(
     (error: unknown) => {
       if (isAppError(error) && error.code === CAMPAIGN_ERRORS.noCampaign.code) return null;
       throw error;
     },
+  );
+}
+
+/** What is offered to the people of a persona: its campaign's offer, or else its own (CR-139, CR-254). */
+export async function offerOfPersona(
+  context: PlanContext,
+  run: Pick<AngleRun, "workspaceId" | "personaId">,
+  ownOfferId: string | null,
+): Promise<OfferForAngle | null> {
+  const campaign = await receivingCampaign(context, run);
+  return await offerContext(
+    context.runtime.db.forWorkspace(run.workspaceId),
+    campaign?.offerId ?? ownOfferId,
   );
 }
 

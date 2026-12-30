@@ -33,11 +33,27 @@ export function OfferView({ offer }: { offer: Offer }) {
       <Part label={ofw("offers.editor.productUrl")}>
         <p className="ui-body">{offer.productUrl ?? ofw("offers.view.none")}</p>
       </Part>
+      <Part label={ofw("offers.goal.label")}>
+        <p className="ui-body">{ofw(`offers.goal.${offer.goal}`)}</p>
+      </Part>
+      {offer.ask === null ? null : (
+        <Part label={ofw("offers.ask.label")}>
+          <p className="ui-body">{offer.ask}</p>
+        </Part>
+      )}
       <Part label={ofw("offers.valueProps.legend")}>
         <Lines values={offer.valueProps} />
       </Part>
       <Part label={ofw("offers.proofPoints.legend")}>
         <Lines values={offer.proofPoints} />
+      </Part>
+      {offer.inReturn.length === 0 ? null : (
+        <Part label={ofw("offers.inReturn.legend")}>
+          <Lines values={offer.inReturn} />
+        </Part>
+      )}
+      <Part label={ofw("offers.notOffered.legend")}>
+        <Lines values={offer.notOffered} />
       </Part>
       <Part label={ofw("offers.editor.pricing")}>
         <p className="ui-body">

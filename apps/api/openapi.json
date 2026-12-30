@@ -3308,6 +3308,14 @@
             },
             "required": ["text", "published"]
           },
+          "goal": {
+            "type": "string",
+            "enum": ["sell", "partner", "mention", "collaborate", "affiliate"],
+            "description": "What the offer wants from people: `sell` (the default), `partner` (a partnership), `mention` (a mention or link in what they publish), `collaborate` (make something together) or `affiliate` (recommend us for a commission). Research, first emails and replies follow it. Left out of a new version, this and the next three keep what the previous version says."
+          },
+          "ask": { "type": ["string", "null"] },
+          "inReturn": { "type": "array", "items": { "type": "string" } },
+          "notOffered": { "type": "array", "items": { "type": "string" } },
           "savedBy": { "type": "string", "description": "Who saved this version." },
           "savedAt": { "type": "integer" },
           "answers": {
@@ -3335,6 +3343,10 @@
           "valueProps",
           "proofPoints",
           "pricing",
+          "goal",
+          "ask",
+          "inReturn",
+          "notOffered",
           "savedBy",
           "savedAt",
           "answers",
@@ -3394,6 +3406,29 @@
             },
             "required": ["text", "published"],
             "additionalProperties": false
+          },
+          "goal": {
+            "type": "string",
+            "enum": ["sell", "partner", "mention", "collaborate", "affiliate"],
+            "description": "What the offer wants from people: `sell` (the default), `partner` (a partnership), `mention` (a mention or link in what they publish), `collaborate` (make something together) or `affiliate` (recommend us for a commission). Research, first emails and replies follow it. Left out of a new version, this and the next three keep what the previous version says."
+          },
+          "ask": {
+            "type": ["string", "null"],
+            "minLength": 1,
+            "maxLength": 1000,
+            "description": "What we ask them to do, in one sentence, such as `Add us to your list of invoicing tools`."
+          },
+          "inReturn": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1, "maxLength": 1000 },
+            "maxItems": 10,
+            "description": "What they get for it, such as a commission or a shared launch. Emails may say exactly this."
+          },
+          "notOffered": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1, "maxLength": 1000 },
+            "maxItems": 10,
+            "description": "What we do not offer or agree to, each as a short statement, such as `We do not pay for links`. Replies may say so; no email offers it."
           }
         },
         "required": ["name", "oneLiner", "productUrl", "valueProps", "proofPoints", "pricing"],

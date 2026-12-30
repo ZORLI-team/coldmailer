@@ -35,7 +35,7 @@ export const getOfferTool = defineOutreachTool({
   name: "get_offer",
   title: "Read an offer",
   description:
-    "Reads an offer at its current (or a named) version: one-liner, value props, proof points, pricing policy and the approved answers reply drafts may cite.",
+    "Reads an offer at its current (or a named) version: one-liner, value props, proof points, pricing policy, what it wants from people (`goal`, `ask`, `inReturn`), what is not offered, and the approved answers reply drafts may cite.",
   access: "read",
   input: z.object({
     workspaceId: workspaceField,
@@ -55,7 +55,7 @@ export const createOfferTool = defineOutreachTool({
   name: "create_offer",
   title: "Create an offer",
   description:
-    "Creates an offer (its version 1), shared with the workspace. Write every field yourself: read the product's page and state only what it says, since replies may claim exactly this. Show it to the person before you save it. Sends no email.",
+    "Creates an offer (its version 1), shared with the workspace. Write every field yourself: read the product's page and state only what it says, since replies may claim exactly this. For something other than a sale (a partnership, a mention, a collaboration, affiliates), set `goal` and `ask`; ask the person what they give in return and what they do not offer, never guess it. Show it to the person before you save it. Sends no email.",
   access: "write",
   input: z.object({ workspaceId: workspaceField, offer: offerInputSchema }),
   run: async ({ offer }, api) => {
@@ -68,7 +68,7 @@ export const updateOfferTool = defineOutreachTool({
   name: "update_offer",
   title: "Save a new version of an offer",
   description:
-    "Saves a new version of an offer with every field given; earlier versions stay readable and campaigns keep the version they target. Pass the version you read: a newer one answers a conflict. Sends no email.",
+    "Saves a new version of an offer with every field given (`goal`, `ask`, `inReturn` and `notOffered` keep their value when left out); earlier versions stay readable and campaigns keep the version they target. Pass the version you read: a newer one answers a conflict. Sends no email.",
   access: "write",
   input: z.object({
     workspaceId: workspaceField,

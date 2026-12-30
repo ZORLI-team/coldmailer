@@ -12,7 +12,7 @@ export { addAnswer, removeAnswer, type AnswerInput } from "./answers.ts";
 export { OFFER_ERRORS } from "./errors.ts";
 export { offerRoutes } from "./http/index.ts";
 export { offerPageFetch, setOfferPageFetch, type PageFetch } from "./network.ts";
-export { offerFacts, offerLayer, offerSource } from "./source.ts";
+export { offerAim, offerFacts, offerLayer, offerSource } from "./source.ts";
 export {
   createOffer,
   offerDefinition,

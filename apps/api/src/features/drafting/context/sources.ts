@@ -13,6 +13,7 @@
  * read from the prospect's own email). The first source that answers wins.
  */
 import type { Id } from "@ce/core/ids";
+import type { OfferAim } from "@ce/core/offers";
 import type { ScopedRepository } from "@ce/db";
 import type {
   AccountCommitment,
@@ -48,6 +49,8 @@ export interface SourceAnswers {
     readonly name: string;
     readonly productUrl: string | null;
     readonly pricingPublished: boolean;
+    /** What the offer is for (CR-254); left out, it sells. */
+    readonly aim?: OfferAim;
     readonly facts: readonly Omit<OfferFact, "label">[];
   };
   readonly angle: AngleLayer;

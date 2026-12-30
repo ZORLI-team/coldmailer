@@ -8,6 +8,7 @@
  * not. Memory and evidence come from pages and mail: they are quoted as
  * untrusted data when rendered.
  */
+import type { OfferAim } from "@ce/core/offers";
 import type { CommitmentValue, DraftReplyMode } from "@ce/db";
 
 export const LAYER_KEYS = Object.freeze([
@@ -48,7 +49,8 @@ export interface OfferFact {
   readonly label: string;
   /** The stored id of the fact or approved answer. */
   readonly id: string;
-  readonly kind: "one_liner" | "value_prop" | "proof_point" | "pricing" | "answer";
+  readonly kind:
+    "one_liner" | "value_prop" | "proof_point" | "in_return" | "not_offered" | "pricing" | "answer";
   readonly text: string;
   /** An approved answer's question. */
   readonly question?: string | undefined;
@@ -60,6 +62,8 @@ export interface OfferLayer {
   readonly productUrl: string | null;
   /** Whether prices may be named (the offer's pricing policy). */
   readonly pricingPublished: boolean;
+  /** What the offer is for (CR-254); left out, it sells. */
+  readonly aim?: OfferAim;
   readonly facts: readonly OfferFact[];
 }
 

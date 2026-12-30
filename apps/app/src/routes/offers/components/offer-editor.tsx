@@ -1,6 +1,7 @@
 /**
  * An offer being edited (F-033): its name, one-liner, product address,
- * value props, proof points and pricing policy; the person's agent can write
+ * what it wants from people (CR-254), value props, proof points, what is not
+ * offered and pricing policy; the person's agent can write
  * them from the product page instead (AC-F033-2, CR-186). Saving an offer that
  * exists writes a new version; earlier ones stay readable (AC-F033-1).
  * Problems are said by the field before anything is sent.
@@ -10,7 +11,8 @@ import { OFFER_TEXT_MAX_CHARACTERS } from "@ce/core/constants";
 import { Button, CheckboxField, Field, Input, Textarea } from "@ce/ui";
 import { useEffect, useState, type ReactNode, type SyntheticEvent } from "react";
 import { ofw } from "./messages.ts";
-import { problemsOf, type ListKey, type OfferDraft } from "./draft.ts";
+import { asksForMore, problemsOf, type ListKey, type OfferDraft } from "./draft.ts";
+import { GoalFields } from "./goal-fields.tsx";
 import { ListField } from "./list-field.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { RoleLock } from "../../../components/role-lock.tsx";
@@ -35,10 +37,7 @@ export interface OfferEditorProps {
   aside?: ReactNode;
 }
 
-const LISTS: readonly { key: ListKey; prefix: "valueProps" | "proofPoints" }[] = [
-  { key: "valueProps", prefix: "valueProps" },
-  { key: "proofPoints", prefix: "proofPoints" },
-];
+const LISTS: readonly ListKey[] = ["valueProps", "proofPoints", "inReturn", "notOffered"];
 
 export function OfferEditor(props: OfferEditorProps) {
   const { initial, saveLabel, saving, error, onSave, isNew = false, onDiscard, onDirty } = props;
@@ -109,14 +108,15 @@ export function OfferEditor(props: OfferEditorProps) {
               }}
             />
           </Field>
-          {LISTS.map(({ key, prefix }) => (
+          <GoalFields draft={draft} onChange={change} />
+          {LISTS.filter((key) => key !== "inReturn" || asksForMore(draft)).map((key) => (
             <ListField
               key={key}
-              legend={`offers.${prefix}.legend`}
-              hint={`offers.${prefix}.hint`}
-              item={`offers.${prefix}.item`}
-              add={`offers.${prefix}.add`}
-              remove={`offers.${prefix}.remove`}
+              legend={`offers.${key}.legend`}
+              hint={`offers.${key}.hint`}
+              item={`offers.${key}.item`}
+              add={`offers.${key}.add`}
+              remove={`offers.${key}.remove`}
               values={draft[key]}
               onChange={(values) => {
                 change({ [key]: values });

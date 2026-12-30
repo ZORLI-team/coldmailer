@@ -4,10 +4,13 @@
  * `shared`, owned by who created it); an edit never changes a saved
  * version, it writes the next one and moves the offer to it. Two edits of
  * the same version race on the versions' unique index; the second is told
- * the version changed.
+ * the version changed. What the offer is for (CR-254) may be left out: a new
+ * offer then sells, and a new version keeps what the one before it says, so
+ * an agent that does not know these fields never clears them.
  */
 import { AppError, isConflict } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
+import { goalOf, type OfferGoal } from "@ce/core/offers";
 import { and, eq, offerVersions, offers, type Database } from "@ce/db";
 import { claimResource } from "../../platform/ownership/index.ts";
 import { OFFER_ERRORS } from "./errors.ts";
@@ -28,7 +31,21 @@ export interface OfferContent {
   readonly valueProps: readonly string[];
   readonly proofPoints: readonly string[];
   readonly pricing: { readonly text: string | null; readonly published: boolean };
+  readonly goal?: OfferGoal | undefined;
+  readonly ask?: string | null | undefined;
+  readonly inReturn?: readonly string[] | undefined;
+  readonly notOffered?: readonly string[] | undefined;
 }
+
+type Aim = Pick<OfferVersionRow, "goal" | "ask" | "inReturn" | "notOffered">;
+
+/** What the offer is for: each part given, else as the version before has it. */
+const aimOf = (content: OfferContent, before: Aim | null) => ({
+  goal: content.goal ?? goalOf(before?.goal),
+  ask: content.ask === undefined ? (before?.ask ?? null) : content.ask,
+  inReturn: [...(content.inReturn ?? before?.inReturn ?? [])],
+  notOffered: [...(content.notOffered ?? before?.notOffered ?? [])],
+});
 
 export interface OfferDefinition {
   readonly offer: OfferRow;
@@ -42,7 +59,11 @@ export interface OfferWriter {
   readonly newId: (prefix: "ofr") => Id<"ofr">;
 }
 
-function versionRow(offerId: string, version: number, content: OfferContent, actor: string) {
+function versionRow(
+  { offerId, version, before }: { offerId: string; version: number; before: Aim | null },
+  content: OfferContent,
+  actor: string,
+) {
   return {
     offerId,
     version,
@@ -53,6 +74,7 @@ function versionRow(offerId: string, version: number, content: OfferContent, act
     proofPoints: [...content.proofPoints],
     pricingText: content.pricing.text,
     pricingPublished: content.pricing.published,
+    ...aimOf(content, before),
     savedBy: actor,
   };
 }
@@ -75,7 +97,10 @@ export async function createOffer(
       createdBy: actor,
       updatedBy: actor,
     }),
-    workspace.insert(offerVersions, versionRow(id, 1, content, actor)),
+    workspace.insert(
+      offerVersions,
+      versionRow({ offerId: id, version: 1, before: null }, content, actor),
+    ),
     claimResource(db, workspaceId, {
       resourceType: "offer",
       resourceId: id,
@@ -99,10 +124,14 @@ export async function saveOfferVersion(
   if (current === null) throw new AppError(OFFER_ERRORS.notFound);
   if (current.version !== input.basedOn)
     throw new AppError(OFFER_ERRORS.versionChanged, { details: { version: current.version } });
+  const before = await versionOf(workspace, offerId, current.version);
   const version = current.version + 1;
   try {
     await db.batch([
-      workspace.insert(offerVersions, versionRow(offerId, version, input.content, actor)),
+      workspace.insert(
+        offerVersions,
+        versionRow({ offerId, version, before }, input.content, actor),
+      ),
       workspace.update(
         offers,
         { name: input.content.name, version, updatedBy: actor },

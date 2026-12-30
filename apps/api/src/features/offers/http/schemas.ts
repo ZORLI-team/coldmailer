@@ -7,6 +7,7 @@ import {
   NAME_MAX_CHARACTERS,
   PRODUCT_PAGE_URL_MAX_CHARACTERS,
 } from "@ce/core/constants";
+import { OFFER_GOALS } from "@ce/core/offers";
 import { idPattern } from "@ce/core/ids";
 import { isReadableAddress } from "../page/address.ts";
 import { listAnswer, listQuery, itemFields } from "../../../http/lists/index.ts";
@@ -42,6 +43,11 @@ const address = z
   .refine(readable, "a public https address with a domain name, such as https://example.com");
 const items = z.array(text).max(OFFER_LIST_ITEMS_MAX);
 
+const goal = z.enum(OFFER_GOALS).openapi({
+  description:
+    "What the offer wants from people: `sell` (the default), `partner` (a partnership), `mention` (a mention or link in what they publish), `collaborate` (make something together) or `affiliate` (recommend us for a commission). Research, first emails and replies follow it. Left out of a new version, this and the next three keep what the previous version says.",
+});
+
 export const offerInputSchema = z
   .strictObject({
     name: z.string().trim().min(1).max(NAME_MAX_CHARACTERS).openapi({ example: "InvoiceBot" }),
@@ -60,6 +66,19 @@ export const offerInputSchema = z
         error: "published pricing needs its text",
         path: ["text"],
       }),
+    goal: goal.optional(),
+    ask: text.nullable().optional().openapi({
+      description:
+        "What we ask them to do, in one sentence, such as `Add us to your list of invoicing tools`.",
+    }),
+    inReturn: items.optional().openapi({
+      description:
+        "What they get for it, such as a commission or a shared launch. Emails may say exactly this.",
+    }),
+    notOffered: items.optional().openapi({
+      description:
+        "What we do not offer or agree to, each as a short statement, such as `We do not pay for links`. Replies may say so; no email offers it.",
+    }),
   })
   .openapi("OfferInput");
 
@@ -88,6 +107,10 @@ const contentShape = {
   valueProps: z.array(z.string()),
   proofPoints: z.array(z.string()),
   pricing: z.object({ text: z.string().nullable(), published: z.boolean() }),
+  goal,
+  ask: z.string().nullable(),
+  inReturn: z.array(z.string()),
+  notOffered: z.array(z.string()),
 };
 
 export const answerSchema = z

@@ -8,7 +8,7 @@
  */
 import { campaigns, desc, enrollments, eq, threads } from "@ce/db";
 import type { SourceAnswers, SourceRequest } from "../drafting/index.ts";
-import { offerFacts } from "../offers/index.ts";
+import { offerAim, offerFacts } from "../offers/index.ts";
 import { activeAnswers, findOffer, versionOf } from "../offers/store.ts";
 import { enrollmentCampaign } from "../sequences/index.ts";
 
@@ -52,6 +52,7 @@ export async function campaignOfferSource(
     name: content.name,
     productUrl: content.productUrl,
     pricingPublished: content.pricingPublished,
+    aim: offerAim(content),
     facts: offerFacts(content, answers),
   };
 }

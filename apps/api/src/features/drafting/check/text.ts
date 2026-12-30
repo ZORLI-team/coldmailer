@@ -44,6 +44,15 @@ const PRICE_WITH_AMOUNT = new RegExp(
   "gi",
 );
 
+/** Whether the text names a price other than these amounts, such as a commission the offer gives (CR-254). */
+export function namesOtherPrice(text: string, allowed: ReadonlySet<string>): boolean {
+  return namesPrice(
+    text.replace(PRICE_WITH_AMOUNT, (match) =>
+      figuresOf(match).every((figure) => allowed.has(figure)) ? "" : match,
+    ),
+  );
+}
+
 /** The figures that are amounts of a price in the text. */
 export function priceFiguresOf(text: string): string[] {
   return [...text.matchAll(PRICE_WITH_AMOUNT)].flatMap((match) => figuresOf(match[0]));
