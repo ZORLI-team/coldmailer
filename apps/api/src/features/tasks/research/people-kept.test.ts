@@ -74,18 +74,16 @@ it("CR-257 an author whose article shows no address is kept, with the article", 
 });
 
 it("CR-257 an address elsewhere is kept as given by an agent, so no email goes out unread", async () => {
+  const freeMail = "dana.whitfield@gmail.com";
   const { repository, kept } = await naming([
-    { name: "Dana Whitfield", address: "dana.whitfield@gmail.com" },
+    { name: "Dana Whitfield", address: freeMail },
     { name: "Tom Becker", address: "tom@tombecker.example" },
   ]);
-  expect(kept.map(({ email }) => email).toSorted()).toEqual([
-    "dana.whitfield@gmail.com",
-    "tom@tombecker.example",
-  ]);
+  expect(kept.map(({ email }) => email).toSorted()).toEqual([freeMail, "tom@tombecker.example"]);
   const rows = await repository.select(contactEmails);
   expect(rows.map(({ source }) => source)).toEqual(["agent", "agent"]);
   // Free mail still waits for the workspace to allow it.
-  expect(rows.find(({ address }) => address.endsWith("gmail.com"))?.checks.freeMail).toBe(true);
+  expect(rows.find(({ address }) => address === freeMail)?.checks.freeMail).toBe(true);
 });
 
 it("CR-257 a name in any script is kept, and greeted as it is written", async () => {
