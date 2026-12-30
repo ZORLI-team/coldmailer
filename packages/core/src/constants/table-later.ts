@@ -32,6 +32,18 @@ export const LATER_POLICY_CONSTANTS = Object.freeze({
   RESEARCH_ANSWERS_SHOWN_MAX: policy(50, "answers", "fixed"),
   MCP_SKILL_WORKSPACES_MAX: policy(5, "workspaces", "fixed"),
   SKILL_DESCRIPTION_MAX_CHARACTERS: policy(1024, "characters", "fixed"),
+  // Goals (CR-255)
+  GOALS_MAX: policy(30, "goals", "fixed"),
+  GOAL_NAME_MAX_CHARACTERS: policy(80, "characters", "fixed"),
+  GOAL_TEXT_MAX_CHARACTERS: policy(500, "characters", "fixed"),
+  GOAL_WINS_MAX: policy(8, "wins", "fixed"),
+  GOAL_KEEPS_MAX: policy(8, "attributes", "fixed"),
+  WIN_NOTE_MAX_CHARACTERS: policy(500, "characters", "fixed"),
+  WIN_CHECK_EVERY_DAYS: policy(7, "days", "fixed"),
+  WIN_CHECK_DAYS_MAX: policy(90, "days", "fixed"),
+  WIN_CHECKS_MAX: policy(6, "checks", "fixed"),
+  WIN_LOST_AFTER_CHECKS: policy(2, "checks", "fixed"),
+  WIN_RECHECK_DAYS: policy(30, "days", "fixed"),
   // Tracking
   TRACKING_BLOCKED_COUNTRIES: policy(["FR"], "ISO country codes", "instance"),
   TRACKING_SUGGESTED_OFF_REGIONS: policy(["EU", "UK"], "regions", "instance"),

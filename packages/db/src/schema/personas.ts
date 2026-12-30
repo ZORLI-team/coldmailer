@@ -94,6 +94,8 @@ export const personaVersions = sqliteTable(
     mustHaves: text("must_haves", { mode: "json" }).$type<PersonaListPart>(),
     /** Its site signal rules (CR-141); null for versions saved before them, read as none. */
     siteSignals: text("site_signals", { mode: "json" }).$type<PersonaSiteSignalPart>(),
+    /** Whether people whose job title nobody knows fit too, such as an author (CR-255); null is no. */
+    untitled: integer("untitled", { mode: "boolean" }),
     /** BuildBase user id of who saved this version. */
     savedBy: text("saved_by").notNull(),
   },

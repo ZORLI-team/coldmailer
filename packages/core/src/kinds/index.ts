@@ -25,7 +25,13 @@ export type RelationshipKind = (typeof RELATIONSHIP_KINDS)[number];
 export const ATTRIBUTE_TARGETS = Object.freeze(["company", "contact", "member"] as const);
 export type AttributeTarget = (typeof ATTRIBUTE_TARGETS)[number];
 
-export const ATTRIBUTE_VALUE_TYPES = Object.freeze(["text", "number", "yes_no", "choice"] as const);
+export const ATTRIBUTE_VALUE_TYPES = Object.freeze([
+  "text",
+  "number",
+  "yes_no",
+  "choice",
+  "link",
+] as const);
 export type AttributeValueType = (typeof ATTRIBUTE_VALUE_TYPES)[number];
 
 /** The scheduling tools a workspace can connect (CR-158). */
@@ -36,7 +42,7 @@ export type SchedulingProviderId = (typeof SCHEDULING_PROVIDERS)[number];
 export const ARCHIVABLE_KINDS = Object.freeze(["offer", "persona", "sequence", "company"] as const);
 export type ArchivableKind = (typeof ARCHIVABLE_KINDS)[number];
 
-/** What an offer wants from the people it is written to (CR-254). A key never changes meaning. */
+/** The ready-made goals of outreach (CR-254); a workspace adds its own (CR-255). A key never changes meaning. */
 export const OFFER_GOALS = Object.freeze([
   "sell",
   "partner",
@@ -45,3 +51,7 @@ export const OFFER_GOALS = Object.freeze([
   "affiliate",
 ] as const);
 export type OfferGoal = (typeof OFFER_GOALS)[number];
+
+/** Where a win stands (CR-255): not true yet, true, true once and no longer, or taken back by a person. */
+export const WIN_STATUSES = Object.freeze(["waiting", "won", "lost", "undone"] as const);
+export type WinStatus = (typeof WIN_STATUSES)[number];

@@ -48,6 +48,7 @@ const TABLES = [
   "evidence",
   "fit_scores",
   "follow_ups",
+  "goals",
   "idempotency_keys",
   "imports",
   "inbox_search_documents",
@@ -115,6 +116,7 @@ const TABLES = [
   "webhook_endpoints",
   "webhook_log_expiry",
   "webhook_retries",
+  "wins",
 ];
 
 /**
@@ -243,6 +245,7 @@ describe("migrations on local D1", () => {
       "0091_scheduled_agents.sql",
       "0092_placement_tests.sql",
       "0093_offer_goals.sql",
+      "0094_goals_and_wins.sql",
     ]);
   });
 

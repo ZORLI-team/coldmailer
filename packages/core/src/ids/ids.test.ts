@@ -66,6 +66,8 @@ describe("newId", () => {
       "trl",
       "egr",
       "plt",
+      "gol",
+      "win",
     ]);
   });
 
