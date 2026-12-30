@@ -149,7 +149,7 @@ export const listImportsTool = defineOutreachTool({
 });
 
 const importField = importInputSchema.describe(
-  '`{ source: "csv", csv, fileName?, mapping? }` (a header row, then one company and at most one person per row; columns are guessed without a mapping), `{ source: "domains", domains }` (one per line, or separated by commas or spaces) or `{ source: "discovery", companies }` (companies found with find_companies or on the web, each `{ domain, name?, industry?, location? }`).',
+  '`{ source: "csv", csv, fileName?, mapping? }` (a header row, then one company and at most one person per row; columns are guessed without a mapping), `{ source: "domains", domains }` (one per line, or separated by commas or spaces) or `{ source: "discovery", companies }` (companies found with find_companies or on the web, each `{ domain, name?, industry?, location? }`). A `domain` may be a person\'s own page on a shared site, such as `youtube.com/@name`, `instagram.com/name` or `medium.com/@name`: each is its own company.',
 );
 
 export const previewImportTool = defineOutreachTool({

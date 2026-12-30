@@ -6,6 +6,9 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Fixed
 
+- Each channel or profile page is its own record (CR-258). Two YouTube channels, Instagram accounts, Medium authors or Etsy shops used to be merged into one company, `youtube.com` and so on. Import `youtube.com/@name` and `youtube.com/@other` and each is researched, written to and left alone by itself. Research reads only that page and those under it, never the rest of the site.
+  - Putting `youtube.com/@name` on the do-not-contact list covers that channel; `youtube.com` still covers all of them.
+  - Channels and profiles that were merged before stay merged: import them again to split them. Some sites, such as Instagram, may refuse to be read, and then research has little to go on. Self-hosters: nothing to do.
 - Research keeps everyone your agent names (CR-257). The author of an article used to be dropped, with the article, when the page showed no address or one at Gmail or their own domain. They are now saved, with **Address needed** when there is no address. An address outside the company is shown as given by an agent, so nothing goes to it until a person approves, and Gmail addresses still need the setting that allows them. People at the company come first, as before.
   - Names in any script are saved, such as 山田太郎 or Анна Петрова.
   - A company's page lists the people research named and did not save, and why. API: `peopleNotSaved` on `GET /v1/companies/{id}`. Self-hosters: nothing to do.

@@ -1,7 +1,8 @@
 /**
  * Turns an import's rows into candidate companies and people, before
  * anything is compared with the workspace (AC-F036-1). Each row is one
- * company, found by its domain (normalised; or, without a domain column,
+ * company, found by its domain (normalised; its own page on a site many
+ * share, such as a YouTube channel, CR-258; or, without a domain column,
  * the domain of a work address, never a webmail one), with at most one
  * person. Within one file a domain is one company, so later rows at the
  * same domain only add their people. Rows that cannot be used are reported
@@ -10,7 +11,7 @@
  */
 import { IMPORT_FIELD_MAX_CHARACTERS, IMPORT_FILE_ROWS_MAX } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
-import { normalizeDomain } from "@ce/adapters/addresses";
+import { normalizeDomain, normalizeSite } from "@ce/adapters/addresses";
 import type { ImportSkip } from "@ce/db";
 import { companyDomainOf } from "../sequences/index.ts";
 import { isTimeZone } from "../sequences/window.ts";
@@ -141,7 +142,7 @@ function domainOf(
   email: string | null,
 ): { domain: string } | { reason: SkipReason } {
   if (values.domain !== undefined) {
-    const domain = normalizeDomain(values.domain);
+    const domain = normalizeSite(values.domain);
     return domain === null ? { reason: "invalid_domain" } : { domain };
   }
   if (email === null) return { reason: "missing_domain" };

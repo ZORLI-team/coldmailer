@@ -98,7 +98,7 @@
   "companies.source.tooLarge": "{name} is larger than one import takes. Split it into smaller files and import each one.",
   "companies.source.unreadable": "{name} could not be read. Check that it is still there and closed in other apps, then choose it again.",
   "companies.source.domainsLabel": "Domains or websites",
-  "companies.source.domainsHint": "One per line, such as kilnandco.com or https://www.kilnandco.com.",
+  "companies.source.domainsHint": "One per line, such as kilnandco.com or https://www.kilnandco.com. Someone's own page on a shared site works too, such as youtube.com/@kilnandco.",
   "companies.source.check": "Check the list",
   "companies.mapping.title": "Match the columns",
   "companies.mapping.text": "We guessed from the headers. Change any field that is wrong; a column feeds one field at most.",

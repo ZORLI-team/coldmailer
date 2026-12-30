@@ -10,6 +10,7 @@
  * page read is stored in the cache. When no page could be read, the answer
  * says why: robots.txt, a site that refuses us, or nothing reachable.
  */
+import { isSharedSite } from "@ce/adapters/addresses";
 import { RESEARCH_MAX_PAGES, RESEARCH_PAGE_TEXT_MIN_CHARACTERS } from "@ce/core/constants";
 import type { ResearchPage } from "@ce/db";
 import type { PageFetch } from "../../../features/offers/index.ts";
@@ -119,7 +120,12 @@ export async function readSite(
     pages.push(record);
     if (html !== null) details.push(...detailsOf(record.url, linksOf(html, record.url, domain)));
   };
-  for (const address of pagesToRead(kinds, links, home, budget - 1)) await read(address);
+  // On a shared site (CR-258) their about page is read whatever the persona names, and no page
+  // is guessed at: `/about` there is the site's own.
+  const shared = isSharedSite(domain);
+  const wanted = shared && kinds.length > 0 ? [...kinds, "About page"] : kinds;
+  if (!shared || links.length > 0)
+    for (const address of pagesToRead(wanted, links, home, budget - 1)) await read(address);
   // A list of case studies, jobs or news says little; the ones it names say how work is done (CR-189).
   for (const address of details.slice()) await read(address);
   return { pages, thinReason: thinReasonOf(pages) };

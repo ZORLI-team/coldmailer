@@ -7,7 +7,7 @@ import { createRoute } from "@hono/zod-openapi";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { prospectDirectory } from "../directory.ts";
-import { importDoNotContact, removeDoNotContact, suppressPerson } from "../dnc.ts";
+import { domainOf, importDoNotContact, removeDoNotContact, suppressPerson } from "../dnc.ts";
 import { DNC_DOMAINS } from "../store.ts";
 import { CAMPAIGNS_LAUNCH, RESOURCES_READ } from "@ce/core/permissions";
 import {
@@ -137,7 +137,8 @@ export const removeDncRoute = defineRoute({
   }),
   handler: async (c) => {
     const { runtime, member } = await campaignContextOf(c);
-    const domain = c.req.valid("param").domain.trim().toLowerCase();
+    const given = c.req.valid("param").domain;
+    const domain = domainOf(given) ?? given.trim().toLowerCase();
     const removed = await removeDoNotContact(runtime.db.forWorkspace(member.workspaceId), domain);
     return c.json({ removed }, 200);
   },

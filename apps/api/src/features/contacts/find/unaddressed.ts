@@ -11,6 +11,7 @@
  * - no address made of their name at the domain is suppressed: someone who
  *   opted out, or whose data was deleted, does not come back by name.
  */
+import { isSharedSite } from "@ce/adapters/addresses";
 import { inJsonList, suppressions, type Database } from "@ce/db";
 import { addressHashOf } from "../../suppression/index.ts";
 import type { FoundPerson, KnownPerson } from "./choose.ts";
@@ -36,7 +37,7 @@ function mayWorkThere(person: FoundPerson): boolean {
 
 /** Every address a pattern makes of the name at `domain`. */
 function addressesOf(name: string, domain: string): string[] {
-  const parts = nameParts(name);
+  const parts = isSharedSite(domain) ? null : nameParts(name);
   if (parts === null) return [];
   return EMAIL_PATTERNS.flatMap((pattern) => addressFor(pattern, parts, domain) ?? []);
 }

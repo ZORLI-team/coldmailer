@@ -5,7 +5,7 @@
  * wrong is named at once, and the last try keeps the others (CR-221).
  */
 import { RESEARCH_SNIPPET_MAX_CHARACTERS, TASK_RESULT_TRIES_MAX } from "@ce/core/constants";
-import { normalizeAddress } from "@ce/adapters/addresses";
+import { isSharedSite, normalizeAddress } from "@ce/adapters/addresses";
 import { unknownMustHaves } from "@ce/core/fit";
 import type { GoalKeep } from "@ce/core/goals";
 import {
@@ -89,7 +89,7 @@ function toolPeopleProblems(
   const wanted = targetsOf(persona);
   const wrongWith = ({ name, title, address }: ToolPerson): string | null => {
     const own = normalizeAddress(address);
-    if (own === null || !own.endsWith(`@${domain}`))
+    if (own === null || !(isSharedSite(domain) || own.endsWith(`@${domain}`)))
       return `${name}: an address at ${domain}; else name them under people, with the page that names them and no address`;
     if (isSharedAddress(own)) return `${name}: their own address, not a shared inbox`;
     return personaRank(title, wanted) === null ? `${name}: ${titlesWanted(wanted)}` : null;

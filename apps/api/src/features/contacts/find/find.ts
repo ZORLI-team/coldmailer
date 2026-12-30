@@ -20,7 +20,7 @@
  * A step run again finds the same people by name and rewrites the same
  * rows, so it adds no one twice.
  */
-import { normalizeAddress } from "@ce/adapters/addresses";
+import { isSharedSite, normalizeAddress } from "@ce/adapters/addresses";
 import type { Id } from "@ce/core/ids";
 import {
   and,
@@ -117,7 +117,9 @@ function toolsOf(people: readonly ToolPerson[], domain: string): ReadonlyMap<str
   return new Map(
     people.flatMap((person): [string, ToolPerson][] => {
       const address = normalizeAddress(person.address);
-      const own = address?.endsWith(`@${domain}`) === true && !isSharedAddress(address);
+      // A channel or profile has no addresses of its own (CR-258).
+      const theirs = isSharedSite(domain) || address?.endsWith(`@${domain}`) === true;
+      const own = address !== null && theirs && !isSharedAddress(address);
       return own ? [[nameKey(person.name), { ...person, address }]] : [];
     }),
   );

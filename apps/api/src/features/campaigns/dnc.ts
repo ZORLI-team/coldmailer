@@ -13,7 +13,7 @@
  * stops at them. One person's address goes on the account-wide suppression
  * list instead (`suppressPerson`), since a domain may be everyone's.
  */
-import { normalizeDomain } from "@ce/adapters/addresses";
+import { isSharedSite, normalizeDomain, normalizeSite } from "@ce/adapters/addresses";
 import { IMPORT_ROWS_MAX } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
@@ -50,6 +50,9 @@ export interface DncImportResult {
 export function domainOf(value: string): string | null {
   const trimmed = value.trim();
   if (trimmed === "") return null;
+  // `youtube.com/@name` is one channel, not an address and not everyone there (CR-258).
+  const site = normalizeSite(trimmed);
+  if (site !== null && isSharedSite(site)) return site;
   return normalizeDomain(
     trimmed.includes("@") ? trimmed.slice(trimmed.lastIndexOf("@") + 1) : trimmed,
   );
