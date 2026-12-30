@@ -246,6 +246,8 @@ describe("migrations on local D1", () => {
       "0092_placement_tests.sql",
       "0093_offer_goals.sql",
       "0094_goals_and_wins.sql",
+      "0095_repeat_wins.sql",
+      "0096_campaign_end_dates.sql",
     ]);
   });
 
