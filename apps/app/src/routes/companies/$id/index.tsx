@@ -26,6 +26,7 @@ import {
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { APP_ROUTES } from "@ce/core/app-routes";
+import { MAX_CONTACTS_PER_COMPANY } from "@ce/core/constants";
 import { CAMPAIGNS_LAUNCH } from "@ce/core/permissions";
 import { useAges } from "../../../lib/ages.ts";
 import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
@@ -200,6 +201,28 @@ function People({ company }: { company: Company }) {
   );
 }
 
+/** Who research named and did not save, and why (CR-257). */
+function NotSaved({ people }: { people: Company["peopleNotSaved"] }) {
+  if (people.length === 0) return null;
+  return (
+    <section aria-labelledby="not-saved-title">
+      <h3 id="not-saved-title" className="ui-label">
+        {cow("companies.people.notSaved")}
+      </h3>
+      <ul className="ui-small">
+        {people.map(({ name, title, reason }) => (
+          <li key={name}>
+            {cow(`companies.people.notSaved.${reason}`, {
+              name: title === null ? name : `${name}, ${title}`,
+              count: MAX_CONTACTS_PER_COMPANY,
+            })}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** The latest meeting someone there booked (CR-158). */
 function MeetingChip({ meeting }: { meeting: Company["meeting"] }) {
   const { moment } = useAges();
@@ -249,6 +272,7 @@ function CompanyScreen() {
         <AccountPanel companyId={id} />
         <h2 className="ui-heading">{cow("companies.people.title")}</h2>
         <People company={company.data} />
+        <NotSaved people={company.data.peopleNotSaved} />
         <Wins company={company.data} />
         <Timeline companyId={id} />
       </>

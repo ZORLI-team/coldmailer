@@ -4722,6 +4722,23 @@
             "description": "When it was archived; absent while it is not."
           },
           "people": { "type": "array", "items": { "$ref": "#/components/schemas/Contact" } },
+          "peopleNotSaved": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string" },
+                "title": { "type": ["string", "null"] },
+                "page": { "type": ["string", "null"] },
+                "reason": {
+                  "type": "string",
+                  "enum": ["no_name", "other_role", "company_full", "address_in_use"]
+                }
+              },
+              "required": ["name", "title", "page", "reason"]
+            },
+            "description": "People the latest research for each persona named and did not save, with why: `no_name`, `other_role` (not a job title the persona looks for), `company_full` or `address_in_use` (another person has it)."
+          },
           "siteSignals": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/SiteSignal" },
@@ -4764,6 +4781,7 @@
           "addedBy",
           "addedAt",
           "people",
+          "peopleNotSaved",
           "siteSignals",
           "ownSignals",
           "meeting"

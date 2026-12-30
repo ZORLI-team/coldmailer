@@ -9,7 +9,7 @@ import {
 } from "@ce/core/constants";
 import { COMPANY_STAGES } from "@ce/core/places";
 import { idPattern } from "@ce/core/ids";
-import { SCHEDULING_PROVIDERS } from "@ce/core/kinds";
+import { NOT_SAVED_REASONS, SCHEDULING_PROVIDERS } from "@ce/core/kinds";
 import { z } from "@hono/zod-openapi";
 import { ownSignalSeenSchema, siteSignalSchema } from "../../site-signals/index.ts";
 import { IMPORT_FIELDS } from "../fields.ts";
@@ -190,6 +190,19 @@ export const companySchema = z
   .object({
     ...companyFields,
     people: z.array(contactSchema),
+    peopleNotSaved: z
+      .array(
+        z.object({
+          name: z.string(),
+          title: z.string().nullable(),
+          page: z.string().nullable(),
+          reason: z.enum(NOT_SAVED_REASONS),
+        }),
+      )
+      .openapi({
+        description:
+          "People the latest research for each persona named and did not save, with why: `no_name`, `other_role` (not a job title the persona looks for), `company_full` or `address_in_use` (another person has it).",
+      }),
     siteSignals: z.array(siteSignalSchema).openapi({
       description:
         "Every catalog signal its latest research observed (CR-141), present or absent; empty before any.",

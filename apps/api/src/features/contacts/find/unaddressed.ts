@@ -2,6 +2,7 @@
  * People a company's pages name without an address (CR-172): saved without
  * one, so that someone can add it, rather than dropped. Who qualifies:
  *
+ * - an agent named them, on a page anywhere (CR-257), or
  * - they are on a page about the company's own people (about, team,
  *   contact), or on the home page with a title that names no other
  *   organisation: a customer quoted on a services or case study page does
@@ -40,29 +41,47 @@ function addressesOf(name: string, domain: string): string[] {
   return EMAIL_PATTERNS.flatMap((pattern) => addressFor(pattern, parts, domain) ?? []);
 }
 
-/** The names of those among `people` who may be saved without an address. */
+/** Names of people who may be saved without an address, or may not. */
+export interface WithoutAddress {
+  /** A page of the company's own shows that they work there. */
+  readonly atWork: ReadonlySet<string>;
+  /** Those, and anyone else an agent named. */
+  readonly named: ReadonlySet<string>;
+  /** Someone with such a name asked not to be written to, or had their data deleted. */
+  readonly optedOut: ReadonlySet<string>;
+}
+
+/** Those among `people` who may be saved without an address. */
 export async function savedWithoutAddress(
   db: Database,
   domain: string,
   people: readonly FoundPerson[],
   known: readonly KnownPerson[],
-): Promise<ReadonlySet<string>> {
+): Promise<WithoutAddress> {
   const nameless = new Set(
     known.flatMap((person) =>
       person.name === null && person.email !== null ? [person.email] : [],
     ),
   );
   const candidates = people
-    .filter(mayWorkThere)
+    .filter((person) => person.named || mayWorkThere(person))
     .map((person) => ({ person, addresses: addressesOf(person.name, domain) }))
     .filter(({ addresses }) => !addresses.some((address) => nameless.has(address)));
   const hashes = new Map<string, string>();
   for (const { person, addresses } of candidates)
     for (const address of addresses) hashes.set(await addressHashOf(address), person.name);
-  if (hashes.size === 0) return new Set();
-  const rows = await db.forInstance().select(suppressions, {
-    where: inJsonList(suppressions.addressHash, [...hashes.keys()]),
-  });
+  const rows =
+    hashes.size === 0
+      ? []
+      : await db.forInstance().select(suppressions, {
+          where: inJsonList(suppressions.addressHash, [...hashes.keys()]),
+        });
   const optedOut = new Set(rows.map((row) => hashes.get(row.addressHash)));
-  return new Set(candidates.map(({ person }) => person.name).filter((name) => !optedOut.has(name)));
+  const free = candidates.map(({ person }) => person).filter(({ name }) => !optedOut.has(name));
+  const namesOf = (some: readonly FoundPerson[]) => new Set(some.map(({ name }) => name));
+  return {
+    atWork: namesOf(free.filter(mayWorkThere)),
+    named: namesOf(free),
+    optedOut: new Set([...optedOut].flatMap((name) => name ?? [])),
+  };
 }

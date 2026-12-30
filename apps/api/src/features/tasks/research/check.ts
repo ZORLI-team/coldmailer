@@ -21,7 +21,7 @@ import {
 } from "@ce/core/tasks";
 import { companies, eq } from "@ce/db";
 import type { TaskContext, TaskRow } from "../context.ts";
-import { personaRank, type PersonaTargets } from "../../contacts/find/titles.ts";
+import { personaRank, targetsOf, type PersonaTargets } from "../../contacts/find/titles.ts";
 import { NOT_FOUND, type Checked } from "../work/check.ts";
 import type { PageLooker } from "../work/pages.ts";
 import { asksOf, briefOfTask, personaOf, type Persona } from "./asks.ts";
@@ -61,12 +61,6 @@ function timeZoneProblem(answers: TaskAnswers): TaskFieldProblem[] {
   ];
 }
 
-const targetsOf = ({ titles, seniority, untitled }: Persona): PersonaTargets => ({
-  titles: titles.values,
-  seniority: seniority.values,
-  untitled: untitled ?? false,
-});
-
 function titlesWanted({ titles, seniority }: PersonaTargets): string {
   const one = [
     ...(titles.length === 0 ? [] : [`with one of these titles: ${titles.join(", ")}`]),
@@ -96,7 +90,7 @@ function toolPeopleProblems(
   const wrongWith = ({ name, title, address }: ToolPerson): string | null => {
     const own = normalizeAddress(address);
     if (own === null || !own.endsWith(`@${domain}`))
-      return `${name}: an address at ${domain}; else leave them out`;
+      return `${name}: an address at ${domain}; else name them under people, with the page that names them and no address`;
     if (isSharedAddress(own)) return `${name}: their own address, not a shared inbox`;
     return personaRank(title, wanted) === null ? `${name}: ${titlesWanted(wanted)}` : null;
   };

@@ -25,6 +25,7 @@ export function company(overrides: Record<string, unknown> = {}) {
     addedBy: "u1",
     addedAt: NOW,
     people: 3,
+    peopleNotSaved: [],
     signals: [],
     ownSignals: [],
     ...overrides,

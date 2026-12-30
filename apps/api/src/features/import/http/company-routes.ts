@@ -88,11 +88,11 @@ export const getCompanyRoute = defineRoute({
     const { member, db } = await importsOf(c);
     const repository = db.forWorkspace(member.workspaceId);
     const { id } = c.req.valid("param");
-    const [{ company, people, signals }, meeting, own] = await Promise.all([
+    const [{ company, people, signals, notSaved }, meeting, own] = await Promise.all([
       companyWithPeople(repository, id),
       currentMeeting(repository, id),
       ownSignalsOf(repository),
     ]);
-    return c.json(companyView(company, people, signals, meeting, own), 200);
+    return c.json(companyView(company, people, signals, meeting, own, notSaved), 200);
   },
 });

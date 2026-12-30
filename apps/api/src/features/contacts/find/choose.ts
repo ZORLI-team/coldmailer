@@ -30,6 +30,8 @@ export interface KnownPerson {
 /** A person found on a page, with the page they were found on. */
 export interface FoundPerson extends PagePerson {
   readonly page: string | null;
+  /** Whether an agent named them. */
+  readonly named: boolean;
 }
 
 export function examplesOf(
@@ -55,6 +57,14 @@ export function learnedFor(
   return learnPattern(examplesOf(pages, known), domain);
 }
 
+/** The names of the people an agent named, in lower case. */
+const namedBy = (pages: readonly ReadPage[]): ReadonlySet<string> =>
+  new Set(
+    pages
+      .filter((page) => page.named === true)
+      .flatMap((page) => page.reading.people.map(({ name }) => name.toLowerCase())),
+  );
+
 /** The people the pages show who match the persona and are new to the company, best match first. */
 export function matchingPeople(
   pages: readonly ReadPage[],
@@ -64,6 +74,7 @@ export function matchingPeople(
   const knownNames = new Set(
     known.flatMap((person) => (person.name === null ? [] : [person.name.toLowerCase()])),
   );
+  const named = namedBy(pages);
   const seen = new Set<string>();
   const ranked: { person: FoundPerson; rank: number; order: number }[] = [];
   for (const page of pages)
@@ -74,7 +85,11 @@ export function matchingPeople(
       if (rank === null || seen.has(key) || knownNames.has(key) || nameParts(person.name) === null)
         continue;
       seen.add(key);
-      ranked.push({ person: { ...person, page: page.url }, rank, order: ranked.length });
+      ranked.push({
+        person: { ...person, page: page.url, named: named.has(key) },
+        rank,
+        order: ranked.length,
+      });
     }
   return ranked.sort((a, b) => a.rank - b.rank || a.order - b.order).map((entry) => entry.person);
 }

@@ -3,7 +3,8 @@
  * first and last part (titles such as "Dr" and suffixes such as "Jr" left
  * out; a middle name is ignored), and each part folded for an address:
  * accents removed, lower case, letters only ("Zoë O'Brien-Hall" gives
- * `zoe` and `obrienhall`).
+ * `zoe` and `obrienhall`). A name in another script is a name too (CR-257):
+ * it folds to nothing, so no address is ever made from it.
  */
 
 export interface PersonName {
@@ -28,6 +29,10 @@ export const hasParticle = (written: string): boolean =>
 
 const bare = (word: string) => word.toLowerCase().replace(/[.,]/g, "");
 
+/** Written family name first, often without a space: only the whole name greets the person. */
+const FAMILY_NAME_FIRST =
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
+
 /** The name's parts, or null when it holds no name. */
 export function nameParts(written: string): PersonName | null {
   const full = written.replace(/\s+/g, " ").trim();
@@ -35,7 +40,8 @@ export function nameParts(written: string): PersonName | null {
   while (words.length > 1 && PREFIXES.has(bare(words[0] ?? ""))) words.shift();
   while (words.length > 1 && SUFFIXES.has(bare(words.at(-1) ?? ""))) words.pop();
   const [first] = words;
-  if (first === undefined || folded(first) === "") return null;
+  if (first === undefined || !/\p{L}/u.test(first)) return null;
+  if (FAMILY_NAME_FIRST.test(full)) return { full, first: full, last: null };
   const last = words.length > 1 ? (words.at(-1) ?? null) : null;
   return { full, first, last: last === null || folded(last) === "" ? null : last };
 }

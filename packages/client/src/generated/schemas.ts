@@ -2174,6 +2174,13 @@ export type Company = {
   /** When it was archived; absent while it is not. */
   archivedAt?: number;
   people: Contact[];
+  /** People the latest research for each persona named and did not save, with why: `no_name`, `other_role` (not a job title the persona looks for), `company_full` or `address_in_use` (another person has it). */
+  peopleNotSaved: {
+    name: string;
+    title: string | null;
+    page: string | null;
+    reason: "no_name" | "other_role" | "company_full" | "address_in_use";
+  }[];
   /** Every catalog signal its latest research observed (CR-141), present or absent; empty before any. */
   siteSignals: SiteSignal[];
   /** Every signal the workspace defined (CR-180): found, not found, or not checked here yet. */
