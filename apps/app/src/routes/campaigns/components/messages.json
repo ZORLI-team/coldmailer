@@ -137,6 +137,8 @@
   "campaigns.add.full": "Not added: {company} already has {count} people, the most for one company.",
   "campaigns.add.beingWritten": "First email being written",
   "campaigns.add.skipped": "Not written: your agents chose not to. They said: {why}",
+  "campaigns.add.otherRole": "Not written: {persona} does not look for the job title {title}. To write to them, change their title or add it to the persona.",
+  "campaigns.add.noTitle": "Not written: their job title is not known, and {persona} looks for certain titles. Add their title to write to them.",
   "campaigns.add.write": "Write {count} first {count|email|emails}",
   "campaigns.add.cost": "Each uses credits from your plan, like a step of research.",
   "campaigns.add.writing": "Writing {count} first {count|email|emails}. Each moves to Review when it is ready.",

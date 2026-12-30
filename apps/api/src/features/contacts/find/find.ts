@@ -40,7 +40,7 @@ import { patternCheck, type CheckDeps } from "../checks/run.ts";
 import { readPage } from "./people.ts";
 import { save, type FindContext, type FindInput, type FindSummary, type Target } from "./save.ts";
 import { isSharedAddress, sharedAddressAmong } from "./shared.ts";
-import type { PersonaTargets } from "./titles.ts";
+import { targetsOf, type PersonaTargets } from "./titles.ts";
 import { fromAgents } from "./given.ts";
 import { guessBounced, seenAddresses } from "./seen.ts";
 import { savedWithoutAddress } from "./unaddressed.ts";
@@ -226,11 +226,7 @@ export async function findContacts(
       : pattern;
   const sources = { tools, learned };
   const targets = [
-    ...(await newTargets(runtime.db, domain, withTools, known, sources, {
-      titles: version.titles.values,
-      seniority: version.seniority.values,
-      untitled: version.untitled ?? false,
-    })),
+    ...(await newTargets(runtime.db, domain, withTools, known, sources, targetsOf(version))),
     ...knownTargets(domain, withTools, known, sources),
   ];
   const shared = sharedAddressAmong(read.flatMap((page) => page.reading.addresses));

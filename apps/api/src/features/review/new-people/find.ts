@@ -7,7 +7,8 @@
  * MAX_CONTACTS_PER_COMPANY people; the ones over that are listed with the
  * reason `company_full`, oldest first in line, and one an agent chose not
  * to write to as `skipped`, and one whose email is being written as
- * `writing` (CR-222), who holds a place too. Someone rejected in Review
+ * `writing` (CR-222), who holds a place too. Someone whose job title the persona
+ * does not look for is `other_role`, and holds none (CR-256). Someone rejected in Review
  * gives up theirs.
  */
 import { MAX_CONTACTS_PER_COMPANY, NEW_PEOPLE_MAX, NEW_PEOPLE_READS_MAX } from "@ce/core/constants";
@@ -34,11 +35,17 @@ import {
   type Row,
   type ScopedRepository,
 } from "@ce/db";
+import { knownRank, type PersonaTargets } from "../../contacts/index.ts";
 import { doNotContactLists } from "../../import/dnc.ts";
 import { contactBeingEmailed } from "../live.ts";
 import { companiesById, fitsOf } from "../store.ts";
 
-export const NEW_PERSON_BLOCKS = Object.freeze(["company_full", "skipped", "writing"] as const);
+export const NEW_PERSON_BLOCKS = Object.freeze([
+  "company_full",
+  "skipped",
+  "writing",
+  "other_role",
+] as const);
 export type NewPersonBlock = (typeof NEW_PERSON_BLOCKS)[number];
 
 export interface NewPerson {
@@ -162,17 +169,22 @@ async function askedAmong(workspace: ScopedRepository, contactIds: readonly stri
 
 type Taken = Map<string, Set<string>>;
 
+/** The persona people are judged for. */
+export interface JudgedPersona extends PersonaTargets {
+  readonly id: string;
+}
+
 /** These contacts with why each may get no first email; each who may takes a place in `taken`. */
 async function judged(
   workspace: ScopedRepository,
-  personaId: string,
+  persona: JudgedPersona,
   listed: readonly Row<typeof contacts>[],
   taken: Taken,
 ): Promise<NewPerson[]> {
   const companyIds = [...new Set(listed.map((row) => row.companyId))];
   const [found, fits, asked] = await Promise.all([
     companiesById(workspace, companyIds),
-    fitsOf(workspace, companyIds, personaId),
+    fitsOf(workspace, companyIds, persona.id),
     askedAmong(
       workspace,
       listed.map(({ id }) => id),
@@ -196,6 +208,7 @@ async function judged(
     const person = { contact, company: at, runId, why: null };
     const already = asked.get(`${contact.id}:${runId}`);
     if (already !== undefined) return [{ ...person, ...already }];
+    if (knownRank(contact, persona) === null) return [{ ...person, blocked: "other_role" }];
     const held = taken.get(contact.companyId) ?? new Set<string>();
     if (held.size >= MAX_CONTACTS_PER_COMPANY) return [{ ...person, blocked: "company_full" }];
     held.add(contact.id);
@@ -211,7 +224,7 @@ async function judged(
  */
 export async function newPeopleOf(
   workspace: ScopedRepository,
-  personaId: string,
+  persona: JudgedPersona,
   only?: readonly string[],
 ): Promise<NewPeople> {
   const free: NewPerson[] = [];
@@ -226,7 +239,7 @@ export async function newPeopleOf(
   ) {
     const rows: Row<typeof contacts>[] = await workspace.select(contacts, {
       where: and(
-        newPeopleFilter(workspace, personaId),
+        newPeopleFilter(workspace, persona.id),
         after === null ? undefined : gt(contacts.id, after),
         only === undefined
           ? undefined
@@ -242,7 +255,7 @@ export async function newPeopleOf(
     const listed = rows.slice(0, NEW_PEOPLE_MAX);
     after = listed.at(-1)?.id ?? null;
     // Colleagues of the people named are looked at too: they may be before them in line.
-    const people = await judged(workspace, personaId, listed, taken);
+    const people = await judged(workspace, persona, listed, taken);
     for (const person of people.filter(({ contact }) => only?.includes(contact.id) ?? true))
       (person.blocked === null ? free : blocked).push(person);
   }

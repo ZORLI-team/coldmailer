@@ -4299,8 +4299,8 @@ export type NewPeople = {
     email: string | null;
     companyId: string;
     companyName: string;
-    /** Why no first email can be written: `company_full` when 3 people there have one or are being emailed; `skipped` when an agent chose not to write to them; `writing` while their first email is being written. Null when it can. */
-    blocked: "company_full" | "skipped" | "writing" | null;
+    /** Why no first email can be written: `company_full` when 3 people there have one or are being emailed; `skipped` when an agent chose not to write to them; `writing` while their first email is being written; `other_role` when their job title is not one the persona looks for. Null when it can. */
+    blocked: "company_full" | "skipped" | "writing" | "other_role" | null;
     /** The agent's reason, when `blocked` is `skipped`; else null. */
     why: string | null;
   }[];
@@ -4317,8 +4317,8 @@ export type FirstEmailsRequested = {
     email: string | null;
     companyId: string;
     companyName: string;
-    /** Why no first email can be written: `company_full` when 3 people there have one or are being emailed; `skipped` when an agent chose not to write to them; `writing` while their first email is being written. Null when it can. */
-    blocked: "company_full" | "skipped" | "writing" | null;
+    /** Why no first email can be written: `company_full` when 3 people there have one or are being emailed; `skipped` when an agent chose not to write to them; `writing` while their first email is being written; `other_role` when their job title is not one the persona looks for. Null when it can. */
+    blocked: "company_full" | "skipped" | "writing" | "other_role" | null;
     /** The agent's reason, when `blocked` is `skipped`; else null. */
     why: string | null;
   }[];

@@ -209,6 +209,26 @@ describe("people added after their company's research", () => {
     expect(asked.requested).toEqual(items.slice(0, 2).map((item) => item.contactId));
   });
 
+  it("CR-256 someone whose job title the persona does not look for is not written to and takes no place", async () => {
+    const s = await withNewPerson();
+    const seller = await knownPerson(s.workspaceId, s.companyId, {
+      name: "Sam Seller",
+      email: `sam@${s.domain}`,
+      title: "Sales Rep",
+    });
+    await personAt(s, "Ana Lima");
+    const { items } = await listed(s);
+    expect(items.map(({ name, blocked }) => [name, blocked])).toEqual([
+      ["Priya Shah", null],
+      ["Sam Seller", "other_role"],
+      ["Ana Lima", null],
+    ]);
+    expect((await ask(s, { contactIds: [seller] })).status).toBe(422);
+    const asked = await (await ask(s)).json<NewPeopleBody>();
+    expect(asked.requested).not.toContain(seller);
+    expect(asked.requested).toHaveLength(2);
+  });
+
   it("CR-175 leaves out closed contacts, archived, do-not-contact and turned away companies", async () => {
     const s = await withNewPerson();
     const data = db();

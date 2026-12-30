@@ -109,6 +109,17 @@ describe("adding contacts to a running campaign", () => {
     expect(add.queryByRole("button", { name: /^Write/ })).toBeNull();
   });
 
+  it("CR-256 says why someone in another role is not written to, and how to change that", async () => {
+    const sam = { ...PRIYA, name: "Sam Seller", title: "Sales Rep", blocked: "other_role" };
+    const ana = { ...sam, contactId: "ct_01JD0000000000000000000002", name: "Ana", title: null };
+    installNetwork(campaignRoutes({ [NEW_PEOPLE]: () => json(200, newPeople([sam, ana])) }));
+    renderAppAt(CONTACTS);
+    const add = await section();
+    await add.findByText(/does not look for the job title Sales Rep\. To write to them, change/);
+    add.getByText(/^Not written: their job title is not known/);
+    expect(add.queryByRole("button", { name: /^Write/ })).toBeNull();
+  });
+
   it("CR-175 adds one person as an import of one row, then lists them", async () => {
     const state = { added: false };
     const network = installNetwork(

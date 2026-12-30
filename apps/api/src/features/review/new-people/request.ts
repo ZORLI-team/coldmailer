@@ -16,6 +16,7 @@ import { isWorkspaceActive } from "../../../platform/provisioning/index.ts";
 import { RESEARCH_ERRORS } from "../../../workflows/research/index.ts";
 import { personaDefinition } from "../../personas/index.ts";
 import type { PersonaViewer } from "../../personas/visible.ts";
+import { targetsOf } from "../../contacts/index.ts";
 import { agentsDo } from "../../tasks/replies/setting.ts";
 import { REVIEW_ERRORS } from "../errors.ts";
 import { EMAIL_GROUP_ERRORS } from "../groups/errors.ts";
@@ -34,8 +35,12 @@ export async function newPeopleView(
   personaId: string,
   only?: readonly string[],
 ): Promise<NewPeople> {
-  const { persona } = await personaDefinition(runtime.db, member, personaId);
-  return await newPeopleOf(runtime.db.forWorkspace(member.workspaceId), persona.id, only);
+  const { persona, content } = await personaDefinition(runtime.db, member, personaId);
+  return await newPeopleOf(
+    runtime.db.forWorkspace(member.workspaceId),
+    { id: persona.id, ...targetsOf(content) },
+    only,
+  );
 }
 
 /** Queues the first emails; answers the new people and the contact ids queued. */

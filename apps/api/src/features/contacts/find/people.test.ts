@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import { learnedFor, pickPeople, type ReadPage } from "./choose.ts";
 import { isSharedAddress, sharedAddressAmong } from "./shared.ts";
 import { addressesIn, cardPeople, isName, jsonLdPeople, readPage } from "./people.ts";
-import { isTitle, personaRank, seniorityOf } from "./titles.ts";
+import { knownRank, isTitle, personaRank, seniorityOf } from "./titles.ts";
 
 const DOMAIN = "lumenworks.example";
 const TEAM = `<html><head>
@@ -123,6 +123,18 @@ describe("people on a saved page", () => {
       examples: 2,
       confident: true,
     });
+  });
+
+  it("CR-256 judges people the company has by their title, and by who added them without one", () => {
+    const rank = (title: string | null, foundOn: string | null, untitled = false) =>
+      knownRank({ title, foundOn }, { titles: ["Partnerships Manager"], seniority: [], untitled });
+    expect(rank("Partnerships Manager", null)).toBe(0);
+    expect(rank("Head of Sales", null)).toBeNull();
+    expect(rank(null, null)).toBe(3);
+    expect(rank(" ", null)).toBe(3);
+    // Research kept an article's author for a persona that takes people without a title.
+    expect(rank(null, `https://${DOMAIN}/blog/post`)).toBeNull();
+    expect(rank(null, `https://${DOMAIN}/blog/post`, true)).toBe(2);
   });
 
   it("CR-249 reads a title above or before the name, and gives nobody the next person's title", () => {

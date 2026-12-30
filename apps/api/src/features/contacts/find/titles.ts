@@ -137,3 +137,40 @@ export function personaRank(title: string | null, persona: PersonaTargets): numb
   if (persona.titles.some((wanted) => holds(title, words(wanted).trim()))) return 0;
   return persona.seniority.includes(seniorityOf(title)) ? 1 : null;
 }
+
+/** The targets a persona's version names. */
+export function targetsOf(version: {
+  readonly titles: { readonly values: readonly string[] };
+  readonly seniority: { readonly values: readonly string[] };
+  readonly untitled: boolean | null;
+}): PersonaTargets {
+  return {
+    titles: version.titles.values,
+    seniority: version.seniority.values,
+    untitled: version.untitled ?? false,
+  };
+}
+
+/** After every title that matches: nobody knows what they do. */
+const RANK_UNKNOWN = 3;
+
+/** What is known of someone's job. */
+export interface KnownJob {
+  readonly title?: string | null;
+  /** The page research found them on; null when someone else added them. */
+  readonly foundOn?: string | null;
+}
+
+/**
+ * How well a person the company already has suits the persona (CR-256), as
+ * `personaRank`; null when they are not to be written to for it. Someone a
+ * person, an import or a reply gave without a title still counts, last:
+ * nothing says they do not suit. Research kept someone without a title only
+ * for a persona that takes them, so for another persona they do not count.
+ */
+export function knownRank(person: KnownJob, persona: PersonaTargets): number | null {
+  const title = person.title?.trim() || null;
+  const rank = personaRank(title, persona);
+  if (rank !== null || title !== null) return rank;
+  return person.foundOn == null ? RANK_UNKNOWN : null;
+}

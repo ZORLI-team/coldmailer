@@ -6,6 +6,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Fixed
 
+- First emails are only written to people who suit the persona (CR-256). Before, research for a partnerships persona could ask for an email to a Head of Sales you already had. Now a person whose job title the persona does not look for gets none. The best match is written to first. People you added without a job title are still written to, after the others. A campaign's **Contacts** tab says who was left out and why; to include them, change their title or add it to the persona. API: a new person's `blocked` may be `other_role`. Self-hosters: nothing to do.
 - Approving a group of first emails no longer covers addresses that only an agent gave (CR-250). Each of those waits for a person, or for **Confirm address**.
 - A guessed address no longer makes the next guess count as valid (CR-249). Zorli learns how a company writes its addresses only from ones somebody saw: on a page, in a reply, or in your import. When a guess bounces, the other guesses at that company become risky. Guesses made before this version are judged again when you research their company again, so some may change to risky. Self-hosters: nothing to do.
 - Research finds more of the people a company's site names (CR-249): titles above names, tables and captions, long team pages, names such as "Ludwig van der Berg", and common job titles in German, French, Spanish, Portuguese, Italian and Dutch. It also reads the contact page when there is room. Self-hosters: nothing to do.
