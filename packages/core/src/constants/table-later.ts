@@ -29,6 +29,7 @@ export const LATER_POLICY_CONSTANTS = Object.freeze({
   MCP_TOOLS_MAX: policy(120, "tools", "fixed"),
   MCP_CARD_NAMES_MAX: policy(2, "names", "fixed"),
   MCP_SKILL_ITEMS_MAX: policy(10, "items", "fixed"),
+  RESEARCH_ANSWERS_SHOWN_MAX: policy(50, "answers", "fixed"),
   MCP_SKILL_WORKSPACES_MAX: policy(5, "workspaces", "fixed"),
   SKILL_DESCRIPTION_MAX_CHARACTERS: policy(1024, "characters", "fixed"),
   // Tracking

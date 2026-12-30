@@ -30,6 +30,10 @@ export function offer(overrides: Record<string, unknown> = {}) {
     ],
     proofPoints: ["[Your proof point, from the offer]"],
     pricing: { text: "Pricing is shared on a call: [YOUR PRICE].", published: false },
+    goal: "sell",
+    ask: null,
+    inReturn: [],
+    notOffered: [],
     savedBy: "u1",
     savedAt: NOW - MS_PER_DAY,
     answers: [

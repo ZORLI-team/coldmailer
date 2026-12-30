@@ -35,3 +35,13 @@ export type SchedulingProviderId = (typeof SCHEDULING_PROVIDERS)[number];
 /** What can be archived and restored (CR-123). */
 export const ARCHIVABLE_KINDS = Object.freeze(["offer", "persona", "sequence", "company"] as const);
 export type ArchivableKind = (typeof ARCHIVABLE_KINDS)[number];
+
+/** What an offer wants from the people it is written to (CR-254). A key never changes meaning. */
+export const OFFER_GOALS = Object.freeze([
+  "sell",
+  "partner",
+  "mention",
+  "collaborate",
+  "affiliate",
+] as const);
+export type OfferGoal = (typeof OFFER_GOALS)[number];

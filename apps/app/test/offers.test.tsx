@@ -101,6 +101,32 @@ describe("describing an offer", () => {
     });
   });
 
+  it("CR-254 a person picks what they want from people, what they get and what is not offered", async () => {
+    const network = installNetwork(
+      offerRoutes({ [CREATE]: () => json(201, offer({ version: 1, contentVersion: 1 })) }),
+    );
+    renderAppAt("/offers/new");
+    const form = await editor();
+    expect(form.queryByLabelText("What you ask them to do")).toBeNull();
+    await userEvent.type(form.getByLabelText("Name"), "Links");
+    await userEvent.type(form.getByLabelText("One-liner"), "It reminds clients to pay.");
+    await userEvent.click(form.getByRole("combobox", { name: "What you want from people" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Get a mention or a link" }));
+    await userEvent.type(form.getByLabelText("What you ask them to do"), "Add us to your list.");
+    await userEvent.type(form.getByLabelText("What they get 1"), "A free account");
+    await userEvent.type(form.getByLabelText("Not offered 1"), "Paid links");
+    expect(await violations()).toEqual([]);
+    await userEvent.click(form.getByRole("button", { name: "Save offer" }));
+    await waitFor(() => {
+      expect(network.sent(CREATE)[0]?.body).toMatchObject({
+        goal: "mention",
+        ask: "Add us to your list.",
+        inReturn: ["A free account"],
+        notOffered: ["Paid links"],
+      });
+    });
+  });
+
   it("says what is missing before saving", async () => {
     const network = installNetwork(offerRoutes());
     renderAppAt("/offers/new");

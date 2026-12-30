@@ -51,6 +51,14 @@ describe("offers, personas and sequences over MCP", () => {
       offer: { ...OFFER, oneLiner: "Reminders that stop when clients pay." },
     });
     expect(saved).toMatchObject({ version: 2, app_url: `${APP}/offers/${String(offer["id"])}` });
+    const aim = {
+      goal: "partner",
+      ask: "List us as an integration.",
+      inReturn: ["A page about you on our site"],
+      notOffered: ["White-label use"],
+    };
+    const partner = await tool("create_offer", { offer: { ...OFFER, ...aim } });
+    expect(await tool("get_offer", { offerId: partner["id"] })).toMatchObject(aim);
     const stale = await callTool(api, t.memberToken, "update_offer", {
       offerId: offer["id"],
       version: 1,

@@ -113,6 +113,24 @@ describe("what the skill says", () => {
     expect(JSON.stringify(invoiceFiles)).not.toMatch(/ChairFill|[Dd]ental/);
   });
 
+  it("CR-254 it says what an offer wants from people when that is not a sale", async () => {
+    const t = await outreachTeam(api);
+    const aim = {
+      goal: "partner",
+      ask: "List us as an integration.",
+      inReturn: ["A page about you"],
+      notOffered: ["White-label use"],
+    };
+    await saved(api, t.memberToken, { ...OFFER, ...aim }, PERSONA);
+    const [entry] = await listed(api, t.memberToken);
+    if (entry === undefined) throw new Error("no skill");
+    const text = (await load(api, t.memberToken, entry))["SKILL.md"] ?? "";
+    expect(text).toContain("a partnership with them, not a sale (`partner`)");
+    for (const words of [aim.ask, "A page about you", "White-label use"])
+      expect(text).toContain(words);
+    expect(text).not.toContain("that could buy");
+  });
+
   it("CR-181 saving a persona changes the skill at once; saving nothing keeps its digests", async () => {
     const t = await outreachTeam(api);
     const { offerId, personaId } = await saved(api, t.ownerToken, OFFER, PERSONA);

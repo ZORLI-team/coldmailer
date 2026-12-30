@@ -7,6 +7,7 @@
  * what was read from a reply are quoted as untrusted data (CL-AI-04); the
  * workspace's own offer facts, voice and rules are not.
  */
+import { aimLines, PLAIN_AIM } from "@ce/core/offers";
 import { quoteUntrusted, UNTRUSTED_TEXT_RULE } from "@ce/core/untrusted";
 import type {
   AccountLayer,
@@ -14,6 +15,7 @@ import type {
   AttributesLayer,
   ColleagueThread,
   DraftingContext,
+  OfferFact,
   OfferLayer,
   RulesLayer,
   ThreadEntry,
@@ -77,9 +79,20 @@ function voiceSection(voice: VoiceLayer): string {
 
 function offerSection(offer: OfferLayer | null): string {
   if (offer === null) return "## 3 Offer facts\nNone saved: make no claim about the product.";
+  const has = (kind: OfferFact["kind"]) => offer.facts.some((fact) => fact.kind === kind);
   return [
     "## 3 Offer facts",
     `Product: ${offer.name}${offer.productUrl === null ? "" : ` (${offer.productUrl})`}`,
+    // What is not offered is listed with the facts, so that a no can cite it.
+    ...aimLines({ ...(offer.aim ?? PLAIN_AIM), notOffered: [] }),
+    ...(has("in_return")
+      ? ["A fact marked in_return is what they get for it: say it as it stands, never more."]
+      : []),
+    ...(has("not_offered")
+      ? [
+          "A fact marked not_offered is something we do not offer or agree to. Never offer, promise or hint at it. When they ask for it, say plainly that we do not, cite the fact, and do not say that you will find out.",
+        ]
+      : []),
     ...offer.facts.map((fact) =>
       fact.kind === "answer"
         ? `${fact.label} [approved answer] Q: ${fact.question ?? ""} A: ${fact.text}`
@@ -87,7 +100,7 @@ function offerSection(offer: OfferLayer | null): string {
     ),
     offer.pricingPublished
       ? "Pricing may be named as the facts give it."
-      : "Pricing must not be named.",
+      : `Pricing must not be named${has("in_return") ? ", except what an in_return fact says" : ""}.`,
   ].join("\n");
 }
 

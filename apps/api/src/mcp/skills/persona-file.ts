@@ -3,7 +3,9 @@
  * picking companies, as saved now, in the order an agent checks them.
  */
 import { FIT_SCORE_MAX } from "@ce/core/constants";
+import { DEFAULT_OFFER_GOAL } from "@ce/core/offers";
 import { siteSignalOf } from "@ce/core/site-signals";
+import { wholeOffer } from "./offer-lines.ts";
 import type { MarkedCompany, OwnSignals, SkillPersona } from "./profile.ts";
 import { field, oneLine, section } from "./text.ts";
 
@@ -38,14 +40,21 @@ function examples(marked: readonly MarkedCompany[], mark: MarkedCompany["mark"])
     .map(({ name, domain }) => (domain === null ? name : `${name} (${domain})`));
 }
 
-export function personaFile({ persona, marked }: SkillPersona, own: OwnSignals): string {
+export function personaFile({ persona, offer, marked }: SkillPersona, own: OwnSignals): string {
   const { companies, siteSignals, research } = persona;
   const signals = (codes: readonly string[]) => codes.map((code) => signalText(code, own));
   return [
     `# Persona: ${oneLine(persona.name)}`,
     "",
     `Persona \`${persona.id}\`, version ${String(persona.version)}.`,
-    ...field("For the offer", persona.offer?.name ? [persona.offer.name] : []),
+    ...section(
+      "The offer it is for",
+      offer === null
+        ? [
+            "None is saved for it. Do not guess what is offered: ask the user which offer it is for, and set it with `update_persona`.",
+          ]
+        : wholeOffer(offer),
+    ),
     ...section("Rules a company out", [
       ...field("Skip when", persona.disqualifiers.values),
       ...field("Words that mark a poor fit", persona.negatives.values),
@@ -70,7 +79,14 @@ export function personaFile({ persona, marked }: SkillPersona, own: OwnSignals):
     ...section("Who to write to there", [
       ...field("Job titles", persona.titles.values),
       ...field("Seniority", persona.seniority.values),
-      ...field("Problems the offer solves for them", persona.pains.values),
+      ...why(persona.titles.why),
+      ...why(persona.seniority.why),
+      ...field(
+        (offer?.goal ?? DEFAULT_OFFER_GOAL) === DEFAULT_OFFER_GOAL
+          ? "Problems the offer solves for them"
+          : "Why it matters to them",
+        persona.pains.values,
+      ),
     ]),
     ...section("Where to look", field("Pages", research.pages)),
     ...section("What people here decided before", [

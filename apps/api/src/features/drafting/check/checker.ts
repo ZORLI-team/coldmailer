@@ -3,7 +3,8 @@
  * docs/REFERENCE.md, Drafting context): every claim about the prospect
  * cites stored evidence or their own message, every product claim an offer
  * fact or approved answer, and no cited label is unknown; no figure the
- * context does not give; no price unless the offer's pricing is published;
+ * context does not give; no price unless the offer's pricing is published or
+ * it is part of what they get in return (CR-254);
  * only the booking link and the product site as links; the length of the
  * intent's reply; no signature in the body (`send` adds it); none of the workspace's banned
  * phrases (CR-221); and no price, discount or term that contradicts what was already said to
@@ -20,7 +21,7 @@ import {
   flat,
   linkAllowed,
   linksOf,
-  namesPrice,
+  namesOtherPrice,
   priceFiguresOf,
   wordCount,
 } from "./text.ts";
@@ -69,6 +70,7 @@ export function contextCorpus(context: DraftingContext, ours = false): string {
   return [
     voice.signature ?? "",
     ...(offer?.facts.flatMap((fact) => [fact.text, fact.question ?? ""]) ?? []),
+    offer?.aim?.ask ?? "",
     angle === null ? "" : `${angle.useCase} ${angle.pain}`,
     company?.brief ?? "",
     ...(company?.evidence.map((item) => item.quote) ?? []),
@@ -132,7 +134,12 @@ function textFailures(answer: DraftAnswer, context: DraftingContext): CheckFailu
   for (const figure of new Set(priceFiguresOf(answer.body)))
     if (given.has(figure) && !ours.has(figure))
       failures.push({ check: "unsupported_figure", detail: figure });
-  if (context.offer?.pricingPublished !== true && namesPrice(answer.body))
+  const inReturn = new Set(
+    (context.offer?.facts ?? [])
+      .filter(({ kind }) => kind === "in_return")
+      .flatMap(({ text }) => priceFiguresOf(text)),
+  );
+  if (context.offer?.pricingPublished !== true && namesOtherPrice(answer.body, inReturn))
     failures.push({ check: "price_not_published", detail: "price" });
   const allowed = {
     bookingLink: context.scheduling.bookingLink,

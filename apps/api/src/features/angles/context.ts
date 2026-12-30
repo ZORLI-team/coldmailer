@@ -9,6 +9,7 @@
  * evidence, `F1` for an offer fact. The checker reads the same labels, so
  * a citation is either in the context or it is not.
  */
+import type { OfferAim } from "@ce/core/offers";
 import type { LintLimits } from "@ce/core/templates";
 import type { AngleTemplate } from "@ce/db";
 import type { AttributesLayer } from "../drafting/index.ts";
@@ -40,7 +41,12 @@ export interface AngleContext {
     readonly pains: readonly string[];
     readonly signals: readonly string[];
   };
-  readonly offer: { readonly name: string; readonly facts: readonly LabelledText[] } | null;
+  readonly offer: {
+    readonly name: string;
+    /** What it is for (CR-254); left out, it sells. */
+    readonly aim?: OfferAim;
+    readonly facts: readonly LabelledText[];
+  } | null;
   readonly company: { readonly name: string; readonly brief: string | null };
   readonly contact: { readonly name: string | null; readonly title: string | null };
   readonly evidence: readonly AngleEvidence[];

@@ -10,6 +10,7 @@
  * workspace's first offer. Defined with `draftingSources.define` from the
  * route registry.
  */
+import { goalOf, type OfferAim } from "@ce/core/offers";
 import type { ScopedRepository } from "@ce/db";
 import type { SourceAnswers, SourceRequest } from "../drafting/index.ts";
 import {
@@ -26,12 +27,14 @@ type Fact = OfferAnswer["facts"][number];
 /** The facts of one version and the answers, as the drafting context lists them. */
 export function offerFacts(content: OfferVersionRow, answers: readonly AnswerRow[]): Fact[] {
   const base = `${content.offerId}/v${String(content.version)}`;
-  const many = (kind: "value_prop" | "proof_point", texts: readonly string[]): Fact[] =>
+  const many = (kind: Fact["kind"], texts: readonly string[]): Fact[] =>
     texts.map((text, at) => ({ id: `${base}/${kind}/${String(at + 1)}`, kind, text }));
   return [
     { id: `${base}/one_liner`, kind: "one_liner", text: content.oneLiner },
     ...many("value_prop", content.valueProps),
     ...many("proof_point", content.proofPoints),
+    ...many("in_return", content.inReturn ?? []),
+    ...many("not_offered", content.notOffered ?? []),
     ...(content.pricingText === null
       ? []
       : [{ id: `${base}/pricing`, kind: "pricing" as const, text: content.pricingText }]),
@@ -43,6 +46,13 @@ export function offerFacts(content: OfferVersionRow, answers: readonly AnswerRow
     })),
   ];
 }
+
+/** What the version is for (CR-254). */
+export const offerAim = (content: OfferVersionRow): OfferAim => ({
+  goal: goalOf(content.goal),
+  ask: content.ask,
+  notOffered: content.notOffered ?? [],
+});
 
 /** The workspace's offer for a reply draft, or null when it has none. */
 export async function offerLayer(repository: ScopedRepository): Promise<OfferAnswer | null> {
@@ -57,6 +67,7 @@ export async function offerLayer(repository: ScopedRepository): Promise<OfferAns
     name: content.name,
     productUrl: content.productUrl,
     pricingPublished: content.pricingPublished,
+    aim: offerAim(content),
     facts: offerFacts(content, answers),
   };
 }

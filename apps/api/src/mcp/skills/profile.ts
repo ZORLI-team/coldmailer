@@ -28,6 +28,8 @@ export interface MarkedCompany {
 
 export interface SkillPersona {
   readonly persona: z.output<typeof personaSchema>;
+  /** The offer it is for, whole; null when it names none that can be read. */
+  readonly offer: SkillOffer | null;
   readonly marked: readonly MarkedCompany[];
 }
 
@@ -56,7 +58,9 @@ async function ownSignalsOf(api: WorkspaceApi): Promise<OwnSignals> {
   return new Map(items.map((signal) => [signal.id, signal]));
 }
 
-async function personaOf(api: WorkspaceApi, id: string): Promise<SkillPersona> {
+type PersonaRead = Omit<SkillPersona, "offer">;
+
+async function personaOf(api: WorkspaceApi, id: string): Promise<PersonaRead> {
   const [persona, calibration] = await Promise.all([
     api.get(`/v1/personas/${id}`),
     part(api.get(`/v1/personas/${id}/calibration`)),
@@ -71,8 +75,35 @@ async function personaOf(api: WorkspaceApi, id: string): Promise<SkillPersona> {
   };
 }
 
-/** The workspace's profile now, at most MCP_SKILL_ITEMS_MAX offers and personas of it. */
-export async function readProfile(api: WorkspaceApi): Promise<WorkspaceProfile> {
+/** Each persona with its offer, also one that is not among the newest: a persona's file says all about it. */
+async function withOffers(
+  api: WorkspaceApi,
+  personas: readonly PersonaRead[],
+  offers: readonly SkillOffer[],
+): Promise<SkillPersona[]> {
+  const known = new Map(offers.map((offer) => [offer.id, offer]));
+  const missing = new Set(personas.flatMap(({ persona }) => persona.offer?.id ?? []));
+  for (const id of known.keys()) missing.delete(id);
+  await Promise.all(
+    [...missing].map(async (id) => {
+      const answer = await part(api.get(`/v1/offers/${id}`));
+      if (answer !== null) known.set(id, offerSchema.parse(answer));
+    }),
+  );
+  return personas.map((each) => ({
+    ...each,
+    offer: known.get(each.persona.offer?.id ?? "") ?? null,
+  }));
+}
+
+/**
+ * The workspace's profile now, at most MCP_SKILL_ITEMS_MAX offers and
+ * personas of it. A persona asked for by id that is not among them is read too.
+ */
+export async function readProfile(
+  api: WorkspaceApi,
+  personaId?: string,
+): Promise<WorkspaceProfile> {
   const [company, ownSignals, offerList, personaList] = await Promise.all([
     companyOf(api),
     ownSignalsOf(api),
@@ -89,12 +120,16 @@ export async function readProfile(api: WorkspaceApi): Promise<WorkspaceProfile> 
       personaList.items.slice(0, MCP_SKILL_ITEMS_MAX).map(({ id }) => personaOf(api, id)),
     ),
   ]);
+  if (personaId !== undefined && !personas.some(({ persona }) => persona.id === personaId)) {
+    const asked = await part(personaOf(api, personaId));
+    if (asked !== null) personas.push(asked);
+  }
   return {
     company,
     ownSignals,
     offers,
     moreOffers: offerList.items.length > offers.length || offerList.nextCursor !== null,
-    personas,
+    personas: await withOffers(api, personas, offers),
     morePersonas: personaList.items.length > personas.length || personaList.nextCursor !== null,
   };
 }

@@ -1566,6 +1566,11 @@ export type Offer = {
     text: string | null;
     published: boolean;
   };
+  /** What the offer wants from people: `sell` (the default), `partner` (a partnership), `mention` (a mention or link in what they publish), `collaborate` (make something together) or `affiliate` (recommend us for a commission). Research, first emails and replies follow it. Left out of a new version, this and the next three keep what the previous version says. */
+  goal: "sell" | "partner" | "mention" | "collaborate" | "affiliate";
+  ask: string | null;
+  inReturn: string[];
+  notOffered: string[];
   /** Who saved this version. */
   savedBy: string;
   savedAt: number;
@@ -1603,6 +1608,14 @@ export type OfferInput = {
     /** Whether replies may name prices. */
     published: boolean;
   };
+  /** What the offer wants from people: `sell` (the default), `partner` (a partnership), `mention` (a mention or link in what they publish), `collaborate` (make something together) or `affiliate` (recommend us for a commission). Research, first emails and replies follow it. Left out of a new version, this and the next three keep what the previous version says. */
+  goal?: "sell" | "partner" | "mention" | "collaborate" | "affiliate";
+  /** What we ask them to do, in one sentence, such as `Add us to your list of invoicing tools`. */
+  ask?: string | null;
+  /** What they get for it, such as a commission or a shared launch. Emails may say exactly this. */
+  inReturn?: string[];
+  /** What we do not offer or agree to, each as a short statement, such as `We do not pay for links`. Replies may say so; no email offers it. */
+  notOffered?: string[];
 };
 
 export type OfferVersionInput = OfferInput & {

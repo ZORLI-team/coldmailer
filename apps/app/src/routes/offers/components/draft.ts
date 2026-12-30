@@ -4,6 +4,7 @@
  * takes. Empty value props and proof points are left out when saving.
  */
 import { OFFER_LIST_ITEMS_MAX } from "@ce/core/constants";
+import type { OfferGoal } from "@ce/core/kinds";
 import type { OffersWord } from "./messages.ts";
 import type { OfferInput } from "../queries.ts";
 
@@ -15,9 +16,16 @@ export interface OfferDraft {
   readonly proofPoints: readonly string[];
   readonly pricingText: string;
   readonly pricingPublished: boolean;
+  readonly goal: OfferGoal;
+  readonly ask: string;
+  readonly inReturn: readonly string[];
+  readonly notOffered: readonly string[];
 }
 
-export type ListKey = "valueProps" | "proofPoints";
+export type ListKey = "valueProps" | "proofPoints" | "inReturn" | "notOffered";
+
+/** What an offer is for until someone picks: a sale. */
+export const FIRST_GOAL: OfferGoal = "sell";
 
 export const EMPTY_DRAFT: OfferDraft = {
   name: "",
@@ -27,6 +35,10 @@ export const EMPTY_DRAFT: OfferDraft = {
   proofPoints: [""],
   pricingText: "",
   pricingPublished: false,
+  goal: FIRST_GOAL,
+  ask: "",
+  inReturn: [""],
+  notOffered: [""],
 };
 
 /** The form's fields for saved (or drafted) content; a list shows one empty line at least. */
@@ -40,6 +52,10 @@ export function draftOf(content: OfferInput): OfferDraft {
     proofPoints: lines(content.proofPoints),
     pricingText: content.pricing.text ?? "",
     pricingPublished: content.pricing.published,
+    goal: content.goal ?? FIRST_GOAL,
+    ask: content.ask ?? "",
+    inReturn: lines(content.inReturn ?? []),
+    notOffered: lines(content.notOffered ?? []),
   };
 }
 
@@ -49,6 +65,7 @@ export function bodyOf(draft: OfferDraft): OfferInput {
     values.map((value) => value.trim()).filter((value) => value !== "");
   const url = draft.productUrl.trim();
   const pricing = draft.pricingText.trim();
+  const ask = draft.ask.trim();
   return {
     name: draft.name.trim(),
     oneLiner: draft.oneLiner.trim(),
@@ -59,6 +76,10 @@ export function bodyOf(draft: OfferDraft): OfferInput {
       text: pricing === "" ? null : pricing,
       published: pricing !== "" && draft.pricingPublished,
     },
+    goal: draft.goal,
+    ask: ask === "" ? null : ask,
+    inReturn: kept(draft.inReturn),
+    notOffered: kept(draft.notOffered),
   };
 }
 
@@ -86,4 +107,9 @@ export function problemsOf(draft: OfferDraft): Record<string, OffersWord> {
 
 export function canAddLine(values: readonly string[]): boolean {
   return values.length < OFFER_LIST_ITEMS_MAX;
+}
+
+/** Whether the form asks what they do and get: for any goal but a sale, or once either is filled in. */
+export function asksForMore({ goal, ask, inReturn }: OfferDraft): boolean {
+  return goal !== FIRST_GOAL || ask !== "" || inReturn.some((line) => line !== "");
 }

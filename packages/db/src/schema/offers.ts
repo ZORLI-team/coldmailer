@@ -8,11 +8,15 @@
  * - `offer_versions`: the content of one version: the name, the one-liner,
  *   the product's address, the value props and proof points, and the
  *   pricing policy (its text, and whether prices may be named in replies).
+ *   Since CR-254 also what it is for: the goal, what we ask people to do,
+ *   what they get in return and what we do not offer. All four are null in
+ *   versions saved before it, which sell.
  * - `approved_answers`: answers a person approved for the offer, most saved
  *   from the inbox composer (AC-F033-3): the question, the answer, who saved
  *   it and the draft it came from. Removing one keeps the row
  *   (`removed_at`); reply drafts read only the others.
  */
+import type { OfferGoal } from "@ce/core/offers";
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { scopeColumns } from "./columns.ts";
 
@@ -53,6 +57,14 @@ export const offerVersions = sqliteTable(
     pricingText: text("pricing_text"),
     /** Whether replies may name prices (docs/REFERENCE.md: no price unless published). */
     pricingPublished: integer("pricing_published", { mode: "boolean" }).notNull(),
+    /** What the offer wants from people (CR-254); null for versions saved before it, read as a sale. */
+    goal: text("goal").$type<OfferGoal>(),
+    /** What we ask them to do, or null. */
+    ask: text("ask"),
+    /** What they get in return, such as a commission; null is none. */
+    inReturn: text("in_return", { mode: "json" }).$type<string[]>(),
+    /** What we do not offer or agree to; null is none. */
+    notOffered: text("not_offered", { mode: "json" }).$type<string[]>(),
     /** BuildBase user id of who saved this version. */
     savedBy: text("saved_by").notNull(),
   },

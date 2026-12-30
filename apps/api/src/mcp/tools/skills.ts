@@ -19,7 +19,7 @@ export const getResearchGuideTool = defineOutreachTool({
   name: "get_research_guide",
   title: "How to research companies for this workspace",
   description:
-    "Call this before you find, research, check or rank companies, leads or prospects, unless you loaded the research-companies skill, which is the same. Answers the steps to follow and, from the workspace's settings as they are now, what it sells, each persona's fit rules, buying signals and site signals, and the companies people marked a fit or not. With several personas, call it again with the personaId you picked for that one's rules. Changes nothing.",
+    "Call this before you find, research, check or rank companies, leads or prospects, unless you loaded the research-companies skill, which is the same. Answers the steps to follow and, from the workspace's settings as they are now, what it offers and wants from people, each persona's fit rules with all that is saved about its offer, buying signals and site signals, and the companies people marked a fit or not. With several personas, call it again with the personaId you picked for that one's rules. Changes nothing.",
   access: "read",
   note: GUIDE_NOTE,
   input: z.object({
@@ -31,7 +31,7 @@ export const getResearchGuideTool = defineOutreachTool({
       .describe("The persona whose file to answer. Its only persona's when there is just one."),
   }),
   run: async ({ personaId }, api) => {
-    const profile = await readProfile(api);
+    const profile = await readProfile(api, personaId);
     const files = researchCompaniesSkill.files(profile);
     const wanted = personaId === undefined ? null : personaPath(personaId);
     return linked(

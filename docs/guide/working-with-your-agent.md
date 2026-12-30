@@ -34,6 +34,7 @@ Home gives the exact prompt for the step you are on, with **Copy prompt**, and o
 | Connect a mailbox | `In Zorli, start connecting my Google mailbox and give me the sign-in page to open.` |
 | Add a sending domain | `In Zorli, add <your domain> as a sending domain, tell me which DNS records to set, and check it again once I have.` |
 | Describe your offer | `In Zorli, draft an offer from my product page at <your website>. Show it to me, and save it once I agree.` |
+| Ask for something other than a sale | `In Zorli, create an offer for finding partners. Ask me what we want them to do, what they get in return and what we do not offer, then show it to me before you save it.` |
 | Build a persona | `In Zorli, show me the persona templates, then start a persona for my offer from the one that fits best.` |
 | Write a sequence | `In Zorli, show me the sequence templates, then start a sequence from the one that fits my persona.` |
 | Set your signature | `In Zorli, set my signature to: <your name, company and website>` |
@@ -98,7 +99,7 @@ If your agent was connected before this card existed and does not find it, refre
 
 ## Research that follows your settings
 
-When you ask your agent to find or check companies, it first reads a research guide made from your workspace: your offers, your personas with who fits and what rules a company out, your buying signals, and the companies you marked in calibration. The guide is made fresh each time it is read, so change a persona and the next research follows it. You never write or update it.
+When you ask your agent to find or check companies, it first reads a research guide made from your workspace: everything you saved about your offers (with your approved answers and what you don't offer; a price only when you published it), your personas with who fits and what rules a company out, your buying signals, and the companies you marked in calibration. The guide is made fresh each time it is read, so change a persona and the next research follows it. You never write or update it. When an offer wants something other than a sale, such as a partnership or a mention, the guide and the agent's tasks say so, with what to look for.
 
 The agent searches the web itself, so use an app with web search turned on. It shows you what it found with a link for each reason, and imports nothing until you agree. In a long chat, ask it to load the guide again after you change a setting.
 

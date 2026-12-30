@@ -32,8 +32,14 @@ export {
   type AngleFlagReason,
 } from "./events.ts";
 export { offerContext, type OfferForAngle } from "./offer.ts";
-export { ANGLE_RULES, angleMaterial } from "./material.ts";
-export { anglePlanFor, type AnglePlan, type AngleRun, type RunFindings } from "./plan.ts";
+export { ANGLE_RULES, angleMaterial, angleRules } from "./material.ts";
+export {
+  anglePlanFor,
+  offerOfPersona,
+  type AnglePlan,
+  type AngleRun,
+  type RunFindings,
+} from "./plan.ts";
 export { saveAngle } from "./save.ts";
 export { angleSource } from "./source.ts";
 export {
