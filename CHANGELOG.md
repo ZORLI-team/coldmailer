@@ -17,6 +17,13 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- Use Zorli for any kind of outreach (CR-255). An offer's goal is no longer one of five: **Settings → Goals** lets you change the ready-made ones or make your own, such as podcast guests, hiring or investors. A goal says what you want, whether its emails sell, what research looks for, what counts as a win, how an agent checks it and which facts to keep.
+  - See what came of it. Record a win on a company's page, such as "Agreed to partner", or let your agent do it. **Results** counts wins for each goal and persona. Offers you already have keep their goals.
+  - Your agent can check that a win is true, for example that a link is live. It looks again every few days until it is, and once a month after that, since a link can go. These are tasks for your agent; switch them off in **Settings → Task types**.
+  - Research keeps the facts a goal asks for, such as the exact article each author wrote. Attributes have a new type, **Link**.
+  - Starter personas for partners, article authors, editors, creators and affiliates. A persona can now include people without a job title, such as the author of an article.
+  - API: `/v1/goals`, `/v1/wins`, `untitled` on personas, `goal` on persona templates, and `wins` and `byWin` in `GET /v1/results`. Agent tools: `manage_goals` and `manage_wins`. `list_saved_views` and `list_tracking_domains` are now the action `list` of `manage_saved_view` and `manage_tracking_domain`, so reconnect an agent that keeps the old names.
+  - Self-hosters: migration `0094_goals_and_wins` adds two tables and a column. No new resource, permission or console step.
 - Say what an offer wants from people (CR-254). An offer can now ask for a partnership, a mention or a link, something made together, or an affiliate, as well as a sale. Say what you ask them to do, what they get in return and what you don't offer. Your agent reads all of it when it researches, writes first emails and answers replies: it stops writing as a salesperson where you are not selling, and a reply can say no to what you don't offer. Offers you already have go on selling as before.
   - Agents set `goal`, `ask`, `inReturn` and `notOffered` with `create_offer` and `update_offer`. API: the same fields on `/v1/offers`; a new version that leaves them out keeps them. If your agent's app remembers a server's tools, reconnect it once.
   - Before it researches, your agent now gets all you saved about the offer: what it does, your proof, your approved answers, what you want and what you don't offer, and your notes on the persona. A price you haven't published stays out. A persona without an offer says so, instead of leaving your agent to guess.

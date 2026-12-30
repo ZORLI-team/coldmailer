@@ -342,6 +342,22 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `MCP_SKILL_WORKSPACES_MAX`           | `5`    | workspaces  | fixed | Most of a person's workspaces whose skills the MCP endpoint lists (CR-181).                                                                                                                  |
 | `SKILL_DESCRIPTION_MAX_CHARACTERS`   | `1024` | characters  | fixed | Longest description of a skill, the Agent Skills specification's limit (CR-181).                                                                                                             |
 
+## Goals
+
+| Name                       | Value | Unit       | Scope | Meaning                                                                                                       |
+| -------------------------- | ----- | ---------- | ----- | ------------------------------------------------------------------------------------------------------------- |
+| `GOALS_MAX`                | `30`  | goals      | fixed | Most goals a workspace may make or change, archived ones included (CR-255).                                   |
+| `GOAL_NAME_MAX_CHARACTERS` | `80`  | characters | fixed | Longest name of a goal, and of one of its wins (CR-255).                                                      |
+| `GOAL_TEXT_MAX_CHARACTERS` | `500` | characters | fixed | Longest text of a goal: what we want, what to look for, and how to check a win (CR-255).                      |
+| `GOAL_WINS_MAX`            | `8`   | wins       | fixed | Most wins one goal may count (CR-255).                                                                        |
+| `GOAL_KEEPS_MAX`           | `8`   | attributes | fixed | Most facts one goal may have research keep about each company or person (CR-255).                             |
+| `WIN_NOTE_MAX_CHARACTERS`  | `500` | characters | fixed | Longest note on a recorded win (CR-255).                                                                      |
+| `WIN_CHECK_EVERY_DAYS`     | `7`   | days       | fixed | Days between two looks at a win that is not true yet, unless the goal says otherwise (CR-255).                |
+| `WIN_CHECK_DAYS_MAX`       | `90`  | days       | fixed | Most days a goal may leave between two looks (CR-255).                                                        |
+| `WIN_CHECKS_MAX`           | `6`   | checks     | fixed | Most looks for a win that is not true yet; after them nobody looks again (CR-255).                            |
+| `WIN_LOST_AFTER_CHECKS`    | `2`   | checks     | fixed | Looks in a row that must not see a win before it counts as lost, so one failed page changes nothing (CR-255). |
+| `WIN_RECHECK_DAYS`         | `30`  | days       | fixed | Days until an agent looks again whether a win is still true, since a link can go (CR-255).                    |
+
 ## Tracking
 
 | Name                                    | Value          | Unit              | Scope     | Meaning                                                                                                                     |
