@@ -13,6 +13,7 @@ import { settingsSections } from "../../platform/settings/index.ts";
 import { ADMIN_DECISIONS } from "./decisions-admin.ts";
 import { ACCOUNT_DECISIONS } from "./decisions-accounts.ts";
 import { ATTRIBUTE_DECISIONS } from "./decisions-attributes.ts";
+import { GOAL_DECISIONS } from "./decisions-goals.ts";
 import { SITE_SIGNAL_DECISIONS } from "./decisions-site-signals.ts";
 import { TASK_DECISIONS } from "./decisions-tasks.ts";
 import { OUTREACH_DECISIONS } from "./decisions-outreach.ts";
@@ -61,6 +62,7 @@ describe("every route's agent decision", () => {
       OUTREACH_DECISIONS,
       ACCOUNT_DECISIONS,
       ATTRIBUTE_DECISIONS,
+      GOAL_DECISIONS,
       SITE_SIGNAL_DECISIONS,
       TASK_DECISIONS,
       ADMIN_DECISIONS,
@@ -148,12 +150,14 @@ describe("the route tools", () => {
       "get_older_events",
       "manage_account_memory",
       "manage_attributes",
+      "manage_goals",
       "manage_offer_answers",
       "manage_saved_view",
       "manage_signature",
       "manage_site_signals",
       "manage_tasks",
       "manage_tracking_domain",
+      "manage_wins",
       "reject_angle",
       "set_tracking",
       "test_mailbox",

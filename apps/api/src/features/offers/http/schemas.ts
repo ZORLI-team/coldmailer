@@ -7,7 +7,7 @@ import {
   NAME_MAX_CHARACTERS,
   PRODUCT_PAGE_URL_MAX_CHARACTERS,
 } from "@ce/core/constants";
-import { OFFER_GOALS } from "@ce/core/offers";
+import { keySchema } from "../../goals/http/schemas.ts";
 import { idPattern } from "@ce/core/ids";
 import { isReadableAddress } from "../page/address.ts";
 import { listAnswer, listQuery, itemFields } from "../../../http/lists/index.ts";
@@ -43,9 +43,9 @@ const address = z
   .refine(readable, "a public https address with a domain name, such as https://example.com");
 const items = z.array(text).max(OFFER_LIST_ITEMS_MAX);
 
-const goal = z.enum(OFFER_GOALS).openapi({
+const goal = keySchema.openapi({
   description:
-    "What the offer wants from people: `sell` (the default), `partner` (a partnership), `mention` (a mention or link in what they publish), `collaborate` (make something together) or `affiliate` (recommend us for a commission). Research, first emails and replies follow it. Left out of a new version, this and the next three keep what the previous version says.",
+    "What the offer wants from people: the key of a goal. Ready-made ones are `sell` (the default), `partner` (a partnership), `mention` (a mention or link in what they publish), `collaborate` (make something together) and `affiliate` (recommend us for a commission); `GET /v1/goals` lists them with the workspace's own, and `PUT /v1/goals/{goal}` makes one for anything else. Research, first emails and replies follow it. Left out of a new version, this and the next three keep what the previous version says.",
 });
 
 export const offerInputSchema = z

@@ -138,6 +138,10 @@ export const personaInputSchema = z
     mustHaves: listPart(
       "What a company must have, each as a short statement a page could show, such as `Sells online`. Left out of a new version, the previous version's are kept.",
     ).optional(),
+    untitled: z.boolean().optional().openapi({
+      description:
+        "True: people whose job title no page gives fit too, such as the author of an article. Left out of a new version, the previous version's is kept.",
+    }),
   })
   .openapi("PersonaInput");
 
@@ -211,6 +215,9 @@ export const personaSchema = z
         description: "How fit scoring uses site signals (CR-141); empty lists when none.",
       }),
     mustHaves: listShape.openapi({ description: "What a company must have (CR-185)." }),
+    untitled: z.boolean().openapi({
+      description: "Whether people whose job title nobody knows fit too (CR-255).",
+    }),
     ...sharing,
     savedBy: z.string().openapi({ description: "Who saved this version." }),
     savedAt: z.number().int(),

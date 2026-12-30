@@ -87,6 +87,7 @@ import { enrollmentGuards } from "../../features/sequences/guards.ts";
 import { importFinisher, importPartSaver } from "../../features/import/index.ts";
 import { exportWriter } from "../../features/data-rights/index.ts";
 import { quietNudger, quietWatcher } from "../../features/tasks/nudges/handlers.ts";
+import { winChecked } from "../../features/wins/handlers.ts";
 import {
   answerStarted,
   replyAnswered,
@@ -175,6 +176,10 @@ export const handlers = createHandlerRegistry()
   .on("research.completed", firstEmailsToWrite())
   .on("task.finished", firstEmailWritten())
   .on("research.started", outdatedWorkEnder())
+  // Wins (CR-255): an agent looked whether one is true.
+  .on("task.finished", winChecked())
+  .on("task.failed", winChecked())
+  .on("task.cancelled", winChecked())
   // Task types improve from how their tasks turn out (CR-185).
   .on("task.finished", typeToImprove())
   .on("task.failed", typeToImprove())

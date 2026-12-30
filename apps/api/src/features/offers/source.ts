@@ -10,9 +10,10 @@
  * workspace's first offer. Defined with `draftingSources.define` from the
  * route registry.
  */
-import { goalOf, type OfferAim } from "@ce/core/offers";
+import { aimFor, goalOf, type OfferAim } from "@ce/core/offers";
 import type { ScopedRepository } from "@ce/db";
 import type { SourceAnswers, SourceRequest } from "../drafting/index.ts";
+import { goalNamed } from "../goals/index.ts";
 import {
   activeAnswers,
   firstOffer,
@@ -48,11 +49,11 @@ export function offerFacts(content: OfferVersionRow, answers: readonly AnswerRow
 }
 
 /** What the version is for (CR-254). */
-export const offerAim = (content: OfferVersionRow): OfferAim => ({
-  goal: goalOf(content.goal),
-  ask: content.ask,
-  notOffered: content.notOffered ?? [],
-});
+export const offerAim = async (
+  repository: ScopedRepository,
+  content: OfferVersionRow,
+): Promise<OfferAim> =>
+  aimFor(await goalNamed(repository, goalOf(content.goal)), content.ask, content.notOffered ?? []);
 
 /** The workspace's offer for a reply draft, or null when it has none. */
 export async function offerLayer(repository: ScopedRepository): Promise<OfferAnswer | null> {
@@ -67,7 +68,7 @@ export async function offerLayer(repository: ScopedRepository): Promise<OfferAns
     name: content.name,
     productUrl: content.productUrl,
     pricingPublished: content.pricingPublished,
-    aim: offerAim(content),
+    aim: await offerAim(repository, content),
     facts: offerFacts(content, answers),
   };
 }

@@ -2,12 +2,13 @@
  * Adding the task to research a company (CR-185), once its pages are saved:
  * one for each run, with the persona's rules as questions in its form.
  */
-import { researchForm, RESEARCH_COMPANY } from "@ce/core/tasks";
+import { researchForm, RESEARCH_COMPANY, withKeeps } from "@ce/core/tasks";
 import { companies, eq } from "@ce/db";
 import type { TaskContext } from "../context.ts";
 import { createTask, type CreatedTask } from "../create.ts";
 import { typeOf } from "../types/store.ts";
 import { asksOf, briefOfTask, personaOf } from "./asks.ts";
+import { keepsOf } from "./keeps.ts";
 
 /** Who adds these tasks. */
 export const PRODUCT = Object.freeze({ userId: "system", mailboxIds: [] });
@@ -39,7 +40,10 @@ export async function askForResearch(
       type: RESEARCH_COMPANY,
       title: `Research ${name}`,
       details: `Find out whether ${name} (${company.domain}) is a company for "${persona.name}", and what a first email could start from.`,
-      fields: researchForm(type.content.fields, asksOf(persona)),
+      fields: withKeeps(
+        researchForm(type.content.fields, asksOf(persona)),
+        await keepsOf(context, context.workspaceId, persona),
+      ),
       companyId: run.companyId,
       runId: run.runId,
       cause: run.runId,

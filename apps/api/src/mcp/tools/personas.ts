@@ -20,6 +20,14 @@ export const templateId = z
   .describe("The template's id, from the template list.");
 
 const personaId = z.string().regex(PERSONA_ID).describe("The persona's id, from list_personas.");
+const goal = z
+  .string()
+  .trim()
+  .min(1)
+  .optional()
+  .describe(
+    "Only templates for this goal, such as `partner` or `mention`: `manage_goals` lists them.",
+  );
 const industry = z.string().trim().min(1).optional().describe("Only this industry's templates.");
 
 export const listPersonasTool = defineOutreachTool({
@@ -102,8 +110,9 @@ export const listPersonaTemplatesTool = defineOutreachTool({
   title: "List persona templates",
   description: "Lists the template library's personas every workspace may start from.",
   access: "read",
-  input: z.object({ workspaceId: workspaceField, industry }),
-  run: ({ industry: only }, api) => api.get("/v1/template-library/personas", { industry: only }),
+  input: z.object({ workspaceId: workspaceField, industry, goal }),
+  run: ({ industry: only, goal: forGoal }, api) =>
+    api.get("/v1/template-library/personas", { industry: only, goal: forGoal }),
 });
 
 export const startPersonaFromTemplateTool = defineOutreachTool({

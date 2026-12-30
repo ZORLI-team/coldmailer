@@ -48,6 +48,26 @@ const rateGroupSchema = z
   .object({ key: z.string(), label: z.string(), ...ratesFields })
   .openapi("ResultGroup");
 
+const wonFields = {
+  ...ratesFields,
+  wins: count.openapi({
+    description:
+      "People, or companies, contacted in the period who did at least one thing a goal wants.",
+  }),
+};
+const wonGroupSchema = z
+  .object({ key: z.string(), label: z.string(), ...wonFields })
+  .openapi("ResultWonGroup");
+const winGroupSchema = z
+  .object({
+    goal: z.string(),
+    goalName: z.string(),
+    win: z.string(),
+    label: z.string(),
+    count,
+  })
+  .openapi("ResultWin");
+
 const modelGroupSchema = z
   .object({
     key: z.string(),
@@ -71,14 +91,14 @@ export const resultsSchema = z
     partial: z.boolean().openapi({
       description: "True when more than RESULTS_COUNT_ROWS_MAX counter rows matched.",
     }),
-    totals: z.object(ratesFields),
+    totals: z.object(wonFields),
     byDay: z
       .array(z.object({ day: z.string(), sent: count, replied: count, positive: count }))
       .openapi({
         description:
           "Every UTC day of the period, oldest first. Replies count on the day of the person's first email.",
       }),
-    byPersona: z.array(rateGroupSchema),
+    byPersona: z.array(wonGroupSchema),
     byAngle: z.array(rateGroupSchema),
     byWhyNow: z.array(rateGroupSchema).openapi({
       description:
@@ -91,7 +111,11 @@ export const resultsSchema = z
     byStep: z.array(rateGroupSchema),
     byMailbox: z.array(rateGroupSchema),
     byModel: z.array(modelGroupSchema),
-    byCampaign: z.array(rateGroupSchema).openapi({
+    byWin: z.array(winGroupSchema).openapi({
+      description:
+        "Each win of each goal, such as `Agreed to partner`: the people, or companies, contacted in the period who did it. Most first.",
+    }),
+    byCampaign: z.array(wonGroupSchema).openapi({
       description:
         "Each campaign's own totals, most sent first; empty when `campaignId` names one.",
     }),

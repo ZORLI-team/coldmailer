@@ -174,6 +174,7 @@ describe("task types", () => {
     for (const types of reads)
       expect(types.map(({ key }) => key).sort()).toEqual([
         "answer_reply",
+        "check_win",
         "improve_type",
         "look_something_up",
         "make_something",

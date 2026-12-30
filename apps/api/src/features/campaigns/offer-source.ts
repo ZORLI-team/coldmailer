@@ -52,7 +52,7 @@ export async function campaignOfferSource(
     name: content.name,
     productUrl: content.productUrl,
     pricingPublished: content.pricingPublished,
-    aim: offerAim(content),
+    aim: await offerAim(repository, content),
     facts: offerFacts(content, answers),
   };
 }

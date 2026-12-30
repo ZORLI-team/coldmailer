@@ -3,11 +3,12 @@
  * `hand over` ends the first instance once the pages are saved, and
  * `read answers` starts the second one from the task's result (`handover.ts`).
  */
-import { RESEARCH_COMPANY } from "@ce/core/tasks";
+import { keptIn, RESEARCH_COMPANY } from "@ce/core/tasks";
 import { and, companies, eq, isNull, taskAgents, tasks, type ScopedRepository } from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
 import { agentsDo } from "../../features/tasks/replies/setting.ts";
 import { asksOf, personaOf } from "../../features/tasks/research/asks.ts";
+import { keepsOf } from "../../features/tasks/research/keeps.ts";
 import {
   companyNameIn,
   peopleIn,
@@ -118,6 +119,7 @@ export const readAnswersStep: ResearchStep<StepContext> = {
         agent: {
           people: peopleIn(task.answers),
           toolPeople: toolPeopleIn(task.answers),
+          kept: keptIn(task.answers, await keepsOf(research, params.workspaceId, persona)),
           timeZone: timeZoneIn(task.answers),
           turnedDown,
         },

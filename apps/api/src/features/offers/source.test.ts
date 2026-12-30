@@ -3,6 +3,7 @@
 // drafting through `draftingSources`, each with an id the draft's sources
 // keep, so a product claim can cite an offer fact or approved answer
 // (AC-F033-3) and prices are named only when the offer publishes them.
+import { READY_GOALS } from "@ce/core/goals";
 import { newId, type Id } from "@ce/core/ids";
 import { describe, expect, it } from "vitest";
 import { checkDraft, draftingSources, type SourceRequest } from "../drafting/index.ts";
@@ -59,7 +60,14 @@ describe("the offer layer of reply drafts", () => {
       name: "InvoiceBot",
       productUrl: CONTENT.productUrl,
       pricingPublished: false,
-      aim: { goal: "sell", ask: null, notOffered: [] },
+      aim: {
+        goal: "sell",
+        sells: true,
+        want: READY_GOALS.sell.want,
+        lookFor: READY_GOALS.sell.lookFor,
+        ask: null,
+        notOffered: [],
+      },
       facts: [
         { id: `${id}/v2/one_liner`, kind: "one_liner", text: CONTENT.oneLiner },
         {

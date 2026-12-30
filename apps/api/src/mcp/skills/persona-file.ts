@@ -3,10 +3,9 @@
  * picking companies, as saved now, in the order an agent checks them.
  */
 import { FIT_SCORE_MAX } from "@ce/core/constants";
-import { DEFAULT_OFFER_GOAL } from "@ce/core/offers";
 import { siteSignalOf } from "@ce/core/site-signals";
-import { wholeOffer } from "./offer-lines.ts";
-import type { MarkedCompany, OwnSignals, SkillPersona } from "./profile.ts";
+import { goalFor, wholeOffer } from "./offer-lines.ts";
+import type { WorkspaceProfile, MarkedCompany, OwnSignals, SkillPersona } from "./profile.ts";
 import { field, oneLine, section } from "./text.ts";
 
 type Persona = SkillPersona["persona"];
@@ -40,7 +39,10 @@ function examples(marked: readonly MarkedCompany[], mark: MarkedCompany["mark"])
     .map(({ name, domain }) => (domain === null ? name : `${name} (${domain})`));
 }
 
-export function personaFile({ persona, offer, marked }: SkillPersona, own: OwnSignals): string {
+export function personaFile(
+  { persona, offer, marked }: SkillPersona,
+  { goals, ownSignals: own }: Pick<WorkspaceProfile, "goals" | "ownSignals">,
+): string {
   const { companies, siteSignals, research } = persona;
   const signals = (codes: readonly string[]) => codes.map((code) => signalText(code, own));
   return [
@@ -53,7 +55,7 @@ export function personaFile({ persona, offer, marked }: SkillPersona, own: OwnSi
         ? [
             "None is saved for it. Do not guess what is offered: ask the user which offer it is for, and set it with `update_persona`.",
           ]
-        : wholeOffer(offer),
+        : wholeOffer(offer, goals),
     ),
     ...section("Rules a company out", [
       ...field("Skip when", persona.disqualifiers.values),
@@ -79,10 +81,13 @@ export function personaFile({ persona, offer, marked }: SkillPersona, own: OwnSi
     ...section("Who to write to there", [
       ...field("Job titles", persona.titles.values),
       ...field("Seniority", persona.seniority.values),
+      ...(persona.untitled
+        ? ["- Someone whose job title no page gives fits too, such as the author of an article."]
+        : []),
       ...why(persona.titles.why),
       ...why(persona.seniority.why),
       ...field(
-        (offer?.goal ?? DEFAULT_OFFER_GOAL) === DEFAULT_OFFER_GOAL
+        offer === null || goalFor(offer, goals).sells
           ? "Problems the offer solves for them"
           : "Why it matters to them",
         persona.pains.values,

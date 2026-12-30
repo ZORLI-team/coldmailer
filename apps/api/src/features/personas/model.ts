@@ -61,4 +61,6 @@ export interface PersonaContent extends Readonly<Record<ListPartKey, ListPart>> 
   readonly siteSignals?: SiteSignalPart;
   /** What a company must have (CR-185); left out, a new version keeps the previous one's. */
   readonly mustHaves?: ListPart;
+  /** Whether people whose job title nobody knows fit too (CR-255); left out, a new version keeps the previous one's. */
+  readonly untitled?: boolean;
 }

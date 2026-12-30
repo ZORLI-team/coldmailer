@@ -33,6 +33,7 @@ export function personaView(
     research: content.research,
     siteSignals: content.siteSignals ?? NO_SITE_SIGNALS,
     mustHaves: content.mustHaves ?? NO_MUST_HAVES,
+    untitled: content.untitled ?? false,
     scope: shared(scope),
     mine: ownerId === userId,
     savedBy: content.savedBy,

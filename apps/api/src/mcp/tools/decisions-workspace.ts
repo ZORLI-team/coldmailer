@@ -29,7 +29,7 @@ const WITHDRAW = {
   title: "Discard a reply draft, or undo its approval before it goes; nothing is sent",
 };
 // CR-127: saving and removing a view share one tool, so attributes fit within MCP_TOOLS_MAX.
-const SAVED_VIEW = { name: "manage_saved_view", title: "Save or remove one of your inbox views" };
+const SAVED_VIEW = { name: "manage_saved_view", title: "List, save or remove your inbox views" };
 
 const SIGNATURE = {
   name: "manage_signature",
@@ -62,7 +62,7 @@ export const WORKSPACE_DECISIONS: Readonly<Record<string, AgentDecision>> = Obje
   }),
   // CR-139: the assignee may approve the thread's drafts.
   assignThread: never(WHY.approves),
-  listSavedViews: read(),
+  listSavedViews: read({ group: action(SAVED_VIEW, "list") }),
   saveSavedView: write(INBOX, { group: action(SAVED_VIEW, "save") }),
   removeSavedView: write(INBOX, { group: action(SAVED_VIEW, "remove") }),
   issueLiveTicket: never(WHY.browser),

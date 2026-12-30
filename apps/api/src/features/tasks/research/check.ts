@@ -7,7 +7,9 @@
 import { RESEARCH_SNIPPET_MAX_CHARACTERS, TASK_RESULT_TRIES_MAX } from "@ce/core/constants";
 import { normalizeAddress } from "@ce/adapters/addresses";
 import { unknownMustHaves } from "@ce/core/fit";
+import type { GoalKeep } from "@ce/core/goals";
 import {
+  keepName,
   sentText,
   TIME_ZONE,
   TOOL_PEOPLE,
@@ -31,6 +33,8 @@ import {
   type NamedPerson,
   type ToolPerson,
 } from "./people.ts";
+import { keepsOf } from "./keeps.ts";
+import { isHttps } from "../../attributes/validate.ts";
 import { isSharedAddress } from "../../contacts/find/shared.ts";
 
 function longQuotes(answers: TaskAnswers): TaskFieldProblem[] {
@@ -57,6 +61,12 @@ function timeZoneProblem(answers: TaskAnswers): TaskFieldProblem[] {
   ];
 }
 
+const targetsOf = ({ titles, seniority, untitled }: Persona): PersonaTargets => ({
+  titles: titles.values,
+  seniority: seniority.values,
+  untitled: untitled ?? false,
+});
+
 function titlesWanted({ titles, seniority }: PersonaTargets): string {
   const one = [
     ...(titles.length === 0 ? [] : [`with one of these titles: ${titles.join(", ")}`]),
@@ -82,7 +92,7 @@ function toolPeopleProblems(
   const answer = answers[TOOL_PEOPLE.name];
   if (answer === undefined || !Array.isArray(answer.value)) return [];
   if (task.tries + 1 >= TASK_RESULT_TRIES_MAX) return [];
-  const wanted = { titles: persona.titles.values, seniority: persona.seniority.values };
+  const wanted = targetsOf(persona);
   const wrongWith = ({ name, title, address }: ToolPerson): string | null => {
     const own = normalizeAddress(address);
     if (own === null || !own.endsWith(`@${domain}`))
@@ -125,7 +135,7 @@ async function personProblem(
   if ((await pages.quoteOnPage(page, name)) !== "yes")
     return wrong(name, "A name written as it is on the page given for them; else leave them out");
   // Contact finding keeps only the people the persona looks for: say so while the agent can look on.
-  const wanted = { titles: persona.titles.values, seniority: persona.seniority.values };
+  const wanted = targetsOf(persona);
   if (personaRank(title, wanted) === null)
     return {
       ...wrong(`${name}, ${title ?? "no title"}`, titlesWanted(wanted)),
@@ -134,6 +144,28 @@ async function personProblem(
   if (address === null) return null;
   if (normalizeAddress(address) === null || (await pages.quoteOnPage(page, address)) !== "yes")
     return wrong(address, "Only an address that the page shows; else leave the address empty");
+  return null;
+}
+
+/** Whether an address kept for the person (CR-255) is not one, or does not open. */
+async function keptLinkProblem(
+  pages: PageLooker,
+  person: string,
+  row: Readonly<Record<string, TaskCell>>,
+  links: readonly GoalKeep[],
+): Promise<TaskFieldProblem | null> {
+  for (const keep of links) {
+    const cell = row[keepName(keep)];
+    if (cell === undefined || cell === null || cell === "") continue;
+    const address = String(cell);
+    if (isHttps(address) && (await pages.linkOpens(address)) !== "no") continue;
+    return {
+      name: "people",
+      code: "link_does_not_open",
+      sent: sentText(`${person}: ${address}`),
+      expected: `${keep.title}: a public https:// address that opens; else leave it empty`,
+    };
+  }
   return null;
 }
 
@@ -152,13 +184,17 @@ export async function withPeopleRead(
   const brief = await briefOfTask(context, task);
   const persona = brief === null ? null : await personaOf(context.repository, brief);
   if (persona === null) return checked;
+  const keeps = await keepsOf(context, context.workspaceId, persona);
+  const links = keeps.filter((each) => each.appliesTo === "contact" && each.valueType === "link");
   const read = await Promise.all(
     peopleRows(answer.value).map(async (row) => {
       const [person] = peopleIn({ people: { ...answer, value: [row] } });
-      return {
-        row,
-        wrong: person === undefined ? null : await personProblem(pages, person, persona),
-      };
+      const wrong =
+        person === undefined
+          ? null
+          : ((await personProblem(pages, person, persona)) ??
+            (await keptLinkProblem(pages, person.name, row, links)));
+      return { row, wrong };
     }),
   );
   const wrong = read.flatMap((each) => each.wrong ?? []);

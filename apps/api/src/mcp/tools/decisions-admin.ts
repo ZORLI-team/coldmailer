@@ -14,7 +14,7 @@ const PROVIDER_APPS = APP_ROUTES.providerApps;
 const TRACKING_DOMAINS = APP_ROUTES.trackingDomains;
 const TRACKING = {
   name: "manage_tracking_domain",
-  title: "Add, change, check or remove a tracking domain",
+  title: "List, add, change, check or remove a tracking domain",
 };
 
 export const ADMIN_DECISIONS: Readonly<Record<string, AgentDecision>> = Object.freeze({
@@ -76,7 +76,7 @@ export const ADMIN_DECISIONS: Readonly<Record<string, AgentDecision>> = Object.f
   addProviderApp: link(PROVIDER_APPS, WHY.secret),
   updateProviderApp: link(PROVIDER_APPS, WHY.secret),
   // Tracking domains (T-057).
-  listTrackingDomains: read(),
+  listTrackingDomains: read({ group: action(TRACKING, "list") }),
   addTrackingDomain: write(TRACKING_DOMAINS, { group: action(TRACKING, "add"), openWorld: true }),
   updateTrackingDomain: write(TRACKING_DOMAINS, { group: action(TRACKING, "update") }),
   removeTrackingDomain: write(TRACKING_DOMAINS, {

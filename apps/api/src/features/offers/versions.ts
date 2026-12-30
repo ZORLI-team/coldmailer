@@ -10,9 +10,10 @@
  */
 import { AppError, isConflict } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
-import { goalOf, type OfferGoal } from "@ce/core/offers";
+import { goalOf } from "@ce/core/offers";
 import { and, eq, offerVersions, offers, type Database } from "@ce/db";
 import { claimResource } from "../../platform/ownership/index.ts";
+import { assertUsable } from "../goals/index.ts";
 import { OFFER_ERRORS } from "./errors.ts";
 import {
   activeAnswers,
@@ -31,7 +32,7 @@ export interface OfferContent {
   readonly valueProps: readonly string[];
   readonly proofPoints: readonly string[];
   readonly pricing: { readonly text: string | null; readonly published: boolean };
-  readonly goal?: OfferGoal | undefined;
+  readonly goal?: string | undefined;
   readonly ask?: string | null | undefined;
   readonly inReturn?: readonly string[] | undefined;
   readonly notOffered?: readonly string[] | undefined;
@@ -88,6 +89,7 @@ export async function createOffer(
   const { db } = writer;
   const id = writer.newId("ofr");
   const workspace = db.forWorkspace(workspaceId);
+  if (content.goal !== undefined) await assertUsable(workspace, content.goal);
   await db.batch([
     workspace.insert(offers, {
       id,
@@ -125,6 +127,9 @@ export async function saveOfferVersion(
   if (current.version !== input.basedOn)
     throw new AppError(OFFER_ERRORS.versionChanged, { details: { version: current.version } });
   const before = await versionOf(workspace, offerId, current.version);
+  const { goal } = input.content;
+  // An archived goal stays with the offers that have it.
+  if (goal !== undefined && goal !== goalOf(before?.goal)) await assertUsable(workspace, goal);
   const version = current.version + 1;
   try {
     await db.batch([

@@ -53,6 +53,9 @@ export const useArchiveCampaign = createMutationHook("archiveCampaign");
 /** Archive the company: hidden from lists (`?archived=true` shows it), kept whole; refused while in use: `POST /v1/companies/{id}/archive`, needs `campaigns.launch`. */
 export const useArchiveCompany = createMutationHook("archiveCompany");
 
+/** Archive a goal: no new offer takes it, and offers that name it keep it: `POST /v1/goals/{goal}/archive`, needs `offers.update`. */
+export const useArchiveGoal = createMutationHook("archiveGoal");
+
 /** Archive the offer: hidden from lists (`?archived=true` shows it), kept whole; refused while in use: `POST /v1/offers/{id}/archive`, needs `offers.update`. */
 export const useArchiveOffer = createMutationHook("archiveOffer");
 
@@ -371,6 +374,9 @@ export const useListEvents = createQueryHook("listEvents");
 /** The workspace's latest exports, newest first (at most EXPORTS_LISTED): `GET /v1/exports`, needs `data.export`. */
 export const useListExports = createQueryHook("listExports");
 
+/** The goals an offer can have: the ready-made ones and the workspace's own: `GET /v1/goals`, needs `resources.read`. */
+export const useListGoals = createQueryHook("listGoals");
+
 /** The workspace's latest imports, newest first: `GET /v1/imports`, needs `resources.read`. */
 export const useListImports = createQueryHook("listImports");
 
@@ -476,6 +482,9 @@ export const useListWebhookDeliveries = createQueryHook("listWebhookDeliveries")
 /** List the workspace's webhook endpoints and the event types offered: `GET /v1/webhook-endpoints`, needs `settings.update`. */
 export const useListWebhookEndpoints = createQueryHook("listWebhookEndpoints");
 
+/** What came of outreach, and what is still waited for, newest first: `GET /v1/wins`, needs `resources.read`. */
+export const useListWins = createQueryHook("listWins");
+
 /** Mark a calibration sample company a fit or not a fit: `PUT /v1/personas/{id}/calibration/marks/{companyId}`, needs `offers.update`. */
 export const useMarkCalibrationCompany = createMutationHook("markCalibrationCompany");
 
@@ -511,6 +520,9 @@ export const useReceiveBuildBaseWebhook = createMutationHook("receiveBuildBaseWe
 
 /** Receive a Gmail push from Pub/Sub: `POST /v1/webhooks/gmail/{account}/{providerAppId}`, public. */
 export const useReceiveGmailPush = createMutationHook("receiveGmailPush");
+
+/** Record that a person or company did what a goal wants, or ask to look for it: `POST /v1/wins`, needs `threads.label`. */
+export const useRecordWin = createMutationHook("recordWin");
 
 /** Reject a contact's angle with a reason from the fixed list: `POST /v1/review/{contactId}/reject`, needs `drafts.approve`. */
 export const useRejectAngle = createMutationHook("rejectAngle");
@@ -575,6 +587,9 @@ export const useRestoreAttribute = createMutationHook("restoreAttribute");
 /** Restore an archived company to the lists: `POST /v1/companies/{id}/restore`, needs `campaigns.launch`. */
 export const useRestoreCompany = createMutationHook("restoreCompany");
 
+/** Restore an archived goal: `POST /v1/goals/{goal}/restore`, needs `offers.update`. */
+export const useRestoreGoal = createMutationHook("restoreGoal");
+
 /** Restore an archived offer to the lists: `POST /v1/offers/{id}/restore`, needs `offers.update`. */
 export const useRestoreOffer = createMutationHook("restoreOffer");
 
@@ -619,6 +634,9 @@ export const useSaveDeploymentAgentClient = createMutationHook("saveDeploymentAg
 
 /** Test and change BuildBase's details after setup: `PUT /v1/deployment/buildbase`, needs `instance_settings.update`, and a recent sign-in. */
 export const useSaveDeploymentBuildBase = createMutationHook("saveDeploymentBuildBase");
+
+/** Make a goal, or change the one with this key: `PUT /v1/goals/{goal}`, needs `offers.update`. */
+export const useSaveGoal = createMutationHook("saveGoal");
 
 /** Save a new version of an offer; earlier versions stay readable: `PUT /v1/offers/{id}`, needs `offers.update`. */
 export const useSaveOfferVersion = createMutationHook("saveOfferVersion");
@@ -739,6 +757,9 @@ export const useUndoImport = createMutationHook("undoImport");
 
 /** Undo your own rejection of a contact's angle, within 30 seconds: `POST /v1/review/{contactId}/reject/undo`, needs `drafts.approve`. */
 export const useUndoRejection = createMutationHook("undoRejection");
+
+/** Take a win back, or stop looking for it: `POST /v1/wins/{winId}/undo`, needs `threads.label`. */
+export const useUndoWin = createMutationHook("undoWin");
 
 /** Correct a commitment: its kind, text, person or date: `PATCH /v1/companies/{id}/account/commitments/{commitmentId}`, needs `threads.label`. */
 export const useUpdateAccountCommitment = createMutationHook("updateAccountCommitment");

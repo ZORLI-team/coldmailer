@@ -6,6 +6,7 @@
  * retries ends the run as failed (`error`) in one more step. The loop
  * knows nothing of Workflows: tests drive it with a fake runner.
  */
+import type { Kept } from "@ce/core/tasks";
 import type { ResearchPage } from "@ce/db";
 import type { NamedPerson, ToolPerson } from "../../features/tasks/research/people.ts";
 import type { Extraction } from "./extract/pages.ts";
@@ -18,6 +19,8 @@ export interface AgentFindings {
   readonly people: readonly NamedPerson[];
   /** Those a tool of its own found (CR-250); absent in a run started before. */
   readonly toolPeople?: readonly ToolPerson[];
+  /** What the goal asks to keep (CR-255). */
+  readonly kept?: readonly Kept[];
   /** Where in time they work (CR-186); null or missing when it is not known. */
   readonly timeZone?: string | null;
   /** Why a person turned the company down, or null when nobody did. */

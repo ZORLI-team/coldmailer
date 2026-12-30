@@ -17,6 +17,8 @@ import { personaRank, type PersonaTargets } from "./titles.ts";
 export interface ReadPage {
   readonly url: string | null;
   readonly reading: PageReading;
+  /** Whether an agent named its people: a page alone does not say that someone without a title is the one we look for (CR-255). */
+  readonly named?: boolean;
 }
 
 /** A person the company already has. */
@@ -67,7 +69,8 @@ export function matchingPeople(
   for (const page of pages)
     for (const person of page.reading.people) {
       const key = person.name.toLowerCase();
-      const rank = personaRank(person.title, persona);
+      const untitled = persona.untitled === true && page.named === true;
+      const rank = personaRank(person.title, { ...persona, untitled });
       if (rank === null || seen.has(key) || knownNames.has(key) || nameParts(person.name) === null)
         continue;
       seen.add(key);

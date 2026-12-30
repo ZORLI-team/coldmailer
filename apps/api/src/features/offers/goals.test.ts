@@ -60,7 +60,7 @@ describe("the goal of an offer", () => {
       ...cleared,
       goal: "affiliate",
     });
-    expect((await send("PUT", path, as, { ...CONTENT, goal: "beg", version: 4 })).status).toBe(400);
+    expect((await send("PUT", path, as, { ...CONTENT, goal: "beg", version: 4 })).status).toBe(422);
   });
 
   it("CR-254 a first email is told what we want and what never to promise; only what they get is a fact", async () => {
@@ -76,9 +76,10 @@ describe("the goal of an offer", () => {
   });
 
   it("CR-254 an offer that sells keeps the rules it had", () => {
-    expect(angleRules("sell")).toBe(ANGLE_RULES);
-    expect(angleRules("partner")).toHaveLength(ANGLE_RULES.length);
-    expect(angleRules("partner").join(" ")).not.toContain("the problem our offer solves");
+    expect(angleRules(PLAIN_AIM)).toBe(ANGLE_RULES);
+    const partner = angleRules({ sells: false, want: "a partnership with them" });
+    expect(partner).toHaveLength(ANGLE_RULES.length);
+    expect(partner.join(" ")).not.toContain("the problem our offer solves");
     expect(angleMaterial(angleContext())).toContain("Problems our offer solves");
     expect(aimLines(PLAIN_AIM)).toEqual([]);
   });

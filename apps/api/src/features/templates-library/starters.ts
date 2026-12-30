@@ -11,6 +11,7 @@
 import type { CollectionItem } from "../../platform/buildbase/index.ts";
 import { DEFAULT_FIRST_EMAIL } from "../angles/template.ts";
 import type { TemplateKind } from "./model.ts";
+import { GOAL_PERSONAS } from "./starters-goals.ts";
 
 const part = (values: string[], why: string | null = null) => ({ values, why });
 
@@ -178,4 +179,4 @@ const SEQUENCES: readonly CollectionItem[] = [
 
 /** The starter templates by kind, as BuildBase would answer them. */
 export const STARTER_TEMPLATES: Readonly<Record<TemplateKind, readonly CollectionItem[]>> =
-  Object.freeze({ persona: PERSONAS, sequence: SEQUENCES });
+  Object.freeze({ persona: [...PERSONAS, ...GOAL_PERSONAS], sequence: SEQUENCES });

@@ -60,6 +60,8 @@ import { ownSignalRoutes } from "../../features/site-signals/index.ts";
 import { TASK_API } from "../../features/tasks/index.ts";
 import { attributeRoutes } from "../../features/attributes/index.ts";
 import { outreachDirectory } from "../../features/inbound/directory.ts";
+import { winRoutes } from "../../features/wins/index.ts";
+import { goalRoutes } from "../../features/goals/index.ts";
 import { offerRoutes, offerSource } from "../../features/offers/index.ts";
 import { personaRoutes } from "../../features/personas/index.ts";
 import { calibrationRoutes, emailGroupRoutes, reviewRoutes } from "../../features/review/index.ts";
@@ -246,10 +248,10 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/mailboxes", mailboxToolRoutes);
   // Merge tags (CR-164): what {{sender_...}} says for each mailbox.
   register(api, "/v1/mailboxes", senderDetailsRoutes);
-  // Offers (T-043): offers and their versions, and approved answers.
-  register(api, "/v1/offers", offerRoutes);
-  // Personas (T-044): personas and their versions, personal or shared.
-  register(api, "/v1/personas", personaRoutes);
+  register(api, "/v1/offers", offerRoutes); // With their versions and approved answers (T-043).
+  register(api, "/v1/goals", goalRoutes); // What offers can be for (CR-255).
+  register(api, "/v1/wins", winRoutes); // What came of them (CR-255).
+  register(api, "/v1/personas", personaRoutes); // With their versions, personal or shared (T-044).
   // The shared template library (T-046): templates from BuildBase Collections, copied on start.
   register(api, "/v1/template-library", templateLibraryRoutes);
   // Prospect import (T-047): companies, CSV and domain-list imports.

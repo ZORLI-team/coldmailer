@@ -67,7 +67,8 @@ export const definitionInputSchema = z
     description,
     appliesTo: target,
     valueType: z.enum(ATTRIBUTE_VALUE_TYPES).openapi({
-      description: "`text`, `number`, `yes_no` (true or false) or `choice` (one of `choices`).",
+      description:
+        "`text`, `number`, `yes_no` (true or false), `link` (an https address) or `choice` (one of `choices`).",
     }),
     choices,
   })

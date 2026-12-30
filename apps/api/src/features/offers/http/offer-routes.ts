@@ -73,6 +73,7 @@ export const createOfferRoute = defineRoute({
       201: jsonResponse("The offer at version 1.", offerSchema),
       400: invalid,
       ...signInRefusals(OFFERS_UPDATE),
+      422: errorResponse("No goal in use has this key (`goal.unusable`)."),
     },
   }),
   handler: async (c) => {
@@ -131,6 +132,7 @@ export const saveOfferRoute = defineRoute({
       200: jsonResponse("The offer at its new version.", offerSchema),
       400: invalid,
       ...signInRefusals(OFFERS_UPDATE),
+      422: errorResponse("No goal in use has this key (`goal.unusable`)."),
       404: errorResponse("No such offer in this workspace."),
       409: errorResponse("Someone saved a newer version first (`offer.version_changed`)."),
     },

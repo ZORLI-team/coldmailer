@@ -4,7 +4,7 @@
  * as well as it knows what we offer, want and refuse. A price that is not
  * published stays out, as in the research skill.
  */
-import { aimLines, answerLines, GOAL_WORDS, priceWords } from "@ce/core/offers";
+import { aimLines, answerLines, priceWords } from "@ce/core/offers";
 import type { ScopedRepository } from "@ce/db";
 import type { OfferForAngle } from "../../angles/index.ts";
 import { offerAim } from "../../offers/index.ts";
@@ -26,7 +26,7 @@ export async function offered(
     activeAnswers(repository, offer.offerId),
   ]);
   if (content === null) return NO_OFFER;
-  const aim = offerAim(content);
+  const aim = await offerAim(repository, content);
   const price = priceWords(content.pricingText, content.pricingPublished);
   return [
     `What we offer: ${content.name}. These are our words, not facts about the company.`,
@@ -40,7 +40,7 @@ export async function offered(
     ...(answers.length === 0
       ? []
       : ["What we answered people who asked about it:", ...answerLines(answers)]),
-    `Look for: ${GOAL_WORDS[aim.goal].lookFor}.`,
+    `Look for: ${aim.lookFor}.`,
     ...(aim.notOffered.length === 0
       ? []
       : [

@@ -25,6 +25,8 @@ const WRITES = [
   "add_domain",
   "check_domain",
   "create_offer",
+  "manage_goals",
+  "manage_wins",
   "update_offer",
   "create_persona",
   "update_persona",
@@ -200,7 +202,7 @@ describe("what an agent may do", () => {
       });
     }
     await answered(api, t.memberToken, "list_sequences", {});
-    await answered(api, t.memberToken, "list_saved_views", {});
+    await answered(api, t.memberToken, "manage_saved_view", { action: "list" });
     // A grouped tool's read action is a read, though the tool also writes.
     await answered(api, t.memberToken, "manage_attributes", { action: "list" });
     const groupedWrite = await callTool(api, t.ownerToken, "manage_attributes", {
