@@ -6,9 +6,11 @@
  */
 import { RESOURCES_READ } from "@ce/core/permissions";
 import { jsonResponse, signInRefusals } from "../../../http/routes/platform/responses.ts";
+import { companies } from "@ce/db";
 import { createRoute, z } from "@hono/zod-openapi";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
+import { attributeFilterOf, attributeQuery } from "../../attributes/index.ts";
 import { currentMeeting } from "../../bookings/read.ts";
 import { COMPANIES, companyPage, companyWithPeople } from "../companies.ts";
 import { freshPlaces } from "../../places/refresh.ts";
@@ -37,11 +39,12 @@ export const listCompaniesRoute = defineRoute({
     path: "/",
     operationId: "listCompanies",
     tags: TAGS,
-    summary: "The workspace's companies, newest first, optionally by site signal",
+    summary: "The workspace's companies, newest first, optionally by site signal or a saved detail",
     request: {
       query: z.object({
         ...listQuery(COMPANIES, COMPANY_FIELDS),
         ...signalQuery,
+        ...attributeQuery,
       }),
     },
     responses: {
@@ -50,8 +53,9 @@ export const listCompaniesRoute = defineRoute({
         companyPageSchema,
       ),
       ...signInRefusals(RESOURCES_READ),
+      404: errorResponse("There is no such attribute in this workspace (`attribute.not_found`)."),
       422: errorResponse(
-        "The own signal named is not in use in this workspace (`site_signal.unknown`).",
+        "The own signal named is not in use in this workspace (`site_signal.unknown`), or the attribute is not a company's or its value does not fit (`attribute.wrong_target`, `attribute.invalid_value`).",
       ),
     },
   }),
@@ -60,9 +64,10 @@ export const listCompaniesRoute = defineRoute({
     const query = c.req.valid("query");
     const repository = db.forWorkspace(member.workspaceId);
     const signals = await withOwnVersions(repository, signalFilterFrom(query));
+    const saved = await attributeFilterOf(repository, "company", companies, query);
     const read = listRead(COMPANIES, query, COMPANY_FIELDS);
     if (query.stage !== undefined) await freshPlaces(db, member.workspaceId);
-    const { rows, ...next } = await companyPage(repository, read, signals, query.q);
+    const { rows, ...next } = await companyPage(repository, read, signals, query.q, saved);
     const own = read.wants("ownSignals") ? await ownSignalsOf(repository) : [];
     const items = read.trim(rows.map((row) => companySummary(row, own)));
     return c.json({ items, ...next }, 200);

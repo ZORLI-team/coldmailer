@@ -113,9 +113,12 @@ export async function companyPage(
   read: ListRead<string>,
   signals: SignalFilter = NO_SIGNAL_FILTER,
   search?: string,
+  /** The condition of a saved detail (CR-261). */
+  saved?: ReturnType<typeof and>,
 ): Promise<Page<ListedCompany, string>> {
   const wanted = and(
     signalFilterOf(signals),
+    saved,
     search === undefined ? undefined : await companySearch(workspace, search),
   );
   const { rows, ...next } = await readPage(workspace, companies, read, wanted);

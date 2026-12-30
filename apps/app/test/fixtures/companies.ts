@@ -47,6 +47,7 @@ export function preview(overrides: Record<string, unknown> = {}) {
       { index: 3, header: "Time zone", samples: ["Europe/London"] },
     ],
     mapping: { company_name: 0, domain: 1, email: 2, time_zone: 3 },
+    attributes: {},
     rows: 2,
     companies: 1,
     contacts: 1,

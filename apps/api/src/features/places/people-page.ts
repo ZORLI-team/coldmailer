@@ -33,6 +33,8 @@ export interface PeopleQuery {
   readonly companyId?: string | undefined;
   /** Part of a name, address or company. */
   readonly search?: string | undefined;
+  /** The condition of a saved detail (CR-261), which only people at a company hold. */
+  readonly saved?: ReturnType<typeof and>;
 }
 
 /** Everyone, newest first; the id is `ct_`, or `enr_` for someone enrolled by address. */
@@ -65,7 +67,7 @@ function atAnyOf(stage: SQLiteColumn, stages: readonly PersonStage[] | undefined
 
 async function contactPage(
   workspace: ScopedRepository,
-  { stages, companyId, search }: PeopleQuery,
+  { stages, companyId, search, saved }: PeopleQuery,
   { before, limit }: Part,
 ): Promise<Placed[]> {
   const place = personPlace();
@@ -77,6 +79,7 @@ async function contactPage(
         before === undefined ? undefined : lt(contacts.id, before),
         companyId === undefined ? undefined : eq(contacts.companyId, companyId),
         search === undefined ? undefined : await personSearch(workspace, search),
+        saved,
         atAnyOf(contacts.stage, stages),
       ),
       groupBy: [contacts.id],
@@ -121,8 +124,9 @@ export async function placedPage(
   const before = position === null ? undefined : String(position[0]);
   const strangersOnly = before?.startsWith(STRANGER) === true;
   const known = strangersOnly ? [] : await contactPage(workspace, query, { before, limit });
-  // Someone enrolled by address alone is at no company.
-  if (known.length === limit || query.companyId !== undefined) return known;
+  // Someone enrolled by address alone is at no company, and holds no attributes.
+  if (known.length === limit || query.companyId !== undefined || query.saved !== undefined)
+    return known;
   const strangers = await strangerPage(workspace, query, {
     before: strangersOnly ? before : undefined,
     limit: limit - known.length,

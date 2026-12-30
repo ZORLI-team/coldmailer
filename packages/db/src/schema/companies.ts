@@ -26,9 +26,11 @@ export type CompanySource = (typeof COMPANY_SOURCES)[number];
 /** A row an import left out: its number in the file (1 is the first data row) and why. */
 export interface ImportSkip {
   row: number;
-  /** `company` when the whole row was left out, `contact` when only its person was. */
-  part: "company" | "contact";
+  /** `company` when the whole row was left out, `contact` when only its person was, `attribute` when one value was (CR-261). */
+  part: "company" | "contact" | "attribute";
   reason: string;
+  /** The title of the attribute whose value was left out. */
+  attribute?: string;
 }
 
 export const companies = sqliteTable(

@@ -4,8 +4,8 @@
  * how many people are known there, where it came from and when it was
  * added (design/screens/Companies.dc.html), the way to import more, and a
  * link to the companies fit scoring rejected (CR-139), a filter by the site
- * signals their latest research saw or did not see (CR-141), and a search by
- * name or domain (CR-176).
+ * signals their latest research saw or did not see (CR-141), one by a saved
+ * detail (CR-261), and a search by name or domain (CR-176).
  * The stages are filters with their counts, in the address, so Home links
  * to one.
  */
@@ -14,6 +14,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
 import { CAMPAIGNS_LAUNCH } from "@ce/core/permissions";
 import { useHolds } from "../../lib/access.ts";
+import { AttributeFilter } from "../../components/attributes/attribute-filter.tsx";
+import { ANY_ATTRIBUTE, attributeQueryOf } from "../../components/attributes/filter-choice.ts";
 import { ListPage, ListToolbar } from "../../components/layout/list-page.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { useState } from "react";
@@ -71,12 +73,19 @@ function CompaniesScreen() {
   const stage = archived ? undefined : chosenStage;
   const [signals, setSignals] = useState<SignalChoice>(ANY_SIGNAL);
   const [search, setSearch] = useState("");
+  const [saved, setSaved] = useState(ANY_ATTRIBUTE);
+  const detailed = saved.attribute !== null;
   const filtered = signals.signal !== null || signals.withoutSignal !== null;
-  const pages = useCompanyPages({ archived, signals, search, stage, importId });
+  const pages = useCompanyPages({ archived, signals, search, saved, stage, importId });
   const none = pages.items.length === 0;
   // Only the stages have counts, and nothing else may narrow the list then.
   const counted =
-    counts !== undefined && !archived && !filtered && search === "" && importId === undefined;
+    counts !== undefined &&
+    !archived &&
+    !filtered &&
+    !detailed &&
+    search === "" &&
+    importId === undefined;
   const total = !counted ? undefined : stage === undefined ? everyone(counts) : counts[stage];
   let body;
   if (pages.isPending) body = <Loading shape="list" label={cow("companies.loading")} />;
@@ -86,6 +95,13 @@ function CompaniesScreen() {
       <EmptyState
         title={cow("companies.search.emptyTitle", { search })}
         text={cow("companies.search.emptyText")}
+      />
+    );
+  else if (none && detailed)
+    body = (
+      <EmptyState
+        title={cow("companies.saved.emptyTitle")}
+        text={cow("companies.saved.emptyText")}
       />
     );
   else if (none && importId !== undefined && !archived)
@@ -128,7 +144,7 @@ function CompaniesScreen() {
   else
     body = (
       <CompanyRows
-        key={`${String(archived)}:${signals.signal ?? ""}:${signals.withoutSignal ?? ""}:${search}:${stage ?? ""}:${importId ?? ""}`}
+        key={`${String(archived)}:${signals.signal ?? ""}:${signals.withoutSignal ?? ""}:${search}:${stage ?? ""}:${importId ?? ""}:${JSON.stringify(attributeQueryOf(saved))}`}
         pages={pages}
         archived={archived}
         total={total}
@@ -171,6 +187,7 @@ function CompaniesScreen() {
         <div className="ce-companies__filters">
           <CompanySearch onSearch={setSearch} />
           <SignalFilter value={signals} onChange={setSignals} />
+          <AttributeFilter target="company" value={saved} onChange={setSaved} />
           <ShowArchived archived={archived} onChange={setArchived} />
         </div>
       </ListToolbar>

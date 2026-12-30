@@ -21,6 +21,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { IMPORT_PROGRESS_REFRESH_SECONDS } from "@ce/core/constants";
 import { MS_PER_SECOND } from "@ce/core/time";
+import {
+  ANY_ATTRIBUTE,
+  attributeQueryOf,
+  type AttributeChoice,
+} from "../../components/attributes/filter-choice.ts";
 import type { CompanyStage } from "../../components/places/stages.ts";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
 import { useEveryPage } from "../../lib/every-page.ts";
@@ -36,6 +41,7 @@ export type ImportPreview = Schemas.ImportPreview;
 export type ImportResult = Schemas.Import;
 export type ImportSkip = Schemas.ImportSkip;
 export type ImportMapping = Schemas.ImportMapping;
+export type ImportAttributes = Schemas.ImportAttributes;
 export type ImportField = keyof ImportMapping;
 
 export type SiteSignal = Schemas.SiteSignal;
@@ -56,6 +62,8 @@ export interface CompanyFilter {
   readonly archived?: boolean;
   readonly signals?: SignalChoice;
   readonly search?: string;
+  /** Only those with a saved detail (CR-261). */
+  readonly saved?: AttributeChoice;
   readonly stage?: CompanyStage | undefined;
   /** Only what this import added (CR-247). */
   readonly importId?: string | undefined;
@@ -66,6 +74,7 @@ export function useCompanyPages({
   archived = false,
   signals = ANY_SIGNAL,
   search = "",
+  saved = ANY_ATTRIBUTE,
   stage,
   importId,
 }: CompanyFilter) {
@@ -75,6 +84,7 @@ export function useCompanyPages({
     ...(signals.signal === null ? {} : { signal: signals.signal }),
     ...(signals.withoutSignal === null ? {} : { withoutSignal: signals.withoutSignal }),
     ...(search === "" ? {} : { q: search }),
+    ...attributeQueryOf(saved),
     ...(stage === undefined ? {} : { stage }),
     ...(importId === undefined ? {} : { importId }),
   };

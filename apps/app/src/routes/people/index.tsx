@@ -7,6 +7,9 @@
 import { Button, EmptyState, Loading } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { APP_ROUTES } from "@ce/core/app-routes";
+import { useState } from "react";
+import { AttributeFilter } from "../../components/attributes/attribute-filter.tsx";
+import { ANY_ATTRIBUTE, type AttributeChoice } from "../../components/attributes/filter-choice.ts";
 import { ListPage, ListToolbar } from "../../components/layout/list-page.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { NextPageButton } from "../../components/next-page-button.tsx";
@@ -25,7 +28,7 @@ export const Route = createFileRoute("/people/")({
   component: PeopleScreen,
 });
 
-function Nobody({ search }: { search: PeopleSearch }) {
+function Nobody({ search, detailed }: { search: PeopleSearch; detailed: boolean }) {
   const all = (
     <Button asChild>
       <Link to={APP_ROUTES.people}>{pew("people.showAll")}</Link>
@@ -47,15 +50,27 @@ function Nobody({ search }: { search: PeopleSearch }) {
         action={all}
       />
     );
+  if (detailed)
+    return (
+      <EmptyState title={pew("people.emptyDetailTitle")} text={pew("people.emptyDetailText")} />
+    );
   return <EmptyState title={pew("people.emptyTitle")} text={pew("people.emptyText")} />;
 }
 
-function People({ search, total }: { search: PeopleSearch; total: number | undefined }) {
-  const pages = usePeoplePages(search);
+function People({
+  search,
+  saved,
+  total,
+}: {
+  search: PeopleSearch;
+  saved: AttributeChoice;
+  total: number | undefined;
+}) {
+  const pages = usePeoplePages(search, saved);
   if (pages.isPending) return <Loading shape="list" label={pew("people.loading")} />;
   if (pages.data === undefined) return <ApiProblem area="companies" error={pages.error} />;
   const { items } = pages;
-  if (items.length === 0) return <Nobody search={search} />;
+  if (items.length === 0) return <Nobody search={search} detailed={saved.attribute !== null} />;
   return (
     <PeopleTable
       people={items}
@@ -76,9 +91,10 @@ function PeopleScreen() {
   const counts = usePlaceCounts().data?.people;
   const go = (to: PeopleSearch) => void navigate({ to: APP_ROUTES.people, search: to });
   const { stage, q } = search;
-  // A search has no count of its own.
+  const [saved, setSaved] = useState(ANY_ATTRIBUTE);
+  // A search or a saved detail has no count of its own.
   const total =
-    counts === undefined || q !== undefined
+    counts === undefined || q !== undefined || saved.attribute !== null
       ? undefined
       : stage === undefined
         ? everyone(counts)
@@ -105,8 +121,9 @@ function PeopleScreen() {
             go({ stage, q: text === "" ? undefined : text });
           }}
         />
+        <AttributeFilter target="contact" value={saved} onChange={setSaved} />
       </ListToolbar>
-      <People search={search} total={total} />
+      <People search={search} saved={saved} total={total} />
     </ListPage>
   );
 }

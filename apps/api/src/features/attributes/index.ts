@@ -9,8 +9,11 @@
  * - `accountAttributes` adds them to a company's account (CR-124).
  */
 export { accountAttributes } from "./account.ts";
+export { valueOfCell } from "./cells.ts";
 export { ATTRIBUTE_ERRORS } from "./errors.ts";
+export { attributeFilterOf, attributeQuery, type AttributeQuery } from "./filter.ts";
 export { attributeRoutes } from "./http/index.ts";
 export { accountAttributesSchema } from "./http/schemas.ts";
 export { attributeSource, attributesLayerOf, type AttributeRecords } from "./source.ts";
+export { definitionsOf, type DefinitionRow } from "./store.ts";
 export { checkValue, choicesProblem, isAttributeKey, valueText } from "./validate.ts";

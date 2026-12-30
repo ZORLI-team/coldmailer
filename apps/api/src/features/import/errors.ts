@@ -31,6 +31,12 @@ export const IMPORT_ERRORS = Object.freeze({
     status: 422,
     description: "The mapping names a column the file does not have, or one column for two fields.",
   }),
+  unknownAttribute: defineErrorCode("import.unknown_attribute", {
+    kind: "permanent",
+    status: 422,
+    description:
+      "The attributes name one that is not in use for companies or people in this workspace (CR-261).",
+  }),
   companyNotFound: defineErrorCode("company.not_found", {
     kind: "permanent",
     status: 404,

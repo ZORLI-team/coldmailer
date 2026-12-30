@@ -2655,6 +2655,7 @@ export type ImportPreview = {
     samples: string[];
   }[];
   mapping: ImportMapping;
+  attributes: ImportAttributes;
   rows: number;
   /** New companies the import would add. */
   companies: number;
@@ -2681,11 +2682,16 @@ export type ImportMapping = {
   time_zone?: number;
 };
 
+/** Which column feeds each attribute of a company or a contact (CR-261), by the attribute's id. Without it, columns no field takes are matched to attributes whose key or title is their header; `{}` imports none. Values are saved for the companies and people the import adds. */
+export type ImportAttributes = {
+  [key: string]: number;
+};
+
 export type ImportSkip = {
   /** 1 is the first row after the header. */
   row: number;
-  /** `company`: the whole row was left out; `contact`: only its person was. */
-  part: "company" | "contact";
+  /** `company`: the whole row was left out; `contact`: only its person was; `attribute`: only one value was, as it does not fit its attribute's type. */
+  part: "company" | "contact" | "attribute";
   reason:
     | "missing_domain"
     | "invalid_domain"
@@ -2697,7 +2703,10 @@ export type ImportSkip = {
     | "already_in_workspace"
     | "suppressed"
     | "do_not_contact"
-    | "company_archived";
+    | "company_archived"
+    | "value_does_not_fit";
+  /** The title of the attribute whose value was left out. */
+  attribute?: string;
 };
 
 export type ImportInput =
@@ -2707,6 +2716,7 @@ export type ImportInput =
       csv: string;
       fileName?: string | null;
       mapping?: ImportMapping;
+      attributes?: ImportAttributes;
     }
   | {
       source: "domains";
