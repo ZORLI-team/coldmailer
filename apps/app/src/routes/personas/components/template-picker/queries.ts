@@ -1,7 +1,7 @@
 /**
  * The persona template library's data (F-035, CR-070): the persona templates
  * every workspace may start from, one industry's playbook or all of them,
- * read while the picker is open (the last list stays while another
+ * and those for one goal (CR-255), read while the picker is open (the last list stays while another
  * industry loads); and starting one, which copies it into
  * the workspace as the member's own personal persona.
  */
@@ -11,10 +11,15 @@ import { keepPreviousData, useQueryClient } from "@tanstack/react-query";
 
 export type PersonaTemplate = Schemas.PersonaTemplate;
 
-export function usePersonaTemplates(industry: string | null) {
+export function usePersonaTemplates(industry: string | null, goal: string | null) {
   const chosen = useSaaSWorkspaces().currentWorkspace !== null;
   return useListLibraryPersonas(
-    { query: industry === null ? {} : { industry } },
+    {
+      query: {
+        ...(industry === null ? {} : { industry }),
+        ...(goal === null ? {} : { goal }),
+      },
+    },
     { enabled: chosen, placeholderData: keepPreviousData },
   );
 }

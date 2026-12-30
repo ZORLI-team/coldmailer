@@ -24,12 +24,14 @@
  *    after which first emails are asked for; thin research is flagged for
  *    review (AC-F037-4).
  */
-import { RESEARCH_COMPANY } from "@ce/core/tasks";
+import { RESEARCH_COMPANY, type Kept } from "@ce/core/tasks";
 import { companies, eq, personaVersions, and } from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
 import { findContactsInRun } from "../../features/contacts/index.ts";
 import { scoreFit } from "../../features/fit/index.ts";
 import { agentsDo } from "../../features/tasks/replies/setting.ts";
+import { personaOf } from "../../features/tasks/research/asks.ts";
+import { keepsOf, saveKept } from "../../features/tasks/research/keeps.ts";
 import { handOverStep, readAnswersStep } from "./agent-steps.ts";
 import { researchEvent } from "./events.ts";
 import { readSite } from "./fetch/fetcher.ts";
@@ -97,6 +99,19 @@ export const scoreFitStep = guarded("score fit", async (context, state) => {
   return { kind: "continue", state };
 });
 
+/** Saves what the goal asks to keep about the company and the people just found (CR-255). */
+async function keepAnswers({ research, params }: StepContext, kept: readonly Kept[]) {
+  if (kept.length === 0) return;
+  const { runtime, logger } = research;
+  const { workspaceId, companyId, actor } = params;
+  const repository = runtime.db.forWorkspace(workspaceId);
+  const persona = await personaOf(repository, params);
+  if (persona === null) return;
+  const keeps = await keepsOf(research, workspaceId, persona);
+  const context = { db: runtime.db, workspaceId, logger, now: runtime.now };
+  await saveKept(context, { companyId, actor: actor ?? "system" }, keeps, kept);
+}
+
 export const findContactsStep = guarded("find contacts", async (context, state) => {
   await findContactsInRun(
     context.research,
@@ -105,6 +120,7 @@ export const findContactsStep = guarded("find contacts", async (context, state) 
     { named: state.agent?.people ?? [], fromTools: state.agent?.toolPeople ?? [] },
     state.agent?.timeZone ?? null,
   );
+  await keepAnswers(context, state.agent?.kept ?? []);
   return { kind: "continue", state };
 });
 

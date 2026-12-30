@@ -10,13 +10,7 @@
  * workspace defined (CR-180) is marked with its name. An offer that wants
  * something other than a sale (CR-254) changes the rules that speak of one.
  */
-import {
-  aimLines,
-  DEFAULT_OFFER_GOAL,
-  GOAL_WORDS,
-  PLAIN_AIM,
-  type OfferGoal,
-} from "@ce/core/offers";
+import { aimLines, PLAIN_AIM, type OfferAim } from "@ce/core/offers";
 import { quoteUntrusted, UNTRUSTED_TEXT_RULE } from "@ce/core/untrusted";
 import { slotsOf } from "@ce/core/templates";
 import type { AttributeItem, AttributesLayer } from "../drafting/index.ts";
@@ -40,20 +34,18 @@ export const ANGLE_RULES: readonly string[] = [
 ];
 
 /** The rules that speak of a sale, as they read when we want something else (CR-254), by their place. */
-const NOT_A_SALE: Readonly<Record<number, (goal: OfferGoal) => string>> = {
-  0: (goal) =>
-    `You write the angle of a first email to one person at one company, for a colleague to review. This is not a sales email: we want ${GOAL_WORDS[goal].want}. Never pitch the product to them as a buyer. Where the form or the guide speaks of the offer's use for them, write what they or their audience gain by it (use_case) and why it matters to them (pain).`,
+const NOT_A_SALE: Readonly<Record<number, (want: string) => string>> = {
+  0: (want) =>
+    `You write the angle of a first email to one person at one company, for a colleague to review. This is not a sales email: we want ${want}. Never pitch the product to them as a buyer. Where the form or the guide speaks of the offer's use for them, write what they or their audience gain by it (use_case) and why it matters to them (pain).`,
   3: () =>
     "Open the email with that reason: one thing you saw in their work, in your own plain words, that shows why this fits them. Then say what we ask, plainly and early, and what they get for it if the offer's facts say so. Use one or two facts in the whole email, not all you know. If the company's name could be swapped for another's and the email still read true, it is not ready.",
   6: () =>
     "Do not write every email to one pattern. Choose the shape that fits the reason: what you saw, why the two of us fit, the question; or the question first, then why you ask them. Ask for one thing only, in words that leave them free to refuse, and end so that a no is easy to say.",
 };
 
-/** What a first email for this goal keeps to. */
-export const angleRules = (goal: OfferGoal): readonly string[] =>
-  goal === DEFAULT_OFFER_GOAL
-    ? ANGLE_RULES
-    : ANGLE_RULES.map((rule, at) => NOT_A_SALE[at]?.(goal) ?? rule);
+/** What a first email for this aim keeps to. */
+export const angleRules = ({ sells, want }: Pick<OfferAim, "sells" | "want">): readonly string[] =>
+  sells ? ANGLE_RULES : ANGLE_RULES.map((rule, at) => NOT_A_SALE[at]?.(want) ?? rule);
 
 /** `E1: ...`, `E1 (site signal: Takes bookings online, in the page's code): ...`, or an own signal's. */
 function evidenceLine(item: AngleEvidence): string {
@@ -115,14 +107,13 @@ function templateLines(context: AngleContext): string[] {
 export function angleMaterial(context: AngleContext): string {
   const { persona, offer, company, contact } = context;
   const aim = offer?.aim ?? PLAIN_AIM;
-  const sells = aim.goal === DEFAULT_OFFER_GOAL;
   return [
-    angleRules(aim.goal).join("\n"),
+    angleRules(aim).join("\n"),
     "Write the angle of a first email to the person below.",
     [
       `The persona: ${persona.name}.`,
-      listed(sells ? "Problems our offer solves" : "Why it matters to them", persona.pains),
-      listed(sells ? "Buying signals" : "Signs that they fit", persona.signals),
+      listed(aim.sells ? "Problems our offer solves" : "Why it matters to them", persona.pains),
+      listed(aim.sells ? "Buying signals" : "Signs that they fit", persona.signals),
     ]
       .filter((line) => line !== null)
       .join("\n"),

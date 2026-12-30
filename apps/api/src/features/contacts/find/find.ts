@@ -74,7 +74,8 @@ function namedOn(named: readonly NamedPerson[], domain: string): ReadPage[] {
     if (page === null) return [];
     const own = address === null ? null : normalizeAddress(address);
     const theirs = own !== null && own.endsWith(`@${domain}`) && !isSharedAddress(own) ? own : null;
-    return [{ url: page, reading: { people: [{ name, title, address: theirs }], addresses: [] } }];
+    const reading = { people: [{ name, title, address: theirs }], addresses: [] };
+    return [{ url: page, reading, named: true }];
   });
 }
 
@@ -100,7 +101,7 @@ const nameKey = (name: string) => name.toLowerCase();
 function toolPage(people: readonly ToolPerson[]): ReadPage[] {
   if (people.length === 0) return [];
   const shown = people.map(({ name, title }) => ({ name, title, address: null }));
-  return [{ url: null, reading: { people: shown, addresses: [] } }];
+  return [{ url: null, reading: { people: shown, addresses: [] }, named: true }];
 }
 
 /** Those whose address is their own and at the company, by name. */
@@ -228,6 +229,7 @@ export async function findContacts(
     ...(await newTargets(runtime.db, domain, withTools, known, sources, {
       titles: version.titles.values,
       seniority: version.seniority.values,
+      untitled: version.untitled ?? false,
     })),
     ...knownTargets(domain, withTools, known, sources),
   ];

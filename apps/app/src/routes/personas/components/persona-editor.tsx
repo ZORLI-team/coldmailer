@@ -149,6 +149,15 @@ export function PersonaEditor(props: PersonaEditorProps) {
       </div>
       <div className="ce-persona__parts" hidden={section === "signals"}>
         {lines("titles")}
+        {draft.untitled === undefined ? null : (
+          <CheckboxField
+            label={pew("personas.untitled")}
+            checked={draft.untitled}
+            onCheckedChange={(checked) => {
+              change({ untitled: checked === true });
+            }}
+          />
+        )}
         <SeniorityField
           value={draft.seniority}
           onChange={(seniority) => {

@@ -1,6 +1,7 @@
 /** The offer screens' answers in jsdom: the demo's InvoiceBot at version 2 with one approved answer. */
 import { MS_PER_DAY } from "@ce/core/time";
 import { API, json, readyRoutes, type Routes } from "./fake-api.ts";
+import { goalRoutes } from "./goals.ts";
 
 export const OFFER_ID = "ofr_01JD0000000000000000000001";
 export const OFFER = `GET ${API}/v1/offers/${OFFER_ID}`;
@@ -66,6 +67,7 @@ export function summary(overrides: Record<string, unknown> = {}) {
 export function offerRoutes(extra: Routes = {}): Routes {
   return {
     ...readyRoutes(),
+    ...goalRoutes(),
     [LIST]: () => json(200, { items: [summary()], next: null, nextCursor: null }),
     [OFFER]: () => json(200, offer()),
     [VERSION_1]: () =>

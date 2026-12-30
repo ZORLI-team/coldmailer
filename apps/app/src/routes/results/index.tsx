@@ -2,7 +2,7 @@
  * `/results` (F-043; design/screens/Results.dc.html): what the sends of one
  * campaign (or every one) got over the last 30 or 90 days, measured by
  * replies, never opens: the totals, the days and the way from first email to
- * meeting as charts (CR-206), the reply rate by persona, then by
+ * meeting as charts (CR-206), the reply rate by persona, what came of it by goal (CR-255), then by
  * angle, by why it was written then (CR-189), by subject line (CR-163), by step (which step got the reply), by mailbox, and the share of
  * drafts each agent wrote that people sent without edits. Every number
  * opens the threads it counts (AC-F043-3). The address bar holds the
@@ -22,8 +22,9 @@ import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { RateTable } from "./components/rate-table.tsx";
 import { useResultsStyles } from "../../styles/screens/results.ts";
 import { Trend } from "./components/trend.tsx";
+import { WinTable } from "./components/win-table.tsx";
 import { Summary } from "./components/summary.tsx";
-import { countOf } from "./components/format.ts";
+import { countOf, shareOf } from "./components/format.ts";
 import { rsw } from "./components/messages.ts";
 import { useCampaignChoices, useResults, type Period, type Results } from "./queries.ts";
 
@@ -81,6 +82,17 @@ function Breakdown({ results, period }: { results: Results; period: Period }) {
             )}
           </div>
         </>
+      )}
+      {results.byWin.length === 0 ? null : (
+        <Section id="results-wins" title={rsw("results.wins.title")}>
+          <WinTable wins={results.byWin} />
+          <p className="ce-results__muted ui-small">
+            {rsw("results.wins.note", {
+              share: shareOf(results.totals.wins, results.totals.contacted),
+              contacted: results.totals.contacted,
+            })}
+          </p>
+        </Section>
       )}
       {results.byAngle.length === 0 ? null : (
         <Section id="results-angle" title={rsw("results.angle.title")}>

@@ -1,5 +1,6 @@
 /** An earlier version of an offer, read only (AC-F033-1). */
 import type { ReactNode } from "react";
+import { useGoal } from "../../../components/goals/queries.ts";
 import { ofw } from "./messages.ts";
 import type { Offer } from "../queries.ts";
 
@@ -25,6 +26,7 @@ function Lines({ values }: { values: readonly string[] }) {
 }
 
 export function OfferView({ offer }: { offer: Offer }) {
+  const { goal } = useGoal(offer.goal);
   return (
     <div className="ce-offer__view">
       <Part label={ofw("offers.editor.oneLiner")}>
@@ -34,7 +36,7 @@ export function OfferView({ offer }: { offer: Offer }) {
         <p className="ui-body">{offer.productUrl ?? ofw("offers.view.none")}</p>
       </Part>
       <Part label={ofw("offers.goal.label")}>
-        <p className="ui-body">{ofw(`offers.goal.${offer.goal}`)}</p>
+        <p className="ui-body">{goal?.name ?? offer.goal}</p>
       </Part>
       {offer.ask === null ? null : (
         <Part label={ofw("offers.ask.label")}>

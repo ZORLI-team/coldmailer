@@ -24,68 +24,12 @@ import {
   type ScopedRepository,
 } from "@ce/db";
 import { PERSON_WRITER } from "../approval/store.ts";
-import { byDay, periodStart, type DayCounts } from "./days.ts";
+import type { ModelGroup, RateGroup, Rates, ResultsQuery, ResultsView } from "./answer.ts";
+import { byDay, periodStart } from "./days.ts";
 import { busyDomains } from "./domains.ts";
 import { ALL_CAMPAIGNS, NO_CAMPAIGN, dayOf, type ResultDimension } from "./keys.ts";
 import { topSubjects } from "./subjects.ts";
-
-export interface ResultsQuery {
-  /** A `cmp_` id, or null for every campaign. */
-  campaignId: string | null;
-  days: number;
-  now: number;
-}
-
-export interface Rates {
-  sent: number;
-  /** People whose first email went in the period: what a reply rate divides by (CR-139). */
-  contacted: number;
-  replied: number;
-  positive: number;
-  unsubscribed: number;
-  /** People an email to whom failed for good (CR-163). */
-  bounced: number;
-  /** People with a meeting booked by them, or by a colleague of theirs (CR-158). */
-  meetings: number;
-}
-
-export interface RateGroup extends Rates {
-  key: string;
-  label: string;
-}
-
-export interface ModelGroup {
-  key: string;
-  kind: "reply" | "first_email";
-  model: string;
-  /** Who wrote them, for people: the agent's name, or the model's for old drafts. */
-  label: string;
-  drafts: number;
-  unedited: number;
-}
-
-export interface ResultsView {
-  campaignId: string | null;
-  days: number;
-  from: string;
-  to: string;
-  partial: boolean;
-  totals: Rates;
-  /** Every day of the period, oldest first (CR-206). */
-  byDay: DayCounts[];
-  byPersona: RateGroup[];
-  byAngle: RateGroup[];
-  /** By why each first email was written when it was (CR-189). */
-  byWhyNow: RateGroup[];
-  /** The subject lines most people were contacted with, RESULTS_SUBJECTS_MAX at most (CR-163). */
-  bySubject: RateGroup[];
-  byStep: RateGroup[];
-  byMailbox: RateGroup[];
-  byModel: ModelGroup[];
-  /** Each campaign's own totals, most sent first; empty when one campaign is asked for (CR-150). */
-  byCampaign: RateGroup[];
-  busyDomains: { domain: string; sent: number; limit: number }[];
-}
+import { winsIn } from "./wins.ts";
 
 interface Summed extends Rates {
   key: string;
@@ -235,7 +179,10 @@ export async function resultsView(
   workspace: ScopedRepository,
   query: ResultsQuery,
 ): Promise<ResultsView> {
-  const { summed, partial } = await summedGroups(workspace, query);
+  const [{ summed, partial }, won] = await Promise.all([
+    summedGroups(workspace, query),
+    winsIn(workspace, query),
+  ]);
   const groupsOf = (dimension: ResultDimension) => [...(summed.get(dimension)?.values() ?? [])];
   const names = await namesOf(
     workspace,
@@ -251,8 +198,8 @@ export async function resultsView(
     from: periodStart(query.now, query.days),
     to: dayOf(query.now),
     partial,
-    totals:
-      total === undefined
+    totals: {
+      ...(total === undefined
         ? {
             sent: 0,
             contacted: 0,
@@ -262,9 +209,13 @@ export async function resultsView(
             bounced: 0,
             meetings: 0,
           }
-        : rates(total),
+        : rates(total)),
+      wins: won.total,
+    },
     byDay: await byDay(workspace, query),
-    byPersona: named("persona", (group) => names.get(group.key) ?? group.key).sort(bySent),
+    byPersona: named("persona", (group) => names.get(group.key) ?? group.key)
+      .sort(bySent)
+      .map((group) => ({ ...group, wins: won.byPersona.get(group.key) ?? 0 })),
     byAngle: named("angle", (group) => group.label ?? group.key).sort(bySent),
     byWhyNow: named("why_now", (group) => whyNowLabel(group.key)).sort(bySent),
     bySubject: await topSubjects(
@@ -289,7 +240,10 @@ export async function resultsView(
         } satisfies ModelGroup;
       })
       .sort((a, b) => b.drafts - a.drafts || a.key.localeCompare(b.key)),
-    byCampaign: query.campaignId === null ? await campaignTotals(workspace, query) : [],
+    byCampaign: (query.campaignId === null ? await campaignTotals(workspace, query) : []).map(
+      (group) => ({ ...group, wins: won.byCampaign.get(group.key) ?? 0 }),
+    ),
+    byWin: won.byWin,
     busyDomains: await busyDomains(workspace, dayOf(query.now)),
   };
 }

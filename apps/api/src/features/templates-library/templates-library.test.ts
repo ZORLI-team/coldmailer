@@ -75,6 +75,7 @@ describe("template library", () => {
           name: PERSONA_TEMPLATE.name,
           description: PERSONA_TEMPLATE.description,
           industry: PERSONA_TEMPLATE.industry,
+          goal: null,
           persona: COPIED_PERSONA,
         },
       ],

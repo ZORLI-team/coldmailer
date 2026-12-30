@@ -77,6 +77,7 @@ function versionRow(personaId: string, version: number, content: PersonaContent,
             why: content.siteSignals.why,
           },
     mustHaves: content.mustHaves === undefined ? null : listOf(content.mustHaves),
+    untitled: content.untitled ?? null,
     savedBy: actor,
   };
 }
@@ -100,18 +101,19 @@ async function assertOffer(db: Database, workspaceId: Id<"ws">, offerId: string 
     throw new AppError(PERSONA_ERRORS.offerNotFound, { details: { offerId } });
 }
 
-/** The content with what it leaves out from the version before: the site signal rules (CR-141) and must-haves (CR-185). */
+/** The content with what it leaves out from the version before: the site signal rules (CR-141), must-haves (CR-185) and people without a title (CR-255). */
 async function withLeftOut(
   workspace: ScopedRepository,
   current: PersonaRow,
   content: PersonaContent,
 ): Promise<PersonaContent> {
-  if (content.siteSignals !== undefined && content.mustHaves !== undefined) return content;
   const previous = await versionOf(workspace, current.id, current.version);
   const siteSignals = content.siteSignals ?? previous?.siteSignals ?? undefined;
   const mustHaves = content.mustHaves ?? previous?.mustHaves ?? undefined;
+  const untitled = content.untitled ?? previous?.untitled ?? undefined;
   return {
     ...content,
+    ...(untitled === undefined ? {} : { untitled }),
     ...(siteSignals === undefined ? {} : { siteSignals }),
     ...(mustHaves === undefined ? {} : { mustHaves }),
   };

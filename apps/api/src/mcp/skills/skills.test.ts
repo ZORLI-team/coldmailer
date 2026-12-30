@@ -125,7 +125,7 @@ describe("what the skill says", () => {
     const [entry] = await listed(api, t.memberToken);
     if (entry === undefined) throw new Error("no skill");
     const text = (await load(api, t.memberToken, entry))["SKILL.md"] ?? "";
-    expect(text).toContain("a partnership with them, not a sale (`partner`)");
+    expect(text).toContain("a partnership with them, not a sale (goal `partner`)");
     for (const words of [aim.ask, "A page about you", "White-label use"])
       expect(text).toContain(words);
     expect(text).not.toContain("that could buy");

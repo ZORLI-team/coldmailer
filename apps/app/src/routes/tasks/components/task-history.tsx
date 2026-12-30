@@ -20,6 +20,7 @@ const REASONS: Readonly<Record<string, TasksWord>> = {
   they_answered: "history.they_answered",
   researched_again: "history.researched_again",
   asked_again: "history.asked_again",
+  not_needed: "history.not_needed",
   no_more_mail: "history.no_more_mail",
 };
 

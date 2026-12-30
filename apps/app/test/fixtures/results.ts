@@ -31,7 +31,24 @@ export function results(overrides: Record<string, unknown> = {}) {
       unsubscribed: 6,
       bounced: 3,
       meetings: 14,
+      wins: 4,
     },
+    byWin: [
+      {
+        goal: "partner",
+        goalName: "Partnership",
+        win: "agreed",
+        label: "Agreed to partner",
+        count: 3,
+      },
+      {
+        goal: "mention",
+        goalName: "Mention or link",
+        win: "live",
+        label: "The mention is live",
+        count: 2,
+      },
+    ],
     byPersona: [
       {
         key: PERSONA_ID,
@@ -43,6 +60,7 @@ export function results(overrides: Record<string, unknown> = {}) {
         unsubscribed: 6,
         bounced: 3,
         meetings: 14,
+        wins: 4,
       },
     ],
     byWhyNow: [

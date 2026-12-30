@@ -33,6 +33,7 @@ const PRODUCT_WORK = [
   "nudge_quiet",
   "research_company",
   "write_first_email",
+  "check_win",
 ] as const;
 
 /** Work the product hands to agents says what happens without them; other types are added by hand. */

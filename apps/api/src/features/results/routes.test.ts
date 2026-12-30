@@ -35,6 +35,7 @@ interface Group {
   positive: number;
   unsubscribed: number;
   meetings: number;
+  wins?: number;
 }
 interface Results {
   totals: Omit<Group, "key" | "label">;
@@ -86,15 +87,9 @@ describe("/v1/results", () => {
   it("AC-F043-1 rates are counted from the send and reply events, per persona, angle, step and mailbox", async () => {
     const setUp = await enrolledInCampaign();
     const threadId = newId("thr");
-    expect((await resultsOf(setUp.as)).totals).toEqual({
-      sent: 0,
-      contacted: 0,
-      replied: 0,
-      positive: 0,
-      unsubscribed: 0,
-      bounced: 0,
-      meetings: 0,
-    });
+    const none = { unsubscribed: 0, bounced: 0, meetings: 0 };
+    const nothing = { sent: 0, contacted: 0, replied: 0, positive: 0, ...none, wins: 0 };
+    expect((await resultsOf(setUp.as)).totals).toEqual(nothing);
     await stepSent(setUp.workspaceId, { ...setUp, position: 1, threadId });
     clock.advance(3 * 24 * 60 * 60 * 1000);
     await stepSent(setUp.workspaceId, { ...setUp, position: 2, threadId });
@@ -102,11 +97,11 @@ describe("/v1/results", () => {
 
     const results = await resultsOf(setUp.as);
     // Two emails to one person: the reply rate divides by the person (CR-139).
-    const none = { unsubscribed: 0, bounced: 0, meetings: 0 };
     const counts = { sent: 2, contacted: 1, replied: 1, positive: 1, ...none };
-    expect(results.totals).toEqual(counts);
+    const won = { ...counts, wins: 0 };
+    expect(results.totals).toEqual(won);
     expect(results.byPersona).toEqual([
-      { key: setUp.persona.id, label: expect.any(String) as string, ...counts },
+      { key: setUp.persona.id, label: expect.any(String) as string, ...won },
     ]);
     expect(results.byAngle).toEqual([{ key: USE_CASE.toLowerCase(), label: USE_CASE, ...counts }]);
     expect(results.byStep).toEqual([
@@ -123,11 +118,11 @@ describe("/v1/results", () => {
     expect(results.partial).toBe(false);
     // CR-150: every campaign's own totals in the same answer, and none when one is asked for.
     expect(results.byCampaign).toEqual([
-      { key: setUp.campaign.id, label: expect.any(String) as string, ...counts },
+      { key: setUp.campaign.id, label: expect.any(String) as string, ...won },
     ]);
     expect((await resultsOf(setUp.as, `?campaignId=${setUp.campaign.id}`)).byCampaign).toEqual([]);
     // One campaign, or another one that sent nothing.
-    expect((await resultsOf(setUp.as, `?campaignId=${setUp.campaign.id}`)).totals).toEqual(counts);
+    expect((await resultsOf(setUp.as, `?campaignId=${setUp.campaign.id}`)).totals).toEqual(won);
     expect((await resultsOf(setUp.as, `?campaignId=${newId("cmp")}`)).totals.sent).toBe(0);
   });
 
@@ -158,6 +153,7 @@ describe("/v1/results", () => {
       "replied",
       "sent",
       "unsubscribed",
+      "wins",
     ]);
     expect(JSON.stringify(results)).not.toMatch(/open|click/i);
   });
@@ -219,6 +215,7 @@ describe("/v1/results", () => {
       unsubscribed: 1,
       bounced: 0,
       meetings: 0,
+      wins: 0,
     });
   });
 

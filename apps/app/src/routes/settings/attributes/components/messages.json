@@ -22,6 +22,7 @@
   "attributes.type.text": "Text",
   "attributes.type.number": "Number",
   "attributes.type.yes_no": "Yes or no",
+  "attributes.type.link": "Link",
   "attributes.type.choice": "One of: {choices}",
   "attributes.edit": "Edit",
   "attributes.editLabel": "Edit {title}",

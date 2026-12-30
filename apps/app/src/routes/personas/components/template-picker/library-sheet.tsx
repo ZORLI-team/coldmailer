@@ -47,6 +47,10 @@ export interface LibrarySheetProps<Item extends LibraryTemplate> {
   templates: LibraryList<Item>;
   industry: string | null;
   onIndustry: (industry: string | null) => void;
+  /** What else to choose by, above the industry. */
+  filters?: ReactNode;
+  /** A word shown on the template, such as the goal it is for. */
+  badge?: (item: Item) => string | null;
   /** One line on what the template holds. */
   summary: (item: Item) => ReactNode;
   starting: boolean;
@@ -73,11 +77,13 @@ export function LibrarySheet<Item extends LibraryTemplate>(props: LibrarySheetPr
           <li key={item.id} className="ce-app-settings__row" aria-label={item.name}>
             <span className="ce-app-settings__text">
               <span className="ce-app-settings__title">{item.name}</span>
-              {item.industry === null ? null : (
-                <span>
-                  <StatusChip quiet>{item.industry}</StatusChip>
-                </span>
-              )}
+              {[props.badge?.(item) ?? null, item.industry]
+                .filter((word) => word !== null)
+                .map((word) => (
+                  <span key={word}>
+                    <StatusChip quiet>{word}</StatusChip>
+                  </span>
+                ))}
               {item.description === null ? null : (
                 <span className="ui-small">{item.description}</span>
               )}
@@ -113,6 +119,7 @@ export function LibrarySheet<Item extends LibraryTemplate>(props: LibrarySheetPr
         }
       >
         <div className="ce-app-form">
+          {props.filters}
           {industries.length === 0 ? null : (
             <Field label={pew("templates.industry")}>
               {(wiring) => (

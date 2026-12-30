@@ -10,7 +10,9 @@ import {
   usePreviewImport,
   useGetImport,
   useListImports,
+  useRecordWin,
   useRunImport,
+  useUndoWin,
   useUpdateContact,
   type ApiError,
   type Schemas,
@@ -21,11 +23,14 @@ import { IMPORT_PROGRESS_REFRESH_SECONDS } from "@ce/core/constants";
 import { MS_PER_SECOND } from "@ce/core/time";
 import type { CompanyStage } from "../../components/places/stages.ts";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
+import { useEveryPage } from "../../lib/every-page.ts";
+import { useRefresher } from "../../lib/refresh.ts";
 import { pageFrom, useNextPages } from "../../lib/next-pages.ts";
 
 export type CompanySummary = Schemas.CompanySummary;
 export type Company = Schemas.Company;
 export type Person = Company["people"][number];
+export type Win = Schemas.Win;
 export type ImportInput = Schemas.ImportInput;
 export type ImportPreview = Schemas.ImportPreview;
 export type ImportResult = Schemas.Import;
@@ -80,6 +85,24 @@ export function useCompanyPages({
 
 export function useCompany(id: string) {
   return useGetCompany({ path: { id } }, { enabled: useWorkspaceChosen() });
+}
+
+/** What came of outreach here (CR-255), newest first, without what was taken back. */
+export function useWins(companyId: string) {
+  const client = useApiClient();
+  return useEveryPage<Win>(["listWins", companyId], true, (cursor) =>
+    client.call("listWins", {
+      query: { companyId, status: ["waiting", "won", "lost"], ...pageFrom(cursor) },
+    }),
+  );
+}
+
+export function useWinChanges() {
+  const refresh = useRefresher()("listWins", "getResults", "listTasks");
+  return {
+    record: useRecordWin({ onSuccess: refresh }),
+    undo: useUndoWin({ onSuccess: refresh }),
+  };
 }
 
 /** A changed person also shows in Review, in the campaigns' lists and beside their threads. */

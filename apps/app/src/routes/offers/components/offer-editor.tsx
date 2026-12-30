@@ -11,7 +11,8 @@ import { OFFER_TEXT_MAX_CHARACTERS } from "@ce/core/constants";
 import { Button, CheckboxField, Field, Input, Textarea } from "@ce/ui";
 import { useEffect, useState, type ReactNode, type SyntheticEvent } from "react";
 import { ofw } from "./messages.ts";
-import { asksForMore, problemsOf, type ListKey, type OfferDraft } from "./draft.ts";
+import { asksForMore, FIRST_GOAL, problemsOf, type ListKey, type OfferDraft } from "./draft.ts";
+import { useGoal } from "../../../components/goals/queries.ts";
 import { GoalFields } from "./goal-fields.tsx";
 import { ListField } from "./list-field.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
@@ -44,6 +45,8 @@ export function OfferEditor(props: OfferEditorProps) {
   const [draft, setDraft] = useState(initial);
   const [tried, setTried] = useState(false);
   const problems = problemsOf(draft);
+  const { goal } = useGoal(draft.goal);
+  const asksMore = asksForMore(draft, goal?.sells ?? draft.goal === FIRST_GOAL);
   const { changed, dirty, submit } = useUnsavedDraft(draft, initial, error);
   useEffect(() => {
     onDirty?.(changed);
@@ -108,8 +111,8 @@ export function OfferEditor(props: OfferEditorProps) {
               }}
             />
           </Field>
-          <GoalFields draft={draft} onChange={change} />
-          {LISTS.filter((key) => key !== "inReturn" || asksForMore(draft)).map((key) => (
+          <GoalFields draft={draft} asksMore={asksMore} onChange={change} />
+          {LISTS.filter((key) => key !== "inReturn" || asksMore).map((key) => (
             <ListField
               key={key}
               legend={`offers.${key}.legend`}

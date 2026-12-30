@@ -38,6 +38,7 @@ function personaTemplate(id: string, name: string, industry: string, titles: str
     name,
     description: `${name}, ready to adjust.`,
     industry,
+    goal: null as string | null,
     kind: "persona",
     persona: {
       titles: { values: titles, why: null },

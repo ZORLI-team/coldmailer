@@ -7,6 +7,7 @@
  */
 import { TASK_HOLDING_REPLY_MAX_CHARACTERS } from "@ce/core/constants";
 import type {
+  CHECK_WIN,
   NUDGE_QUIET,
   RESEARCH_COMPANY,
   ReplyTaskKey,
@@ -47,7 +48,11 @@ export async function agentWorkOf(repository: ScopedRepository) {
 
 /** The work of the product's own that agents do: each is a task type that can be switched off. */
 type AgentWork =
-  ReplyTaskKey | typeof NUDGE_QUIET | typeof RESEARCH_COMPANY | typeof WRITE_FIRST_EMAIL;
+  | ReplyTaskKey
+  | typeof NUDGE_QUIET
+  | typeof RESEARCH_COMPANY
+  | typeof WRITE_FIRST_EMAIL
+  | typeof CHECK_WIN;
 
 /** Whether agents do this kind of work: its task type is not switched off. */
 export async function agentsDo(repository: ScopedRepository, key: AgentWork): Promise<boolean> {

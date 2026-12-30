@@ -11,6 +11,7 @@ export * from "./data-keys.ts";
 export * from "./domains.ts";
 export * from "./drafts.ts";
 export * from "./fit.ts";
+export * from "./goals.ts";
 export * from "./inbox.ts";
 export * from "./dead-letters.ts";
 export * from "./delivery-problems.ts";

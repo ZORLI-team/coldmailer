@@ -62,6 +62,9 @@ export function PersonaView({ persona }: { persona: Persona }) {
   const lines = (part: LinePart) => (
     <Shown key={part} legend={`personas.${part}.legend`} why={persona[part].why}>
       <Values values={persona[part].values} />
+      {part === "titles" && persona.untitled ? (
+        <p className="ui-body">{pew("personas.view.untitled")}</p>
+      ) : null}
     </Shown>
   );
   return (

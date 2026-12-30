@@ -6,7 +6,7 @@
  */
 import { RESULTS_SUBJECTS_MAX } from "@ce/core/constants";
 import { and, asc, desc, eq, gte, minOf, resultCounts, sumOf, type ScopedRepository } from "@ce/db";
-import type { RateGroup } from "./view.ts";
+import type { RateGroup } from "./answer.ts";
 
 /** `campaign` as counted (`*` for every one), from the UTC day `from` on. */
 export async function topSubjects(

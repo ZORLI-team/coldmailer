@@ -2,6 +2,7 @@
 import { z } from "@hono/zod-openapi";
 import { PERSONA_TEXT_MAX_CHARACTERS, NAME_MAX_CHARACTERS } from "@ce/core/constants";
 import { idPattern } from "@ce/core/ids";
+import { keySchema } from "../../goals/http/schemas.ts";
 import { personaSchema } from "../../personas/http/schemas.ts";
 
 const OFFER_ID = idPattern("ofr");
@@ -16,6 +17,9 @@ export const templateParamsSchema = z.object({
 export const libraryQuerySchema = z.object({
   industry: z.string().trim().min(1).max(PERSONA_TEXT_MAX_CHARACTERS).optional().openapi({
     description: "Only this industry's templates (its playbook), compared without case.",
+  }),
+  goal: keySchema.optional().openapi({
+    description: "Only templates for this goal, by its key, such as `partner`.",
   }),
 });
 
@@ -52,13 +56,16 @@ const header = {
   industry: z.string().nullable().openapi({
     description: "The industry whose playbook this template belongs to, or none.",
   }),
+  goal: z.string().nullable().openapi({
+    description: "The key of the goal it is for (`GET /v1/goals`); null when it suits any.",
+  }),
 };
 
 export const personaTemplateSchema = z
   .object({
     ...header,
     kind: z.literal("persona"),
-    persona: personaSchema.pick({
+    persona: personaSchema.partial({ untitled: true }).pick({
       titles: true,
       seniority: true,
       companies: true,
@@ -68,6 +75,7 @@ export const personaTemplateSchema = z
       pains: true,
       disqualifiers: true,
       research: true,
+      untitled: true,
     }),
   })
   .openapi("PersonaTemplate");

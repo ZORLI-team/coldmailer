@@ -84,7 +84,7 @@ export async function shootOffers(stack: Stack, shootIn: Shoot): Promise<void> {
     await form.getByLabel("Name", { exact: true }).fill("InvoiceBot, for list authors");
     await form.getByLabel("One-liner").fill("InvoiceBot sends payment reminders for agencies.");
     await form.getByRole("combobox", { name: "What you want from people" }).click();
-    await page.getByRole("option", { name: "Get a mention or a link" }).click();
+    await page.getByRole("option", { name: "Mention or link" }).click();
     await form
       .getByLabel("What you ask them to do")
       .fill("Add us to your list of invoicing tools.");

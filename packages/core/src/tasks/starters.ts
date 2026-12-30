@@ -11,6 +11,7 @@ import { FIRST_EMAIL_TASK_TYPES } from "./first-email.ts";
 import { IMPROVE_TASK_TYPES } from "./improve.ts";
 import { REPLY_TASK_TYPES } from "./replies.ts";
 import { RESEARCH_TASK_TYPES } from "./research.ts";
+import { WIN_TASK_TYPES } from "./wins.ts";
 
 export interface StarterTaskType {
   /** Stays the same whatever the workspace renames it to. */
@@ -106,6 +107,7 @@ export const STARTER_TASK_TYPES: readonly StarterTaskType[] = Object.freeze([
   ...RESEARCH_TASK_TYPES,
   ...FIRST_EMAIL_TASK_TYPES,
   ...IMPROVE_TASK_TYPES,
+  ...WIN_TASK_TYPES,
 ]);
 
 /** The fields of the type with this key that the product reads; none for a type it does not act on. */

@@ -4,7 +4,7 @@
  * else's words. All pages come at once, so one call is enough.
  */
 import { RESEARCH_LINKS_SHOWN_MAX, RESEARCH_PAGE_TEXT_MAX_CHARACTERS } from "@ce/core/constants";
-import { DEFAULT_OFFER_GOAL } from "@ce/core/offers";
+import { PLAIN_AIM } from "@ce/core/offers";
 import type { Id } from "@ce/core/ids";
 import { quoteUntrusted, UNTRUSTED_TEXT_RULE } from "@ce/core/untrusted";
 import { companies, eq } from "@ce/db";
@@ -61,6 +61,9 @@ const lookFor = (persona: Persona, sells: boolean): string =>
     listed("Places wanted", persona.companies.locations),
     listed("Job titles to look for", persona.titles.values),
     listed("Levels to look for", persona.seniority.values),
+    persona.untitled === true
+      ? "Someone whose job title no page gives fits too: name them, and leave the title empty."
+      : null,
     listed("Words that mark a fitting company", persona.keywords.values),
     listed(sells ? "Problems our offer solves" : "Why it matters to them", persona.pains.values),
     listed("Words that mark a poor fit", persona.negatives.values),
@@ -100,7 +103,7 @@ export async function toResearch(context: WorkContext, task: TaskRow): Promise<s
     { workspaceId: context.workspaceId, personaId: brief.personaId as Id<"prs"> },
     persona.offerId,
   );
-  const goal = offer?.context.aim?.goal ?? DEFAULT_OFFER_GOAL;
+  const { sells } = offer?.context.aim ?? PLAIN_AIM;
   const copies = storedPages(context.blobs);
   const { sources } = await sourcePages(copies, read);
   const [company] = await context.repository.select(companies, {
@@ -112,7 +115,7 @@ export async function toResearch(context: WorkContext, task: TaskRow): Promise<s
     UNTRUSTED_TEXT_RULE,
     METHOD,
     await offered(context.repository, offer),
-    lookFor(persona, goal === DEFAULT_OFFER_GOAL),
+    lookFor(persona, sells),
     ...sources.map(({ number, url, title, text }) =>
       [
         `Page ${String(number)}: ${url}${title === null ? "" : ` (${title})`}${text.length > RESEARCH_PAGE_TEXT_MAX_CHARACTERS ? ", cut here: open it for the rest" : ""}`,

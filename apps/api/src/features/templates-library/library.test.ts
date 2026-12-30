@@ -57,6 +57,7 @@ describe("templateLibrary", () => {
       name: "Bare",
       description: null,
       industry: null,
+      goal: null,
       persona: {
         titles: { values: [], why: null },
         seniority: { values: [], why: null },

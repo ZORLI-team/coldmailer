@@ -53,6 +53,7 @@ import {
   triageResults,
   webhookDeliveries,
   webhookRetries,
+  wins,
   type ScopedQuery,
   type ScopedRepository,
 } from "@ce/db";
@@ -228,6 +229,7 @@ export function eraseStatements(
             ]),
       ),
     ),
+    repository.delete(wins, inJsonList(wins.contactId, contactIds)),
     repository.delete(
       attributeValues,
       and(

@@ -126,11 +126,13 @@ export function seniorityOf(title: string): SeniorityLevel {
 export interface PersonaTargets {
   readonly titles: readonly string[];
   readonly seniority: readonly string[];
+  /** Whether someone without a title matches too, such as an article's author (CR-255). */
+  readonly untitled?: boolean;
 }
 
-/** How well a title matches the persona: 0 a named title, 1 a listed seniority, null no match. */
+/** How well a title matches the persona: 0 a named title, 1 a listed seniority, 2 no title where that is fine, null no match. */
 export function personaRank(title: string | null, persona: PersonaTargets): number | null {
-  if (title === null) return null;
+  if (title === null) return persona.untitled === true ? 2 : null;
   if (persona.titles.length === 0 && persona.seniority.length === 0) return 1;
   if (persona.titles.some((wanted) => holds(title, words(wanted).trim()))) return 0;
   return persona.seniority.includes(seniorityOf(title)) ? 1 : null;

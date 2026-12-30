@@ -3310,8 +3310,9 @@
           },
           "goal": {
             "type": "string",
-            "enum": ["sell", "partner", "mention", "collaborate", "affiliate"],
-            "description": "What the offer wants from people: `sell` (the default), `partner` (a partnership), `mention` (a mention or link in what they publish), `collaborate` (make something together) or `affiliate` (recommend us for a commission). Research, first emails and replies follow it. Left out of a new version, this and the next three keep what the previous version says."
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$",
+            "description": "What the offer wants from people: the key of a goal. Ready-made ones are `sell` (the default), `partner` (a partnership), `mention` (a mention or link in what they publish), `collaborate` (make something together) and `affiliate` (recommend us for a commission); `GET /v1/goals` lists them with the workspace's own, and `PUT /v1/goals/{goal}` makes one for anything else. Research, first emails and replies follow it. Left out of a new version, this and the next three keep what the previous version says."
           },
           "ask": { "type": ["string", "null"] },
           "inReturn": { "type": "array", "items": { "type": "string" } },
@@ -3409,8 +3410,9 @@
           },
           "goal": {
             "type": "string",
-            "enum": ["sell", "partner", "mention", "collaborate", "affiliate"],
-            "description": "What the offer wants from people: `sell` (the default), `partner` (a partnership), `mention` (a mention or link in what they publish), `collaborate` (make something together) or `affiliate` (recommend us for a commission). Research, first emails and replies follow it. Left out of a new version, this and the next three keep what the previous version says."
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$",
+            "description": "What the offer wants from people: the key of a goal. Ready-made ones are `sell` (the default), `partner` (a partnership), `mention` (a mention or link in what they publish), `collaborate` (make something together) and `affiliate` (recommend us for a commission); `GET /v1/goals` lists them with the workspace's own, and `PUT /v1/goals/{goal}` makes one for anything else. Research, first emails and replies follow it. Left out of a new version, this and the next three keep what the previous version says."
           },
           "ask": {
             "type": ["string", "null"],
@@ -3469,6 +3471,283 @@
           }
         },
         "required": ["question", "answer"],
+        "additionalProperties": false
+      },
+      "GoalPage": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/Goal" } },
+          "next": { "type": "null" }
+        },
+        "required": ["items", "next"]
+      },
+      "Goal": {
+        "type": "object",
+        "properties": {
+          "key": { "type": "string" },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "A short name people see: `Podcast guests`."
+          },
+          "sells": {
+            "type": "boolean",
+            "description": "Whether emails for it sell. False: they never pitch the product to the reader."
+          },
+          "want": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "What we want, as the end of `We want ...`: `them to invite us as a guest on their podcast`."
+          },
+          "lookFor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "What makes a company or person right for it: what research looks for."
+          },
+          "wins": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/GoalWin" },
+            "maxItems": 8,
+            "description": "What counts as a win, in the order it happens."
+          },
+          "keeps": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/GoalKeep" },
+            "maxItems": 8,
+            "description": "What research finds out and keeps about each company or person, as attributes that later emails read."
+          },
+          "ready": {
+            "type": "boolean",
+            "description": "Whether it is a ready-made goal, unchanged."
+          },
+          "archivedAt": { "type": ["integer", "null"] },
+          "changedBy": { "type": ["string", "null"] },
+          "changedAt": { "type": ["integer", "null"] }
+        },
+        "required": [
+          "key",
+          "name",
+          "sells",
+          "want",
+          "lookFor",
+          "wins",
+          "keeps",
+          "ready",
+          "archivedAt",
+          "changedBy",
+          "changedAt"
+        ]
+      },
+      "GoalWin": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$",
+            "description": "What wins are recorded under, such as `link_live`. Keep it when you reword."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "What happened, such as `The link is live`."
+          },
+          "check": {
+            "type": ["string", "null"],
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "How an agent finds out that it is true: which page to open and what it must show. Null when only a person can say."
+          },
+          "checkEveryDays": {
+            "type": ["integer", "null"],
+            "minimum": 1,
+            "maximum": 90,
+            "description": "Days between two looks while it is not true yet; null without a `check`."
+          }
+        },
+        "required": ["key", "name", "check", "checkEveryDays"],
+        "additionalProperties": false
+      },
+      "GoalKeep": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$",
+            "description": "The attribute's key, such as `article_url`."
+          },
+          "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "What it is and how emails should use it."
+          },
+          "appliesTo": {
+            "type": "string",
+            "enum": ["company", "contact"],
+            "description": "Whether each `company` or each `contact` (a person there) has one."
+          },
+          "valueType": { "type": "string", "enum": ["text", "number", "yes_no", "link"] }
+        },
+        "required": ["key", "title", "description", "appliesTo", "valueType"],
+        "additionalProperties": false
+      },
+      "GoalInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "A short name people see: `Podcast guests`."
+          },
+          "sells": {
+            "type": "boolean",
+            "description": "Whether emails for it sell. False: they never pitch the product to the reader."
+          },
+          "want": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "What we want, as the end of `We want ...`: `them to invite us as a guest on their podcast`."
+          },
+          "lookFor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "What makes a company or person right for it: what research looks for."
+          },
+          "wins": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/GoalWin" },
+            "maxItems": 8,
+            "description": "What counts as a win, in the order it happens."
+          },
+          "keeps": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/GoalKeep" },
+            "maxItems": 8,
+            "description": "What research finds out and keeps about each company or person, as attributes that later emails read."
+          }
+        },
+        "required": ["name", "sells", "want", "lookFor", "wins", "keeps"],
+        "additionalProperties": false
+      },
+      "WinPage": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/Win" } },
+          "next": {
+            "type": ["string", "null"],
+            "description": "The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`.",
+            "deprecated": true
+          },
+          "nextCursor": {
+            "type": ["string", "null"],
+            "description": "Send as `cursor` for the next page; null on the last page."
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many rows match, on all pages together; only with `include=total`."
+          }
+        },
+        "required": ["items", "next", "nextCursor"]
+      },
+      "Win": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "companyId": { "type": "string" },
+          "contactId": { "type": ["string", "null"] },
+          "goal": { "type": "string" },
+          "goalName": { "type": "string" },
+          "win": { "type": "string" },
+          "winName": {
+            "type": "string",
+            "description": "What happened, as the goal said it then."
+          },
+          "status": { "type": "string", "enum": ["waiting", "won", "lost", "undone"] },
+          "link": { "type": ["string", "null"] },
+          "note": { "type": ["string", "null"] },
+          "campaignId": {
+            "type": ["string", "null"],
+            "description": "The campaign it counts for in results: of the last email to them."
+          },
+          "personaId": { "type": ["string", "null"] },
+          "wonAt": { "type": ["integer", "null"] },
+          "checkedAt": { "type": ["integer", "null"], "description": "When an agent last looked." },
+          "nextCheckAt": {
+            "type": ["integer", "null"],
+            "description": "When an agent looks next; null when none will."
+          },
+          "recordedBy": { "type": "string" },
+          "createdAt": { "type": "integer" }
+        },
+        "required": [
+          "id",
+          "companyId",
+          "contactId",
+          "goal",
+          "goalName",
+          "win",
+          "winName",
+          "status",
+          "link",
+          "note",
+          "campaignId",
+          "personaId",
+          "wonAt",
+          "checkedAt",
+          "nextCheckAt",
+          "recordedBy",
+          "createdAt"
+        ]
+      },
+      "WinInput": {
+        "type": "object",
+        "properties": {
+          "companyId": {
+            "type": "string",
+            "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$",
+            "description": "The company, when no one person stands for it. Send this or `contactId`."
+          },
+          "contactId": {
+            "type": "string",
+            "pattern": "^ct_[0-9A-HJKMNP-TV-Z]{26}$",
+            "description": "The person who did it."
+          },
+          "goal": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$",
+            "description": "The goal's key, as `GET /v1/goals` lists it."
+          },
+          "win": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$",
+            "description": "The key of one of the goal's wins."
+          },
+          "happened": {
+            "type": "boolean",
+            "default": true,
+            "description": "False when it is not true yet: an agent is asked to look for it, as the goal says. Only for a win with a `check`."
+          },
+          "link": {
+            "type": ["string", "null"],
+            "maxLength": 500,
+            "description": "The page that shows it."
+          },
+          "note": { "type": ["string", "null"], "minLength": 1, "maxLength": 500 }
+        },
+        "required": ["goal", "win"],
         "additionalProperties": false
       },
       "PersonaPage": {
@@ -3648,6 +3927,10 @@
             "required": ["values", "why"],
             "description": "What a company must have (CR-185)."
           },
+          "untitled": {
+            "type": "boolean",
+            "description": "Whether people whose job title nobody knows fit too (CR-255)."
+          },
           "scope": {
             "type": "string",
             "enum": ["personal", "shared"],
@@ -3682,6 +3965,7 @@
           "research",
           "siteSignals",
           "mustHaves",
+          "untitled",
           "scope",
           "mine",
           "savedBy",
@@ -4044,6 +4328,10 @@
             "required": ["values", "why"],
             "additionalProperties": false,
             "description": "What a company must have, each as a short statement a page could show, such as `Sells online`. Left out of a new version, the previous version's are kept."
+          },
+          "untitled": {
+            "type": "boolean",
+            "description": "True: people whose job title no page gives fit too, such as the author of an article. Left out of a new version, the previous version's is kept."
           }
         },
         "required": [
@@ -4107,6 +4395,10 @@
           "industry": {
             "type": ["string", "null"],
             "description": "The industry whose playbook this template belongs to, or none."
+          },
+          "goal": {
+            "type": ["string", "null"],
+            "description": "The key of the goal it is for (`GET /v1/goals`); null when it suits any."
           },
           "kind": { "type": "string", "enum": ["persona"] },
           "persona": {
@@ -4202,6 +4494,10 @@
                   "why": { "type": ["string", "null"] }
                 },
                 "required": ["pages", "maxPages", "fitThreshold", "why"]
+              },
+              "untitled": {
+                "type": "boolean",
+                "description": "Whether people whose job title nobody knows fit too (CR-255)."
               }
             },
             "required": [
@@ -4217,7 +4513,7 @@
             ]
           }
         },
-        "required": ["id", "name", "description", "industry", "kind", "persona"]
+        "required": ["id", "name", "description", "industry", "goal", "kind", "persona"]
       },
       "StartPersonaTemplateInput": {
         "type": "object",
@@ -4271,6 +4567,10 @@
             "type": ["string", "null"],
             "description": "The industry whose playbook this template belongs to, or none."
           },
+          "goal": {
+            "type": ["string", "null"],
+            "description": "The key of the goal it is for (`GET /v1/goals`); null when it suits any."
+          },
           "kind": { "type": "string", "enum": ["sequence"] },
           "steps": {
             "type": "array",
@@ -4285,7 +4585,7 @@
             }
           }
         },
-        "required": ["id", "name", "description", "industry", "kind", "steps"]
+        "required": ["id", "name", "description", "industry", "goal", "kind", "steps"]
       },
       "StartSequenceTemplateInput": {
         "type": "object",
@@ -4930,7 +5230,7 @@
           "key": { "type": "string" },
           "title": { "type": "string" },
           "description": { "type": "string" },
-          "valueType": { "type": "string", "enum": ["text", "number", "yes_no", "choice"] },
+          "valueType": { "type": "string", "enum": ["text", "number", "yes_no", "choice", "link"] },
           "choices": { "type": ["array", "null"], "items": { "type": "string" } },
           "value": {
             "anyOf": [
@@ -5726,7 +6026,7 @@
           "title": { "type": "string" },
           "description": { "type": "string" },
           "appliesTo": { "type": "string", "enum": ["company", "contact", "member"] },
-          "valueType": { "type": "string", "enum": ["text", "number", "yes_no", "choice"] },
+          "valueType": { "type": "string", "enum": ["text", "number", "yes_no", "choice", "link"] },
           "choices": { "type": ["array", "null"], "items": { "type": "string" } },
           "archivedAt": { "type": ["integer", "null"] },
           "changedBy": { "type": "string" },
@@ -5774,8 +6074,8 @@
           },
           "valueType": {
             "type": "string",
-            "enum": ["text", "number", "yes_no", "choice"],
-            "description": "`text`, `number`, `yes_no` (true or false) or `choice` (one of `choices`)."
+            "enum": ["text", "number", "yes_no", "choice", "link"],
+            "description": "`text`, `number`, `yes_no` (true or false), `link` (an https address) or `choice` (one of `choices`)."
           },
           "choices": {
             "type": ["array", "null"],
@@ -9530,6 +9830,10 @@
               "meetings": {
                 "type": "integer",
                 "description": "People contacted in the period who have a meeting booked, by them or by a colleague of theirs."
+              },
+              "wins": {
+                "type": "integer",
+                "description": "People, or companies, contacted in the period who did at least one thing a goal wants."
               }
             },
             "required": [
@@ -9539,7 +9843,8 @@
               "positive",
               "unsubscribed",
               "bounced",
-              "meetings"
+              "meetings",
+              "wins"
             ]
           },
           "byDay": {
@@ -9556,7 +9861,10 @@
             },
             "description": "Every UTC day of the period, oldest first. Replies count on the day of the person's first email."
           },
-          "byPersona": { "type": "array", "items": { "$ref": "#/components/schemas/ResultGroup" } },
+          "byPersona": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ResultWonGroup" }
+          },
           "byAngle": { "type": "array", "items": { "$ref": "#/components/schemas/ResultGroup" } },
           "byWhyNow": {
             "type": "array",
@@ -9574,9 +9882,14 @@
             "type": "array",
             "items": { "$ref": "#/components/schemas/ResultModelGroup" }
           },
+          "byWin": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ResultWin" },
+            "description": "Each win of each goal, such as `Agreed to partner`: the people, or companies, contacted in the period who did it. Most first."
+          },
           "byCampaign": {
             "type": "array",
-            "items": { "$ref": "#/components/schemas/ResultGroup" },
+            "items": { "$ref": "#/components/schemas/ResultWonGroup" },
             "description": "Each campaign's own totals, most sent first; empty when `campaignId` names one."
           },
           "busyDomains": {
@@ -9608,8 +9921,48 @@
           "byStep",
           "byMailbox",
           "byModel",
+          "byWin",
           "byCampaign",
           "busyDomains"
+        ]
+      },
+      "ResultWonGroup": {
+        "type": "object",
+        "properties": {
+          "key": { "type": "string" },
+          "label": { "type": "string" },
+          "sent": { "type": "integer" },
+          "contacted": {
+            "type": "integer",
+            "description": "People whose first email went in the period: what a reply rate divides by."
+          },
+          "replied": { "type": "integer" },
+          "positive": { "type": "integer" },
+          "unsubscribed": { "type": "integer" },
+          "bounced": {
+            "type": "integer",
+            "description": "People an email to whom failed for good (a hard bounce), once each."
+          },
+          "meetings": {
+            "type": "integer",
+            "description": "People contacted in the period who have a meeting booked, by them or by a colleague of theirs."
+          },
+          "wins": {
+            "type": "integer",
+            "description": "People, or companies, contacted in the period who did at least one thing a goal wants."
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "sent",
+          "contacted",
+          "replied",
+          "positive",
+          "unsubscribed",
+          "bounced",
+          "meetings",
+          "wins"
         ]
       },
       "ResultGroup": {
@@ -9660,6 +10013,17 @@
           "unedited": { "type": "integer" }
         },
         "required": ["key", "kind", "model", "label", "drafts", "unedited"]
+      },
+      "ResultWin": {
+        "type": "object",
+        "properties": {
+          "goal": { "type": "string" },
+          "goalName": { "type": "string" },
+          "win": { "type": "string" },
+          "label": { "type": "string" },
+          "count": { "type": "integer" }
+        },
+        "required": ["goal", "goalName", "win", "label", "count"]
       },
       "ResultThreadPage": {
         "type": "object",
@@ -17018,6 +17382,12 @@
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
+          },
+          "422": {
+            "description": "No goal in use has this key (`goal.unusable`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
           }
         }
       }
@@ -17128,6 +17498,12 @@
           },
           "409": {
             "description": "Someone saved a newer version first (`offer.version_changed`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "No goal in use has this key (`goal.unusable`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -17330,6 +17706,534 @@
           },
           "404": {
             "description": "No such offer you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/goals": {
+      "get": {
+        "operationId": "listGoals",
+        "tags": ["goals"],
+        "summary": "The goals an offer can have: the ready-made ones and the workspace's own",
+        "description": "Each says what is wanted from people, what to look for, which wins count, how an agent checks them and what to keep. Archived ones only with `?archived=true`.",
+        "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"],
+              "default": "false",
+              "description": "`true` lists the archived items instead of the others."
+            },
+            "required": false,
+            "description": "`true` lists the archived items instead of the others.",
+            "name": "archived",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "key",
+                  "name",
+                  "sells",
+                  "want",
+                  "lookFor",
+                  "wins",
+                  "keeps",
+                  "ready",
+                  "archivedAt",
+                  "changedBy",
+                  "changedAt"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 11,
+              "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out.",
+            "name": "fields",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The goals, ready-made ones first.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/GoalPage" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `resources.read` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/goals/{goal}": {
+      "put": {
+        "operationId": "saveGoal",
+        "tags": ["goals"],
+        "summary": "Make a goal, or change the one with this key",
+        "description": "Send every field. A goal can be anything outreach is for, such as `podcast_guest`, `hiring` or `investor`. A change applies to every offer that names the goal, from the next task on.",
+        "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$",
+              "description": "The goal's key; a new one makes a new goal."
+            },
+            "required": true,
+            "description": "The goal's key; a new one makes a new goal.",
+            "name": "goal",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/GoalInput" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The goal.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Goal" } } }
+          },
+          "400": {
+            "description": "A field is missing or too long, or a key is not lower snake_case.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `offers.update` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The workspace has GOALS_MAX of its own (`goal.too_many`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/goals/{goal}/archive": {
+      "post": {
+        "operationId": "archiveGoal",
+        "tags": ["goals"],
+        "summary": "Archive a goal: no new offer takes it, and offers that name it keep it",
+        "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$",
+              "description": "The goal's key; a new one makes a new goal."
+            },
+            "required": true,
+            "description": "The goal's key; a new one makes a new goal.",
+            "name": "goal",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The goal.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Goal" } } }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `offers.update` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such goal in this workspace (`goal.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/goals/{goal}/restore": {
+      "post": {
+        "operationId": "restoreGoal",
+        "tags": ["goals"],
+        "summary": "Restore an archived goal",
+        "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$",
+              "description": "The goal's key; a new one makes a new goal."
+            },
+            "required": true,
+            "description": "The goal's key; a new one makes a new goal.",
+            "name": "goal",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The goal.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Goal" } } }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `offers.update` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such goal in this workspace (`goal.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/wins": {
+      "get": {
+        "operationId": "listWins",
+        "tags": ["wins"],
+        "summary": "What came of outreach, and what is still waited for, newest first",
+        "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "description": "The `nextCursor` of the previous page. Keep the other fields as they were."
+            },
+            "required": false,
+            "description": "The `nextCursor` of the previous page. Keep the other fields as they were.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "description": "Rows on the page."
+            },
+            "required": false,
+            "description": "Rows on the page.",
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["total"],
+              "description": "`total` also answers how many rows match, on all pages together."
+            },
+            "required": false,
+            "description": "`total` also answers how many rows match, on all pages together.",
+            "name": "include",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["createdAt", "-createdAt"],
+              "default": "-createdAt",
+              "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first."
+            },
+            "required": false,
+            "description": "The order; a leading `-` reverses it, so `-createdAt` is newest first.",
+            "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                { "type": "string", "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$" },
+                {
+                  "type": "array",
+                  "items": { "type": "string", "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$" },
+                  "minItems": 1,
+                  "maxItems": 50
+                }
+              ],
+              "description": "Wins at this company. Repeat it for any of several."
+            },
+            "required": false,
+            "description": "Wins at this company. Repeat it for any of several.",
+            "name": "companyId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                { "type": "string", "pattern": "^ct_[0-9A-HJKMNP-TV-Z]{26}$" },
+                {
+                  "type": "array",
+                  "items": { "type": "string", "pattern": "^ct_[0-9A-HJKMNP-TV-Z]{26}$" },
+                  "minItems": 1,
+                  "maxItems": 50
+                }
+              ],
+              "description": "Wins with this person. Repeat it for any of several."
+            },
+            "required": false,
+            "description": "Wins with this person. Repeat it for any of several.",
+            "name": "contactId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                { "type": "string", "maxLength": 64, "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$" },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$"
+                  },
+                  "minItems": 1,
+                  "maxItems": 50
+                }
+              ],
+              "description": "Wins for this goal. Repeat it for any of several."
+            },
+            "required": false,
+            "description": "Wins for this goal. Repeat it for any of several.",
+            "name": "goal",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                { "type": "string", "maxLength": 64, "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$" },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$"
+                  },
+                  "minItems": 1,
+                  "maxItems": 50
+                }
+              ],
+              "description": "This win of the goal. Repeat it for any of several."
+            },
+            "required": false,
+            "description": "This win of the goal. Repeat it for any of several.",
+            "name": "win",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                { "type": "string", "enum": ["waiting", "won", "lost", "undone"] },
+                {
+                  "type": "array",
+                  "items": { "type": "string", "enum": ["waiting", "won", "lost", "undone"] },
+                  "minItems": 1,
+                  "maxItems": 50
+                }
+              ],
+              "description": "`waiting` (not true yet), `won`, `lost` (was true, is no longer) or `undone`. Repeat it for any of several."
+            },
+            "required": false,
+            "description": "`waiting` (not true yet), `won`, `lost` (was true, is no longer) or `undone`. Repeat it for any of several.",
+            "name": "status",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "id",
+                  "companyId",
+                  "contactId",
+                  "goal",
+                  "goalName",
+                  "win",
+                  "winName",
+                  "status",
+                  "link",
+                  "note",
+                  "campaignId",
+                  "personaId",
+                  "wonAt",
+                  "checkedAt",
+                  "nextCheckAt",
+                  "recordedBy",
+                  "createdAt"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 17,
+              "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
+            },
+            "required": false,
+            "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out.",
+            "name": "fields",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of wins.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/WinPage" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `resources.read` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "recordWin",
+        "tags": ["wins"],
+        "summary": "Record that a person or company did what a goal wants, or ask to look for it",
+        "description": "Recording the same win again changes it. Once one is recorded, agents are asked to look for the goal's other wins that say how to check them. A win counts in results for the campaign that last emailed them.",
+        "x-permission": "threads.label",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/WinInput" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The win.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Win" } } }
+          },
+          "400": {
+            "description": "A field is missing or too long, or the link is not an https address.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `threads.label` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such company or person (`win.subject_unknown`), or goal (`goal.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The goal has no such win (`win.unknown`), or it cannot be checked (`win.not_checkable`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/wins/{winId}/undo": {
+      "post": {
+        "operationId": "undoWin",
+        "tags": ["wins"],
+        "summary": "Take a win back, or stop looking for it",
+        "x-permission": "threads.label",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^win_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "winId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The win, now `undone`.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Win" } } }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `threads.label` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such win in this workspace (`win.not_found`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -17729,13 +18633,25 @@
           },
           {
             "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$",
+              "description": "Only templates for this goal, by its key, such as `partner`."
+            },
+            "required": false,
+            "description": "Only templates for this goal, by its key, such as `partner`.",
+            "name": "goal",
+            "in": "query"
+          },
+          {
+            "schema": {
               "type": "array",
               "items": {
                 "type": "string",
-                "enum": ["id", "name", "description", "industry", "kind", "persona"]
+                "enum": ["id", "name", "description", "industry", "goal", "kind", "persona"]
               },
               "minItems": 1,
-              "maxItems": 6,
+              "maxItems": 7,
               "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
             },
             "required": false,
@@ -17870,13 +18786,25 @@
           },
           {
             "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$",
+              "description": "Only templates for this goal, by its key, such as `partner`."
+            },
+            "required": false,
+            "description": "Only templates for this goal, by its key, such as `partner`.",
+            "name": "goal",
+            "in": "query"
+          },
+          {
+            "schema": {
               "type": "array",
               "items": {
                 "type": "string",
-                "enum": ["id", "name", "description", "industry", "kind", "steps"]
+                "enum": ["id", "name", "description", "industry", "goal", "kind", "steps"]
               },
               "minItems": 1,
-              "maxItems": 6,
+              "maxItems": 7,
               "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
             },
             "required": false,

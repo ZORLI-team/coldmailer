@@ -5,8 +5,7 @@
  * the workspace's own offers and personas, read when the skill is loaded.
  */
 import { BRAND } from "@ce/brand";
-import { DEFAULT_OFFER_GOAL } from "@ce/core/offers";
-import { offerLines } from "./offer-lines.ts";
+import { goalFor, offerLines } from "./offer-lines.ts";
 import { personaFile, personaPath } from "./persona-file.ts";
 import type { WorkspaceProfile } from "./profile.ts";
 import { field, oneLine, section } from "./text.ts";
@@ -53,7 +52,12 @@ function body(profile: WorkspaceProfile, workspaceId: string | null): string {
     ]),
     ...section("What they offer", [
       ...offers
-        .flatMap((offer) => ["", `### ${oneLine(offer.name)}`, "", ...offerLines(offer)])
+        .flatMap((offer) => [
+          "",
+          `### ${oneLine(offer.name)}`,
+          "",
+          ...offerLines(offer, profile.goals),
+        ])
         .slice(1),
       ...(profile.moreOffers
         ? ["", "There are more: `list_offers` names them and `get_offer` reads one."]
@@ -70,18 +74,18 @@ const NAMED_OFFERS = 3;
 export const researchCompaniesSkill: WorkspaceSkill = {
   name: "research-companies",
   title: "Research companies",
-  describe: ({ offers }, workspaceName) => {
+  describe: ({ offers, goals }, workspaceName) => {
     const named = offers.slice(0, NAMED_OFFERS);
     const names = named.map((offer) => oneLine(offer.name));
     // Whom an offer wants as a partner or an author is no buyer (CR-254).
-    const fits = named.every(({ goal }) => goal === DEFAULT_OFFER_GOAL) ? "could buy" : "suit";
+    const fits = named.every((offer) => goalFor(offer, goals).sells) ? "could buy" : "suit";
     const selling = names.length === 0 ? "" : ` that ${fits} ${names.join(", ")}`;
     return `Use when asked to find, research, check or rank companies, leads or prospects${selling} for the ${BRAND.name} workspace "${oneLine(workspaceName)}". Holds its current offers, personas, fit rules and buying signals.`;
   },
   body,
-  files: ({ personas, ownSignals }) =>
+  files: ({ personas, ...profile }) =>
     personas.map((each) => ({
       path: personaPath(each.persona.id),
-      text: personaFile(each, ownSignals),
+      text: personaFile(each, profile),
     })),
 };

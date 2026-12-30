@@ -5,7 +5,7 @@
  * least one choice and at most ATTRIBUTE_CHOICES_MAX, each different, and
  * other types offer none. A value fits its type: text (trimmed, not empty,
  * at most ATTRIBUTE_VALUE_MAX_CHARACTERS), a finite number, yes or no as
- * true or false, or one of the choices exactly.
+ * true or false, one of the choices exactly, or an https address (CR-255).
  */
 import {
   ATTRIBUTE_CHOICES_MAX,
@@ -48,6 +48,11 @@ export type CheckedValue =
   | { readonly ok: true; readonly value: AttributeValue }
   | { readonly ok: false; readonly problem: string };
 
+export function isHttps(text: string): boolean {
+  const url = URL.canParse(text) ? new URL(text) : null;
+  return url?.protocol === "https:" && url.hostname.includes(".");
+}
+
 /** The value to store, or what the type needs instead. */
 export function checkValue(rule: ValueRule, value: unknown): CheckedValue {
   switch (rule.valueType) {
@@ -64,6 +69,12 @@ export function checkValue(rule: ValueRule, value: unknown): CheckedValue {
       return typeof value === "number" && Number.isFinite(value)
         ? { ok: true, value }
         : { ok: false, problem: "a number" };
+    case "link": {
+      const text = typeof value === "string" ? value.trim() : "";
+      return isHttps(text) && text.length <= ATTRIBUTE_VALUE_MAX_CHARACTERS
+        ? { ok: true, value: text }
+        : { ok: false, problem: "an https address, such as https://example.com/page" };
+    }
     case "yes_no":
       return typeof value === "boolean"
         ? { ok: true, value }

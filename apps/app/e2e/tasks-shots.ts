@@ -9,7 +9,7 @@ import type { BrowserContext, Page } from "playwright";
 import type { Stack } from "./stack.ts";
 
 type Shoot = (state: string, open: (page: Page) => Promise<void>) => Promise<void>;
-type Json = Record<string, unknown>;
+export type Json = Record<string, unknown>;
 export type Call = (method: "GET" | "POST" | "PUT", path: string, body?: Json) => Promise<Json>;
 
 export const SIZE_TASK = "Find the team size of Copperleaf";

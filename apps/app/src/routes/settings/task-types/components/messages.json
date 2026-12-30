@@ -20,6 +20,7 @@
   "off.nudge_quiet": "{type} is off. People who go quiet get no nudge.",
   "off.research_company": "{type} is off. New companies are not researched.",
   "off.write_first_email": "{type} is off. No new first emails are written.",
+  "off.check_win": "{type} is off. Wins are not checked. A person records them on the company page.",
   "replies.heading": "Replies",
   "holding.label": "Short reply when an answer takes long",
   "holding.hint": "After {hours} working hours without an answer, this text waits in the inbox for your approval, once for each reply. The answer still follows. Leave it empty for none.",

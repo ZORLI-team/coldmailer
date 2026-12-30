@@ -16,7 +16,6 @@
  *   it and the draft it came from. Removing one keeps the row
  *   (`removed_at`); reply drafts read only the others.
  */
-import type { OfferGoal } from "@ce/core/offers";
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { scopeColumns } from "./columns.ts";
 
@@ -57,8 +56,8 @@ export const offerVersions = sqliteTable(
     pricingText: text("pricing_text"),
     /** Whether replies may name prices (docs/REFERENCE.md: no price unless published). */
     pricingPublished: integer("pricing_published", { mode: "boolean" }).notNull(),
-    /** What the offer wants from people (CR-254); null for versions saved before it, read as a sale. */
-    goal: text("goal").$type<OfferGoal>(),
+    /** The key of the goal it is for (CR-254, `goals`); null for versions saved before it, read as a sale. */
+    goal: text("goal"),
     /** What we ask them to do, or null. */
     ask: text("ask"),
     /** What they get in return, such as a commission; null is none. */

@@ -109,6 +109,10 @@ describe("the OpenAPI document", () => {
       "/v1/fit/rejected",
       "/v1/fit/{companyId}",
       "/v1/fit/{companyId}/move-back",
+      "/v1/goals",
+      "/v1/goals/{goal}",
+      "/v1/goals/{goal}/archive",
+      "/v1/goals/{goal}/restore",
       "/v1/imports",
       "/v1/imports/preview",
       "/v1/imports/{id}",
@@ -236,6 +240,8 @@ describe("the OpenAPI document", () => {
       "/v1/webhooks/buildbase",
       "/v1/webhooks/buildbase/secret",
       "/v1/webhooks/gmail/{account}/{providerAppId}",
+      "/v1/wins",
+      "/v1/wins/{winId}/undo",
     ]);
     expect(document.components?.schemas?.["PublicConfig"]).toMatchObject({
       type: "object",

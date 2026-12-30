@@ -66,6 +66,18 @@ describe("results", () => {
     expect(await violations()).toEqual([]);
   });
 
+  it("CR-255 shows what came of it for each goal, and each persona's wins", async () => {
+    installNetwork(resultRoutes());
+    renderAppAt("/results");
+    const wins = within(
+      await screen.findByRole("table", { name: "How many people did what your goals ask for" }),
+    );
+    expect(wins.getByRole("row", { name: "Agreed to partner Partnership 3" })).toBeTruthy();
+    expect(wins.getByRole("row", { name: "The mention is live Mention or link 2" })).toBeTruthy();
+    expect(screen.getByText(/of 620 people contacted did at least one of these/)).toBeTruthy();
+    expect(screen.getByText("4 wins")).toBeTruthy();
+  });
+
   it("CR-163 shows bounces, and results by the first email's subject line, each opening its threads", async () => {
     installNetwork(resultRoutes());
     renderAppAt("/results");

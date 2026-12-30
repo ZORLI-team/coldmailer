@@ -204,6 +204,18 @@ export interface Operations {
     output: Schemas.ArchiveState;
     errorStatus: 401 | 403 | 404 | 409;
   };
+  /** Archive a goal: no new offer takes it, and offers that name it keep it: `POST /v1/goals/{goal}/archive`, needs `offers.update`. */
+  archiveGoal: {
+    input: {
+      path: {
+        /** The goal's key; a new one makes a new goal. */
+        goal: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.Goal;
+    errorStatus: 401 | 403 | 404;
+  };
   /** Archive the offer: hidden from lists (`?archived=true` shows it), kept whole; refused while in use: `POST /v1/offers/{id}/archive`, needs `offers.update`. */
   archiveOffer: {
     input: {
@@ -464,7 +476,7 @@ export interface Operations {
     };
     inputRequired: true;
     output: Schemas.Offer;
-    errorStatus: 400 | 401 | 403;
+    errorStatus: 400 | 401 | 403 | 422;
   };
   /** Create a persona (its version 1), personal unless shared: `POST /v1/personas`, needs `offers.update`. */
   createPersona: {
@@ -1772,6 +1784,32 @@ export interface Operations {
     output: Schemas.DataExports;
     errorStatus: 401 | 403;
   };
+  /** The goals an offer can have: the ready-made ones and the workspace's own: `GET /v1/goals`, needs `resources.read`. */
+  listGoals: {
+    input: {
+      query?: {
+        /** `true` lists the archived items instead of the others. */
+        archived?: "true" | "false";
+        /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
+        fields?: (
+          | "key"
+          | "name"
+          | "sells"
+          | "want"
+          | "lookFor"
+          | "wins"
+          | "keeps"
+          | "ready"
+          | "archivedAt"
+          | "changedBy"
+          | "changedAt"
+        )[];
+      };
+    };
+    inputRequired: false;
+    output: Schemas.GoalPage;
+    errorStatus: 401 | 403;
+  };
   /** The workspace's latest imports, newest first: `GET /v1/imports`, needs `resources.read`. */
   listImports: {
     input: {
@@ -1812,8 +1850,10 @@ export interface Operations {
       query?: {
         /** Only this industry's templates (its playbook), compared without case. */
         industry?: string;
+        /** Only templates for this goal, by its key, such as `partner`. */
+        goal?: string;
         /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
-        fields?: ("id" | "name" | "description" | "industry" | "kind" | "persona")[];
+        fields?: ("id" | "name" | "description" | "industry" | "goal" | "kind" | "persona")[];
       };
     };
     inputRequired: false;
@@ -1826,8 +1866,10 @@ export interface Operations {
       query?: {
         /** Only this industry's templates (its playbook), compared without case. */
         industry?: string;
+        /** Only templates for this goal, by its key, such as `partner`. */
+        goal?: string;
         /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
-        fields?: ("id" | "name" | "description" | "industry" | "kind" | "steps")[];
+        fields?: ("id" | "name" | "description" | "industry" | "goal" | "kind" | "steps")[];
       };
     };
     inputRequired: false;
@@ -2625,6 +2667,55 @@ export interface Operations {
     output: Schemas.WebhookEndpointList;
     errorStatus: 401 | 403;
   };
+  /** What came of outreach, and what is still waited for, newest first: `GET /v1/wins`, needs `resources.read`. */
+  listWins: {
+    input: {
+      query?: {
+        /** The `nextCursor` of the previous page. Keep the other fields as they were. */
+        cursor?: string;
+        /** Rows on the page. */
+        limit?: number;
+        /** `total` also answers how many rows match, on all pages together. */
+        include?: "total";
+        /** The order; a leading `-` reverses it, so `-createdAt` is newest first. */
+        sort?: "createdAt" | "-createdAt";
+        /** Wins at this company. Repeat it for any of several. */
+        companyId?: string | string[];
+        /** Wins with this person. Repeat it for any of several. */
+        contactId?: string | string[];
+        /** Wins for this goal. Repeat it for any of several. */
+        goal?: string | string[];
+        /** This win of the goal. Repeat it for any of several. */
+        win?: string | string[];
+        /** `waiting` (not true yet), `won`, `lost` (was true, is no longer) or `undone`. Repeat it for any of several. */
+        status?:
+          ("waiting" | "won" | "lost" | "undone") | ("waiting" | "won" | "lost" | "undone")[];
+        /** Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out. */
+        fields?: (
+          | "id"
+          | "companyId"
+          | "contactId"
+          | "goal"
+          | "goalName"
+          | "win"
+          | "winName"
+          | "status"
+          | "link"
+          | "note"
+          | "campaignId"
+          | "personaId"
+          | "wonAt"
+          | "checkedAt"
+          | "nextCheckAt"
+          | "recordedBy"
+          | "createdAt"
+        )[];
+      };
+    };
+    inputRequired: false;
+    output: Schemas.WinPage;
+    errorStatus: 401 | 403;
+  };
   /** Mark a calibration sample company a fit or not a fit: `PUT /v1/personas/{id}/calibration/marks/{companyId}`, needs `offers.update`. */
   markCalibrationCompany: {
     input: {
@@ -2749,6 +2840,15 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.GmailPushReceipt;
     errorStatus: 400 | 401 | 404 | 503;
+  };
+  /** Record that a person or company did what a goal wants, or ask to look for it: `POST /v1/wins`, needs `threads.label`. */
+  recordWin: {
+    input: {
+      body: Schemas.WinInput;
+    };
+    inputRequired: true;
+    output: Schemas.Win;
+    errorStatus: 400 | 401 | 403 | 404 | 422;
   };
   /** Reject a contact's angle with a reason from the fixed list: `POST /v1/review/{contactId}/reject`, needs `drafts.approve`. */
   rejectAngle: {
@@ -2990,6 +3090,18 @@ export interface Operations {
     output: Schemas.ArchiveState;
     errorStatus: 401 | 403 | 404;
   };
+  /** Restore an archived goal: `POST /v1/goals/{goal}/restore`, needs `offers.update`. */
+  restoreGoal: {
+    input: {
+      path: {
+        /** The goal's key; a new one makes a new goal. */
+        goal: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.Goal;
+    errorStatus: 401 | 403 | 404;
+  };
   /** Restore an archived offer to the lists: `POST /v1/offers/{id}/restore`, needs `offers.update`. */
   restoreOffer: {
     input: {
@@ -3158,6 +3270,19 @@ export interface Operations {
     output: Schemas.Deployment;
     errorStatus: 400 | 401 | 403 | 409 | 422 | 503;
   };
+  /** Make a goal, or change the one with this key: `PUT /v1/goals/{goal}`, needs `offers.update`. */
+  saveGoal: {
+    input: {
+      path: {
+        /** The goal's key; a new one makes a new goal. */
+        goal: string;
+      };
+      body: Schemas.GoalInput;
+    };
+    inputRequired: true;
+    output: Schemas.Goal;
+    errorStatus: 400 | 401 | 403 | 422;
+  };
   /** Save a new version of an offer; earlier versions stay readable: `PUT /v1/offers/{id}`, needs `offers.update`. */
   saveOfferVersion: {
     input: {
@@ -3168,7 +3293,7 @@ export interface Operations {
     };
     inputRequired: true;
     output: Schemas.Offer;
-    errorStatus: 400 | 401 | 403 | 404 | 409;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
   };
   /** Save a new version of a persona; saved versions never change: `PUT /v1/personas/{id}`, needs `offers.update`. */
   savePersonaVersion: {
@@ -3689,6 +3814,17 @@ export interface Operations {
     output: Schemas.UndoneRejection;
     errorStatus: 400 | 401 | 403 | 404 | 409;
   };
+  /** Take a win back, or stop looking for it: `POST /v1/wins/{winId}/undo`, needs `threads.label`. */
+  undoWin: {
+    input: {
+      path: {
+        winId: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.Win;
+    errorStatus: 401 | 403 | 404;
+  };
   /** Correct a commitment: its kind, text, person or date: `PATCH /v1/companies/{id}/account/commitments/{commitmentId}`, needs `threads.label`. */
   updateAccountCommitment: {
     input: {
@@ -4084,6 +4220,17 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  archiveGoal: {
+    method: "POST",
+    path: "/v1/goals/{goal}/archive",
+    pathParams: ["goal"],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "offers.update",
     recentSignIn: false,
   },
   archiveOffer: {
@@ -5290,6 +5437,17 @@ export const operations = {
     permission: "data.export",
     recentSignIn: false,
   },
+  listGoals: {
+    method: "GET",
+    path: "/v1/goals",
+    pathParams: [],
+    queryParams: ["archived", "fields"],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
   listImports: {
     method: "GET",
     path: "/v1/imports",
@@ -5316,7 +5474,7 @@ export const operations = {
     method: "GET",
     path: "/v1/template-library/personas",
     pathParams: [],
-    queryParams: ["industry", "fields"],
+    queryParams: ["industry", "goal", "fields"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -5327,7 +5485,7 @@ export const operations = {
     method: "GET",
     path: "/v1/template-library/sequences",
     pathParams: [],
-    queryParams: ["industry", "fields"],
+    queryParams: ["industry", "goal", "fields"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -5705,6 +5863,28 @@ export const operations = {
     permission: "settings.update",
     recentSignIn: false,
   },
+  listWins: {
+    method: "GET",
+    path: "/v1/wins",
+    pathParams: [],
+    queryParams: [
+      "cursor",
+      "limit",
+      "include",
+      "sort",
+      "companyId",
+      "contactId",
+      "goal",
+      "win",
+      "status",
+      "fields",
+    ],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
   markCalibrationCompany: {
     method: "PUT",
     path: "/v1/personas/{id}/calibration/marks/{companyId}",
@@ -5835,6 +6015,17 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "public",
+    recentSignIn: false,
+  },
+  recordWin: {
+    method: "POST",
+    path: "/v1/wins",
+    pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "threads.label",
     recentSignIn: false,
   },
   rejectAngle: {
@@ -6068,6 +6259,17 @@ export const operations = {
     permission: "campaigns.launch",
     recentSignIn: false,
   },
+  restoreGoal: {
+    method: "POST",
+    path: "/v1/goals/{goal}/restore",
+    pathParams: ["goal"],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
   restoreOffer: {
     method: "POST",
     path: "/v1/offers/{id}/restore",
@@ -6232,6 +6434,17 @@ export const operations = {
     successStatus: 200,
     permission: "instance_settings.update",
     recentSignIn: true,
+  },
+  saveGoal: {
+    method: "PUT",
+    path: "/v1/goals/{goal}",
+    pathParams: ["goal"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
   },
   saveOfferVersion: {
     method: "PUT",
@@ -6682,6 +6895,17 @@ export const operations = {
     body: true,
     successStatus: 200,
     permission: "drafts.approve",
+    recentSignIn: false,
+  },
+  undoWin: {
+    method: "POST",
+    path: "/v1/wins/{winId}/undo",
+    pathParams: ["winId"],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "threads.label",
     recentSignIn: false,
   },
   updateAccountCommitment: {

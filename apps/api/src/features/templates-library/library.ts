@@ -27,6 +27,8 @@ import { STARTER_TEMPLATES } from "./starters.ts";
 export interface TemplateFilter {
   /** Only the templates of this industry (its playbook), compared without case. */
   readonly industry?: string | undefined;
+  /** Only the templates for this goal (CR-255). */
+  readonly goal?: string | undefined;
 }
 
 export interface TemplateList<T extends Template> {
@@ -68,12 +70,13 @@ export function templateLibrary(reader: CollectionsReader): TemplateLibrary {
     const industries = new Map<string, string>();
     for (const { industry } of valid)
       if (industry !== null) industries.set(industry.toLocaleLowerCase("en"), industry);
-    const { industry } = filter;
+    const { industry, goal } = filter;
     return {
       items: valid.filter(
         (template) =>
-          industry === undefined ||
-          (template.industry !== null && sameText(template.industry, industry)),
+          (industry === undefined ||
+            (template.industry !== null && sameText(template.industry, industry))) &&
+          (goal === undefined || template.goal === goal),
       ),
       industries: [...industries.values()].sort((a, b) => a.localeCompare(b, "en")),
       skipped: parsed.length - valid.length,

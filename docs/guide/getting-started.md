@@ -108,7 +108,7 @@ A tag with a `?` may be empty; its line is then left out. Add your own tags in e
 
 1. On Home, choose **Describe an offer**.
 2. Choose **Fill in with your agent** and paste the prompt into your agent, or fill the fields yourself: a name, a one-liner, benefits, proof points and what replies may say about price.
-3. Under **What you want from people**, keep **Sell to them**, or pick a partnership, a mention or a link, something made together, or an affiliate. For those, also say what you ask them to do and what they get in return. Make a separate offer, and a persona for it, for each goal.
+3. Under **What you want from people**, keep **Sell**, or pick another goal, such as a partnership or a mention. **Change the goals, or make your own** opens the list, where you can add one for anything else, such as podcast guests. For a goal that does not sell, also say what you ask them to do and what they get in return. Make a separate offer, and a persona for it, for each goal.
 4. Under **What you don't offer**, list what no email should promise. Replies can then say no instead of "I will find out".
 5. Check every line is true, then **Save offer**.
 

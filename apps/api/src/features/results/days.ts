@@ -6,7 +6,7 @@
 import { and, eq, gte, resultCounts, type ScopedRepository } from "@ce/db";
 import { MS_PER_DAY } from "@ce/core/time";
 import { ALL_CAMPAIGNS, dayOf } from "./keys.ts";
-import type { ResultsQuery } from "./view.ts";
+import type { ResultsQuery } from "./answer.ts";
 
 export interface DayCounts {
   /** The UTC day, `YYYY-MM-DD`. */

@@ -7,11 +7,11 @@
  */
 import { ChartBar } from "@ce/ui/views";
 import { rsw } from "./messages.ts";
-import type { Period, ResultGroup } from "../queries.ts";
+import type { Period, ResultWonGroup } from "../queries.ts";
 import { ratioOf, shareOf } from "./format.ts";
 import { ThreadLink } from "./thread-link.tsx";
 
-export function PersonaChart({ groups, period }: { groups: ResultGroup[]; period: Period }) {
+export function PersonaChart({ groups, period }: { groups: ResultWonGroup[]; period: Period }) {
   const top = Math.max(0, ...groups.map((group) => ratioOf(group.replied, group.contacted)));
   return (
     <ul className="ce-results__chart" aria-label={rsw("results.persona.chart")}>
@@ -52,6 +52,11 @@ export function PersonaChart({ groups, period }: { groups: ResultGroup[]; period
                   <strong>{rsw("results.persona.positive", { share: positive })}</strong>
                 </ThreadLink>
               </span>
+              {group.wins === 0 ? null : (
+                <span className="ui-small">
+                  {rsw("results.persona.wins", { wins: group.wins })}
+                </span>
+              )}
             </span>
           </li>
         );

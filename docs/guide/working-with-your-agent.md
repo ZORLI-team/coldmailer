@@ -103,6 +103,19 @@ When you ask your agent to find or check companies, it first reads a research gu
 
 The agent searches the web itself, so use an app with web search turned on. It shows you what it found with a link for each reason, and imports nothing until you agree. In a long chat, ask it to load the guide again after you change a setting.
 
+## Reach out for anything, and see what came of it
+
+A goal says what an offer wants from people. Zorli comes with five: sell, partnership, mention or link, collaboration and affiliate. Change them or add your own in **Settings → Goals**, or ask your agent:
+
+> In Zorli, make a goal for being a guest on podcasts. It never sells. Look for shows about running an agency that take guests. A win is "Recording booked", and "The episode is out", which you can check on the show's page. Keep the address of the show. Then make an offer and a persona for it.
+
+Everything follows the goal: what research looks for, how first emails and replies are worded, and what **Results** counts.
+
+- **Record a win** on the company's page, or tell your agent: *"In Zorli, Priya at Copperleaf Digital agreed to be a partner."* **Results** counts it when one of your campaigns wrote to them first.
+- **Let your agent check it.** When a goal says how, your agent gets a task to look, for example, whether the link is on the page. It looks again every few days until it is there, at most 6 times, and then once a month. A win counts as lost only when two looks in a row do not find it.
+- **Facts to keep** are saved for each company or person, such as the exact article an author wrote, and later emails read them.
+- **Starter personas** for partners, article authors, editors, creators and affiliates are under **Personas → Build a persona → Start from a template**. For authors, tick **Also people without a job title**.
+
 ## Tell it what to keep in mind: attributes
 
 An attribute is one fact you keep about a company, a contact or someone on your team, with what it means to your agent. Reply drafts read the values you set, so you say a thing once instead of in every prompt. An Owner or Admin defines them in **Settings → Attributes**, or asks the agent:

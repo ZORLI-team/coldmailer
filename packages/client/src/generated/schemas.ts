@@ -1566,8 +1566,8 @@ export type Offer = {
     text: string | null;
     published: boolean;
   };
-  /** What the offer wants from people: `sell` (the default), `partner` (a partnership), `mention` (a mention or link in what they publish), `collaborate` (make something together) or `affiliate` (recommend us for a commission). Research, first emails and replies follow it. Left out of a new version, this and the next three keep what the previous version says. */
-  goal: "sell" | "partner" | "mention" | "collaborate" | "affiliate";
+  /** What the offer wants from people: the key of a goal. Ready-made ones are `sell` (the default), `partner` (a partnership), `mention` (a mention or link in what they publish), `collaborate` (make something together) and `affiliate` (recommend us for a commission); `GET /v1/goals` lists them with the workspace's own, and `PUT /v1/goals/{goal}` makes one for anything else. Research, first emails and replies follow it. Left out of a new version, this and the next three keep what the previous version says. */
+  goal: string;
   ask: string | null;
   inReturn: string[];
   notOffered: string[];
@@ -1608,8 +1608,8 @@ export type OfferInput = {
     /** Whether replies may name prices. */
     published: boolean;
   };
-  /** What the offer wants from people: `sell` (the default), `partner` (a partnership), `mention` (a mention or link in what they publish), `collaborate` (make something together) or `affiliate` (recommend us for a commission). Research, first emails and replies follow it. Left out of a new version, this and the next three keep what the previous version says. */
-  goal?: "sell" | "partner" | "mention" | "collaborate" | "affiliate";
+  /** What the offer wants from people: the key of a goal. Ready-made ones are `sell` (the default), `partner` (a partnership), `mention` (a mention or link in what they publish), `collaborate` (make something together) and `affiliate` (recommend us for a commission); `GET /v1/goals` lists them with the workspace's own, and `PUT /v1/goals/{goal}` makes one for anything else. Research, first emails and replies follow it. Left out of a new version, this and the next three keep what the previous version says. */
+  goal?: string;
   /** What we ask them to do, in one sentence, such as `Add us to your list of invoicing tools`. */
   ask?: string | null;
   /** What they get for it, such as a commission or a shared launch. Emails may say exactly this. */
@@ -1628,6 +1628,119 @@ export type ApprovedAnswerInput = {
   answer: string;
   /** The reply draft the answer was approved in, when saved from the inbox. */
   draftId?: string | null;
+};
+
+export type GoalPage = {
+  items: Goal[];
+  next: null;
+};
+
+export type Goal = {
+  key: string;
+  /** A short name people see: `Podcast guests`. */
+  name: string;
+  /** Whether emails for it sell. False: they never pitch the product to the reader. */
+  sells: boolean;
+  /** What we want, as the end of `We want ...`: `them to invite us as a guest on their podcast`. */
+  want: string;
+  /** What makes a company or person right for it: what research looks for. */
+  lookFor: string;
+  /** What counts as a win, in the order it happens. */
+  wins: GoalWin[];
+  /** What research finds out and keeps about each company or person, as attributes that later emails read. */
+  keeps: GoalKeep[];
+  /** Whether it is a ready-made goal, unchanged. */
+  ready: boolean;
+  archivedAt: number | null;
+  changedBy: string | null;
+  changedAt: number | null;
+};
+
+export type GoalWin = {
+  /** What wins are recorded under, such as `link_live`. Keep it when you reword. */
+  key: string;
+  /** What happened, such as `The link is live`. */
+  name: string;
+  /** How an agent finds out that it is true: which page to open and what it must show. Null when only a person can say. */
+  check: string | null;
+  /** Days between two looks while it is not true yet; null without a `check`. */
+  checkEveryDays: number | null;
+};
+
+export type GoalKeep = {
+  /** The attribute's key, such as `article_url`. */
+  key: string;
+  title: string;
+  /** What it is and how emails should use it. */
+  description: string;
+  /** Whether each `company` or each `contact` (a person there) has one. */
+  appliesTo: "company" | "contact";
+  valueType: "text" | "number" | "yes_no" | "link";
+};
+
+export type GoalInput = {
+  /** A short name people see: `Podcast guests`. */
+  name: string;
+  /** Whether emails for it sell. False: they never pitch the product to the reader. */
+  sells: boolean;
+  /** What we want, as the end of `We want ...`: `them to invite us as a guest on their podcast`. */
+  want: string;
+  /** What makes a company or person right for it: what research looks for. */
+  lookFor: string;
+  /** What counts as a win, in the order it happens. */
+  wins: GoalWin[];
+  /** What research finds out and keeps about each company or person, as attributes that later emails read. */
+  keeps: GoalKeep[];
+};
+
+export type WinPage = {
+  items: Win[];
+  /** The older way to the next page. It is null on the last page, and also with another `sort` or, where pages were numbered, with `cursor`. Use `nextCursor`. */
+  next: string | null;
+  /** Send as `cursor` for the next page; null on the last page. */
+  nextCursor: string | null;
+  /** How many rows match, on all pages together; only with `include=total`. */
+  total?: number;
+};
+
+export type Win = {
+  id: string;
+  companyId: string;
+  contactId: string | null;
+  goal: string;
+  goalName: string;
+  win: string;
+  /** What happened, as the goal said it then. */
+  winName: string;
+  status: "waiting" | "won" | "lost" | "undone";
+  link: string | null;
+  note: string | null;
+  /** The campaign it counts for in results: of the last email to them. */
+  campaignId: string | null;
+  personaId: string | null;
+  wonAt: number | null;
+  /** When an agent last looked. */
+  checkedAt: number | null;
+  /** When an agent looks next; null when none will. */
+  nextCheckAt: number | null;
+  recordedBy: string;
+  createdAt: number;
+};
+
+export type WinInput = {
+  /** The company, when no one person stands for it. Send this or `contactId`. */
+  companyId?: string;
+  /** The person who did it. */
+  contactId?: string;
+  /** The goal's key, as `GET /v1/goals` lists it. */
+  goal: string;
+  /** The key of one of the goal's wins. */
+  win: string;
+  /** False when it is not true yet: an agent is asked to look for it, as the goal says. Only for a win with a `check`. */
+  happened?: boolean;
+  /** The page that shows it. */
+  link?: string | null;
+  note?: string | null;
 };
 
 export type PersonaPage = {
@@ -1723,6 +1836,8 @@ export type Persona = {
     values: string[];
     why: string | null;
   };
+  /** Whether people whose job title nobody knows fit too (CR-255). */
+  untitled: boolean;
   /** personal: only its owner sees it; shared: everyone in the workspace. */
   scope: "personal" | "shared";
   /** Whether you own it (and may share or un-share it). */
@@ -1880,6 +1995,8 @@ export type PersonaInput = {
     /** Why this part is what it is, in a sentence or two. */
     why: string | null;
   };
+  /** True: people whose job title no page gives fit too, such as the author of an article. Left out of a new version, the previous version's is kept. */
+  untitled?: boolean;
 };
 
 export type PersonaVersionInput = PersonaInput & {
@@ -1902,6 +2019,8 @@ export type PersonaTemplate = {
   description: string | null;
   /** The industry whose playbook this template belongs to, or none. */
   industry: string | null;
+  /** The key of the goal it is for (`GET /v1/goals`); null when it suits any. */
+  goal: string | null;
   kind: "persona";
   persona: {
     titles: {
@@ -1947,6 +2066,8 @@ export type PersonaTemplate = {
       fitThreshold: number;
       why: string | null;
     };
+    /** Whether people whose job title nobody knows fit too (CR-255). */
+    untitled?: boolean;
   };
 };
 
@@ -1972,6 +2093,8 @@ export type SequenceTemplate = {
   description: string | null;
   /** The industry whose playbook this template belongs to, or none. */
   industry: string | null;
+  /** The key of the goal it is for (`GET /v1/goals`); null when it suits any. */
+  goal: string | null;
   kind: "sequence";
   steps: {
     delayDays: number;
@@ -2292,7 +2415,7 @@ export type AttributeValue = {
   key: string;
   title: string;
   description: string;
-  valueType: "text" | "number" | "yes_no" | "choice";
+  valueType: "text" | "number" | "yes_no" | "choice" | "link";
   choices: string[] | null;
   /** The value set, or null when none is. */
   value: string | number | boolean | null;
@@ -2702,7 +2825,7 @@ export type Attribute = {
   title: string;
   description: string;
   appliesTo: "company" | "contact" | "member";
-  valueType: "text" | "number" | "yes_no" | "choice";
+  valueType: "text" | "number" | "yes_no" | "choice" | "link";
   choices: string[] | null;
   archivedAt: number | null;
   changedBy: string;
@@ -2718,8 +2841,8 @@ export type AttributeInput = {
   description: string;
   /** What the attribute describes: a `company`, a `contact` (a person at a company) or a `member` (a person in this workspace, who sends). */
   appliesTo: "company" | "contact" | "member";
-  /** `text`, `number`, `yes_no` (true or false) or `choice` (one of `choices`). */
-  valueType: "text" | "number" | "yes_no" | "choice";
+  /** `text`, `number`, `yes_no` (true or false), `link` (an https address) or `choice` (one of `choices`). */
+  valueType: "text" | "number" | "yes_no" | "choice" | "link";
   /** The choices of a `choice` attribute; other types take none. */
   choices?: string[] | null;
 };
@@ -4443,6 +4566,8 @@ export type Results = {
     bounced: number;
     /** People contacted in the period who have a meeting booked, by them or by a colleague of theirs. */
     meetings: number;
+    /** People, or companies, contacted in the period who did at least one thing a goal wants. */
+    wins: number;
   };
   /** Every UTC day of the period, oldest first. Replies count on the day of the person's first email. */
   byDay: {
@@ -4451,7 +4576,7 @@ export type Results = {
     replied: number;
     positive: number;
   }[];
-  byPersona: ResultGroup[];
+  byPersona: ResultWonGroup[];
   byAngle: ResultGroup[];
   /** By why the first email was written when it was: `said_so`, `something_changed`, `seen_in_their_work`, `uses_a_tool` or `like_our_customers`. People whose email does not say are left out. */
   byWhyNow: ResultGroup[];
@@ -4460,14 +4585,33 @@ export type Results = {
   byStep: ResultGroup[];
   byMailbox: ResultGroup[];
   byModel: ResultModelGroup[];
+  /** Each win of each goal, such as `Agreed to partner`: the people, or companies, contacted in the period who did it. Most first. */
+  byWin: ResultWin[];
   /** Each campaign's own totals, most sent first; empty when `campaignId` names one. */
-  byCampaign: ResultGroup[];
+  byCampaign: ResultWonGroup[];
   /** Sending domains at or over DOMAIN_WARN_DAILY_VOLUME today. */
   busyDomains: {
     domain: string;
     sent: number;
     limit: number;
   }[];
+};
+
+export type ResultWonGroup = {
+  key: string;
+  label: string;
+  sent: number;
+  /** People whose first email went in the period: what a reply rate divides by. */
+  contacted: number;
+  replied: number;
+  positive: number;
+  unsubscribed: number;
+  /** People an email to whom failed for good (a hard bounce), once each. */
+  bounced: number;
+  /** People contacted in the period who have a meeting booked, by them or by a colleague of theirs. */
+  meetings: number;
+  /** People, or companies, contacted in the period who did at least one thing a goal wants. */
+  wins: number;
 };
 
 export type ResultGroup = {
@@ -4494,6 +4638,14 @@ export type ResultModelGroup = {
   label: string;
   drafts: number;
   unedited: number;
+};
+
+export type ResultWin = {
+  goal: string;
+  goalName: string;
+  win: string;
+  label: string;
+  count: number;
 };
 
 export type ResultThreadPage = {

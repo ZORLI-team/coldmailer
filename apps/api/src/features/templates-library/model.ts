@@ -6,7 +6,8 @@
  * - `sequence-templates`: the emails of a sequence and the days between them.
  *
  * Each record has the fields `name`, `description` (optional), `industry`
- * (optional: templates that share an industry are that industry's playbook)
+ * (optional: templates that share an industry are that industry's playbook),
+ * `goal` (optional: the key of the goal it is for, such as `partner`)
  * and `content`: the persona's parts or the sequence's steps, as an object
  * or as JSON text, in the same shape the personas and sequences APIs take.
  * A part left out of a persona template is empty, a missing why note is
@@ -16,6 +17,7 @@
  * could have saved there.
  */
 import {
+  ATTRIBUTE_KEY_MAX_CHARACTERS,
   PERSONA_TEXT_MAX_CHARACTERS,
   PERSONA_WHY_MAX_CHARACTERS,
   NAME_MAX_CHARACTERS,
@@ -46,6 +48,8 @@ const headerSchema = z.object({
   name: z.string().trim().min(1).max(NAME_MAX_CHARACTERS),
   description: optionalText(PERSONA_WHY_MAX_CHARACTERS),
   industry: optionalText(PERSONA_TEXT_MAX_CHARACTERS),
+  /** The key of the goal it is for (CR-255); none: any. */
+  goal: optionalText(ATTRIBUTE_KEY_MAX_CHARACTERS),
 });
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

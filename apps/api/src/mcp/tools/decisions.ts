@@ -10,6 +10,7 @@ import type { AgentDecision } from "./decision-kinds.ts";
 import { ACCOUNT_DECISIONS } from "./decisions-accounts.ts";
 import { ADMIN_DECISIONS } from "./decisions-admin.ts";
 import { ATTRIBUTE_DECISIONS } from "./decisions-attributes.ts";
+import { GOAL_DECISIONS } from "./decisions-goals.ts";
 import { OUTREACH_DECISIONS } from "./decisions-outreach.ts";
 import { SITE_SIGNAL_DECISIONS } from "./decisions-site-signals.ts";
 import { TASK_DECISIONS } from "./decisions-tasks.ts";
@@ -20,6 +21,7 @@ export const AGENT_DECISIONS: Readonly<Record<string, AgentDecision>> = Object.f
   ...OUTREACH_DECISIONS,
   ...ACCOUNT_DECISIONS,
   ...ATTRIBUTE_DECISIONS,
+  ...GOAL_DECISIONS,
   ...SITE_SIGNAL_DECISIONS,
   ...TASK_DECISIONS,
   ...ADMIN_DECISIONS,

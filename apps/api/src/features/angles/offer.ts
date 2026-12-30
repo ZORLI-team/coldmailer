@@ -33,7 +33,7 @@ export async function offerContext(
     version: offer.version,
     context: {
       name: content.name,
-      aim: offerAim(content),
+      aim: await offerAim(workspace, content),
       facts: labelled(
         "F",
         facts.map((fact) => ({ id: fact.id, text: fact.text })),

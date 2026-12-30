@@ -54,10 +54,12 @@ describe("route tools over MCP", () => {
       body: { filters: FILTERS },
     });
     expect(saved["app_url"]).toBe(`${APP}/inbox`);
-    const listed = await answered(api, t.memberToken, "list_saved_views", {});
+    const listed = await answered(api, t.memberToken, "manage_saved_view", { action: "list" });
     expect(JSON.stringify(listed["items"])).toContain(name);
     await answered(api, t.memberToken, "manage_saved_view", { action: "remove", name });
-    expect((await answered(api, t.memberToken, "list_saved_views", {}))["items"]).toEqual([]);
+    expect(
+      (await answered(api, t.memberToken, "manage_saved_view", { action: "list" }))["items"],
+    ).toEqual([]);
   });
 
   it("CR-224 an archived item is found again and brought back", async () => {

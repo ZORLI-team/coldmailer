@@ -279,6 +279,7 @@
   "history.suggested": "It waits for someone to say yes",
   "history.accepted": "{who} said yes",
   "history.they_answered": "They answered before it started.",
+  "history.not_needed": "Someone settled this by hand, so nobody needs to look.",
   "history.asked_again": "Someone asked for other changes to the same reply.",
   "nobody": "No agent is running",
   "nobody.one": "1 task is waiting. Open your AI app and paste the prompt to start it.",
