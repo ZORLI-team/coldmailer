@@ -4,7 +4,8 @@
  * the least busy one that can send), the first email's subject lines tested
  * against each other (A/B; their slots read as chips and are added from a
  * menu, CR-123 UI-13), and the footer every email ends with (postal
- * address and opt-out line; needed to launch, AC-F042-1). Saved together;
+ * address and opt-out line; needed to launch, AC-F042-1), and its last day,
+ * when it has one (CR-260). Saved together;
  * an archived campaign's rules are read only (T-080).
  */
 import { CAMPAIGN_SUBJECTS_MAX } from "@ce/core/constants";
@@ -32,8 +33,8 @@ export interface CampaignRulesProps {
 const SUBJECT_KEYS = ["a", "b"] as const;
 
 /** What the form edits, so it starts again only when these change and not when the campaign pauses (CR-226). */
-export function rulesKey({ id, mailboxIds, subjects, footer }: Campaign): string {
-  return JSON.stringify([id, mailboxIds, subjects, footer]);
+export function rulesKey({ id, mailboxIds, subjects, footer, endsOn }: Campaign): string {
+  return JSON.stringify([id, mailboxIds, subjects, footer, endsOn]);
 }
 
 export function CampaignRules({ campaign, mailboxes, update }: CampaignRulesProps) {
@@ -44,8 +45,10 @@ export function CampaignRules({ campaign, mailboxes, update }: CampaignRulesProp
   );
   const [subjects, setSubjects] = useState(saved);
   const footer = useCampaignFooter(campaign.footer);
+  const [endsOn, setEndsOn] = useState(campaign.endsOn ?? "");
   const dirty =
     footer.changed ||
+    endsOn !== (campaign.endsOn ?? "") ||
     subjects.some((subject, index) => subject !== saved[index]) ||
     pool.length !== campaign.mailboxIds.length ||
     pool.some((id) => !campaign.mailboxIds.includes(id));
@@ -62,6 +65,7 @@ export function CampaignRules({ campaign, mailboxes, update }: CampaignRulesProp
           mailboxIds: pool,
           subjects: subjects.map((each) => each.trim()).filter((each) => each !== ""),
           footer: footer.value,
+          endsOn: endsOn === "" ? null : endsOn,
         },
       },
       { onSuccess: () => toast(lw("campaigns.rules.saved")) },
@@ -124,6 +128,16 @@ export function CampaignRules({ campaign, mailboxes, update }: CampaignRulesProp
           );
         })}
         <CampaignFooterFields choice={footer} disabled={archived} />
+        <Field label={lw("campaigns.rules.endsOn")} hint={lw("campaigns.rules.endsOnHint")}>
+          <Input
+            type="date"
+            disabled={archived}
+            value={endsOn}
+            onChange={(event) => {
+              setEndsOn(event.target.value);
+            }}
+          />
+        </Field>
         <ApiProblem area="campaigns" error={update.error} />
         {archived ? (
           <span className="ui-small">{lw("campaigns.rules.archived")}</span>

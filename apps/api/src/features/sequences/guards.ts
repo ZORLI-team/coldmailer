@@ -23,6 +23,8 @@ export interface GuardedEnrolment {
   readonly companyDomain: string | null;
   readonly contactId: Id<"ct"> | null;
   readonly companyId: Id<"co"> | null;
+  /** The recipient's. */
+  readonly timeZone: string;
   /** The member enrolling, and the request's correlation id. */
   readonly userId: string;
   readonly correlationId: string;

@@ -65,7 +65,10 @@ function stateRoute(action: Action) {
       const { id } = campaignParamsSchema.parse(c.req.param());
       const { campaign, checks } = await changeCampaignState(context, id, action);
       const { runtime, member } = context;
-      return c.json(await campaignView(runtime.db, member.workspaceId, campaign, checks), 200);
+      return c.json(
+        await campaignView(runtime.db, member.workspaceId, campaign, checks, runtime.now()),
+        200,
+      );
     },
   });
 }

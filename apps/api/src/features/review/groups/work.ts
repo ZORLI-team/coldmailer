@@ -38,6 +38,7 @@ export const approvalsIn = (emails: readonly GroupEmail[]) =>
 const ABOUT_CAMPAIGN: ReadonlySet<string> = new Set([
   CAMPAIGN_ERRORS.notFound.code,
   CAMPAIGN_ERRORS.archived.code,
+  CAMPAIGN_ERRORS.ended.code,
   CAMPAIGN_ERRORS.wrongState.code,
   CAMPAIGN_ERRORS.noCampaign.code,
   CAMPAIGN_ERRORS.noMailbox.code,

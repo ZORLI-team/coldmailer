@@ -94,6 +94,7 @@ const enrolment = (workspaceId: Id<"ws">, contactId: Id<"ct">) => ({
   companyDomain: null,
   contactId,
   companyId: null,
+  timeZone: "Europe/London",
   userId: "usr",
   correlationId: "cor",
 });

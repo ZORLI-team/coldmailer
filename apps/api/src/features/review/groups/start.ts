@@ -18,6 +18,7 @@ import {
 } from "@ce/db";
 import { commitAndDispatch } from "../../../events/publish.ts";
 import { CAMPAIGN_ERRORS, campaignForPersona, type CampaignRow } from "../../campaigns/index.ts";
+import { campaignEnded } from "../../sequences/campaign-end.ts";
 import { findCampaign } from "../../campaigns/store.ts";
 import type { PersonaViewer } from "../../personas/visible.ts";
 import { visiblePersonaIds } from "../queue.ts";
@@ -36,18 +37,27 @@ export interface PossibleGroup {
   readonly emails: number;
 }
 
-/** The campaign that would take this persona's emails, or null. */
-export async function takes(db: Database, member: PersonaViewer, personaId: string) {
-  return await campaignForPersona(db, member.workspaceId, personaId).catch((error: unknown) => {
-    if (isAppError(error) && error.code === CAMPAIGN_ERRORS.noCampaign.code) return null;
-    throw error;
-  });
+/** The campaign that would take this persona's emails, or null; none takes them after its last day. */
+export async function takes(
+  db: Database,
+  member: PersonaViewer,
+  personaId: string,
+  now: number,
+): Promise<CampaignRow | null> {
+  const campaign = await campaignForPersona(db, member.workspaceId, personaId, now).catch(
+    (error: unknown) => {
+      if (isAppError(error) && error.code === CAMPAIGN_ERRORS.noCampaign.code) return null;
+      throw error;
+    },
+  );
+  return campaignEnded(campaign, now) ? null : campaign;
 }
 
 /** The groups that could be started now, for the personas the member may see. */
 export async function possibleGroups(
   db: Database,
   member: PersonaViewer,
+  now: number,
 ): Promise<PossibleGroup[]> {
   const workspace = db.forWorkspace(member.workspaceId);
   const waiting = await workspace.aggregate(
@@ -61,7 +71,7 @@ export async function possibleGroups(
   const visible = await visiblePersonaIds(db, member, personaIds);
   const found = await Promise.all(
     [...visible].map(async (personaId) => {
-      const campaign = await takes(db, member, personaId);
+      const campaign = await takes(db, member, personaId, now);
       if (campaign === null) return [];
       const versions = await workspace.aggregate(
         angles,
@@ -111,6 +121,7 @@ export async function startGroup(
   )
     throw new AppError(CAMPAIGN_ERRORS.notFound);
   if (campaign.status === "archived") throw new AppError(CAMPAIGN_ERRORS.archived);
+  if (campaignEnded(campaign, runtime.now())) throw new AppError(CAMPAIGN_ERRORS.ended);
   const beingRead = async () => {
     const [row] = await workspace.select(emailGroups, {
       where: and(

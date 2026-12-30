@@ -666,6 +666,13 @@
       "when": 1798630837645,
       "tag": "0095_repeat_wins",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "6",
+      "when": 1798631202530,
+      "tag": "0096_campaign_end_dates",
+      "breakpoints": true
     }
   ]
 }

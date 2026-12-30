@@ -4,7 +4,7 @@
 // enrolments, one of them stuck in sending (Needs a look), then a new
 // campaign (in the wizard since T-093), from a scripted network. The
 // do-not-contact list is in campaigns-dnc.test.tsx.
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -212,7 +212,34 @@ describe("campaigns", () => {
         postalAddress: "[Your postal address]",
         optOutLine: "If this isn't relevant, reply 'stop' and I won't write again.",
       },
+      endsOn: null,
     });
+  });
+
+  it("CR-260 a campaign that has ended says so, and its last day can be changed", async () => {
+    const past = {
+      key: "end_date",
+      mailboxId: null,
+      ok: false,
+      problem: "end_date_passed",
+      slots: [],
+    };
+    const ended = campaign({ endsOn: "2026-11-01", ended: true, checks: [past], ready: false });
+    const network = installNetwork(
+      campaignRoutes({
+        [CAMPAIGN]: () => json(200, ended),
+        [UPDATE_CAMPAIGN]: () => json(200, ended),
+      }),
+    );
+    renderAppAt(`/campaigns/${CAMPAIGN_ID}?tab=settings`);
+    expect(await screen.findByText("Ended")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Change the last day" })).toBeTruthy();
+    const last = screen.getByLabelText<HTMLInputElement>("Last day (optional)");
+    expect(last.value).toBe("2026-11-01");
+    fireEvent.change(last, { target: { value: "2027-01-15" } });
+    await userEvent.click(screen.getByRole("button", { name: "Save sending rules" }));
+    await screen.findByText("Sending rules saved");
+    expect(network.sent(UPDATE_CAMPAIGN)[0]?.body).toMatchObject({ endsOn: "2027-01-15" });
   });
 
   it("CR-049 an enrolment stuck in sending needs a look, and is marked sent", async () => {

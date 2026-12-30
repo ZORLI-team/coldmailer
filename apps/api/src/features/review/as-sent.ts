@@ -38,6 +38,7 @@ export interface Wording {
 }
 
 interface For {
+  readonly now: number;
   /** The campaign to show it for, or the one an approval would pick. */
   readonly campaignId?: string | undefined;
   /** The sequence it was approved for; that one is shown from then on. */
@@ -48,14 +49,14 @@ async function campaignFor(
   db: Database,
   workspaceId: Id<"ws">,
   personaId: string,
-  { campaignId, sequenceId }: For,
+  { now, campaignId, sequenceId }: For,
 ): Promise<CampaignRow | null> {
   if (campaignId !== undefined)
-    return await campaignForPersona(db, workspaceId, personaId, campaignId);
+    return await campaignForPersona(db, workspaceId, personaId, now, campaignId);
   const targeting = await campaignsOfPersona(db, workspaceId, personaId);
   if (sequenceId !== null) return targeting.find((each) => each.sequenceId === sequenceId) ?? null;
   return targeting.some((each) => each.status !== "archived")
-    ? await campaignForPersona(db, workspaceId, personaId)
+    ? await campaignForPersona(db, workspaceId, personaId, now)
     : null;
 }
 

@@ -36,6 +36,7 @@ export const REVIEW_PROBLEMS = {
       "proposal.no_longer_applies": "review.problem.stale",
       "campaign.contact_cooling_down": "review.problem.coolingDown",
       "campaign.archived": "review.problem.archived",
+      "campaign.ended": "review.problem.ended",
       "campaign.do_not_contact": "review.problem.doNotContact",
       "campaign.company_claimed": "review.problem.claimed",
       "booking.meeting_upcoming": "booking.problem.meetingUpcoming",

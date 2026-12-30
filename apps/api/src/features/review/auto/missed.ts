@@ -38,10 +38,11 @@ export async function openFor(
   rules: Pick<RulesRow, "readFirst">,
   approver: PersonaViewer,
   { personaId, writtenWith }: { readonly personaId: string; readonly writtenWith: string },
+  now: number,
 ) {
   if (!(await visiblePersonaIds(db, approver, [personaId])).has(personaId))
     return { campaign: null, missed: "persona" } as const;
-  const campaign = await takes(db, approver, personaId);
+  const campaign = await takes(db, approver, personaId, now);
   if (campaign?.status !== "active") return { campaign: null, missed: "campaign" } as const;
   const { readFirst } = rules;
   const read = await readInARow(
@@ -82,7 +83,7 @@ export async function autoApprovalOf(
   const approver = { workspaceId, userId: rules.changedBy };
   const [missed, open, today] = await Promise.all([
     missedOf(workspace, rules, angle),
-    openFor(db, rules, approver, { personaId, writtenWith: promptVersion ?? "" }),
+    openFor(db, rules, approver, { personaId, writtenWith: promptVersion ?? "" }, now()),
     approvedToday(workspace, now()),
   ]);
   if (open.missed !== null) missed.push(open.missed);

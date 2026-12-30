@@ -81,10 +81,16 @@ async function nextEmails(
   const found: { angle: AngleRow; campaignId: string }[] = [];
   for (const { personaId, writtenWith } of kinds) {
     if (writtenWith === null || found.length >= limit) continue;
-    const { campaign, missed } = await openFor(runtime.db, rules, approver, {
-      personaId,
-      writtenWith,
-    });
+    const { campaign, missed } = await openFor(
+      runtime.db,
+      rules,
+      approver,
+      {
+        personaId,
+        writtenWith,
+      },
+      runtime.now(),
+    );
     if (campaign === null || missed !== null) continue;
     const rows = await workspace.select(angles, {
       where: and(

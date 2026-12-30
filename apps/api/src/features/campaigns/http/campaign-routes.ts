@@ -59,7 +59,7 @@ export const listCampaignsRoute = defineRoute({
     );
     const named = read.wants("offer", "persona", "sequence") ? rows : [];
     const names = await namesFor(runtime.db, member.workspaceId, named);
-    const items = read.trim(rows.map((row) => campaignSummary(row, names)));
+    const items = read.trim(rows.map((row) => campaignSummary(row, names, runtime.now())));
     return c.json({ items, ...next }, 200);
   },
 });
@@ -91,7 +91,10 @@ export const createCampaignRoute = defineRoute({
     const row = await createCampaign(context, c.req.valid("json"));
     const { runtime, logger, member } = context;
     const checks = await launchChecks(runtime, logger, member.workspaceId, row);
-    return c.json(await campaignView(runtime.db, member.workspaceId, row, checks), 201);
+    return c.json(
+      await campaignView(runtime.db, member.workspaceId, row, checks, runtime.now()),
+      201,
+    );
   },
 });
 
@@ -115,7 +118,10 @@ export const getCampaignRoute = defineRoute({
     const row = await findCampaign(runtime.db, member.workspaceId, c.req.valid("param").id);
     if (row === null) throw new AppError(CAMPAIGN_ERRORS.notFound);
     const checks = await launchChecks(runtime, logger, member.workspaceId, row);
-    return c.json(await campaignView(runtime.db, member.workspaceId, row, checks), 200);
+    return c.json(
+      await campaignView(runtime.db, member.workspaceId, row, checks, runtime.now()),
+      200,
+    );
   },
 });
 
@@ -143,6 +149,9 @@ export const updateCampaignRoute = defineRoute({
     const row = await updateCampaign(context, c.req.valid("param").id, c.req.valid("json"));
     const { runtime, logger, member } = context;
     const checks = await launchChecks(runtime, logger, member.workspaceId, row);
-    return c.json(await campaignView(runtime.db, member.workspaceId, row, checks), 200);
+    return c.json(
+      await campaignView(runtime.db, member.workspaceId, row, checks, runtime.now()),
+      200,
+    );
   },
 });

@@ -88,7 +88,12 @@ export async function followUpsWanted(
   { runtime, workspaceId }: Pick<TaskContext, "runtime" | "workspaceId">,
   { personaId }: Pick<Brief, "personaId">,
 ): Promise<string[]> {
-  const wording = await wordingFor(runtime.db, workspaceId, { personaId }, { sequenceId: null });
+  const wording = await wordingFor(
+    runtime.db,
+    workspaceId,
+    { personaId },
+    { now: runtime.now(), sequenceId: null },
+  );
   return wording === null ? [] : followUpSlotsOf(wording);
 }
 
@@ -130,7 +135,12 @@ export async function toWrite(context: TaskContext, task: TaskRow): Promise<stri
   if (email === null) return null;
   const { personaId } = email.brief;
   const [wording, learned] = await Promise.all([
-    wordingFor(context.runtime.db, context.workspaceId, { personaId }, { sequenceId: null }),
+    wordingFor(
+      context.runtime.db,
+      context.workspaceId,
+      { personaId },
+      { now: context.runtime.now(), sequenceId: null },
+    ),
     learnedText(context, email.brief.personaId),
   ]);
   return [

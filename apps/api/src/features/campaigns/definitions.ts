@@ -46,6 +46,8 @@ export interface CampaignInput {
   readonly mailboxIds: readonly string[];
   readonly subjects: readonly string[];
   readonly footer: CampaignFooter | null;
+  /** The last day its emails may leave (CR-260); left out or null, it goes on. */
+  readonly endsOn?: string | null | undefined;
 }
 
 export type CampaignChanges = Partial<CampaignInput>;
@@ -103,6 +105,7 @@ export async function createCampaign(
     launchedAt: null,
     launchedBy: null,
     pausedAt: null,
+    endsOn: input.endsOn ?? null,
     archivedAt: null,
     archivedBy: null,
   } satisfies NewRow<typeof campaigns>;
@@ -174,6 +177,7 @@ export async function updateCampaign(
     sequenceId,
     subjects: changes.subjects === undefined ? current.subjects : [...changes.subjects],
     footer: changes.footer === undefined ? current.footer : changes.footer,
+    endsOn: changes.endsOn === undefined ? current.endsOn : changes.endsOn,
     updatedBy: member.userId,
   };
   const workspace = runtime.db.forWorkspace(member.workspaceId);

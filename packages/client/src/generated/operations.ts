@@ -1414,6 +1414,8 @@ export interface Operations {
           | "launchedAt"
           | "pausedAt"
           | "archivedAt"
+          | "endsOn"
+          | "ended"
           | "createdAt"
           | "updatedAt"
         )[];

@@ -222,6 +222,7 @@ export async function reviewDetail(
       skippedSince(workspace, angle),
     ]);
   const wording = await wordingFor(db, member.workspaceId, angle, {
+    now: runtime.now(),
     campaignId,
     sequenceId: review?.sequenceId ?? null,
   });

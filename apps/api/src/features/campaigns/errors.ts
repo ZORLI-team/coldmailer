@@ -67,6 +67,12 @@ export const CAMPAIGN_ERRORS = Object.freeze({
     status: 409,
     description: "The campaign is archived, so no one can be enrolled into it.",
   }),
+  ended: defineErrorCode("campaign.ended", {
+    kind: "permanent",
+    status: 409,
+    description:
+      "The campaign's last day has passed, so no one can join it. Give it a later end date, or pick another campaign.",
+  }),
   coolingDown: defineErrorCode("campaign.contact_cooling_down", {
     kind: "permanent",
     status: 409,

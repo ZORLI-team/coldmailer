@@ -34,7 +34,7 @@ export async function groupsView({ runtime }: DecisionContext, member: PersonaVi
   const { db } = runtime;
   const workspace = db.forWorkspace(member.workspaceId);
   const [possible, newest] = await Promise.all([
-    possibleGroups(db, member),
+    possibleGroups(db, member, runtime.now()),
     workspace.select(emailGroups, {
       orderBy: [desc(emailGroups.createdAt), desc(emailGroups.id)],
       limit: EMAIL_GROUPS_SHOWN,

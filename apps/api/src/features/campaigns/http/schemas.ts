@@ -64,6 +64,12 @@ const subjectsSchema = z
       "First-email subject lines tested against each other (slots allowed); none uses the sequence's own.",
   });
 
+const endsOnSchema = z.iso.date().nullable().openapi({
+  example: "2027-03-18",
+  description:
+    "The last day its emails may leave, first ones and follow-ups, in the recipient's time zone; null when it goes on until someone stops it.",
+});
+
 const fields = {
   name: text,
   personaId: id("prs"),
@@ -89,6 +95,7 @@ export const campaignInputSchema = z
     mailboxIds: fields.mailboxIds.default([]),
     subjects: subjectsSchema.default([]),
     footer: footerSchema.nullable().default(null),
+    endsOn: endsOnSchema.default(null),
   })
   .openapi("CampaignInput");
 
@@ -102,6 +109,7 @@ export const campaignChangesSchema = z
     mailboxIds: fields.mailboxIds.optional(),
     subjects: subjectsSchema.optional(),
     footer: footerSchema.nullable().optional(),
+    endsOn: endsOnSchema.optional(),
   })
   .openapi("CampaignChanges");
 
@@ -117,6 +125,10 @@ const summaryFields = {
   launchedAt: z.number().int().nullable(),
   pausedAt: z.number().int().nullable(),
   archivedAt: z.number().int().nullable(),
+  endsOn: endsOnSchema,
+  ended: z.boolean().openapi({
+    description: "True once its last day has passed: nobody joins it and nothing more leaves.",
+  }),
   createdAt: z.number().int(),
   updatedAt: z.number().int(),
 };
@@ -132,13 +144,14 @@ export const CAMPAIGN_FIELDS = itemFields(campaignSummarySchema, {
     offer: ["offerId"],
     persona: ["personaId", "personaVersion"],
     sequence: ["sequenceId"],
+    ended: ["endsOn"],
   },
 });
 export const campaignsQuerySchema = z.object(listQuery(CAMPAIGNS, CAMPAIGN_FIELDS));
 
 const checkSchema = z
   .object({
-    key: z.enum(["main_domain", "pool", "mailbox", "footer", "sequence", "tags"]),
+    key: z.enum(["main_domain", "pool", "mailbox", "footer", "sequence", "tags", "end_date"]),
     mailboxId: z.string().nullable(),
     ok: z.boolean(),
     problem: z.enum(LAUNCH_PROBLEMS).nullable(),

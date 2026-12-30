@@ -56,6 +56,8 @@ export const campaigns = sqliteTable(
     launchedAt: integer("launched_at"),
     launchedBy: text("launched_by"),
     pausedAt: integer("paused_at"),
+    /** The last day its emails may leave, `YYYY-MM-DD` in the recipient's time zone; null when it goes on (CR-260). */
+    endsOn: text("ends_on"),
     /** When and by whom it was archived (T-080). */
     archivedAt: integer("archived_at"),
     archivedBy: text("archived_by"),

@@ -5,6 +5,7 @@
  */
 import type { Id } from "@ce/core/ids";
 import { inJsonList, offers, personas, sequences, type Database } from "@ce/db";
+import { campaignEnded } from "../sequences/campaign-end.ts";
 import type { SequenceRow } from "../sequences/store.ts";
 import type { LaunchCheck } from "./checks.ts";
 import { poolOf, type CampaignRow } from "./store.ts";
@@ -50,7 +51,7 @@ export async function namesFor(db: Database, workspaceId: Id<"ws">, rows: readon
 
 export type CampaignNames = Awaited<ReturnType<typeof namesFor>>;
 
-export function campaignSummary(row: CampaignRow, names: CampaignNames) {
+export function campaignSummary(row: CampaignRow, names: CampaignNames, now: number) {
   const sequence = names.sequences.get(row.sequenceId);
   return {
     id: row.id,
@@ -73,6 +74,8 @@ export function campaignSummary(row: CampaignRow, names: CampaignNames) {
     launchedAt: row.launchedAt,
     pausedAt: row.pausedAt,
     archivedAt: row.archivedAt,
+    endsOn: row.endsOn,
+    ended: campaignEnded(row, now),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -84,11 +87,12 @@ export async function campaignView(
   workspaceId: Id<"ws">,
   row: CampaignRow,
   checks: readonly LaunchCheck[],
+  now: number,
 ) {
   const names = await namesFor(db, workspaceId, [row]);
   const pool = await poolOf(db, workspaceId, row.id);
   return {
-    ...campaignSummary(row, names),
+    ...campaignSummary(row, names, now),
     mailboxIds: pool.map((entry) => entry.mailboxId),
     subjects: row.subjects,
     footer: row.footer,

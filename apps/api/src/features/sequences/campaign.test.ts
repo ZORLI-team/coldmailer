@@ -48,6 +48,7 @@ async function campaignSetUp(
     status?: "draft" | "active" | "paused";
     subjects?: string[];
     footer?: CampaignFooter | null;
+    endsOn?: string;
   } = {},
 ) {
   const { workspaceId } = await provisionedWorkspace();
@@ -71,6 +72,7 @@ async function campaignSetUp(
       launchedAt: null,
       launchedBy: null,
       pausedAt: null,
+      endsOn: fields.endsOn ?? null,
     }),
   ]);
   const setStatus = async (status: "active" | "paused") => {
@@ -140,6 +142,24 @@ describe("enrolments of a campaign", () => {
     expect(await check(row, 2)).toMatchObject({ done: true, status: "stopped" });
     expect(raw(setUp.mailbox.address)).toHaveLength(1);
     expect(await enrollmentNow(row)).toMatchObject({ stopReason: "stopped_by_person" });
+  });
+
+  it("CR-260 emails leave through its last day, and then everyone still in it stops", async () => {
+    const lastDay = new Date(moveToMonday(10)).toISOString().slice(0, 10);
+    const setUp = await campaignSetUp({ endsOn: lastDay });
+    const row = await enrolled(setUp.mailbox, setUp.sequenceId);
+    expect(await check(row)).toEqual({ done: false, waitMs: 0 });
+    // The follow-up is days away, but nobody waits past the end to hear that they stopped.
+    const waits = await check(row, 2);
+    expect(waits.done).toBe(false);
+    if (waits.done) return;
+    expect(clock.now() + waits.waitMs).toBeLessThanOrEqual(Date.parse(lastDay) + 1.5 * MS_PER_DAY);
+    clock.advance(waits.waitMs);
+    expect(await check(row, 3)).toMatchObject({ done: true, status: "stopped" });
+    expect(raw(setUp.mailbox.address)).toHaveLength(1);
+    expect(await enrollmentNow(row)).toMatchObject({ stopReason: "campaign_ended" });
+    const events = await enrollmentEvents(setUp.workspaceId);
+    expect(events.at(-1)).toMatchObject({ version: 5, payload: { reason: "campaign_ended" } });
   });
 
   it("AC-F042-4 a draft campaign's enrolments wait for its launch", async () => {

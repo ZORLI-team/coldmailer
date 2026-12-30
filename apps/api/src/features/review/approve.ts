@@ -143,7 +143,13 @@ async function targetOf(
     };
   }
   const { db } = enrolling.runtime;
-  const campaign = await campaignForPersona(db, workspaceId, personaId, input.campaignId);
+  const campaign = await campaignForPersona(
+    db,
+    workspaceId,
+    personaId,
+    enrolling.runtime.now(),
+    input.campaignId,
+  );
   return { kind: "campaign", campaign };
 }
 

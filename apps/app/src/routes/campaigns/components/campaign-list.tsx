@@ -32,7 +32,7 @@ import { formatCount } from "../../../lib/format.ts";
 import { dateOf } from "../../sequences/components/labels.ts";
 import type { CampaignSummary } from "../queries.ts";
 import { CampaignBar } from "./campaign-bar.tsx";
-import { STATUS, targetLine } from "./labels.ts";
+import { statusOf, targetLine } from "./labels.ts";
 import { lw } from "./messages.ts";
 import "../../../styles/screens/campaigns.css";
 
@@ -44,7 +44,7 @@ function nameId(campaign: CampaignSummary): string {
 }
 
 function Status({ campaign }: { campaign: CampaignSummary }) {
-  const status = STATUS[campaign.status];
+  const status = statusOf(campaign);
   return <StatusChip tone={status.tone}>{lw(status.label)}</StatusChip>;
 }
 

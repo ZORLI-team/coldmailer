@@ -2370,6 +2370,7 @@
               "do_not_contact",
               "meeting_booked",
               "not_delivered",
+              "campaign_ended",
               null
             ]
           },
@@ -9425,6 +9426,16 @@
           "launchedAt": { "type": ["integer", "null"] },
           "pausedAt": { "type": ["integer", "null"] },
           "archivedAt": { "type": ["integer", "null"] },
+          "endsOn": {
+            "type": ["string", "null"],
+            "format": "date",
+            "example": "2027-03-18",
+            "description": "The last day its emails may leave, first ones and follow-ups, in the recipient's time zone; null when it goes on until someone stops it."
+          },
+          "ended": {
+            "type": "boolean",
+            "description": "True once its last day has passed: nobody joins it and nothing more leaves."
+          },
           "createdAt": { "type": "integer" },
           "updatedAt": { "type": "integer" }
         },
@@ -9438,6 +9449,8 @@
           "launchedAt",
           "pausedAt",
           "archivedAt",
+          "endsOn",
+          "ended",
           "createdAt",
           "updatedAt"
         ]
@@ -9474,6 +9487,16 @@
           "launchedAt": { "type": ["integer", "null"] },
           "pausedAt": { "type": ["integer", "null"] },
           "archivedAt": { "type": ["integer", "null"] },
+          "endsOn": {
+            "type": ["string", "null"],
+            "format": "date",
+            "example": "2027-03-18",
+            "description": "The last day its emails may leave, first ones and follow-ups, in the recipient's time zone; null when it goes on until someone stops it."
+          },
+          "ended": {
+            "type": "boolean",
+            "description": "True once its last day has passed: nobody joins it and nothing more leaves."
+          },
           "createdAt": { "type": "integer" },
           "updatedAt": { "type": "integer" },
           "mailboxIds": { "type": "array", "items": { "type": "string" } },
@@ -9495,6 +9518,8 @@
           "launchedAt",
           "pausedAt",
           "archivedAt",
+          "endsOn",
+          "ended",
           "createdAt",
           "updatedAt",
           "mailboxIds",
@@ -9528,7 +9553,7 @@
         "properties": {
           "key": {
             "type": "string",
-            "enum": ["main_domain", "pool", "mailbox", "footer", "sequence", "tags"]
+            "enum": ["main_domain", "pool", "mailbox", "footer", "sequence", "tags", "end_date"]
           },
           "mailboxId": { "type": ["string", "null"] },
           "ok": { "type": "boolean" },
@@ -9545,6 +9570,7 @@
               "footer_missing",
               "sequence_slots",
               "tags_empty",
+              "end_date_passed",
               null
             ]
           },
@@ -9590,7 +9616,14 @@
             "default": [],
             "description": "First-email subject lines tested against each other (slots allowed); none uses the sequence's own."
           },
-          "footer": { "$ref": "#/components/schemas/CampaignFooter" }
+          "footer": { "$ref": "#/components/schemas/CampaignFooter" },
+          "endsOn": {
+            "type": ["string", "null"],
+            "format": "date",
+            "default": null,
+            "example": "2027-03-18",
+            "description": "The last day its emails may leave, first ones and follow-ups, in the recipient's time zone; null when it goes on until someone stops it."
+          }
         },
         "required": ["name", "personaId", "sequenceId"],
         "additionalProperties": false
@@ -9748,7 +9781,13 @@
             "maxItems": 2,
             "description": "First-email subject lines tested against each other (slots allowed); none uses the sequence's own."
           },
-          "footer": { "$ref": "#/components/schemas/CampaignFooter" }
+          "footer": { "$ref": "#/components/schemas/CampaignFooter" },
+          "endsOn": {
+            "type": ["string", "null"],
+            "format": "date",
+            "example": "2027-03-18",
+            "description": "The last day its emails may leave, first ones and follow-ups, in the recipient's time zone; null when it goes on until someone stops it."
+          }
         },
         "additionalProperties": false
       },
@@ -25067,12 +25106,14 @@
                   "launchedAt",
                   "pausedAt",
                   "archivedAt",
+                  "endsOn",
+                  "ended",
                   "createdAt",
                   "updatedAt"
                 ]
               },
               "minItems": 1,
-              "maxItems": 11,
+              "maxItems": 13,
               "description": "Only these fields of each item, separated by commas or repeated; `id` always comes too. All of them when left out."
             },
             "required": false,

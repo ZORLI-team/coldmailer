@@ -1135,6 +1135,7 @@ export type Enrolment = {
     | "do_not_contact"
     | "meeting_booked"
     | "not_delivered"
+    | "campaign_ended"
     | null;
   stepsSent: number;
   lastSentAt: number | null;
@@ -4375,6 +4376,10 @@ export type CampaignSummary = {
   launchedAt: number | null;
   pausedAt: number | null;
   archivedAt: number | null;
+  /** The last day its emails may leave, first ones and follow-ups, in the recipient's time zone; null when it goes on until someone stops it. */
+  endsOn: string | null;
+  /** True once its last day has passed: nobody joins it and nothing more leaves. */
+  ended: boolean;
   createdAt: number;
   updatedAt: number;
 };
@@ -4400,6 +4405,10 @@ export type Campaign = {
   launchedAt: number | null;
   pausedAt: number | null;
   archivedAt: number | null;
+  /** The last day its emails may leave, first ones and follow-ups, in the recipient's time zone; null when it goes on until someone stops it. */
+  endsOn: string | null;
+  /** True once its last day has passed: nobody joins it and nothing more leaves. */
+  ended: boolean;
   createdAt: number;
   updatedAt: number;
   mailboxIds: string[];
@@ -4416,7 +4425,7 @@ export type CampaignFooter = {
 } | null;
 
 export type CampaignLaunchCheck = {
-  key: "main_domain" | "pool" | "mailbox" | "footer" | "sequence" | "tags";
+  key: "main_domain" | "pool" | "mailbox" | "footer" | "sequence" | "tags" | "end_date";
   mailboxId: string | null;
   ok: boolean;
   problem:
@@ -4430,6 +4439,7 @@ export type CampaignLaunchCheck = {
     | "footer_missing"
     | "sequence_slots"
     | "tags_empty"
+    | "end_date_passed"
     | null;
   /** `sequence_slots`: the slots no first email fills. `tags_empty`: the company tags without a value, or, with a `mailboxId`, that mailbox's. */
   slots: string[];
@@ -4449,6 +4459,8 @@ export type CampaignInput = {
   /** First-email subject lines tested against each other (slots allowed); none uses the sequence's own. */
   subjects?: string[];
   footer?: CampaignFooter;
+  /** The last day its emails may leave, first ones and follow-ups, in the recipient's time zone; null when it goes on until someone stops it. */
+  endsOn?: string | null;
 };
 
 export type DoNotContactPage = {
@@ -4521,6 +4533,8 @@ export type CampaignChanges = {
   /** First-email subject lines tested against each other (slots allowed); none uses the sequence's own. */
   subjects?: string[];
   footer?: CampaignFooter;
+  /** The last day its emails may leave, first ones and follow-ups, in the recipient's time zone; null when it goes on until someone stops it. */
+  endsOn?: string | null;
 };
 
 export type CampaignContactCounts = {
