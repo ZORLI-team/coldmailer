@@ -99,7 +99,7 @@ If your agent was connected before this card existed and does not find it, refre
 
 ## Research that follows your settings
 
-When you ask your agent to find or check companies, it first reads a research guide made from your workspace: your offers, your personas with who fits and what rules a company out, your buying signals, and the companies you marked in calibration. The guide is made fresh each time it is read, so change a persona and the next research follows it. You never write or update it. When an offer wants something other than a sale, such as a partnership or a mention, the guide and the agent's tasks say so, with what to look for.
+When you ask your agent to find or check companies, it first reads a research guide made from your workspace: everything you saved about your offers (with your approved answers and what you don't offer; a price only when you published it), your personas with who fits and what rules a company out, your buying signals, and the companies you marked in calibration. The guide is made fresh each time it is read, so change a persona and the next research follows it. You never write or update it. When an offer wants something other than a sale, such as a partnership or a mention, the guide and the agent's tasks say so, with what to look for.
 
 The agent searches the web itself, so use an app with web search turned on. It shows you what it found with a link for each reason, and imports nothing until you agree. In a long chat, ask it to load the guide again after you change a setting.
 

@@ -4,17 +4,18 @@
  * else's words. All pages come at once, so one call is enough.
  */
 import { RESEARCH_LINKS_SHOWN_MAX, RESEARCH_PAGE_TEXT_MAX_CHARACTERS } from "@ce/core/constants";
-import { aimLines, DEFAULT_OFFER_GOAL, GOAL_WORDS, PLAIN_AIM } from "@ce/core/offers";
+import { DEFAULT_OFFER_GOAL } from "@ce/core/offers";
 import type { Id } from "@ce/core/ids";
 import { quoteUntrusted, UNTRUSTED_TEXT_RULE } from "@ce/core/untrusted";
 import { companies, eq } from "@ce/db";
-import { offerOfPersona, type OfferForAngle } from "../../angles/index.ts";
+import { offerOfPersona } from "../../angles/index.ts";
 import { linksOf, outsideLinksOf } from "../../../workflows/research/fetch/pick.ts";
 import { storedPages } from "../../../workflows/research/fetch/cache.ts";
 import { sourcePages } from "../../../workflows/research/extract/pages.ts";
 import type { TaskRow } from "../context.ts";
 import type { WorkContext } from "../replies/material.ts";
 import { briefOfTask, personaOf, type Brief, type Persona } from "./asks.ts";
+import { offered } from "./offer.ts";
 
 /** How a good researcher works, for every company (CR-189). */
 const METHOD = [
@@ -40,25 +41,18 @@ function sizeOf({ companies: { employeesMin: min, employeesMax: max } }: Persona
     : `Team size wanted: ${String(min)} to ${String(max)}.`;
 }
 
-/** What we offer and want, so the researcher knows what would be a reason to write (CR-254). */
-function offered(offer: OfferForAngle["context"] | null): string[] {
-  if (offer === null) return [];
-  const aim = offer.aim ?? PLAIN_AIM;
-  return [
-    [
-      `What we offer: ${offer.name}. These are our words, not facts about the company.`,
-      ...offer.facts.map(({ text }) => `- ${text}`),
-      ...aimLines(aim),
-      `Look for: ${GOAL_WORDS[aim.goal].lookFor}.`,
-      ...(aim.notOffered.length === 0
-        ? []
-        : [
-            "When a page shows that they need or insist on something we do not offer, put it in findings as what speaks against writing.",
-          ]),
-    ].join("\n"),
-  ];
-}
+/** The notes a person left on why the persona is what it is. */
+const whysOf = (persona: Persona): string[] =>
+  [
+    persona.companies.why,
+    persona.titles.why,
+    persona.seniority.why,
+    persona.signals.why,
+    persona.pains.why,
+    persona.disqualifiers.why,
+  ].filter((why) => why !== null);
 
+/** The rules that turn a company away, the must-haves and the signals are not here: the form asks each by name. */
 const lookFor = (persona: Persona, sells: boolean): string =>
   [
     `The companies we look for: ${persona.name}.`,
@@ -69,6 +63,9 @@ const lookFor = (persona: Persona, sells: boolean): string =>
     listed("Levels to look for", persona.seniority.values),
     listed("Words that mark a fitting company", persona.keywords.values),
     listed(sells ? "Problems our offer solves" : "Why it matters to them", persona.pains.values),
+    listed("Words that mark a poor fit", persona.negatives.values),
+    listed("Pages to look for", persona.research.pages),
+    listed("Why these companies and people", whysOf(persona)),
   ]
     .filter((line) => line !== null)
     .join("\n");
@@ -114,7 +111,7 @@ export async function toResearch(context: WorkContext, task: TaskRow): Promise<s
   return [
     UNTRUSTED_TEXT_RULE,
     METHOD,
-    ...offered(offer?.context ?? null),
+    await offered(context.repository, offer),
     lookFor(persona, goal === DEFAULT_OFFER_GOAL),
     ...sources.map(({ number, url, title, text }) =>
       [

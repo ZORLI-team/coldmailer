@@ -13,15 +13,22 @@ describe("research for an offer with a goal", () => {
       const response = await send("POST", "/v1/offers", person, {
         name: "InvoiceBot",
         oneLiner: "InvoiceBot sends payment reminders.",
-        productUrl: null,
+        productUrl: "https://invoicebot.example/",
         valueProps: [],
-        proofPoints: [],
-        pricing: { text: null, published: false },
+        proofPoints: ["Used by 40 studios"],
+        pricing: { text: "Secret floor price 40", published: false },
         goal: "mention",
         ask: "Add us to your list of invoicing tools.",
+        inReturn: ["A free account"],
         notOffered: ["We do not pay for links"],
       });
-      return (await response.json<{ id: string }>()).id;
+      const { id } = await response.json<{ id: string }>();
+      const saved = await send("POST", `/v1/offers/${id}/answers`, person, {
+        question: "Does it work with QuickBooks?",
+        answer: "Yes, with QuickBooks Online.",
+      });
+      expect(saved.ok).toBe(true);
+      return id;
     });
     await research(each);
     const { work } = await takeWork(each.person);
@@ -31,5 +38,22 @@ describe("research for an offer with a goal", () => {
     expect(work.material).toContain("- We do not pay for links");
     expect(work.material).toContain("Look for: the exact article or page");
     expect(work.material).toContain("Why it matters to them:");
+    // All that is saved comes along, except a price that is not published.
+    for (const words of [
+      "https://invoicebot.example/",
+      "- Used by 40 studios",
+      "- A free account",
+      "- Does it work with QuickBooks? Yes, with QuickBooks Online.",
+      "Our price: not published",
+    ])
+      expect(work.material).toContain(words);
+    expect(work.material).not.toContain("Secret floor");
+  });
+
+  it("CR-254 without an offer the task says so, so nobody guesses what is offered", async () => {
+    const each = await study(ASKING);
+    await research(each);
+    const { work } = await takeWork(each.person);
+    expect(work.material).toContain("No offer is saved for this persona");
   });
 });

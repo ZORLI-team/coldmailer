@@ -21,7 +21,8 @@ export function idOf(answer: Record<string, unknown>): string {
 export const listOffersTool = defineOutreachTool({
   name: "list_offers",
   title: "List offers",
-  description: "Lists the workspace's offers (what it sells), newest first, a page at a time.",
+  description:
+    "Lists the workspace's offers (what it sells, or offers partners and authors), newest first, a page at a time.",
   access: "read",
   input: z.object({
     workspaceId: workspaceField,

@@ -5,6 +5,7 @@
  * are what an agent reads with its task, so the one who researches and the
  * one who writes work toward the same thing.
  */
+import { RESEARCH_ANSWERS_SHOWN_MAX } from "../constants/index.ts";
 import type { OfferGoal } from "../kinds/index.ts";
 
 export { OFFER_GOALS, type OfferGoal } from "../kinds/index.ts";
@@ -76,5 +77,26 @@ export function aimLines({ goal, ask, notOffered }: OfferAim): string[] {
           "What we do not offer or agree to. Never offer, promise or hint at any of it:",
           ...notOffered.map((item) => `- ${item}`),
         ]),
+  ];
+}
+
+/** What a researcher may know of the price: its words when published, else only that it is not. Null when nothing is saved. */
+export function priceWords(text: string | null, published: boolean): string | null {
+  if (text === null) return null;
+  return published ? text : "not published, so never name one";
+}
+
+/** The approved answers as an agent reads them, the first RESEARCH_ANSWERS_SHOWN_MAX of them, and where the rest are. */
+export function answerLines(
+  answers: readonly { readonly question: string; readonly answer: string }[],
+): string[] {
+  const flat = (text: string) => text.replace(/\s+/g, " ").trim();
+  return [
+    ...answers
+      .slice(0, RESEARCH_ANSWERS_SHOWN_MAX)
+      .map(({ question, answer }) => `- ${flat(question)} ${flat(answer)}`),
+    ...(answers.length > RESEARCH_ANSWERS_SHOWN_MAX
+      ? ["- There are more answers: `get_offer` reads them all."]
+      : []),
   ];
 }

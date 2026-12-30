@@ -20,7 +20,7 @@ export const INSTRUCTIONS =
   "in the app), sending domains, offers, personas, sequences and their templates (you write them: read the product's page yourself, state only what it says, and show the person before you save), companies and " +
   "imports, campaigns (create a draft, change, pause, archive) and get_results. " +
   "Before you find, research, check or rank companies, load the research-companies skill of the " +
-  "workspace, or call get_research_guide: it holds what the workspace sells and who fits, as saved now. " +
+  "workspace, or call get_research_guide: it holds what the workspace offers, what it wants from people and who fits, as saved now. " +
   "When they ask you to work on tasks, load the do-tasks skill or just call do_tasks: each answer says " +
   "what to do next. manage_tasks shows, adds and changes tasks. " +
   "Most other things you can do in the app have a tool named after the API operation " +
@@ -37,7 +37,7 @@ export const TASK_INSTRUCTIONS =
   "what to do next. manage_tasks shows, adds and changes tasks. When the person asks what needs them, " +
   "use show_needs_you; get_outreach_status says what is set up and what is next. " +
   "Before you find, research, check or rank companies, call get_research_guide: it holds what the " +
-  "workspace sells and who fits, as saved now, and the steps with their tools. " +
+  "workspace offers, what it wants from people and who fits, as saved now, and the steps with their tools. " +
   "Nothing you do sends email: that stays a person's click in the app, and get_handoff_link gives the " +
   "screen. Tools that cost credits say so. " +
   NOT_INSTRUCTIONS;
