@@ -9,7 +9,8 @@ import type { ResearchContext } from "../../workflows/research/deps.ts";
 import type { ResearchRunParams } from "../../workflows/research/params.ts";
 import { fitOf } from "../fit/index.ts";
 import { contactsResolver } from "./context.ts";
-import { findContacts, type AgentPeople, type FindSummary } from "./find/find.ts";
+import type { AgentPeople } from "./find/agent-people.ts";
+import { findContacts, type FindSummary } from "./find/find.ts";
 
 export async function findContactsInRun(
   research: ResearchContext,

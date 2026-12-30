@@ -4,13 +4,13 @@
  * recipient's own time zone; from the next on nobody joins the campaign and
  * those still in its sequence stop. Without a last day nothing ends.
  */
-import { MS_PER_HOUR } from "@ce/core/time";
+import { MS_PER_DAY } from "@ce/core/time";
 import type { campaigns, Row } from "@ce/db";
 
 type Ending = Pick<Row<typeof campaigns>, "endsOn">;
 
-/** Hours after midnight UTC, at the end of a day, when that day is over in every time zone. */
-const OVER_EVERYWHERE_HOURS = 24 + 12;
+/** After midnight UTC at the start of a day, when that day is over in every time zone: the last one is half a day behind. */
+const OVER_EVERYWHERE_MS = MS_PER_DAY + MS_PER_DAY / 2;
 const LAST_ZONE = "Etc/GMT+12";
 
 const dayAt = (at: number, timeZone: string) =>
@@ -29,5 +29,5 @@ export function campaignEnded(
 /** `at`, or when the campaign is over everywhere if that is sooner, so that who waits longer stops then. */
 export function noLaterThanEnd(campaign: Ending | null, at: number): number {
   const last = campaign?.endsOn ?? null;
-  return last === null ? at : Math.min(at, Date.parse(last) + OVER_EVERYWHERE_HOURS * MS_PER_HOUR);
+  return last === null ? at : Math.min(at, Date.parse(last) + OVER_EVERYWHERE_MS);
 }

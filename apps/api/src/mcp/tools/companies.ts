@@ -64,11 +64,19 @@ export const listCompaniesTool = defineOutreachTool({
       "Only companies with no value for this attribute.",
     ),
   }),
-  run: ({ search, cursor, limit, fields, workspaceId: _, ...filters }, api) =>
+  run: (input, api) =>
     api.get("/v1/companies", {
-      q: search,
-      ...filters,
-      ...pageQuery({ cursor, limit, fields }),
+      q: input.search,
+      signal: input.signal,
+      withoutSignal: input.withoutSignal,
+      stage: input.stage,
+      archived: input.archived,
+      attribute: input.attribute,
+      attributeValue: input.attributeValue,
+      attributeAtLeast: input.attributeAtLeast,
+      attributeAtMost: input.attributeAtMost,
+      withoutAttribute: input.withoutAttribute,
+      ...pageQuery(input),
     }),
 });
 

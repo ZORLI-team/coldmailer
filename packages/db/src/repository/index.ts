@@ -31,15 +31,17 @@ export {
   emptyAs,
   companyByName,
   type OrderColumn,
-  attributeNotSet,
-  attributeValueIs,
-  type AttributeTest,
-  valueById,
   hasSiteSignals,
   isLatestSiteSignal,
   siteSignalChecked,
   siteSignalIs,
 } from "./expressions.ts";
+export {
+  attributeNotSet,
+  attributeValueIs,
+  type AttributeTest,
+  valueById,
+} from "./attribute-values.ts";
 export {
   companyOnDoNotContact,
   companyPlace,

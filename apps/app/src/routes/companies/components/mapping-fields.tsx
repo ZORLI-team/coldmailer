@@ -32,8 +32,15 @@ export interface ChosenColumns {
   readonly attributes: ImportAttributes;
 }
 
-const freed = <Columns extends object>(columns: Columns, column: number | null): Columns =>
-  Object.fromEntries(Object.entries(columns).filter(([, value]) => value !== column)) as Columns;
+/** `columns` without `key` and without whatever `column` fed. */
+const freed = <Columns extends object>(
+  columns: Columns,
+  key: string,
+  column: number | null,
+): Columns =>
+  Object.fromEntries(
+    Object.entries(columns).filter(([name, value]) => name !== key && value !== column),
+  ) as Columns;
 
 /** `columns` with a field or an attribute fed by `column` (or by none); a column feeds one at most. */
 export function remap(
@@ -41,19 +48,12 @@ export function remap(
   target: { readonly field: ImportField } | { readonly attribute: string },
   column: number | null,
 ): ChosenColumns {
-  const next = { mapping: freed(mapping, column), attributes: freed(attributes, column) };
-  if ("field" in target) {
-    const { [target.field]: _, ...rest } = next.mapping;
-    return {
-      ...next,
-      mapping: column === null ? rest : { ...rest, [target.field]: column },
-    };
-  }
-  const { [target.attribute]: _, ...rest } = next.attributes;
-  return {
-    ...next,
-    attributes: column === null ? rest : { ...rest, [target.attribute]: column },
-  };
+  const key = "field" in target ? target.field : target.attribute;
+  const next = { mapping: freed(mapping, key, column), attributes: freed(attributes, key, column) };
+  if (column === null) return next;
+  return "field" in target
+    ? { ...next, mapping: { ...next.mapping, [key]: column } }
+    : { ...next, attributes: { ...next.attributes, [key]: column } };
 }
 
 function ColumnSelect(props: {
