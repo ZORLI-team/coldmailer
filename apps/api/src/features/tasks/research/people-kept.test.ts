@@ -4,7 +4,7 @@
 import { MAX_CONTACTS_PER_COMPANY } from "@ce/core/constants";
 import { attributeValues, contactEmails, contacts, eq } from "@ce/db";
 import { expect, it } from "vitest";
-import { knownPerson } from "../../contacts/fixtures/contacts.ts";
+import { dns, knownPerson } from "../../contacts/fixtures/contacts.ts";
 import { CONTENT as OFFER } from "../../offers/fixtures/offers.ts";
 import { emailTasks } from "../fixtures/first-emails.ts";
 import { takeWork } from "../fixtures/replies.ts";
@@ -75,6 +75,8 @@ it("CR-257 an author whose article shows no address is kept, with the article", 
 
 it("CR-257 an address elsewhere is kept as given by an agent, so no email goes out unread", async () => {
   const freeMail = "dana.whitfield@gmail.com";
+  for (const domain of ["gmail.com", "tombecker.example"])
+    dns.set(domain, "MX", ["10 mx.example."]);
   const { repository, kept } = await naming([
     { name: "Dana Whitfield", address: freeMail },
     { name: "Tom Becker", address: "tom@tombecker.example" },

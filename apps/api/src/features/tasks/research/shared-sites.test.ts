@@ -3,6 +3,7 @@
 // page alone, written to at an address elsewhere, and left alone by itself.
 import { companies, contacts, eq } from "@ce/db";
 import { expect, it } from "vitest";
+import { dns } from "../../contacts/fixtures/contacts.ts";
 import { created } from "../../personas/fixtures/personas.ts";
 import { web } from "../../../workflows/research/fixtures/research.ts";
 import type { Id } from "@ce/core/ids";
@@ -52,6 +53,7 @@ it("CR-258 two channels are two companies, and the same one twice is one", async
 });
 
 it("CR-258 only their own page is read, and their address may be anywhere", async () => {
+  dns.set("gmail.com", "MX", ["10 mx.example."]);
   const { workspaceId, person, rows } = await importing("youtube.com/@studio");
   const { id, version } = await created(person, { ...CREATOR, offerId: await offerIn(person) });
   const links = `<a href="/@studio/about">About</a><a href="/about">YouTube</a><a href="/@other">O</a>`;
