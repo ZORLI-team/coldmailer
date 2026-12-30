@@ -1713,6 +1713,8 @@ export type Win = {
   /** What happened, as the goal said it then. */
   winName: string;
   status: "waiting" | "won" | "lost" | "undone";
+  /** 1 the first time they did it, 2 the second, and so on. */
+  occurrence: number;
   link: string | null;
   note: string | null;
   /** The campaign it counts for in results: of the last email to them. */
@@ -1738,6 +1740,8 @@ export type WinInput = {
   win: string;
   /** False when it is not true yet: an agent is asked to look for it, as the goal says. Only for a win with a `check`. */
   happened?: boolean;
+  /** True when they did it once more, such as a second guest post: it is kept and counted beside the time before. Left out, recording the same win again changes the latest one. With a `link` already recorded for this win, that one is changed. */
+  again?: boolean;
   /** The page that shows it. */
   link?: string | null;
   note?: string | null;
@@ -4653,6 +4657,8 @@ export type ResultWin = {
   win: string;
   label: string;
   count: number;
+  /** How often it happened: more than `count` when someone did it again. */
+  times: number;
 };
 
 export type ResultThreadPage = {

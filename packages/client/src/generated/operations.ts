@@ -2700,6 +2700,7 @@ export interface Operations {
           | "win"
           | "winName"
           | "status"
+          | "occurrence"
           | "link"
           | "note"
           | "campaignId"

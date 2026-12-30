@@ -7,6 +7,7 @@
 import { RESULTS_COUNT_ROWS_MAX } from "@ce/core/constants";
 import {
   and,
+  countAll,
   countDistinct,
   eq,
   gte,
@@ -25,6 +26,8 @@ export interface WinGroup {
   win: string;
   label: string;
   count: number;
+  /** How often it happened: more than `count` when someone did it again (CR-259). */
+  times: number;
 }
 
 export interface Won {
@@ -69,6 +72,7 @@ export async function winsIn(
         goalName: minOf(wins.goalName),
         label: minOf(wins.winName),
         count: people,
+        times: countAll,
       },
       { where: counted, groupBy: [wins.goal, wins.win], limit: RESULTS_COUNT_ROWS_MAX },
     ),

@@ -24,11 +24,15 @@ export function WinTable({ wins }: { wins: Results["byWin"] }) {
         </TableRow>
       </TableHeader>
       <TableBody>
-        {wins.map(({ goal, goalName, win, label, count }) => (
+        {wins.map(({ goal, goalName, win, label, count, times }) => (
           <TableRow key={`${goal}.${win}`}>
             <TableCell className="ce-results__name">{label}</TableCell>
             <TableCell>{goalName}</TableCell>
-            <TableCell>{countOf(count)}</TableCell>
+            <TableCell>
+              {times > count
+                ? rsw("results.wins.times", { count: countOf(count), times: countOf(times) })
+                : countOf(count)}
+            </TableCell>
           </TableRow>
         ))}
       </TableBody>

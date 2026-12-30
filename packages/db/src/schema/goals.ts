@@ -4,8 +4,8 @@
  * - `goals`: the goals a workspace made or changed. A ready-made goal
  *   (`@ce/core/goals`) has a row only once the workspace changed or archived
  *   it; the row then stands in for it. Offers name a goal by its key.
- * - `wins`: one row per person (or company, when no person is named), goal
- *   and win. `waiting` ones are not true yet and an agent looks again at
+ * - `wins`: one row per person (or company, when no person is named), goal,
+ *   win and time it happened (`occurrence`, CR-259). `waiting` ones are not true yet and an agent looks again at
  *   `next_check_at`; `won` ones count in results; `lost` ones were true and
  *   no longer are; `undone` ones a person took back. The enrolment that
  *   last emailed them is kept with its campaign and persona, and the day of
@@ -53,6 +53,8 @@ export const wins = sqliteTable(
     goal: text("goal").notNull(),
     goalName: text("goal_name").notNull(),
     win: text("win").notNull(),
+    /** 1 the first time they did it, 2 the second (CR-259). */
+    occurrence: integer("occurrence").notNull().default(1),
     winName: text("win_name").notNull(),
     status: text("status", { enum: WIN_STATUSES }).notNull(),
     /** The page that shows it, and what was said about it. */
@@ -75,11 +77,12 @@ export const wins = sqliteTable(
     recordedBy: text("recorded_by").notNull(),
   },
   (table) => [
-    uniqueIndex("wins_workspace_subject_goal_win").on(
+    uniqueIndex("wins_workspace_subject_goal_win_occurrence").on(
       table.workspaceId,
       table.subjectId,
       table.goal,
       table.win,
+      table.occurrence,
     ),
     index("wins_workspace_company").on(table.workspaceId, table.companyId),
     index("wins_workspace_task").on(table.workspaceId, table.taskId),

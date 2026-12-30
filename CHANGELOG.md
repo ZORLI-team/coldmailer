@@ -24,6 +24,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- Results cover up to a year, and count what happens more than once (CR-259). **Results** offers the last 365 days beside 30 and 90, drawn by week. When someone does the same thing again, such as a second guest post, tick **They did it again** while recording the win: it is kept beside the first, and Results show both how many people did it and how often. API: `GET /v1/results` takes `days` up to 365 and answers `byWin[].times`; `POST /v1/wins` takes `again`, and wins have an `occurrence`. Self-hosters: migration 0095 runs on deploy.
 - Use Zorli for any kind of outreach (CR-255). An offer's goal is no longer one of five: **Settings → Goals** lets you change the ready-made ones or make your own, such as podcast guests, hiring or investors. A goal says what you want, whether its emails sell, what research looks for, what counts as a win, how an agent checks it and which facts to keep.
   - See what came of it. Record a win on a company's page, such as "Agreed to partner", or let your agent do it. **Results** counts wins for each goal and persona. Offers you already have keep their goals.
   - Your agent can check that a win is true, for example that a link is live. It looks again every few days until it is, and once a month after that, since a link can go. These are tasks for your agent; switch them off in **Settings → Task types**.

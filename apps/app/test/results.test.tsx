@@ -72,7 +72,9 @@ describe("results", () => {
     const wins = within(
       await screen.findByRole("table", { name: "How many people did what your goals ask for" }),
     );
-    expect(wins.getByRole("row", { name: "Agreed to partner Partnership 3" })).toBeTruthy();
+    expect(
+      wins.getByRole("row", { name: "Agreed to partner Partnership 3, 5 times in all" }),
+    ).toBeTruthy();
     expect(wins.getByRole("row", { name: "The mention is live Mention or link 2" })).toBeTruthy();
     expect(screen.getByText(/of 620 people contacted did at least one of these/)).toBeTruthy();
     expect(screen.getByText("4 wins")).toBeTruthy();
@@ -114,6 +116,23 @@ describe("results", () => {
       "Positive31 (5%)",
       "Meeting booked14 (2.3%)",
     ]);
+  });
+
+  it("CR-259 a year is offered, and drawn by week", async () => {
+    const first = Date.UTC(2025, 11, 20);
+    const byDay = Array.from({ length: 365 }, (_, at) => ({
+      day: new Date(first + at * 86_400_000).toISOString().slice(0, 10),
+      ...{ sent: 2, replied: 1, positive: 0 },
+    }));
+    installNetwork(
+      resultRoutes({ [`${RESULTS}?days=365`]: () => json(200, results({ days: 365, byDay })) }),
+    );
+    renderAppAt("/results?days=365");
+    const sent = await screen.findByRole("table", { name: "Emails sent each week" });
+    // 52 whole weeks, the day before them, and the heading.
+    expect(within(sent).getAllByRole("row")).toHaveLength(54);
+    expect(within(sent).getByRole("row", { name: "13 Dec 14" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "Period" }).textContent).toBe("Last 365 days");
   });
 
   it("AC-F043-2 the screen offers no opens or clicks to include", async () => {

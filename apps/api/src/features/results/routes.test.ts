@@ -225,7 +225,7 @@ describe("/v1/results", () => {
     clock.advance(40 * 24 * 60 * 60 * 1000);
     expect((await resultsOf(setUp.as)).totals.sent).toBe(0);
     expect((await resultsOf(setUp.as, "?days=90")).totals.sent).toBe(1);
-    expect((await send("GET", "/v1/results?days=91", setUp.as)).status).toBe(400);
+    expect((await send("GET", "/v1/results?days=366", setUp.as)).status).toBe(400);
   });
 
   it("AC-F043-3 each group lists the threads it counts", async () => {

@@ -40,6 +40,7 @@
   "wins.dialog.win": "What happened",
   "wins.dialog.noWins": "This goal has no wins yet. Add some in Settings: Goals.",
   "wins.dialog.waiting": "Not true yet: have an agent look for it",
+  "wins.dialog.again": "They did it again: count it beside the time before",
   "wins.dialog.link": "Link that shows it",
   "wins.dialog.linkHint": "Leave it empty if there is none. It starts with https://",
   "wins.dialog.note": "Note",

@@ -1,7 +1,7 @@
 /**
  * Recording a win (CR-255): who did it, for which goal, and what happened.
  * One that is not true yet can be left to an agent to look for, when the
- * goal says how.
+ * goal says how. One they did before can be recorded once more (CR-259).
  */
 import { WIN_NOTE_MAX_CHARACTERS } from "@ce/core/constants";
 import {
@@ -24,7 +24,7 @@ import { useGoals } from "../../../components/goals/queries.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { t } from "../../../messages/index.ts";
 import { Choose } from "../../tasks/components/choose.tsx";
-import { useWinChanges, type Company } from "../queries.ts";
+import { useWinChanges, useWins, type Company } from "../queries.ts";
 import { cow } from "./messages.ts";
 
 const WHOLE_COMPANY = "company";
@@ -51,18 +51,29 @@ function Pick(props: {
 export function WinDialog({ company, onClose }: { company: Company; onClose: () => void }) {
   const goals = useGoals();
   const { record } = useWinChanges();
+  const wins = useWins(company.id);
   const [who, setWho] = useState(
     company.people.length === 1 ? (company.people[0]?.id ?? WHOLE_COMPANY) : WHOLE_COMPANY,
   );
   const [goalKey, setGoalKey] = useState("");
   const [winKey, setWinKey] = useState("");
   const [waiting, setWaiting] = useState(false);
+  const [again, setAgain] = useState(false);
   const [link, setLink] = useState("");
   const [note, setNote] = useState("");
   const goal = goals.data?.items.find(({ key }) => key === goalKey);
   const win = goal?.wins.find(({ key }) => key === winKey);
   const mayWait = win !== undefined && win.check !== null;
   const happened = !(mayWait && waiting);
+  const mayRepeat =
+    happened &&
+    wins.data?.items.some(
+      (each) =>
+        each.status === "won" &&
+        each.goal === goalKey &&
+        each.win === winKey &&
+        (each.contactId ?? WHOLE_COMPANY) === who,
+    ) === true;
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
     if (win === undefined) return;
@@ -73,6 +84,7 @@ export function WinDialog({ company, onClose }: { company: Company; onClose: () 
           goal: goalKey,
           win: winKey,
           happened,
+          ...(mayRepeat && again ? { again } : {}),
           ...(link.trim() === "" ? {} : { link: link.trim() }),
           ...(note.trim() === "" ? {} : { note: note.trim() }),
         },
@@ -137,6 +149,15 @@ export function WinDialog({ company, onClose }: { company: Company; onClose: () 
                 checked={waiting}
                 onCheckedChange={(checked) => {
                   setWaiting(checked === true);
+                }}
+              />
+            ) : null}
+            {mayRepeat ? (
+              <CheckboxField
+                label={cow("wins.dialog.again")}
+                checked={again}
+                onCheckedChange={(checked) => {
+                  setAgain(checked === true);
                 }}
               />
             ) : null}

@@ -118,4 +118,20 @@ describe("what came of it, on a company's page", () => {
     });
     await screen.findByText("Saved. An agent looks for it.");
   });
+
+  it("CR-259 one they did before is recorded once more, beside it", async () => {
+    const network = installNetwork(routes([win()], { [RECORD]: () => json(200, win()) }));
+    renderAppAt(`/companies/${COMPANY_ID}`);
+    await userEvent.click(await screen.findByRole("button", { name: "Record a win" }));
+    const dialog = await screen.findByRole("dialog", { name: "Record a win" });
+    await pick(dialog, "Goal", "Mention or link");
+    await pick(dialog, "What happened", "Said yes to a mention");
+    expect(within(dialog).queryByRole("checkbox")).toBeNull();
+    await pick(dialog, "What happened", "The mention is live");
+    await userEvent.click(within(dialog).getByRole("checkbox", { name: /They did it again/ }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(network.sent(RECORD)[0]?.body).toMatchObject({ happened: true, again: true });
+    });
+  });
 });
