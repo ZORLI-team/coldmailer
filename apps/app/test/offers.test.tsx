@@ -111,7 +111,7 @@ describe("describing an offer", () => {
     await userEvent.type(form.getByLabelText("Name"), "Links");
     await userEvent.type(form.getByLabelText("One-liner"), "It reminds clients to pay.");
     await userEvent.click(form.getByRole("combobox", { name: "What you want from people" }));
-    await userEvent.click(await screen.findByRole("option", { name: "Get a mention or a link" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Mention or link" }));
     await userEvent.type(form.getByLabelText("What you ask them to do"), "Add us to your list.");
     await userEvent.type(form.getByLabelText("What they get 1"), "A free account");
     await userEvent.type(form.getByLabelText("Not offered 1"), "Paid links");

@@ -12,6 +12,7 @@ import { chromium, type BrowserContext, type Page } from "playwright";
 import { shootCampaigns } from "./campaigns-shots.ts";
 import { shootCompanies } from "./companies-shots.ts";
 import { shootDevelopers } from "./developers-shots.ts";
+import { shootGoals } from "./goals-shots.ts";
 import { shootInbox } from "./inbox-shots.ts";
 import { shootMailboxes } from "./mailboxes-shots.ts";
 import { shootOffers } from "./offers-shots.ts";
@@ -246,6 +247,7 @@ try {
   );
   await wizardPage.close();
   await shootResults(stack, (state, open) => shoot(asAdmin, "results", state, open));
+  await shootGoals(stack, admin, (screen, state, open) => shoot(asAdmin, screen, state, open));
   await shootTasks(stack, admin, (state, open) => shoot(asAdmin, "tasks", state, open));
   const byScreen = (screen: string, state: string, open: (page: Page) => Promise<void>) =>
     shoot(asAdmin, screen, state, open);

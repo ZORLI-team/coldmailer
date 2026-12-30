@@ -38,6 +38,8 @@
   "drafting.thread_missing": "This conversation is no longer here.",
   "email_group.edits_unanswered": "You changed an email of the sample. Say whether the change is only for that email, or stop the group.",
   "fit.not_rejected": "This company is not rejected any more. Reload the page.",
+  "goal.too_many": "This workspace has the most goals it may.",
+  "goal.unusable": "This goal is archived or gone. Pick another one, or restore it in Settings: Goals.",
   "http.rate_limited": "That was a lot of tries in a short time. Wait a minute, then try again.",
   "idempotency.in_progress": "This is already being saved. Wait a moment, then reload the page.",
   "idempotency.unanswered": "This may or may not have been saved. Reload the page to see, before you try again.",
@@ -71,5 +73,8 @@
   "webhook.endpoint_disabled": "This endpoint is turned off. Turn it on first.",
   "webhook.invalid_url": "Use an https address, such as https://hooks.example.com/email-events.",
   "webhook.limit_reached": "This workspace has the most webhook endpoints it may. Remove one you no longer use.",
-  "webhook.unknown_event": "One of the events is no longer there. Reload the page and pick again."
+  "webhook.unknown_event": "One of the events is no longer there. Reload the page and pick again.",
+  "win.not_checkable": "The goal does not say how to check this. Record it once it is true.",
+  "win.subject_unknown": "This person or company is not here any more. Reload the page.",
+  "win.unknown": "The goal no longer has this win. Reload the page and pick another."
 }

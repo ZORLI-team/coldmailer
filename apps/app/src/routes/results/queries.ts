@@ -10,6 +10,7 @@ import { pageFrom, useNextPages } from "../../lib/next-pages.ts";
 
 export type Results = Schemas.Results;
 export type ResultGroup = Schemas.ResultGroup;
+export type ResultWonGroup = Schemas.ResultWonGroup;
 export type ResultModelGroup = Schemas.ResultModelGroup;
 export type ResultThread = Schemas.ResultThread;
 export type Dimension =

@@ -4,7 +4,6 @@
  * takes. Empty value props and proof points are left out when saving.
  */
 import { OFFER_LIST_ITEMS_MAX } from "@ce/core/constants";
-import type { OfferGoal } from "@ce/core/kinds";
 import type { OffersWord } from "./messages.ts";
 import type { OfferInput } from "../queries.ts";
 
@@ -16,7 +15,8 @@ export interface OfferDraft {
   readonly proofPoints: readonly string[];
   readonly pricingText: string;
   readonly pricingPublished: boolean;
-  readonly goal: OfferGoal;
+  /** The key of a goal of the workspace (CR-255). */
+  readonly goal: string;
   readonly ask: string;
   readonly inReturn: readonly string[];
   readonly notOffered: readonly string[];
@@ -25,7 +25,7 @@ export interface OfferDraft {
 export type ListKey = "valueProps" | "proofPoints" | "inReturn" | "notOffered";
 
 /** What an offer is for until someone picks: a sale. */
-export const FIRST_GOAL: OfferGoal = "sell";
+export const FIRST_GOAL = "sell";
 
 export const EMPTY_DRAFT: OfferDraft = {
   name: "",
@@ -109,7 +109,7 @@ export function canAddLine(values: readonly string[]): boolean {
   return values.length < OFFER_LIST_ITEMS_MAX;
 }
 
-/** Whether the form asks what they do and get: for any goal but a sale, or once either is filled in. */
-export function asksForMore({ goal, ask, inReturn }: OfferDraft): boolean {
-  return goal !== FIRST_GOAL || ask !== "" || inReturn.some((line) => line !== "");
+/** Whether the form asks what they do and get: for a goal that does not sell, or once either is filled in. */
+export function asksForMore({ ask, inReturn }: OfferDraft, sells: boolean): boolean {
+  return !sells || ask !== "" || inReturn.some((line) => line !== "");
 }

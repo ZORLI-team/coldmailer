@@ -17,6 +17,7 @@ type SettingsPath =
   | "/settings/contact-finding"
   | "/settings/auto-approval"
   | "/settings/attributes"
+  | "/settings/goals"
   | "/settings/task-types"
   | "/settings/task-rules"
   | "/settings/developers"
@@ -30,6 +31,7 @@ const PAGES: readonly { to: SettingsPath; label: ShellKey; admin?: boolean }[] =
   { to: APP_ROUTES.contactFinding, label: "settingsNav.contactFinding" },
   { to: APP_ROUTES.autoApproval, label: "settingsNav.autoApproval" },
   { to: APP_ROUTES.attributes, label: "settingsNav.attributes" },
+  { to: APP_ROUTES.goals, label: "settingsNav.goals" },
   { to: APP_ROUTES.taskTypes, label: "settingsNav.taskTypes" },
   { to: APP_ROUTES.taskRules, label: "settingsNav.taskRules" },
   { to: APP_ROUTES.developers, label: "settingsNav.developers" },

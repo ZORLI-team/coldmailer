@@ -44,6 +44,8 @@ export interface Lines {
 export interface PersonaDraft extends Readonly<Record<Exclude<LinePart, "mustHaves">, Lines>> {
   /** What a company must have (CR-185). Left out like `siteSignals`, saving keeps the saved version's. */
   readonly mustHaves?: Lines;
+  /** Whether people without a job title are found too (CR-255). Left out, saving keeps the saved version's. */
+  readonly untitled?: boolean;
   readonly name: string;
   /** An `ofr_` id, or "" for none. */
   readonly offerId: string;
@@ -120,6 +122,7 @@ export const EMPTY_DRAFT: PersonaDraft = {
   negatives: EMPTY_LINES,
   disqualifiers: EMPTY_LINES,
   mustHaves: EMPTY_LINES,
+  untitled: false,
   seniority: { values: [], why: "" },
   companies: { industries: [""], employeesMin: "", employeesMax: "", locations: [""], why: "" },
   research: {
@@ -152,6 +155,7 @@ export function draftOf(persona: Persona): PersonaDraft {
     negatives: part("negatives"),
     disqualifiers: part("disqualifiers"),
     mustHaves: part("mustHaves"),
+    untitled: persona.untitled,
     seniority: { values: [...persona.seniority.values], why: persona.seniority.why ?? "" },
     companies: {
       industries: lines(companies.industries),
@@ -209,6 +213,7 @@ export function bodyOf(draft: PersonaDraft): PersonaInput {
     negatives: part("negatives"),
     pains: part("pains"),
     disqualifiers: part("disqualifiers"),
+    ...(draft.untitled === undefined ? {} : { untitled: draft.untitled }),
     ...(draft.mustHaves === undefined ? {} : { mustHaves: saved(draft.mustHaves) }),
     research: {
       pages: kept(research.pages),

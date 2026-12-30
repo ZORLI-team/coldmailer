@@ -23,6 +23,7 @@
   "attributes.clearLabel": "Clear {title}",
   "attributes.dialogText": "What it means to your agent: {description}",
   "attributes.value": "Value",
+  "attributes.valueLinkHint": "An address that starts with https://",
   "attributes.valueNumberHint": "A number, such as 30.",
   "attributes.save": "Save",
   "attributes.saved": "Saved {title}",

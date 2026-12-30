@@ -64,6 +64,7 @@ export function persona(overrides: Record<string, unknown> = {}) {
     pains: { values: ["Chasing late invoices by hand"], why: null },
     disqualifiers: { values: ["Fewer than 10 staff"], why: "You asked to skip small teams." },
     mustHaves: { values: ["Bills clients every month"], why: null },
+    untitled: false,
     research: { pages: ["Careers page"], maxPages: 8, fitThreshold: 60, why: null },
     siteSignals: { required: [], excluded: [], boosted: [], why: null },
     scope: "shared",
@@ -101,6 +102,7 @@ export function personaRoutes(extra: Routes = {}): Routes {
           titles: { values: ["Head of Finance", "Finance Manager"], why: null },
           disqualifiers: { values: [], why: null },
           mustHaves: { values: [], why: null },
+          untitled: false,
         }),
       ),
     [OFFERS]: () =>

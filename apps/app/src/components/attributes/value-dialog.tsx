@@ -1,6 +1,6 @@
 /**
  * Setting one attribute's value (CR-127): the dialog says what it means to
- * the AI and offers the control its type takes: text, a number, yes or no,
+ * the AI and offers the control its type takes: text, a link (CR-255), a number, yes or no,
  * or one of its choices. The API checks the value against the type too.
  */
 import { ATTRIBUTE_VALUE_MAX_CHARACTERS } from "@ce/core/constants";
@@ -94,6 +94,20 @@ function Control(props: { item: AttributeValue; draft: string; onChange: (v: str
           type="number"
           inputMode="decimal"
           value={draft}
+          onChange={(event) => {
+            onChange(event.target.value);
+          }}
+        />
+      </Field>
+    );
+  if (item.valueType === "link")
+    return (
+      <Field label={label} hint={atw("attributes.valueLinkHint")}>
+        <Input
+          type="url"
+          inputMode="url"
+          value={draft}
+          maxLength={ATTRIBUTE_VALUE_MAX_CHARACTERS}
           onChange={(event) => {
             onChange(event.target.value);
           }}

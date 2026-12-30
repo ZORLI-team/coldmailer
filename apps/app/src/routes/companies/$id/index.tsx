@@ -6,7 +6,8 @@
  * anyone here has told the company, notes, who introduced whom and the
  * conversations, and its timeline (CR-131): who said what to whom, newest
  * first, and the site signals its latest research saw (CR-141). It says where
- * the company and each person there stands, and why (CR-204).
+ * the company and each person there stands, and why (CR-204),
+ * and what came of writing to them (CR-255).
  */
 import {
   Button,
@@ -33,6 +34,7 @@ import { t } from "../../../messages/index.ts";
 import { cow } from "../components/messages.ts";
 import { PersonDialog } from "../components/person-dialog.tsx";
 import { OwnSignalsSeen, SiteSignals } from "../components/site-signals.tsx";
+import { Wins } from "../components/wins.tsx";
 import { useCompaniesStyles } from "../../../styles/screens/companies.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { TimeZoneText } from "../../../components/time-zone/time-zone-text.tsx";
@@ -247,6 +249,7 @@ function CompanyScreen() {
         <AccountPanel companyId={id} />
         <h2 className="ui-heading">{cow("companies.people.title")}</h2>
         <People company={company.data} />
+        <Wins company={company.data} />
         <Timeline companyId={id} />
       </>
     );
